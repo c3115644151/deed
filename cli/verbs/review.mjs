@@ -9,8 +9,11 @@ import { tasksIn } from "../../core/policy/task.mjs";
 import { rel } from "../../lib/store.mjs";
 import { planBrief, planWhole, removeScratch, writeBrief } from "../brief.mjs";
 import { draft as planDraft } from "../plan.mjs";
-import { settledSince } from "../../core/facts/task.mjs";
+import { periodVerdict, segmentVerdict } from "../review-body.mjs";
 import { ROOT, stamp, parse, load, transact, session, targetSession, fail, guard, split, list } from "../session.mjs";
+
+// 这个 verb 只做壳：--due 的机器问答、--skip 的封存、出清单、印路径与下一步。
+// 结论长成什么样、立不立得住（--result/--result-all/--rework）在 cli/review-body.mjs。
 
 
 export default function review(argv) {
@@ -119,17 +122,16 @@ export default function review(argv) {
       if (!fs.existsSync(file)) fail("期审清单不在了（" + handed.brief + "）：先 deed review --all 另出一份");
       if (stalePeriod(session))
         fail("这份期审清单出在最后一次段变动之前：它答的不是这一期现在的事，deed review --all 另出一份");
-      const findings = list(flags.finding);
-      const rework = split(flags.rework).filter(Boolean);
-      if (flags.verdict === "fail") {
-        if (rework.length === 0) fail("期审不合格要点名段号：--rework S02.7（那一段的前提不成立了）");
-        if (!flags.why) fail('期审不合格要说清为什么：--why "一句话总结"');
-        for (const id of rework)
-          if (!session.segments.some((one2) => one2.id === id))
-            fail(id + " 不是这一期的段（期审点名的是段号）：" + session.segments.map((one2) => one2.id).join("、"));
-      } else if (rework.length > 0) {
-        fail("--rework 只跟 --verdict fail 一起用");
-      }
+      // 结论长什么样、点名的段对不对：问 cli/review-body.mjs，这里只把开关读成表。
+      const shape = periodVerdict({
+        verdict: flags.verdict,
+        why: flags.why,
+        findings: list(flags.finding),
+        rework: split(flags.rework).filter(Boolean),
+        segments: session.segments,
+      });
+      if (shape.refusals.length > 0) fail(shape.refusals[0]);
+      const { findings, rework } = shape;
       const after = transact(flags, () => ({
         k: "review.log",
         s: session.id,
@@ -291,73 +293,21 @@ export default function review(argv) {
       // 卷子外新加的条目不算（它们进下一份）——否则作者每加一条，审查者手上的活就作废一次。
       if (!sheetHolds(one, seg))
         fail("这一段在清单出过之后又动过（" + handed.brief + "）：结论只能回答清单上那几条，deed review --segment " + seg.id + " 另出一份再审");
-      const findings = list(flags.finding);
-      // 按条落下：每条标准一个判定，判定里带着它判的那几份字节。pass 要求这一段每条都有判定——
-      // "通过了"这句话不该盖着一张没人看过的条目。
-      const bulk = flags["result-all"];
-      if (bulk !== undefined && !["met", "unmet", "unknown"].includes(String(bulk)))
-        fail("--result-all 只认 met／unmet／unknown：" + bulk);
-      // --result-all 给全体一个判定，逐条的写在后面改口——不合格通常只有一两条要退，
-      // 其余全是 met；只写「全体 met + 那一条 unmet」比写六十行逐条判定诚实得多。
-      const given = list(flags.result);
-      const overridden = new Map(
-        given.map((raw) => [String(raw).split("=")[0].trim(), raw]),
-      );
-      const rawResults =
-        bulk !== undefined
-          ? tasksIn(one, seg)
-              .map((task) => overridden.get(task.id) ?? task.id + "=" + String(bulk))
-              .concat([...overridden.keys()].filter((id) => !tasksIn(one, seg).some((task) => task.id === id)).map((id) => overridden.get(id)))
-          : given;
-      const results = rawResults.map((raw) => {
-        const matched = /^([A-Za-z0-9]+)=([a-z]+)(?::(.+))?$/u.exec(String(raw).trim());
-        if (!matched)
-          fail('--result 的写法是 T1=met 或 T2=unmet:为什么（判定只有 met／unmet／unknown）：' + raw);
-        const [, id, verdict, note] = matched;
-        if (!["met", "unmet", "unknown"].includes(verdict))
-          fail("--result 的判定只有 met／unmet／unknown：" + raw);
-        const task = one.tasks.find((one2) => one2.id === id);
-        if (!task) fail("会话 " + one.id + " 里没有 " + id);
-        if (task.segment !== seg.id) fail(id + " 不在段 " + seg.id + " 里（它在 " + task.segment + "），结论只能判这一段的条目");
-        return { id, verdict, note: note ?? null };
+      // 结论长什么样、每条判定立不立得住：问 cli/review-body.mjs。这里只把开关读成表，
+      // 并在它被拒时停下——拒绝的那句话还是从这里说出来，先后不变。
+      const shape = segmentVerdict({
+        verdict: flags.verdict,
+        why: flags.why,
+        result: list(flags.result),
+        bulk: flags["result-all"],
+        findings: list(flags.finding),
+        rework: split(flags.rework).filter(Boolean),
+        session: one,
+        seg,
+        onSheet,
       });
-      // 一条结论要么放行，要么说清哪几条要重做。不合格而不点名，接到结论的人
-      // 只能回来猜——那是把判断留给没看过活的人。
-      const rework = split(flags.rework).filter(Boolean);
-      if (flags.verdict === "fail") {
-        if (rework.length === 0) fail("不合格要点名要重做的条目：--rework T1,T2（不点名的结论没人能接）");
-        if (!flags.why) fail("不合格要说清为什么：--why \"一句话总结\"（具体问题写在 --finding 里）");
-      } else if (rework.length > 0) {
-        fail("--rework 只跟 --verdict fail 一起用：pass 的意思是这一段过了，没有要退回的条目");
-      }
-      // 通过或不通过都要逐条有判定：没退回的那些在这一次里是 met，下一次重审沿用它，
-      // 不必把整段再判一遍。自上次判定以来没动过的条目（清单里"判定沿用"那一节）
-      // 可以不写——它那一判还是对它下的。
-      {
-        const judged = new Set(results.map((one2) => one2.id));
-        const bare = tasksIn(one, seg)
-          .filter((task) => onSheet === null || onSheet.has(task.id))
-          .filter((task) => task.status !== "dropped" && task.status !== "deferred")
-          .filter((task) => !judged.has(task.id))
-          .filter((task) => settledSince(one, task) === null)
-          .map((task) => task.id);
-        if (bare.length > 0)
-          fail(
-            (flags.verdict === "pass" ? "pass " : "不合格") +
-              "要每条都判过：" + bare.join("、") + " 还没有判定（--result " + bare[0] + "=met 这样逐条写；" +
-              "清单里「判定沿用」那一节可以不写）",
-          );
-      }
-      // 上一份不合格点名的条目里，被放弃的那些没有交付可结清：结论不是"改好了"，
-      // 而是"这件事改主意不做了"。在落结论的地方说出来，下一个读账本的人才知道。
-      const standing = one.reviews.filter(
-        (one2) => one2.voidedAt === null && one2.scope === "segment" && one2.segment === seg.id,
-      ).slice(-1)[0];
-      const gaveUp = flags.verdict === "pass" && standing && standing.verdict === "fail"
-        ? (standing.rework ?? [])
-            .map((id) => one.tasks.find((one3) => one3.id === id))
-            .filter((one3) => one3 && one3.status === "dropped")
-        : [];
+      if (shape.refusals.length > 0) fail(shape.refusals[0]);
+      const { results, findings, rework, gaveUp } = shape;
       const after = transact(flags, () => ({
         k: "review.log",
         s: one.id,

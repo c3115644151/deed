@@ -8,7 +8,21 @@
 |---|---|
 | `adapters/dsh/verdicts.mjs` | 审查者落完结论，得有人把作者叫回来。账本里出现"结论"这一行就是那一刻 |
 | `board/gates.mjs` | 人只在面板上出手 |
-| `board/render.mjs` | render |
+| `board/page.mjs` | page |
+| `board/render/accept.mjs` | accept |
+| `board/render/archive.mjs` | archive |
+| `board/render/directive.mjs` | directive |
+| `board/render/discuss.mjs` | discuss |
+| `board/render/exec.mjs` | exec |
+| `board/render/findings.mjs` | findings |
+| `board/render/index.mjs` | render |
+| `board/render/judgement.mjs` | judgement |
+| `board/render/parts.mjs` | parts |
+| `board/render/segmentcard.mjs` | segmentcard |
+| `board/render/taskcard.mjs` | taskcard |
+| `board/render/topics.mjs` | topics |
+| `board/render/verdict-history.mjs` | verdict-history |
+| `board/render/verdicts.mjs` | verdicts |
 | `board/serve.mjs` | serve |
 | `cli/brief.mjs` | 审查清单是唯一落到账本外、又要交给别人的文件 |
 | `cli/deed.mjs` | 命令面只做一件事 |
@@ -16,23 +30,25 @@
 | `cli/panel.mjs` | 面板跟着命令走，不跟着开机走 |
 | `cli/pins.mjs` | 一条交付记下的两样东西 |
 | `cli/plan.mjs` | plan |
-| `cli/session.mjs` | The command surface. Every verb appends  |
+| `cli/review-body.mjs` | cli/review-body.mjs |
+| `cli/session.mjs` | The command surface. Every verb appends an eve |
 | `cli/spec.mjs` | 一个动词认哪些开关，只有这一处说。parse 拿它拒掉拼错的开关，帮助也拿它排版 |
+| `cli/submit-body.mjs` | cli/submit-body.mjs |
 | `cli/trace.mjs` | trace |
 | `cli/verbs/check.mjs` | 体检 |
 | `cli/verbs/debug.mjs` | 观察层只印量。这里的每一行都要能被人拿着工具复核 |
-| `cli/verbs/init.mjs` | Printing the block is the only way deed  |
+| `cli/verbs/init.mjs` | Printing the block is the only way deed helps  |
 | `cli/verbs/panel.mjs` | 一条命令只说一件事 |
 | `cli/verbs/plan.mjs` | 清单 |
 | `cli/verbs/point.mjs` | （还没写：补一句它回答什么） |
 | `cli/verbs/project.mjs` | "core=core |
 | `cli/verbs/reply.mjs` | 我这一侧说的话也是原文 |
-| `cli/verbs/review.mjs` | Two verbs in one, on purpose |
+| `cli/verbs/review.mjs` | 这个 verb 只做壳 |
 | `cli/verbs/say.mjs` | 一轮 = 你和用户之间的一轮对话。said 是位置参数 |
-| `cli/verbs/serve.mjs` | Serving a directory that never took the  |
+| `cli/verbs/serve.mjs` | Serving a directory that never took the hook w |
 | `cli/verbs/sign.mjs` | 签收与归档是同一支笔的两种落法 |
 | `cli/verbs/state.mjs` | 只读动词也过开关表 |
-| `cli/verbs/submit.mjs` | 数由工具采。node --test 两种输出（TAP 的 # tests 与默认 |
+| `cli/verbs/submit.mjs` | 这个 verb 只做记账 |
 | `cli/verbs/topic.mjs` | 「release」「establish」是人的动作，只在面板上按 |
 | `core/checks.mjs` | checks |
 | `core/digest.mjs` | 一处算指纹 |

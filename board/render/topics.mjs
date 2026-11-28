@@ -1,0 +1,42 @@
+// topics: 议题卡——一条议题现在在哪一步、来自哪几轮的要点、下一步按哪个按钮。
+// 讨论屏的侧栏与它里面的「第 N 轮」直链都从这里来。
+
+import { esc } from "./parts.mjs";
+
+// 议题卡上的「第 N 轮」指向讨论屏那一条原文（#turn-N）。N 是记要点时
+// 算出来的轮号（point.round），不是从正文里猜的；老账本没记轮号的只显示文字。
+export function pointLinks(topic, points, size) {
+  const seen = new Set();
+  const links = [];
+  for (const id of topic.points ?? []) {
+    const p = points.find((one) => one.id === id);
+    const n = p?.round;
+    if (!Number.isInteger(n) || n < 1 || n > size || seen.has(n)) continue;
+    seen.add(n);
+    links.push('<a class="tlink" href="#turn-' + n + '">第 ' + n + ' 轮</a>');
+  }
+  return links.length ? '<p class="qlinks">来自 · ' + links.join(" · ") + "</p>" : "";
+}
+
+// 议题卡：一条议题的字面。原来写在 discussScreen 的 map 里，提出来只为让屏本身留在
+// 讨论屏那个文件里；参数就是它当时看见的那三个值。
+export function topicCard(t, points, size) {
+  const WORD = { draft: "确认成立", established: "确认出口", released: "已锁定" };
+  const gate = t.state === "draft" ? "topic-establish" : t.state === "established" ? "topic-release" : null;
+  return (
+    '<li class="qa" id="' + esc(t.id) + '" data-state="' + esc(t.state) + '">' +
+    '<div class="qhead"><span class="aid">' + esc(t.id) + "</span>" +
+    '<span class="qstate">' + WORD[t.state] + "</span>" +
+    '<span class="qmeta">' + t.points.length + " 条要点</span></div>" +
+    '<p class="atext">' + esc(t.title) + "</p>" +
+    (t.body ? '<p class="qdone">' + esc(t.body) + "</p>" : '<p class="quiet">还没有正文</p>') +
+    pointLinks(t, points, size) +
+    (gate
+      ? '<form class="gate small" data-gate="' + gate + '" data-topic="' + esc(t.id) + '">' +
+        '<button class="gpress" type="submit">' + WORD[t.state] + " " + esc(t.id) + "</button></form>"
+      : '<p class="qdone quiet">' +
+        ((t.exported ?? []).length ? "已经出口：" + esc((t.exported ?? []).join("、")) : "可以出口为任务 · 在清单里写一行 来自：" + esc(t.id)) +
+        "</p>") +
+    "</li>"
+  );
+}

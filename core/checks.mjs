@@ -45,6 +45,9 @@ const MAY_IMPORT = {
 };
 
 // 单文件上限：分支数硬、行数软。数值与 docs/PLAN-ARCH.md §4 的表是同一份。
+// 纯字面量（样式、页面脚本、表格）不带判断：它只受行数约束，不受分支数约束。
+const DATA = [/^board\/page\.mjs$/u, /^core\/[a-z]+\/data\//u];
+
 const LIMITS = [
   // 今天的热点：拆完就该落回上限内。把它们写在这里，红的就是"要拆的地方"，不是"新写的代码"。
   { match: /^core\/fold\.mjs$/u, lines: 80, branches: 6, what: "core/fold.mjs（目标：分发器）" },
@@ -199,6 +202,10 @@ export const CHECKS = [
       const over = [];
       const long = [];
       for (const one of tree.stats) {
+        if (DATA.some((re) => re.test(one.file))) {
+          if (one.lines > 800) long.push("data · " + one.file + " 行 " + one.lines + ">800");
+          continue;
+        }
         const rule = LIMITS.find((limit) => limit.match.test(one.file));
         if (!rule) continue;
         if (one.branches > rule.branches) over.push(rule.what + " · " + one.file + " 分支 " + one.branches + ">" + rule.branches);

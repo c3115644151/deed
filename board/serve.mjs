@@ -16,7 +16,8 @@ import { signBlockers } from "../core/policy/sign.mjs";
 import { readEvents } from "../lib/store.mjs";
 import { currentVersion, unknownKindNotice } from "../lib/version.mjs";
 import { wordsNotice } from "../lib/words.mjs";
-import { renderBoard, when } from "./render.mjs";
+import { renderBoard } from "./render/index.mjs";
+import { when } from "./render/parts.mjs";
 import { applyGate } from "./gates.mjs";
 import { buildNow, clearPanel, recordPanel } from "../lib/panel.mjs";
 

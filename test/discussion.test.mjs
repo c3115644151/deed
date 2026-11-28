@@ -6,7 +6,7 @@ import { EVENT_VERSION } from "../core/events/index.mjs";
 import { signBlockers } from "../core/policy/sign.mjs";
 import { nextAction } from "../core/policy/step.mjs";
 import { applyGate, gatesOf } from "../board/gates.mjs";
-import { renderBoard } from "../board/render.mjs";
+import { renderBoard } from "../board/render/index.mjs";
 import { append, readEvents } from "../lib/store.mjs";
 import { workspace } from "../support/lib.mjs";
 
