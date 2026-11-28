@@ -2,7 +2,6 @@
 
 > 一行一个文件：它回答什么问题。新文件先在这里占一行再写实现；
 > 体检里 `tree` 那条会对账——目录里有、这里没有，或者这里有、目录里没有，都报出来。
-> 这不是目录树，是「我该去哪儿改」的索引。
 
 | 文件 | 它回答的问题 |
 |---|---|
@@ -30,10 +29,37 @@
 | `cli/panel.mjs` | 面板跟着命令走，不跟着开机走 |
 | `cli/pins.mjs` | 一条交付记下的两样东西 |
 | `cli/plan.mjs` | plan |
-| `cli/review-body.mjs` | cli/review-body.mjs |
+| `cli/review/period-answer.mjs` | cli/review/period-answer.mjs |
+| `cli/review/period-sheet.mjs` | cli/review/period-sheet.mjs |
+| `cli/review/period.mjs` | cli/review/period.mjs |
+| `cli/review/refusal.mjs` | cli/review/refusal.mjs |
+| `cli/review/results.mjs` | cli/review/results.mjs |
+| `cli/review/route.mjs` | cli/review/route.mjs |
+| `cli/review/seal.mjs` | cli/review/seal.mjs |
+| `cli/review/segment-answer.mjs` | cli/review/segment-answer.mjs |
+| `cli/review/segment-door.mjs` | cli/review/segment-door.mjs |
+| `cli/review/segment-sheet.mjs` | cli/review/segment-sheet.mjs |
+| `cli/review/segment.mjs` | cli/review/segment.mjs |
+| `cli/review/withdraw.mjs` | cli/review/withdraw.mjs |
 | `cli/session.mjs` | The command surface. Every verb appends an eve |
+| `cli/session/state.mjs` | cli/session/state.mjs |
 | `cli/spec.mjs` | 一个动词认哪些开关，只有这一处说。parse 拿它拒掉拼错的开关，帮助也拿它排版 |
 | `cli/submit-body.mjs` | cli/submit-body.mjs |
+| `cli/submit/claims.mjs` | cli/submit/claims.mjs |
+| `cli/submit/delivery.mjs` | cli/submit/delivery.mjs |
+| `cli/submit/echo.mjs` | cli/submit/echo.mjs |
+| `cli/submit/entries.mjs` | cli/submit/entries.mjs |
+| `cli/submit/finish.mjs` | cli/submit/finish.mjs |
+| `cli/submit/forfeit.mjs` | cli/submit/forfeit.mjs |
+| `cli/submit/numbers.mjs` | cli/submit/numbers.mjs |
+| `cli/submit/orders.mjs` | cli/submit/orders.mjs |
+| `cli/submit/prologue.mjs` | cli/submit/prologue.mjs |
+| `cli/submit/redelivery.mjs` | cli/submit/redelivery.mjs |
+| `cli/submit/refusal.mjs` | cli/submit/refusal.mjs |
+| `cli/submit/run.mjs` | cli/submit/run.mjs |
+| `cli/submit/standards.mjs` | cli/submit/standards.mjs |
+| `cli/submit/subject.mjs` | cli/submit/subject.mjs |
+| `cli/submit/withdrawal.mjs` | cli/submit/withdrawal.mjs |
 | `cli/trace.mjs` | trace |
 | `cli/verbs/check.mjs` | 体检 |
 | `cli/verbs/debug.mjs` | 观察层只印量。这里的每一行都要能被人拿着工具复核 |
@@ -43,7 +69,7 @@
 | `cli/verbs/point.mjs` | （还没写：补一句它回答什么） |
 | `cli/verbs/project.mjs` | "core=core |
 | `cli/verbs/reply.mjs` | 我这一侧说的话也是原文 |
-| `cli/verbs/review.mjs` | 这个 verb 只做壳 |
+| `cli/verbs/review.mjs` | cli/verbs/review.mjs |
 | `cli/verbs/say.mjs` | 一轮 = 你和用户之间的一轮对话。said 是位置参数 |
 | `cli/verbs/serve.mjs` | Serving a directory that never took the hook w |
 | `cli/verbs/sign.mjs` | 签收与归档是同一支笔的两种落法 |
@@ -96,4 +122,3 @@
 | `lib/tree.mjs` | tree |
 | `lib/version.mjs` | 版本 |
 | `lib/words.mjs` | words |
-| `test/support/cli.mjs` | 面板默认关掉 |

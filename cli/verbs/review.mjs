@@ -1,349 +1,263 @@
+// cli/verbs/review.mjs
+// 这个 verb 只做外壳：读盘、记账、印话，按 plan.mode 一步步执行。
+// 「这一次该做什么、立不立得住」全在 cli/review/：route 分路，其余每个文件问一个问题。
+//
+// 对外行为与从前一样：--due 的一行 JSON、--panel 的拒绝、--skip 的封存、
+// 两份清单的路径与下一步话术、账本事件形状，都没有动。
+
 import fs from "node:fs";
 import path from "node:path";
-import { lastBrief, needsReview, reviewDue, sheetHolds, verdictStands } from "../../core/policy/review.mjs";
-import { lastPeriodBrief, needsPeriodReview, stalePeriod } from "../../core/policy/period.mjs";
 import { nextAction } from "../../core/policy/step.mjs";
-import { openSegment, takingSegment } from "../../core/policy/segment.mjs";
-import { sealBlockers } from "../../core/policy/sign.mjs";
-import { tasksIn } from "../../core/policy/task.mjs";
 import { rel } from "../../lib/store.mjs";
 import { planBrief, planWhole, removeScratch, writeBrief } from "../brief.mjs";
 import { draft as planDraft } from "../plan.mjs";
-import { periodVerdict, segmentVerdict } from "../review-body.mjs";
-import { ROOT, stamp, parse, load, transact, session, targetSession, fail, guard, split, list } from "../session.mjs";
+import { reviewPlan } from "../review/route.mjs";
+import { ROOT, stamp, parse, load, split, list, transact, targetSession, fail, guard } from "../session.mjs";
 
-// 这个 verb 只做壳：--due 的机器问答、--skip 的封存、出清单、印路径与下一步。
-// 结论长成什么样、立不立得住（--result/--result-all/--rework）在 cli/review-body.mjs。
+// 下一步只有一处：落完账之后问 core，再照原样印三行。
+const sayNext = (after) => {
+  const step = nextAction(after, after.config);
+  console.log("  下一步 · " + step.who + " · " + step.what + "：" + step.text);
+  console.log("  " + step.command);
+};
 
+// 上一份清单出过之后这一段又动过 / 改过丢了：只在重出一份之前提一句。
+const NOTICE = {
+  stale: (plan) => ["上一份清单(" + plan.previous + ")写的那几条在它出门之后又动过：另出一份"],
+  missing: (plan) => [
+    "上一份清单(" + plan.previous + " 与角色包)改过或丢了：另出一份，旧的那条账本记录留着（它回答不了这一段现在的事）",
+  ],
+  none: () => [],
+};
+
+// 第三份起提一句：同一段反复出清单，通常是上一份没看清哪里不够，而不是这一段真的又变了。
+// 只提示不拦——拦下来会让人去编理由，而不是去读上一份。
+const HINT = {
+  true: (nth) => ["  提示 · 这一段已经出过 " + (nth - 1) + " 份清单：先看上一份的审查者点了哪几条，别从头再写一份"],
+  false: () => [],
+};
+
+// 结论一落，这一段的样子就变了：清单是账本画出来的，文件里还勾着的那几条会让
+// 下一个读的人以为它们还交着。落完结论就重画一遍。
+const redraw = (after, id) => {
+  const file = path.join(ROOT, ".deed", "plan.md");
+  if (!fs.existsSync(file)) return;
+  fs.writeFileSync(file, planDraft(after.sessions.find((one) => one.id === id)) + "\n", "utf8");
+};
+
+// 每种 plan.mode 一个执行处。判断不在这些函数里：它们只做"读盘 / 记账 / 印话"。
+const RUN = {
+  // 宿主插件问这一句：只读，一行 JSON。没有活时印 {"kind":null}。
+  due: (plan) => {
+    console.log(JSON.stringify(plan.answer));
+  },
+
+  // 免审段封存：账本上留字说清凭什么不用审，然后指向下一步。
+  seal: (plan, ctx) => {
+    const after = transact(ctx.flags, () => ({
+      k: "segment.seal",
+      s: ctx.session.id,
+      segment: plan.segment,
+      why: plan.why,
+      by: "agent",
+    })).doc;
+    console.log("封存 · " + plan.segment + " · " + plan.why);
+    sayNext(after);
+  },
+
+  // 手上那份期审清单还在：把路径再报一遍，不另写一份。
+  "period-reuse": (plan) => {
+    console.log("期审清单 · " + plan.brief + "（已经出过，等结论落盘）");
+    console.log("  结论用 deed review --all --verdict pass|fail");
+  },
+
+  // 期审清单：两份一起交出去，账本记下它们在哪。
+  "period-sheet": (plan, ctx) => {
+    const made = planWhole(ROOT, ctx.session, stamp());
+    const brief = rel(ROOT, made.file);
+    const guide = rel(ROOT, made.guideFile);
+    transact(
+      ctx.flags,
+      () => ({
+        k: "review.brief",
+        s: ctx.session.id,
+        scope: "session",
+        goal: ctx.session.goal?.text ?? "这一期没有写下目的",
+        by: "agent",
+        ...plan.extra,
+        brief,
+        guide,
+      }),
+      () => writeBrief(made, brief),
+    );
+    const nth = ctx.session.briefs.filter((b) => b.scope === "session").length + 1;
+    console.log("期审清单 · " + brief + "（审什么）· " + ctx.session.id + " 的第 " + nth + " 份");
+    console.log("  角色包 · " + guide + "（怎么审）· 两份一起交给期审的人");
+    console.log("  结论用 deed review --all --verdict pass|fail");
+  },
+
+  "period-pass": (plan, ctx) => {
+    const after = transact(ctx.flags, () => ({
+      k: "review.log",
+      s: ctx.session.id,
+      scope: "session",
+      goal: ctx.session.goal?.text ?? null,
+      by: "agent",
+      verdict: plan.verdict,
+      brief: plan.brief,
+      briefDigest: plan.briefDigest,
+      findings: plan.findings,
+      ...plan.extra,
+    })).doc;
+    removeScratch(plan.scratch);
+    console.log("期审通过 · " + ctx.session.id + " · 这一期做成的样子成立，下一步是签收");
+    for (const one of plan.findings) console.log("  发现 · " + one);
+    sayNext(after);
+  },
+
+  "period-fail": (plan, ctx) => {
+    transact(ctx.flags, () => ({
+      k: "review.log",
+      s: ctx.session.id,
+      scope: "session",
+      goal: ctx.session.goal?.text ?? null,
+      by: "agent",
+      verdict: plan.verdict,
+      brief: plan.brief,
+      briefDigest: plan.briefDigest,
+      findings: plan.findings,
+      ...plan.extra,
+    }));
+    removeScratch(plan.scratch);
+    console.log("期审不合格 · " + ctx.session.id + " · 退回 " + plan.rework.join("、") + " · " + plan.why);
+    for (const one of plan.findings) console.log("  发现 · " + one);
+    console.log("  被点名的段重新打开：那一段的条目保持交付，重判的是那一段");
+  },
+
+  // 段清单还在等结论：再要一次只是把路径再报一遍。
+  "segment-reuse": (plan) => {
+    console.log("审查清单 · " + plan.brief + "（这一段已经出过，等结论落盘）");
+    console.log("  结论用 deed review --segment " + plan.segment + " --verdict pass|fail");
+  },
+
+  // 这一段按审查设置不用审：没有卷子，也没有人等着回答。
+  "segment-no-review": (plan) => {
+    console.log("审查设置说这一段不用审（改动都落在免审路径）：不出清单与角色包，账本也不记一条等人回答的清单");
+    console.log("  关闭这一段：deed review --segment " + plan.segment + ' --skip --why "凭什么不审"');
+  },
+
+  "segment-sheet": (plan, ctx) => {
+    for (const line of NOTICE[plan.notice](plan)) console.log(line);
+    const made = planBrief(ROOT, ctx.session, plan.seg, stamp());
+    const brief = rel(ROOT, made.file);
+    const guide = rel(ROOT, made.guideFile);
+    transact(
+      ctx.flags,
+      () => ({
+        k: "review.brief",
+        s: ctx.session.id,
+        segment: plan.segment,
+        brief,
+        guide,
+        tasks: made.todo,
+        by: "agent",
+        ...plan.extra,
+      }),
+      () => writeBrief(made, brief),
+    );
+    const nth = ctx.session.briefs.filter((b) => (b.segment ?? null) === plan.segment).length + 1;
+    console.log("审查清单 · " + brief + "（审什么）· " + plan.segment + " 的第 " + nth + " 份");
+    for (const line of HINT[String(nth >= 3)](nth)) console.log(line);
+    console.log("  角色包 · " + guide + "（怎么审）· 两份一起交给审查者");
+    console.log("  结论用 deed review --segment " + plan.segment + " --verdict pass|fail");
+  },
+
+  // 撤回一份还没被回答的清单：这一段回到执行态。
+  withdraw: (plan, ctx) => {
+    transact(ctx.flags, () => ({
+      k: "review.withdraw",
+      s: ctx.session.id,
+      segment: plan.segment,
+      brief: plan.brief,
+      briefDigest: plan.briefDigest,
+      why: plan.why,
+      by: "agent",
+    }));
+    console.log("撤回清单 · " + plan.segment + " · " + plan.brief);
+    console.log("  " + plan.why);
+    console.log("  这一段回到执行态：可以继续交付；改完再 deed review --segment " + plan.segment + " 出下一份清单");
+  },
+
+  "segment-pass": (plan, ctx) => {
+    const logged = {
+      k: "review.log",
+      s: ctx.session.id,
+      segment: plan.segment,
+      by: "agent",
+      verdict: plan.verdict,
+      brief: plan.brief,
+      briefDigest: plan.briefDigest,
+      results: plan.results,
+      findings: plan.findings,
+      ...plan.extra,
+    };
+    // 上一份不合格点名的条目里被放弃的那些：没有交付可结清，但这件事要进账本。
+    if (plan.gaveUp.length > 0)
+      logged.gaveUp = plan.gaveUp.map((one) => ({ id: one.id, why: one.deferredWhy ?? null }));
+    const after = transact(ctx.flags, () => logged).doc;
+    removeScratch(plan.scratch);
+    redraw(after, ctx.session.id);
+    console.log("审查通过 · " + plan.segment + " · 交回给你判（段还开着，判决之后才关闭）");
+    console.log("  清单 " + plan.brief);
+    for (const one of plan.gaveUp)
+      console.log(
+        "  被点名但已放弃 · " + one.id + " · " + (one.deferredWhy ?? "没写理由") +
+          "（这条不合格没有交付可结清，结论落在它被放弃这件事上）",
+      );
+    for (const one of plan.findings) console.log("  发现 · " + one);
+    sayNext(after);
+  },
+
+  "segment-fail": (plan, ctx) => {
+    const after = transact(ctx.flags, () => ({
+      k: "review.log",
+      s: ctx.session.id,
+      segment: plan.segment,
+      by: "agent",
+      verdict: plan.verdict,
+      brief: plan.brief,
+      briefDigest: plan.briefDigest,
+      results: plan.results,
+      findings: plan.findings,
+      ...plan.extra,
+    })).doc;
+    removeScratch(plan.scratch);
+    redraw(after, ctx.session.id);
+    console.log("审查不合格 · " + plan.segment + " · 退回 " + plan.rework.join("、") + " · " + plan.why);
+    console.log("  清单 " + plan.brief);
+    for (const one of plan.findings) console.log("  发现 · " + one);
+    console.log("  被点名的条目回到未做；补完再交，deed review --segment " + plan.segment + " 另出清单再审");
+  },
+};
 
 export default function review(argv) {
-
-  // Two verbs in one, on purpose: handing out the brief and landing a verdict
-  // are different people at different times.
-    const { flags } = parse(argv, "review");
-    guard(() => {
-      const { doc } = load();
-
-      const one = targetSession(doc, flags);
-    // ---- 现在该谁审：deed review --due ------------------------------------------------
-    // 宿主插件问这一句：有没有该审的、清单在哪、交给哪个名字（段复用、期新开）。
-    // 只读：不写账本、不生成文件、不起面板。没有活时印 {"kind":null}，机器读得懂。
-    if (flags.due) {
-      const due = reviewDue(doc, doc.config);
-      console.log(JSON.stringify(due ?? { kind: null }));
-      return;
-    }
-    // ---- 免审段：deed review --skip ----------------------------------------------------
-    // 审查设置说这一段不用审，于是没有结论可落——但段仍然要封，不然它永远开着，
-    // 谁也签不了收。封存要写清凭什么不用审：账本上"没人看过"必须留字，不能变成默认的沉默。
-    if (flags.skip) {
-      if (flags.all) fail("--skip 封的是一段：--all 判的是整期，一次只用一个");
-      const seg = flags.segment ? one.segments.find((s) => s.id === flags.segment) : openSegment(one);
-      if (!seg)
-        fail(
-          (flags.segment ? "会话 " + one.id + " 里没有段 " + flags.segment : "现在没有开着的段") +
-            "：账本里的段是 " +
-            (one.segments.map((s) => s.id + (s.closedAt ? "（已封存）" : "")).join("、") || "（一个都没有）"),
-        );
-      const take = takingSegment(one);
-      if (seg.plannedAt !== null && take && take.id !== seg.id && seg.closedAt === null)
-        fail("段 " + seg.id + " 还没轮到：现在收活的是 " + take.id + "，它关闭之后才轮到这一段");
-      const blockers = sealBlockers(doc.config, one, seg);
-      if (blockers.length > 0) fail("这一段不能封存：" + blockers.join("；"));
-      if (!flags.why) fail('封存要写清凭什么不用审：--why "…"');
-      const after = transact(flags, () => ({
-        k: "segment.seal",
-        s: one.id,
-        segment: seg.id,
-        why: flags.why,
-        by: "agent",
-      })).doc;
-      console.log("封存 · " + seg.id + " · " + flags.why);
-      const step = nextAction(after, after.config);
-      console.log("  下一步 · " + step.who + " · " + step.what + "：" + step.text);
-      console.log("  " + step.command);
-      return;
-    }
-    // ---- 期审：deed review --all -------------------------------------------------------
-    // 段审判「这一段对不对」；期审判「这一期做成的样子对不对、各段之间说不说得通」。
-    // 期审视的是各段之间说不说得通，不重判段里那些条目。
-    if (flags.all) {
-      if (flags.segment) fail("--all 判的是整期：--all 与 --segment 一次只用一个");
-      const session = one;
-      if (!flags.verdict) {
-      if (!flags.panel)
-        fail(
-          "出期审清单这件事只在面板上按：审查必须经过你同意（agent 或系统都不擅自启动）——" +
-            "打开 deed panel，等「开始审查」那个按钮亮起来按下去",
-        );
-        if (!needsPeriodReview(session))
-          fail(
-            "这一期还不到期审的时候：段都关了、没有未做与未判之后才有这一层" +
-              (openSegment(session) ? "（" + openSegment(session).id + " 还开着）" : "（还有条目没交付或没判）") +
-              "；到那时候用 deed review --all 出期审清单",
-          );
-        const handed = lastPeriodBrief(session);
-        if (handed && handed.withdrawnAt === undefined && handed.answeredBy === null) {
-          const file = path.resolve(ROOT, handed.brief);
-          const intact = fs.existsSync(file);
-          if (intact) {
-            console.log("期审清单 · " + handed.brief + "（已经出过，等结论落盘）");
-            console.log("  结论用 deed review --all --verdict pass|fail");
-            return;
-          }
-        }
-        const plan = planWhole(ROOT, session, stamp());
-        const brief = rel(ROOT, plan.file);
-        const guide = rel(ROOT, plan.guideFile);
-        transact(
-          flags,
-          () => ({
-            k: "review.brief",
-            s: session.id,
-            scope: "session",
-            goal: session.goal?.text ?? "这一期没有写下目的",
-            by: "agent",
-            ...(flags.auto ? { via: "auto" } : {}),
-            brief,
-            guide,
-          }),
-          () => writeBrief(plan, brief),
-        );
-        const nth = session.briefs.filter((b) => b.scope === "session").length + 1;
-        console.log("期审清单 · " + brief + "（审什么）· " + session.id + " 的第 " + nth + " 份");
-        console.log("  角色包 · " + guide + "（怎么审）· 两份一起交给期审的人");
-        console.log("  结论用 deed review --all --verdict pass|fail");
-        return;
-      }
-      const handed = lastPeriodBrief(session);
-      if (!handed) fail("这一期还没有期审清单：先 deed review --all 出一份");
-      if (handed.withdrawnAt !== undefined) fail("那份期审清单已经撤回（" + handed.brief + "）：另出一份再落结论");
-      const file = path.resolve(ROOT, handed.brief);
-      if (!fs.existsSync(file)) fail("期审清单不在了（" + handed.brief + "）：先 deed review --all 另出一份");
-      if (stalePeriod(session))
-        fail("这份期审清单出在最后一次段变动之前：它答的不是这一期现在的事，deed review --all 另出一份");
-      // 结论长什么样、点名的段对不对：问 cli/review-body.mjs，这里只把开关读成表。
-      const shape = periodVerdict({
-        verdict: flags.verdict,
-        why: flags.why,
-        findings: list(flags.finding),
-        rework: split(flags.rework).filter(Boolean),
-        segments: session.segments,
-      });
-      if (shape.refusals.length > 0) fail(shape.refusals[0]);
-      const { findings, rework } = shape;
-      const after = transact(flags, () => ({
-        k: "review.log",
-        s: session.id,
-        scope: "session",
-        goal: session.goal?.text ?? null,
-        by: "agent",
-        verdict: flags.verdict,
-        brief: handed.brief,
-        briefDigest: handed.briefDigest,
-        findings,
-        ...(flags.verdict === "fail" ? { rework, why: flags.why } : {}),
-      })).doc;
-      removeScratch(handed.brief);
-      if (flags.verdict === "pass") {
-        console.log("期审通过 · " + session.id + " · 这一期做成的样子成立，下一步是签收");
-        for (const one2 of findings) console.log("  发现 · " + one2);
-        const step = nextAction(after, after.config);
-        console.log("  下一步 · " + step.who + " · " + step.what + "：" + step.text);
-        console.log("  " + step.command);
-        return;
-      }
-      console.log("期审不合格 · " + session.id + " · 退回 " + rework.join("、") + " · " + flags.why);
-      for (const one2 of findings) console.log("  发现 · " + one2);
-      console.log("  被点名的段重新打开：那一段的条目保持交付，重判的是那一段");
-      return;
-    }
-      const seg = flags.segment ? one.segments.find((s) => s.id === flags.segment) : openSegment(one);
-      if (!seg)
-        fail(
-          flags.segment
-            ? "会话 " + one.id + " 里没有段 " + flags.segment + "：账本里的段是 " + (one.segments.map((s) => s.id).join("、") || "（一个都没有）")
-            : "现在没有待审的段",
-        );
-      if (seg.closedAt) fail("段 " + seg.id + " 已经封存，结论不能再落");
-      // 排在后头的段还没轮到：前一段判过、它接过活，才谈得上审它。
-      {
-        const take = takingSegment(one);
-        if (seg.plannedAt !== null && seg.closedAt === null && take && take.id !== seg.id)
-          fail(
-            "段 " + seg.id + " 还没轮到：现在收活的是 " + take.id +
-              "（清单里这一节是排好的下一段，它只记条目；前面那段判过、关闭之后这一段才接过活）",
-          );
-      }
-      // 审查通过、而且判的还是现在这份内容：这一段在等你判决，再落一份结论等于重判一遍。
-      // 判过之后又交了活的（结论过期），这一次就是该重审的那一步。
-      if (verdictStands(one, seg))
-        fail("段 " + seg.id + " 的审查已经通过了，在等你判决：结论已经落过，判完这一段才动");
-      // 撤回一份还没被回答的清单：这一段的冻结到此为止，改完再出下一份。它不是"清单过期"
-      // 那种自动判断——是一个人在账本上写下"这一份不作数"，谁写的、为什么都留着。
-      if (flags.withdraw) {
-        if (flags.verdict) fail("--withdraw 与 --verdict 是两件事：撤回这份清单，或者回答它，一次只做一件");
-        if (!flags.why) fail('撤回要说清为什么：--why "…"（这条会留在账本上，读的人靠它知道当时怎么回事）');
-        const handed = lastBrief(one, seg.id);
-        if (!handed) fail("段 " + seg.id + " 还没有发过清单：没有可撤回的那一份");
-        if (handed.withdrawnAt !== undefined) fail("这份清单已经撤回过了：" + handed.brief);
-        if (one.reviews.some((rv) => rv.brief === handed.brief))
-          fail("这份清单已经被回答过（" + handed.brief + "）：结论落过了，撤回它就是把历史改掉");
-        transact(flags, () => ({
-          k: "review.withdraw",
-          s: one.id,
-          segment: seg.id,
-          brief: handed.brief,
-          briefDigest: handed.briefDigest,
-          why: flags.why,
-          by: "agent",
-        }));
-        console.log("撤回清单 · " + seg.id + " · " + handed.brief);
-        console.log("  " + flags.why);
-        console.log("  这一段回到执行态：可以继续交付；改完再 deed review --segment " + seg.id + " 出下一份清单");
-        return;
-      }
-      if (!flags.verdict) {
-        // 出清单这件事只在面板上按：审查必须经过人同意，agent 与系统都不擅自启动。
-        if (!flags.panel)
-          fail(
-            "出这一段清单这件事只在面板上按：审查必须经过你同意（agent 或系统都不擅自启动）——" +
-              "打开 deed panel，等「开始审查 · " + seg.id + "」那个按钮亮起来按下去",
-          );
-        // 审查设置说这一段不用审（改动全落在免审路径）：不出清单。出了一份没人需要的卷子，
-        // 账本上就多一条「等着人回答的清单」，而这一段正确的结局是关闭。
-        if (!needsReview(doc.config, one, seg)) {
-          console.log("审查设置说这一段不用审（改动都落在免审路径）：不出清单与角色包，账本也不记一条等人回答的清单");
-          console.log("  关闭这一段：deed review --segment " + seg.id + ' --skip --why "凭什么不审"');
-          return;
-        }
-        // 清单写的是"这些条目、这些交付记录"。还有条目没交，清单就是一份没人能答的卷子：
-        // 交完再出，否则它一出生就是旧的。
-        const pending = tasksIn(one, seg).filter((task) => task.status === "todo");
-        if (pending.length > 0)
-          fail("段 " + seg.id + " 还有没交付的（" + pending.map((task) => task.id).join("、") + "）：清单等交付完再出");
-        const handed = lastBrief(one, seg.id);
-        const answered = handed && one.reviews.some((rv) => rv.brief === handed.brief);
-        if (handed && !answered) {
-          // 交出去的那份还在，就在等结论；删了就另出一份。
-          // 内容是否被改过不看指纹：审查期间不许改这一段由冻结管，改文件这件事发生在
-          // 冻结之后就是一次新的交付，账本上看得到。
-          const file = path.resolve(ROOT, handed.brief);
-          const pack = handed.guide ? path.resolve(ROOT, handed.guide) : null;
-          const intact = fs.existsSync(file) && (!pack || fs.existsSync(pack));
-          // 清单写的是它发出那一刻的条目与交付记录。之后这一段又动了（加任务、
-          // 交付、收回），这份清单就不再说这一段现在的事——换一份，别让人审旧内容。
-          const stale = !sheetHolds(one, seg);
-          if (intact && stale) console.log("上一份清单(" + handed.brief + ")写的那几条在它出门之后又动过：另出一份");
-          else if (intact) {
-            console.log("审查清单 · " + handed.brief + "（这一段已经出过，等结论落盘）");
-            console.log("  结论用 deed review --segment " + seg.id + " --verdict pass|fail");
-            return;
-          } else console.log("上一份清单(" + handed.brief + " 与角色包)改过或丢了：另出一份，旧的那条账本记录留着（它回答不了这一段现在的事）");
-        }
-        const plan = planBrief(ROOT, one, seg, stamp());
-        const brief = rel(ROOT, plan.file);
-        const guide = rel(ROOT, plan.guideFile);
-        transact(
-          flags,
-          () => ({
-            k: "review.brief",
-            s: one.id,
-            segment: seg.id,
-            brief,
-            guide,
-            tasks: plan.todo,
-            by: "agent",
-            ...(flags.auto ? { via: "auto" } : {}),
-          }),
-          () => writeBrief(plan, brief),
-        );
-        // 账本里已有几份，加上手上这份：一次审只回答一份清单。
-        const nth = one.briefs.filter((b) => (b.segment ?? null) === seg.id).length + 1;
-        console.log("审查清单 · " + brief + "（审什么）· " + seg.id + " 的第 " + nth + " 份");
-        // 第三份起提一句：同一段反复出清单，通常是上一份没看清哪里不够，而不是这一段真的又变了。
-        // 只提示不拦——拦下来会让人去编理由，而不是去读上一份。
-        if (nth >= 3) console.log("  提示 · 这一段已经出过 " + (nth - 1) + " 份清单：先看上一份的审查者点了哪几条，别从头再写一份");
-        console.log("  角色包 · " + guide + "（怎么审）· 两份一起交给审查者");
-        console.log("  结论用 deed review --segment " + seg.id + " --verdict pass|fail");
-        return;
-      }
-      // A verdict answers the document that was handed out. Writing a fresh one
-      // here would pin bytes produced after the reading -- a brief nobody read.
-      const handed = lastBrief(one, seg.id);
-      // 结论回答的是卷子：卷子上列的那几条交完了就行。卷子外新加的条目是下一份的事——
-      // 它们不该把这一份结论挡死（挡死等于作者每加一条就要换一份清单，审查者永远判不完）。
-      const onSheet = handed && Array.isArray(handed.tasks) && handed.tasks.length > 0 ? new Set(handed.tasks) : null;
-      const waiting = tasksIn(one, seg).filter((task) => task.status === "todo" && (onSheet === null || onSheet.has(task.id)));
-      // 先说人此刻该做的事：还有没交付的就先说这一句，再说缺清单。
-      if (waiting.length > 0)
-        fail("段 " + seg.id + " 还有没交付的（" + waiting.map((task) => task.id).join("、") + "）：结论只能落在交付之后");
-      if (!handed) fail("这一段还没有清单：先 deed review --segment " + seg.id + " 出清单，再把结论落回来");
-      if (handed.withdrawnAt !== undefined)
-        fail("这一段的那份清单已经撤回（" + handed.brief + "）：先 deed review --segment " + seg.id + " 重出一份，再落结论");
-      const file = path.resolve(ROOT, handed.brief);
-      if (!fs.existsSync(file)) fail("清单不在了（" + handed.brief + "）：先 deed review --segment " + seg.id + " 重出一份");
-      // 角色包和清单成对交出去，结论回答的是两份一起。换掉角色包（"怎么审"
-      // 被改成"随便过"）同样是一份没人读过的清单。
-      if (handed.guide) {
-        const pack = path.resolve(ROOT, handed.guide);
-        if (!fs.existsSync(pack)) fail("角色包不在了（" + handed.guide + "）：先 deed review --segment " + seg.id + " 重出一份");
-      }
-      // 结论回答的是卷子上那几条：卷子上的条目在它出门之后被动过，这份清单就不再说现在的事。
-      // 卷子外新加的条目不算（它们进下一份）——否则作者每加一条，审查者手上的活就作废一次。
-      if (!sheetHolds(one, seg))
-        fail("这一段在清单出过之后又动过（" + handed.brief + "）：结论只能回答清单上那几条，deed review --segment " + seg.id + " 另出一份再审");
-      // 结论长什么样、每条判定立不立得住：问 cli/review-body.mjs。这里只把开关读成表，
-      // 并在它被拒时停下——拒绝的那句话还是从这里说出来，先后不变。
-      const shape = segmentVerdict({
-        verdict: flags.verdict,
-        why: flags.why,
-        result: list(flags.result),
-        bulk: flags["result-all"],
-        findings: list(flags.finding),
-        rework: split(flags.rework).filter(Boolean),
-        session: one,
-        seg,
-        onSheet,
-      });
-      if (shape.refusals.length > 0) fail(shape.refusals[0]);
-      const { results, findings, rework, gaveUp } = shape;
-      const after = transact(flags, () => ({
-        k: "review.log",
-        s: one.id,
-        segment: seg.id,
-        by: "agent",
-        verdict: flags.verdict,
-        brief: handed.brief,
-        briefDigest: handed.briefDigest,
-        results,
-        findings,
-        ...(flags.verdict === "fail" ? { rework, why: flags.why } : {}),
-        ...(gaveUp.length > 0
-          ? { gaveUp: gaveUp.map((one2) => ({ id: one2.id, why: one2.deferredWhy ?? null })) }
-          : {}),
-      })).doc;
-      // 审查者的临时区随结论落地销毁：里面的调试文件不是这一段的活，留着只会被人当成这一段的真相。
-      removeScratch(handed.brief);
-      // 结论一落，这一段的样子就变了（打回的条目回到未做）：清单是账本画出来的，
-      // 文件里还勾着的那几条会让下一个读的人以为它们还交着。落完结论就重画一遍。
-      const draftFile = path.join(ROOT, ".deed", "plan.md");
-      if (fs.existsSync(draftFile))
-        fs.writeFileSync(draftFile, planDraft(after.sessions.find((one2) => one2.id === one.id)) + "\n", "utf8");
-      if (flags.verdict === "pass") {
-        console.log("审查通过 · " + seg.id + " · 交回给你判（段还开着，判决之后才关闭）");
-        console.log("  清单 " + handed.brief);
-        for (const one2 of gaveUp)
-          console.log("  被点名但已放弃 · " + one2.id + " · " + (one2.deferredWhy ?? "没写理由") + "（这条不合格没有交付可结清，结论落在它被放弃这件事上）");
-        for (const one2 of findings) console.log("  发现 · " + one2);
-        const step = nextAction(after, after.config);
-        console.log("  下一步 · " + step.who + " · " + step.what + "：" + step.text);
-        console.log("  " + step.command);
-        return;
-      }
-      console.log("审查不合格 · " + seg.id + " · 退回 " + rework.join("、") + " · " + flags.why);
-      console.log("  清单 " + handed.brief);
-      for (const one2 of findings) console.log("  发现 · " + one2);
-      console.log("  被点名的条目回到未做；补完再交，deed review --segment " + seg.id + " 另出清单再审");
+  const { flags } = parse(argv, "review");
+  guard(() => {
+    const { doc } = load();
+    const one = targetSession(doc, flags);
+    // 判定模块只问"在不在"：读盘这一步仍是外壳的。
+    const probe = { exists: (file) => fs.existsSync(path.resolve(ROOT, file)) };
+    // 开关读成表是外壳的事：判定只收"哪几条发现、要退回哪几条"。
+    const plan = reviewPlan({
+      flags,
+      doc,
+      session: one,
+      probe,
+      findings: list(flags.finding),
+      rework: split(flags.rework).filter(Boolean),
+      result: list(flags.result),
     });
-};
+    if (plan.refusal) return fail(plan.refusal);
+    return RUN[plan.mode](plan, { flags, session: one });
+  });
+}
