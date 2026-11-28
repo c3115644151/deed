@@ -110,6 +110,7 @@
 | `core/events/work-move.mjs` | events/work-move |
 | `core/events/work-run.mjs` | events/work-run |
 | `core/facts/errors.mjs` | facts/errors |
+| `core/facts/lookup.mjs` | facts/lookup |
 | `core/facts/paths.mjs` | facts/paths |
 | `core/facts/review.mjs` | facts/review |
 | `core/facts/segment.mjs` | facts/segment |
@@ -191,6 +192,6 @@
 | `lib/record.mjs` | 一条要落进账本的行 |
 | `lib/store.mjs` | store |
 | `lib/tmp.mjs` | lib/tmp.mjs |
-| `lib/tree.mjs` | tree |
+| `lib/tree.mjs` | ---- 同形函数体 |
 | `lib/version.mjs` | 版本 |
 | `lib/words.mjs` | words |

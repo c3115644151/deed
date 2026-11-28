@@ -2,14 +2,11 @@
 // 纯函数：doc/session/segment 进，值出。
 import { MEANING } from "../events/index.mjs";
 import { noway } from "./errors.mjs";
+import { mustFind } from "./lookup.mjs";
 import { awaitingVerdict } from "./review.mjs";
 import { awaitingJudgement } from "./review.mjs";
 
-export const segmentById = (session, id) => {
-  const segment = session.segments.find((one) => one.id === id);
-  if (!segment) noway(`这个会话里没有段：${id}`);
-  return segment;
-};
+export const segmentById = (session, id) => mustFind(session.segments, id, "段");
 
 export function segmentOf(session, at, v = 1) {
   settle(session);

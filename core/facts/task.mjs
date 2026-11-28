@@ -1,12 +1,9 @@
 // facts/task: 条目（task）的事实——它在哪一段、动过没有、上一次判定是什么。
 // 纯函数：session/task 进，值出。
 import { noway } from "./errors.mjs";
+import { mustFind } from "./lookup.mjs";
 
-export const taskOf = (session, id) => {
-  const task = session.tasks.find((one) => one.id === id);
-  if (!task) noway(`这个会话里没有任务：${id}`);
-  return task;
-};
+export const taskOf = (session, id) => mustFind(session.tasks, id, "任务");
 
 export const rederive = (task) => {
   const paths = [];

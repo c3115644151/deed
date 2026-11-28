@@ -27,13 +27,6 @@ export function reading(doc) {
   return openSegment(session) ? "execute" : "accept";
 }
 
-// A verdict that was voided by a rework is not a missing verdict: somebody
-// looked and the work came back. Saying "no verdict yet" would invite a judge
-// who has not seen anything to seal the segment.
-const voidedReview = (session, segment) => {
-  const ever = session.reviews.filter((one) => one.segment === segment?.id);
-  return ever.length > 0 && ever.every((one) => one.voidedAt !== null);
-};
 
 
 export const pressure = (session) => {
