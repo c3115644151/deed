@@ -53,13 +53,13 @@ const LIMITS = [
   { match: /^core\/fold\.mjs$/u, lines: 80, branches: 6, what: "core/fold.mjs（目标：分发器）" },
   { match: /^core\/events\.mjs$/u, lines: 220, branches: 12, what: "core/events.mjs（目标：拆成 events/<域>）" },
   { match: /^cli\/session\.mjs$/u, lines: 150, branches: 8, what: "cli/session.mjs（目标：只剩 io 帮助）" },
-  { match: /^board\/render\.mjs$/u, lines: 400, branches: 12, what: "board/render.mjs（目标：拆成 render/*）" },
+
   { match: /^core\/events\//u, lines: 220, branches: 12, what: "events/*" },
   { match: /^core\/replay\/reducers\//u, lines: 260, branches: 16, what: "replay/reducers/*" },
   { match: /^core\/policy\//u, lines: 150, branches: 8, what: "policy/*" },
   { match: /^core\/facts\//u, lines: 200, branches: 8, what: "facts/*" },
   { match: /^cli\/verbs\//u, lines: 200, branches: 10, what: "cli/verbs/*" },
-  { match: /^board\/render\//u, lines: 400, branches: 12, what: "board/render/*" },
+  { match: /^board\/render\//u, lines: 200, branches: 12, what: "board/render/*" },
 ];
 
 export const CHECKS = [
