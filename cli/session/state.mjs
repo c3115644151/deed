@@ -1,29 +1,33 @@
-// cli/session/state.mjs：deed state 印出来的那几屏字——这一期、下一步、段与条目、欠着什么。
-// 它只印，不算：该谁动由 core/policy/step.mjs 说，这里照抄。
 import fs from "node:fs";
 import path from "node:path";
-import { projectState } from "../../core/checks.mjs";
-import { currentSession, goalOf, reading, pressure } from "../../core/policy/session.mjs";
-import { nextAction } from "../../core/policy/step.mjs";
-import { byOrder, countIn, tasksIn } from "../../core/policy/task.mjs";
-import { openSegment, takingSegment } from "../../core/policy/segment.mjs";
-import { configDrift, needsReview, reviewOf, reviewState, verdictStands } from "../../core/policy/review.mjs";
-import { debt, signBlockers } from "../../core/policy/sign.mjs";
-import { userTurns } from "../../core/facts/turns.mjs";
-import { treeOf } from "../../lib/tree.mjs";
-import { paths } from "../../lib/store.mjs";
-import { readConfigFile } from "../../lib/store.mjs";
+import { spawnSync } from "node:child_process";
+import { digest } from "../../core/digest.mjs";
+import { fold } from "../../core/fold.mjs";
+import { onTheSheet } from "../../core/facts/task.mjs";
 import { findStaleTasks } from "../../core/stale.mjs";
+import { refused } from "../trace.mjs";
+import { EVENT_VERSION, UnknownKindError, validateEvent } from "../../core/events/index.mjs";
+import { currentVersion, unknownKindNotice } from "../../lib/version.mjs";
+import { projectState } from "../../core/checks.mjs";
+import { treeOf } from "../../lib/tree.mjs";
+import { countIn, tasksIn } from "../../core/policy/task.mjs";
+import { currentSession, goalOf, pressure, reading, sessionById } from "../../core/policy/session.mjs";
+import { debt, signBlockers } from "../../core/policy/sign.mjs";
+import { nextAction } from "../../core/policy/step.mjs";
+import { openSegment } from "../../core/policy/segment.mjs";
+import { reviewOf, configDrift, reviewState } from "../../core/policy/review.mjs";
+import { userTurns } from "../../core/facts/turns.mjs";
+import { append, appendMany, paths, readConfigFile, readEvents, withLock } from "../../lib/store.mjs";
+import { SPEC, closest } from "../spec.mjs";
 import { stamp0 } from "../../lib/format.mjs";
-import { ROOT, commandSurface, load, show, split } from "../session.mjs";
+import { ROOT } from "./base.mjs";
+import { load } from "./write.mjs";
+import { showSegments } from "./segments.mjs";
+import { commandSurface, show, split } from "../session.mjs";
 
-const REVIEW_LABEL = {
-  exempt: "免审（全部落在 exempt）",
-  missing: "要审 · 结论还没落盘",
-  pass: "审查通过",
-  fail: "审查不合格",
-  stale: "结论过期 · 审的是旧内容，要重审",
-};
+// cli/session/state.mjs：deed state 印出来的那几屏字——这一期、下一步、段与条目、欠着什么。
+// 它只印，不算：该谁动由 core/policy/step.mjs 说，这里照抄。
+
 
 export function printState() {
   const { doc, events } = load();
@@ -88,36 +92,7 @@ export function printState() {
         "  段 " + other.id + " · " + label + " · " + c.total + " 条（未做 " + c.todo + " · 已交付 " + (c.done + c.accepted) + "）",
       );
     }
-    if (!shown) {
-      console.log("  还没有段：范围说完就写第一条任务");
-    } else {
-      const count = countIn(open, shown);
-      console.log(
-        "  段 " + shown.id + " · 开于 " + stamp0(shown.openedAt) + " · " + count.total + " 条（未做 " + count.todo + " · 已交付 " + (count.done + count.accepted) + "）· " + (shown.closedAt
-          ? (shown.verdict === "exempt" ? "免审 · " : "判过 · ") + stamp0(shown.closedAt)
-          : REVIEW_LABEL[reviewState(config, open, shown)]),
-      );
-      for (const task of tasksIn(open, shown)) {
-        const mark = { todo: "○", done: "●", accepted: "✓", deferred: "…", dropped: "×" }[task.status];
-        console.log(
-          "    " + mark + " " + task.id + " " + task.title +
-            ((task.revived ?? []).length > 0 ? "（撤回过放弃）" : "") +
-            "  ·  " + task.criteria,
-        );
-      }
-      // 标准过期：只比对命令面（SPEC 的动词与开关），不猜、不挡动作。
-      // 陌生 agent 看到这一行就知道"这条要先重新理解，别照着旧做法敲"。
-      const surface = commandSurface();
-      const stale = surface ? findStaleTasks(open.tasks, open.segments, surface) : [];
-      for (const one of stale)
-        console.log("    " + one.id + " 的标准提到已经没有的写法：" + one.ref + "（" + one.why + "）——先重新理解这条，别照旧做法敲");
-
-      const review = reviewOf(open, shown);
-      if (review) {
-        console.log("    审查 " + review.id + " · " + review.by + " · " + review.verdict + " · " + stamp0(review.at));
-        for (const one of review.findings) console.log("      发现 · " + one);
-      }
-    }
+  showSegments(config, open, shown);
     const owed = debt(open);
     if (owed.deferred.length + owed.dropped.length > 0)
       console.log("  还没结 · 延后 " + show(owed.deferred) + " · 放弃 " + show(owed.dropped));

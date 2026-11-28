@@ -42,7 +42,13 @@
 | `cli/review/segment.mjs` | cli/review/segment.mjs |
 | `cli/review/withdraw.mjs` | cli/review/withdraw.mjs |
 | `cli/session.mjs` | The command surface. Every verb appends an eve |
+| `cli/session/base.mjs` | cli/session/base.mjs |
+| `cli/session/look.mjs` | cli/session/look.mjs |
+| `cli/session/parse.mjs` | cli/session/parse.mjs |
+| `cli/session/report.mjs` | cli/session/report.mjs |
+| `cli/session/segments.mjs` | cli/session/segments.mjs |
 | `cli/session/state.mjs` | cli/session/state.mjs |
+| `cli/session/write.mjs` | cli/session/write.mjs |
 | `cli/spec.mjs` | 一个动词认哪些开关，只有这一处说。parse 拿它拒掉拼错的开关，帮助也拿它排版 |
 | `cli/submit-body.mjs` | cli/submit-body.mjs |
 | `cli/submit/claims.mjs` | cli/submit/claims.mjs |

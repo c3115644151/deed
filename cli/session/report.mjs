@@ -1,0 +1,52 @@
+import fs from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { digest } from "../../core/digest.mjs";
+import { fold } from "../../core/fold.mjs";
+import { onTheSheet } from "../../core/facts/task.mjs";
+import { findStaleTasks } from "../../core/stale.mjs";
+import { refused } from "../trace.mjs";
+import { EVENT_VERSION, UnknownKindError, validateEvent } from "../../core/events/index.mjs";
+import { currentVersion, unknownKindNotice } from "../../lib/version.mjs";
+import { projectState } from "../../core/checks.mjs";
+import { treeOf } from "../../lib/tree.mjs";
+import { countIn, tasksIn } from "../../core/policy/task.mjs";
+import { currentSession, goalOf, pressure, reading, sessionById } from "../../core/policy/session.mjs";
+import { debt, signBlockers } from "../../core/policy/sign.mjs";
+import { nextAction } from "../../core/policy/step.mjs";
+import { openSegment } from "../../core/policy/segment.mjs";
+import { reviewOf, configDrift, reviewState } from "../../core/policy/review.mjs";
+import { userTurns } from "../../core/facts/turns.mjs";
+import { append, appendMany, paths, readConfigFile, readEvents, withLock } from "../../lib/store.mjs";
+import { SPEC, closest } from "../spec.mjs";
+import { stamp0 } from "../../lib/format.mjs";
+import { Refused, reject } from "./base.mjs";
+
+// cli/session/report.mjs：命令被拒时怎么说话——一句给屏幕、一句给观察层、一句给调用方。
+// 它不写账本：被拒的动作从未记账（重放之前就停了）。
+
+export function fail(message) {
+  reject(message);
+  // 被拒的那一句交给观察层：一次调用一行，由 dispatcher 落。账本上仍然一个字也不多。
+  refused(message);
+  throw new Refused(message);
+}
+
+export const guard = (fn) => {
+  try {
+    return fn();
+  } catch (err) {
+    if (err?.refused) return undefined;
+    if (err instanceof UnknownKindError) {
+      // 账本比程序新时，拒绝是对的（折不动就是折不动），但话要指对路：
+      // 这不是坏账，升级 deed 就能读。
+      const notice = unknownKindNotice(err.kind, err.writer, currentVersion(), err.meaning);
+      reject(notice.headline);
+      console.error("  " + notice.advice);
+      return undefined;
+    }
+    reject(err?.message ?? String(err));
+    return undefined;
+  }
+};
+
