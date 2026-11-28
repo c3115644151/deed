@@ -4,7 +4,8 @@
 import { nextAction } from "../core/policy/step.mjs";
 import { guard, parse, transact, transactMany, load } from "./session.mjs";
 
-const nextLine = (doc) => {
+// 落完账之后印下一步：这一步只有一处，别让每个动词自己拼三行。
+export const nextLine = (doc) => {
   const step = nextAction(doc, doc.config);
   console.log("  下一步 · " + step.who + " · " + step.what + "：" + step.text);
   console.log("  " + step.command);

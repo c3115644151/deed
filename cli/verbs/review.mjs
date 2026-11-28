@@ -11,15 +11,9 @@ import { nextAction } from "../../core/policy/step.mjs";
 import { rel } from "../../lib/store.mjs";
 import { planBrief, planWhole, removeScratch, writeBrief } from "../brief.mjs";
 import { draft as planDraft } from "../plan.mjs";
+import { nextLine } from "../command.mjs";
 import { reviewPlan } from "../review/route.mjs";
 import { ROOT, stamp, parse, load, split, list, transact, targetSession, fail, guard } from "../session.mjs";
-
-// 下一步只有一处：落完账之后问 core，再照原样印三行。
-const sayNext = (after) => {
-  const step = nextAction(after, after.config);
-  console.log("  下一步 · " + step.who + " · " + step.what + "：" + step.text);
-  console.log("  " + step.command);
-};
 
 // 上一份清单出过之后这一段又动过 / 改过丢了：只在重出一份之前提一句。
 const NOTICE = {
@@ -62,7 +56,7 @@ const RUN = {
       by: "agent",
     })).doc;
     console.log("封存 · " + plan.segment + " · " + plan.why);
-    sayNext(after);
+    nextLine(after);
   },
 
   // 手上那份期审清单还在：把路径再报一遍，不另写一份。
@@ -112,7 +106,7 @@ const RUN = {
     removeScratch(plan.scratch);
     console.log("期审通过 · " + ctx.session.id + " · 这一期做成的样子成立，下一步是签收");
     for (const one of plan.findings) console.log("  发现 · " + one);
-    sayNext(after);
+    nextLine(after);
   },
 
   "period-fail": (plan, ctx) => {
@@ -215,7 +209,7 @@ const RUN = {
           "（这条不合格没有交付可结清，结论落在它被放弃这件事上）",
       );
     for (const one of plan.findings) console.log("  发现 · " + one);
-    sayNext(after);
+    nextLine(after);
   },
 
   "segment-fail": (plan, ctx) => {

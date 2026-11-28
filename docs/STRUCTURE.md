@@ -24,6 +24,7 @@
 | `board/render/verdicts.mjs` | verdicts |
 | `board/serve.mjs` | serve |
 | `cli/brief.mjs` | 审查清单是唯一落到账本外、又要交给别人的文件 |
+| `cli/command.mjs` | cli/command.mjs |
 | `cli/debug/summary.mjs` | cli/debug/summary.mjs |
 | `cli/deed.mjs` | 命令面只做一件事 |
 | `cli/ledger.mjs` | 账本校验 |
@@ -80,7 +81,7 @@
 | `cli/verbs/init.mjs` | Printing the block is the only way deed helps  |
 | `cli/verbs/panel.mjs` | 一条命令只说一件事 |
 | `cli/verbs/plan.mjs` | 清单 |
-| `cli/verbs/point.mjs` | （还没写：补一句它回答什么） |
+| `cli/verbs/point.mjs` | deed point |
 | `cli/verbs/project.mjs` | "core=core |
 | `cli/verbs/reply.mjs` | 我这一侧说的话也是原文 |
 | `cli/verbs/review.mjs` | cli/verbs/review.mjs |
@@ -109,14 +110,20 @@
 | `core/events/work-expects.mjs` | events/work-expects |
 | `core/events/work-move.mjs` | events/work-move |
 | `core/events/work-run.mjs` | events/work-run |
+| `core/facts/ask-state.mjs` | facts/ask-state.mjs |
 | `core/facts/errors.mjs` | facts/errors |
 | `core/facts/lookup.mjs` | facts/lookup |
 | `core/facts/paths.mjs` | facts/paths |
+| `core/facts/review-state.mjs` | facts/review-state.mjs |
 | `core/facts/review.mjs` | facts/review |
+| `core/facts/segment-state.mjs` | facts/segment-state.mjs |
 | `core/facts/segment.mjs` | facts/segment |
+| `core/facts/session-state.mjs` | facts/session-state.mjs |
 | `core/facts/session.mjs` | facts/session |
 | `core/facts/sheet.mjs` | facts/sheet |
+| `core/facts/task-state.mjs` | facts/task-state.mjs |
 | `core/facts/task.mjs` | facts/task |
+| `core/facts/topic-state.mjs` | facts/topic-state.mjs |
 | `core/facts/turns.mjs` | facts/turns |
 | `core/fold.mjs` | fold |
 | `core/policy/period.mjs` | policy/period |
@@ -170,6 +177,7 @@
 | `core/policy/step/topics.mjs` | policy/step/topics |
 | `core/policy/task.mjs` | policy/task |
 | `core/replay/index.mjs` | replay |
+| `core/replay/owners.mjs` | core/replay/owners.mjs |
 | `core/replay/reducers/brief.mjs` | review 域（一） |
 | `core/replay/reducers/delivery.mjs` | work 域（二） |
 | `core/replay/reducers/legacy.mjs` | legacy 域 |

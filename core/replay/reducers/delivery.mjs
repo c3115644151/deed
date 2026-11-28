@@ -1,6 +1,8 @@
 // work 域（二）：交付与撤回。一条活从「没做」变成「做了」，以及延后、放弃这两种收尾。
 // 记账与挪动在 work.mjs。
 // 纯重放：doc 与 ev 进，改 doc；不读盘、不看时钟。
+import { roster } from "../../facts/session-state.mjs";
+import { backToTodo, markDone, markUndone, moveTo, park, reviveToTodo, touch } from "../../facts/task-state.mjs";
 import { meaningOf, MEANING } from "../../events/index.mjs";
 import { noway } from "../../facts/errors.mjs";
 import { sessionOf, taken } from "../../facts/session.mjs";
@@ -16,10 +18,10 @@ export const HANDLERS = {
         editable(session, task);
         // 冻结不在这里拦：账本里的行是已经发生的事实，重放不因为「这一段后来送了审」
         // 就把它判成坏账——读的一侧只读，拦在写的一侧（cli/session.mjs 的 refuseFrozen）。
-        task.touchedAt = ev.at;
+        touch(task, ev.at);
         if (task.status !== "todo" && task.status !== "done")
           noway(`任务 ${task.id} 不在未做状态：${task.status}`);
-        task.status = "done";
+        markDone(task, ev.at);
         // A delivery pins the content of every file it says it produced. Old
         // 老账本里的单文件交付记的是 digest + digestPath；新行记一串路径。
         // Both shapes read the same way from here on: one entry per file.
@@ -64,14 +66,12 @@ export const HANDLERS = {
         editable(session, task);
         // 撤回放弃、撤回一条改到下一段不改这里的字节，是记录层面的事；撤回一条交付会换掉
         // 审查者手上的文件——那一半拦在写的一侧。
-        task.touchedAt = ev.at;
         // 撤回也可以是撤回一条放弃/延后：账本只追加，撤的是它此刻的效力，不是那一行
         // 记录。放弃错了却只能新开一条，等于让账本里的错口径一直挂着，而新开的那条
         // 与旧的说的又是同一件事（事件含义第 15 版）。
         if (task.status === "dropped" || task.status === "deferred") {
           task.revived.push({ from: task.status, why: ev.why, by: ev.by ?? "agent", at: ev.at });
-          task.status = "todo";
-          task.deferredWhy = null;
+          reviveToTodo(task, ev.at);
           return;
         }
         // 撤回也可以是撤回一条「改到下一段」：段不是排期工具，把活挪进下一段只该发生在
@@ -82,12 +82,11 @@ export const HANDLERS = {
           const before = where > 0 ? session.segments[where - 1] : null;
           const left = session.segments[where] ?? null;
           if (before && left === session.segments[session.segments.length - 1]) {
-            task.segment = before.id;
-            task.touchedAt = ev.at;
+            moveTo(task, before.id, ev.at);
             // 它走空的那一段是个只剩计划的地方：自己开出来的段由条目生出来，条目回来了，
             // 段也就不该在（清单里排过的那一段留着，它是账本上写下的计划）。
             if (left.plannedAt === null && !session.tasks.some((one) => one.segment === left.id))
-              session.segments = session.segments.filter((one) => one !== left);
+              roster(session).dropSegment(left);
             return;
           }
         }
@@ -108,25 +107,21 @@ export const HANDLERS = {
         });
         // 撤回的交付不再替这些字节说话：这一段碰过的路径与大小重新由还在的交付算。
         rederive(task);
-        task.status = task.evidence.length > 0 ? "done" : "todo";
+        markUndone(task, ev.at);
         return;
   },
   "task.defer": (doc, ev) => {        const session = sessionOf(doc, ev);
         const task = taskOf(session, ev.id);
         editable(session, task);
         // 延后与放弃是记录层面的决定，换不掉审查者手上的字节：冻结不禁它们。
-        task.status = ev.k === "task.defer" ? "deferred" : "dropped";
-        task.deferredWhy = ev.why;
-        task.touchedAt = ev.at;
+        park(task, ev.k === "task.defer" ? "deferred" : "dropped", ev.why, ev.at);
         return;
   },
   "task.drop": (doc, ev) => {        const session = sessionOf(doc, ev);
         const task = taskOf(session, ev.id);
         editable(session, task);
         // 延后与放弃是记录层面的决定，换不掉审查者手上的字节：冻结不禁它们。
-        task.status = ev.k === "task.defer" ? "deferred" : "dropped";
-        task.deferredWhy = ev.why;
-        task.touchedAt = ev.at;
+        park(task, ev.k === "task.defer" ? "deferred" : "dropped", ev.why, ev.at);
         return;
   },
 };

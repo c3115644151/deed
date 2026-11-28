@@ -1,5 +1,6 @@
 // facts/segment: 段的事实——哪一段在收活、哪一段在等判决、这一段还收不收新条目。
 // 纯函数：doc/session/segment 进，值出。
+import { roster } from "./session-state.mjs";
 import { MEANING } from "../events/index.mjs";
 import { noway } from "./errors.mjs";
 import { mustFind } from "./lookup.mjs";
@@ -57,7 +58,7 @@ export const nextOpen = (session) => session.segments.filter((one) => one.closed
 // 落进一个谁也没打算做的段。
 
 export const settle = (session) => {
-  session.segments = session.segments.filter(
+  const kept = session.segments.filter(
     (one) =>
       // 清单排过的那一段即使还空着也算数；自己开出来的空格子不算——它会让下一条活
       // 落进一个谁也没打算做的段。
@@ -65,6 +66,7 @@ export const settle = (session) => {
       session.tasks.some((task) => task.segment === one.id) ||
       session.briefs.some((brief) => brief.segment === one.id),
   );
+  roster(session).keepSegments(kept);
 };
 
 // 这条判断从账本含义第 11 版起生效，之前的行按当时的样子重放：

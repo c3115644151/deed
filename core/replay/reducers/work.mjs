@@ -1,6 +1,8 @@
 // work 域（一）：条目怎么立、怎么改说法、怎么在段之间挪。
 // 第二件事（交付、撤回、延后、放弃）在 delivery.mjs——那是状态的转向，不是记账。
 // 纯重放：doc 与 ev 进，改 doc；不读盘、不看时钟。
+import { bumpCriteria, setCriteria, setOrder, setSource, setTitle } from "../../facts/task-state.mjs";
+import { exportTo } from "../../facts/topic-state.mjs";
 import { meaningOf, MEANING } from "../../events/index.mjs";
 import { noway } from "../../facts/errors.mjs";
 import { sessionOf, taken } from "../../facts/session.mjs";
@@ -28,8 +30,7 @@ export const HANDLERS = {
         if (ev.topic !== undefined && ev.topic !== null && !home) noway(`账本里没有议题 ${ev.topic}：条目不能来自没立过的议题`);
         if (home) {
           if (home.state !== "released") noway(`议题 ${home.id} 还没锁定出口：它还不能拆成任务`);
-          home.exportedAt = home.exportedAt ?? ev.at;
-          home.exported = [...(home.exported ?? []), ev.id];
+        exportTo(home, ev.id, ev.at);
         }
         session.tasks.push({
           id: ev.id,
@@ -59,28 +60,25 @@ export const HANDLERS = {
   },
   "task.context": (doc, ev) => {        const session = sessionOf(doc, ev);
         const task = taskOf(session, ev.id);
-        if (ev.source !== undefined) task.source = ev.source;
+        setSource(task, ev.source);
         return;
   },
   "task.title": (doc, ev) => {        const session = sessionOf(doc, ev);
         const task = taskOf(session, ev.id);
-        task.title = ev.title;
+        setTitle(task, ev.title, ev.at);
         // 改标题也算这条被动了：重审时"自上次判定以来动过"要看得见它。
-        task.touchedAt = ev.at;
         return;
   },
   "task.criteria": (doc, ev) => {        const session = sessionOf(doc, ev);
         const task = taskOf(session, ev.id);
-        task.criteria = ev.criteria;
-        task.changedCriteria = (task.changedCriteria ?? 0) + 1;
-        task.touchedAt = ev.at;
+        setCriteria(task, ev.criteria, ev.at);
+        bumpCriteria(task);
         return;
   },
   "task.order": (doc, ev) => {        const session = sessionOf(doc, ev);
         const task = taskOf(session, ev.id);
         editable(session, task);
-        task.order = ev.order;
-        task.touchedAt = ev.at;
+        setOrder(task, ev.order, ev.at);
         return;
   },
 };

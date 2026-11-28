@@ -1,4 +1,6 @@
 // replay/work/carry: 把没做完的条目改到下一段——以及把它拿回来。
+import { roster } from "../../facts/session-state.mjs";
+import { moveTo } from "../../facts/task-state.mjs";
 import { meaningOf, MEANING } from "../../events/index.mjs";
 import { noway } from "../../facts/errors.mjs";
 import { sessionOf, taken } from "../../facts/session.mjs";
@@ -21,7 +23,7 @@ export const CARRY_HANDLERS = {
         if (meaningOf(ev) >= MEANING.segmentsPlanned) {
           const at0 = session.segments.findIndex((one) => one.id === task.segment);
           const after = session.segments.slice(at0 + 1).find((one) => one.closedAt === null) ?? null;
-          if (after) task.segment = after.id;
+          if (after) moveTo(task, after.id);
           else
             noway(
               task.id + " 已经在最末那一段 " + task.segment +
@@ -49,11 +51,10 @@ export const CARRY_HANDLERS = {
                 `${task.id} 已经在下一段 ${task.segment} 里，而这一段还没有交过的活：先在这一段做完，或者先交一条`,
               );
             prep.carried = false;
-            task.segment = nextSegment(session, ev.at, true).id;
-          } else if (prep) task.segment = prep.id;
-          else task.segment = nextSegment(session, ev.at, true).id;
+            moveTo(task, nextSegment(session, ev.at, true).id);
+          } else if (prep) moveTo(task, prep.id);
+          else moveTo(task, nextSegment(session, ev.at, true).id);
         }
-        task.touchedAt = ev.at;
         settle(session);
         return;
   },
@@ -69,14 +70,14 @@ export const CARRY_HANDLERS = {
     if (to.closedAt !== null) noway(`${to.id} 已经封闭：条目回不去`);
     if (to.id === task.segment) noway(`${task.id} 已经在这一段（${to.id}）：没有可撤回的`);
     const from = task.segment;
-    task.segment = to.id;
+    moveTo(task, to.id, ev.at);
     // 走了空的段跟着消失：一个只剩格子的"下一段"会让下一条新活落进谁也没打算做的段。
     const left = session.segments.find((one) => one.id === from);
     const used =
       session.tasks.some((one) => one.segment === from) ||
       (session.briefs ?? []).some((one) => (one.segment ?? null) === from) ||
       session.reviews.some((one) => one.segment === from);
-    if (left && !used) session.segments = session.segments.filter((one) => one.id !== from);
+    if (left && !used) roster(session).lessSegment(from);
   
   },
 };

@@ -1,0 +1,57 @@
+// core/replay/owners.mjs：哪些字段只许哪几个模块写。
+//
+// 为什么要有它：概念不是从名字（task/segment…）读出来的，是从「谁写这片状态」推出来的。
+// 一个字段散在五六处赋值时，没有任何文件能回答「它现在是什么」——拆分挡不住这件事，只有声明加检查能挡。
+//
+// 为什么按字段名而不是「实体.字段」：代码里的变量名不可靠（home/one/segment 可能是同一片状态），
+// 而字段名是死的。代价是同名字段跨实体时会一起登记——所以登记的是「这片字段名的写者集合」，写清了就不是意外。
+export const OWNERS = {
+  // 条目
+  status: ["facts/task-state.mjs"],
+  evidence: ["facts/task-state.mjs"],
+  deferredWhy: ["facts/task-state.mjs"],
+  touchedAt: ["facts/task-state.mjs", "facts/segment-state.mjs"],
+  revived: ["facts/task-state.mjs"],
+  undone: ["facts/task-state.mjs"],
+  changedCriteria: ["facts/task-state.mjs"],
+  // 段
+  plannedAt: ["facts/segment-state.mjs"],
+  sealedBy: ["facts/segment-state.mjs"],
+  sealedWhy: ["facts/segment-state.mjs"],
+  sealedByReview: ["facts/segment-state.mjs"],
+  reviewedAt: ["facts/segment-state.mjs"],
+  reviewedBy: ["facts/segment-state.mjs"],
+  reviewAt: ["facts/segment-state.mjs"],
+  reviewBy: ["facts/segment-state.mjs"],
+  reviewVerdict: ["facts/segment-state.mjs"],
+  verdict: ["facts/segment-state.mjs"],
+  judgedAt: ["facts/segment-state.mjs"],
+  closedAt: ["facts/segment-state.mjs", "facts/session-state.mjs", "facts/ask-state.mjs"],
+  // 会话
+  goal: ["facts/session-state.mjs"],
+  closeKind: ["facts/session-state.mjs"],
+  sign: ["facts/session-state.mjs"],
+  words: ["facts/session-state.mjs"],
+  title: ["facts/session-state.mjs", "facts/task-state.mjs"],
+  points: ["facts/session-state.mjs", "facts/topic-state.mjs"],
+  topics: ["facts/session-state.mjs"],
+  segments: ["facts/session-state.mjs"],
+  // 审查与议题
+  voidedAt: ["facts/review-state.mjs"],
+  voidedBy: ["facts/review-state.mjs"],
+  voidedWhy: ["facts/review-state.mjs"],
+  supersededBy: ["facts/review-state.mjs"],
+  overturned: ["facts/review-state.mjs"],
+  body: ["facts/topic-state.mjs"],
+  state: ["facts/topic-state.mjs", "facts/ask-state.mjs"],
+  establishedAt: ["facts/topic-state.mjs"],
+  establishedBy: ["facts/topic-state.mjs"],
+  releasedAt: ["facts/topic-state.mjs"],
+  releasedBy: ["facts/topic-state.mjs"],
+  absorbedBy: ["facts/topic-state.mjs"],
+  exported: ["facts/topic-state.mjs"],
+  exportedAt: ["facts/topic-state.mjs"],
+  // 问题（ask）
+  decision: ["facts/ask-state.mjs"],
+  why2: ["facts/ask-state.mjs"],
+};

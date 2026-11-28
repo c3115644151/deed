@@ -1,6 +1,8 @@
 // talk 域：谁说了什么。原文两半（人说的 turn / 我说的 reply），以及从原文里挑出来的要点。
 // 纯重放：doc 与 ev 进，改 doc；不读盘、不看时钟。
 // 一个 kind 一个函数——加一类事实就是加一个函数，不改别人的分支。
+import { roster } from "../../facts/session-state.mjs";
+import { detachPoint } from "../../facts/topic-state.mjs";
 import { meaningOf, MEANING } from "../../events/index.mjs";
 import { noway } from "../../facts/errors.mjs";
 import { sessionOf, taken } from "../../facts/session.mjs";
@@ -36,8 +38,8 @@ export const HANDLERS = {
         if (ev.replaces && !source) noway(`账本里没有要点 ${ev.replaces}：改要点要点名已有的那一条`);
         if (source) {
           if (source.absorbedBy) noway(`要点 ${source.id} 已经被 ${source.absorbedBy} 收编：它是议题的历史来源，改要开新议题`);
-          session.points = session.points.filter((one) => one !== source);
-          for (const t of session.topics) t.points = t.points.filter((one) => one !== source.id);
+          roster(session).dropPoint(source);
+          for (const topic of session.topics) detachPoint(topic, source.id);
         } else if (taken(session, ev.id)) noway(`这个会话里已经有 ${ev.id} 了：改内容用同一个 id 再记一条（deed point ${ev.id} "…"）`);
         session.ids.add(ev.id);
         const wanted = ev.topic ?? source?.topic ?? null;

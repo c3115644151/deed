@@ -1,5 +1,6 @@
 // topic 域（两次确认）：人先按成立（正文成文），再按出口（锁定之后才能变成条目）。
 // 纯重放：doc 与 ev 进，改 doc；不读盘、不看时钟。
+import { absorb, establishWith, release } from "../../facts/topic-state.mjs";
 import { noway } from "../../facts/errors.mjs";
 import { sessionOf } from "../../facts/session.mjs";
 
@@ -17,14 +18,10 @@ export const HANDLERS = {
         }
         // 正文从账本里带过来：面板按的是同一份草稿，不能让页面上另写一份成文。
         if (!String(ev.body ?? topic.body).trim()) noway(`议题 ${topic.id} 还没有正文：统合后的正文要先写下来`);
-        topic.body = String(ev.body ?? topic.body);
-        topic.state = "established";
-        topic.establishedAt = ev.at;
-        topic.establishedBy = ev.by ?? null;
-        topic.points = [...new Set([...topic.points, ...named])];
+        establishWith(topic, { body: ev.body, points: named, at: ev.at, by: ev.by });
         for (const id of topic.points) {
           const point = session.points.find((one) => one.id === id);
-          if (point) { point.absorbedBy = topic.id; point.topic = topic.id; }
+        absorb(point, topic.id);
         }
         return;
   },
@@ -32,9 +29,7 @@ export const HANDLERS = {
         const topic = session.topics.find((one) => one.id === ev.id);
         if (!topic) noway(`账本里没有议题 ${ev.id}`);
         if (topic.state !== "established") noway(`议题 ${topic.id} 还没成立：先按成立那一下`);
-        topic.state = "released";
-        topic.releasedAt = ev.at;
-        topic.releasedBy = ev.by ?? null;
+        release(topic, ev.at, ev.by);
         return;
   },
 };
