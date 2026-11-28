@@ -1,7 +1,8 @@
 // cli/session/segments.mjs：状态里「这一段现在是什么样」那一屏——条目的记号、标准过期的提示、结论。
 // 它只印；一段收了多少、谁没做，都从 core 的问句里取。
 import { countIn, tasksIn } from "../../core/policy/task.mjs";
-import { reviewOf, reviewState } from "../../core/policy/review.mjs";
+import { reviewOf } from "../../core/policy/review/verdict.mjs";
+import { reviewState } from "../../core/policy/review/state.mjs";
 import { findStaleTasks } from "../../core/stale.mjs";
 import { stamp0 } from "../../lib/format.mjs";
 import { commandSurface } from "../session.mjs";

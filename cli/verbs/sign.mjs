@@ -1,4 +1,4 @@
-import { debt } from "../../core/policy/sign.mjs";
+import { debt } from "../../core/policy/sign/debt.mjs";
 import { nextAction } from "../../core/policy/step.mjs";
 import { parse, load, transact, targetSession, fail, guard, show } from "../session.mjs";
 

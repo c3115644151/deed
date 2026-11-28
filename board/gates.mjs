@@ -4,9 +4,12 @@
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { awaitingJudgement } from "../core/facts/review.mjs";
-import { signBlockers, exemptSegments, debt } from "../core/policy/sign.mjs";
+import { signBlockers } from "../core/policy/sign/blockers.mjs";
+import { exemptSegments } from "../core/policy/sign/exempt.mjs";
+import { debt } from "../core/policy/sign/debt.mjs";
 import { openSegment } from "../core/policy/segment.mjs";
-import { needsReview, reviewable, lastBrief } from "../core/policy/review.mjs";
+import { needsReview, reviewable } from "../core/policy/review/gate.mjs";
+import { lastBrief } from "../core/policy/review/brief.mjs";
 import { needsPeriodReview, lastPeriodBrief } from "../core/policy/period.mjs";
 
 // 面板按下「开始审查」之后，出清单这件事由命令自己做完（写两份文件、记一条 review.brief）。

@@ -5,7 +5,7 @@
 // 纯的：不读盘、不写盘、不印话。
 
 import { openSegment, takingSegment } from "../../core/policy/segment.mjs";
-import { verdictStands } from "../../core/policy/review.mjs";
+import { verdictStands } from "../../core/policy/review/stands.mjs";
 import { decided, refuse } from "./refusal.mjs";
 
 export const segmentDoor = ({ flags, session }) =>

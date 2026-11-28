@@ -1,7 +1,7 @@
 // cli/submit/redelivery.mjs
 // 已经交付过的条目又勾上了，那是什么意思。这份文件只回答这一个问题：
 // 是清单在重印事实（照旧跳过），还是有人在试"再交一版"（那要看这一段冻没冻）。
-import { onTheSheet } from "../../core/facts/task.mjs";
+import { onTheSheet } from "../../core/facts/sheet.mjs";
 import { refuse } from "./refusal.mjs";
 
 export const alreadyDelivered = (ctx, item, task) => {

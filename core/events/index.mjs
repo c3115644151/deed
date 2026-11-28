@@ -4,18 +4,23 @@
 import { UnknownKindError, EVENT_VERSION, MEANING, meaningOf, WHO, need, contextShape } from "./shape.mjs";
 import * as talk from "./talk.mjs";
 import * as topic from "./topic.mjs";
-import * as work from "./work.mjs";
-import * as review from "./review.mjs";
+import * as workEntry from "./work-entry.mjs";
+import * as workMove from "./work-move.mjs";
+import * as workDone from "./work-done.mjs";
+import * as reviewBrief from "./review-brief.mjs";
+import * as reviewLog from "./review-log.mjs";
+import * as reviewDecision from "./review-decision.mjs";
 import * as segment from "./segment.mjs";
 import * as session from "./session.mjs";
 import * as legacy from "./legacy.mjs";
 
 export { EVENT_VERSION, MEANING, meaningOf, WHO, UnknownKindError, need, contextShape };
 
-const DOMAINS = [talk, topic, work, review, segment, session, legacy];
+const DOMAINS = [talk, topic, workEntry, workMove, workDone, reviewBrief, reviewLog, reviewDecision, segment, session, legacy];
 const VALIDATE = Object.assign({}, ...DOMAINS.map((one) => one.VALIDATE));
 
-// 顺序是账本里第一次见到它们的顺序：清单与帮助按它排，别随手改。
+// 顺序由上表决定，域内按该域自己的顺序：它只用来认出"这一行是不是已知事件"，
+// 与印出来的次序无关；清单与帮助另有出处。
 export const EVENT_KINDS = DOMAINS.flatMap((one) => one.KINDS);
 
 export function validateEvent(ev, at) {

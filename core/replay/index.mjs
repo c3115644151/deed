@@ -5,7 +5,8 @@
 // 没有处理处的 kind 不是坏行：账本可能比程序新（见 lib/version.mjs 的说法）。
 
 import * as talk from "./reducers/talk.mjs";
-import * as topic from "./reducers/topic.mjs";
+import * as topicCreate from "./reducers/topic-create.mjs";
+import * as topicConfirm from "./reducers/topic-confirm.mjs";
 import * as work from "./reducers/work.mjs";
 import * as delivery from "./reducers/delivery.mjs";
 import * as brief from "./reducers/brief.mjs";
@@ -16,8 +17,9 @@ import * as legacy from "./reducers/legacy.mjs";
 
 const REGISTRY = new Map(
   Object.entries({
-    ...talk.HANDLERS, ...topic.HANDLERS, ...work.HANDLERS, ...delivery.HANDLERS,
-    ...brief.HANDLERS, ...verdict.HANDLERS, ...segment.HANDLERS, ...session.HANDLERS, ...legacy.HANDLERS,
+    ...talk.HANDLERS, ...topicCreate.HANDLERS, ...topicConfirm.HANDLERS, ...work.HANDLERS,
+    ...delivery.HANDLERS, ...brief.HANDLERS, ...verdict.HANDLERS, ...segment.HANDLERS,
+    ...session.HANDLERS, ...legacy.HANDLERS,
   }),
 );
 

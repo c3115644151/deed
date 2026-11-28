@@ -11,6 +11,7 @@ import { ROOT, parse, load, transactMany, targetSession, nextId, fail, guard, un
 import { numbersRefusal, planEvents } from "../submit-body.mjs";
 import { cachedRun, runExpectations, runOnce, reusedRun, writeRunCache } from "../submit/run.mjs";
 import { echoEach } from "../submit/echo.mjs";
+import { runGate } from "../submit/gate.mjs";
 
 // 这个 verb 只做记账：读盘、真跑 --run 与 期望、称字节、写账本、重画清单、印话。
 // 清单到事件的翻译（顺序、段号、每一条落什么、拒在哪一句）在 cli/submit-body.mjs。
@@ -39,13 +40,7 @@ export default function submit(argv) {
       const observed = command === null ? null : earlierRun ? earlierRun : runOnce(command);
       // 真跑过的结果先落进缓存：这一次就算被拒，下一次同一份字节不必再跑一遍。
       if (command !== null && !earlierRun) writeRunCache(observed.fingerprint, observed);
-      if (observed) {
-        if (observed.exit !== 0)
-          fail("--run 的命令没有跑通（退出 " + observed.exit + "）：这份东西不成立，先别记账" +
-            (observed.tail ? "；最后几行：" + observed.tail : ""));
-        if (observed.fail !== null && observed.fail !== 0)
-          fail("--run 的命令报了 " + observed.fail + " 条失败（" + observed.pass + "/" + observed.tests + " 通过）：红了不能记成交付");
-      }
+      runGate(observed);
       // --run 只给这一次真交的那几条核数：清单里早就交过的条目还带着当时的数，
       // 拿今天跑的条数去核它们，等于每交一条就把整份清单判错一次。
       const { doc: peek } = load();

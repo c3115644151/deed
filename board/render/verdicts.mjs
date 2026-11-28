@@ -4,7 +4,9 @@
 
 import { countIn } from "../../core/policy/task.mjs";
 import { periodReviewOf } from "../../core/policy/period.mjs";
-import { reviewOf, reviewState, verdictStands } from "../../core/policy/review.mjs";
+import { reviewOf } from "../../core/policy/review/verdict.mjs";
+import { reviewState } from "../../core/policy/review/state.mjs";
+import { verdictStands } from "../../core/policy/review/stands.mjs";
 import { STAMP, esc, when } from "./parts.mjs";
 import { findingList } from "./findings.mjs";
 import { verdictHistory } from "./verdict-history.mjs";

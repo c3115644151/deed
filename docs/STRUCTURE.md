@@ -24,11 +24,14 @@
 | `board/render/verdicts.mjs` | verdicts |
 | `board/serve.mjs` | serve |
 | `cli/brief.mjs` | 审查清单是唯一落到账本外、又要交给别人的文件 |
+| `cli/debug/summary.mjs` | cli/debug/summary.mjs |
 | `cli/deed.mjs` | 命令面只做一件事 |
 | `cli/ledger.mjs` | 账本校验 |
 | `cli/panel.mjs` | 面板跟着命令走，不跟着开机走 |
 | `cli/pins.mjs` | 一条交付记下的两样东西 |
 | `cli/plan.mjs` | plan |
+| `cli/point/check.mjs` | cli/point/check.mjs |
+| `cli/point/target.mjs` | cli/point/target.mjs |
 | `cli/review/period-answer.mjs` | cli/review/period-answer.mjs |
 | `cli/review/period-sheet.mjs` | cli/review/period-sheet.mjs |
 | `cli/review/period.mjs` | cli/review/period.mjs |
@@ -57,6 +60,7 @@
 | `cli/submit/entries.mjs` | cli/submit/entries.mjs |
 | `cli/submit/finish.mjs` | cli/submit/finish.mjs |
 | `cli/submit/forfeit.mjs` | cli/submit/forfeit.mjs |
+| `cli/submit/gate.mjs` | cli/submit/gate.mjs |
 | `cli/submit/numbers.mjs` | cli/submit/numbers.mjs |
 | `cli/submit/orders.mjs` | cli/submit/orders.mjs |
 | `cli/submit/prologue.mjs` | cli/submit/prologue.mjs |
@@ -66,9 +70,13 @@
 | `cli/submit/standards.mjs` | cli/submit/standards.mjs |
 | `cli/submit/subject.mjs` | cli/submit/subject.mjs |
 | `cli/submit/withdrawal.mjs` | cli/submit/withdrawal.mjs |
+| `cli/topic/body.mjs` | cli/topic/body.mjs |
+| `cli/topic/create.mjs` | cli/topic/create.mjs |
+| `cli/topic/look.mjs` | cli/topic/look.mjs |
+| `cli/topic/show.mjs` | cli/topic/show.mjs |
 | `cli/trace.mjs` | trace |
 | `cli/verbs/check.mjs` | 体检 |
-| `cli/verbs/debug.mjs` | 观察层只印量。这里的每一行都要能被人拿着工具复核 |
+| `cli/verbs/debug.mjs` | （还没写：补一句它回答什么） |
 | `cli/verbs/init.mjs` | Printing the block is the only way deed helps  |
 | `cli/verbs/panel.mjs` | 一条命令只说一件事 |
 | `cli/verbs/plan.mjs` | 清单 |
@@ -81,32 +89,84 @@
 | `cli/verbs/sign.mjs` | 签收与归档是同一支笔的两种落法 |
 | `cli/verbs/state.mjs` | 只读动词也过开关表 |
 | `cli/verbs/submit.mjs` | 这个 verb 只做记账 |
-| `cli/verbs/topic.mjs` | 「release」「establish」是人的动作，只在面板上按 |
+| `cli/verbs/topic.mjs` | deed topic |
 | `core/checks.mjs` | checks |
 | `core/digest.mjs` | 一处算指纹 |
 | `core/events/index.mjs` | events |
 | `core/events/legacy.mjs` | events/legacy |
-| `core/events/review.mjs` | events/review |
+| `core/events/review-brief.mjs` | events/review-brief |
+| `core/events/review-decision.mjs` | events/review-decision |
+| `core/events/review-log.mjs` | events/review-log |
+| `core/events/review-results.mjs` | events/review-results |
 | `core/events/segment.mjs` | events/segment |
 | `core/events/session.mjs` | events/session |
 | `core/events/shape.mjs` | events/shape |
 | `core/events/talk.mjs` | events/talk |
 | `core/events/topic.mjs` | events/topic |
-| `core/events/work.mjs` | events/work |
+| `core/events/work-bytes.mjs` | events/work-bytes |
+| `core/events/work-done.mjs` | events/work-done |
+| `core/events/work-entry.mjs` | events/work-entry |
+| `core/events/work-expects.mjs` | events/work-expects |
+| `core/events/work-move.mjs` | events/work-move |
+| `core/events/work-run.mjs` | events/work-run |
 | `core/facts/errors.mjs` | facts/errors |
 | `core/facts/paths.mjs` | facts/paths |
 | `core/facts/review.mjs` | facts/review |
 | `core/facts/segment.mjs` | facts/segment |
 | `core/facts/session.mjs` | facts/session |
+| `core/facts/sheet.mjs` | facts/sheet |
 | `core/facts/task.mjs` | facts/task |
 | `core/facts/turns.mjs` | facts/turns |
 | `core/fold.mjs` | fold |
 | `core/policy/period.mjs` | policy/period |
-| `core/policy/review.mjs` | policy/review |
+| `core/policy/phrase/fail.mjs` | policy/phrase/fail |
+| `core/policy/phrase/index.mjs` | policy/phrase |
+| `core/policy/phrase/period.mjs` | policy/phrase/period |
+| `core/policy/phrase/review.mjs` | policy/phrase/review |
+| `core/policy/phrase/segment.mjs` | policy/phrase/segment |
+| `core/policy/phrase/start.mjs` | policy/phrase/start |
+| `core/policy/phrase/topics.mjs` | policy/phrase/topics |
+| `core/policy/review/brief.mjs` | policy/review/brief |
+| `core/policy/review/drift.mjs` | policy/review/drift |
+| `core/policy/review/due-period.mjs` | policy/review/due-period |
+| `core/policy/review/due-segment.mjs` | policy/review/due-segment |
+| `core/policy/review/due-sheet.mjs` | policy/review/due-sheet |
+| `core/policy/review/due.mjs` | policy/review/due |
+| `core/policy/review/gate.mjs` | policy/review/gate |
+| `core/policy/review/hand.mjs` | policy/review/hand |
+| `core/policy/review/scale.mjs` | policy/review/scale |
+| `core/policy/review/stands.mjs` | policy/review/stands |
+| `core/policy/review/state.mjs` | policy/review/state |
+| `core/policy/review/task-needs.mjs` | policy/review/task-needs |
+| `core/policy/review/verdict.mjs` | policy/review/verdict |
+| `core/policy/review/weight.mjs` | policy/review/weight |
 | `core/policy/segment.mjs` | policy/segment |
 | `core/policy/session.mjs` | policy/session |
-| `core/policy/sign.mjs` | policy/sign |
+| `core/policy/sign/blockers.mjs` | policy/sign/blockers |
+| `core/policy/sign/debt.mjs` | policy/sign/debt |
+| `core/policy/sign/exempt.mjs` | policy/sign/exempt |
+| `core/policy/sign/open-stop.mjs` | policy/sign/open-stop |
+| `core/policy/sign/period-stop.mjs` | policy/sign/period-stop |
+| `core/policy/sign/pin-stop.mjs` | policy/sign/pin-stop |
+| `core/policy/sign/seal.mjs` | policy/sign/seal |
+| `core/policy/sign/topic-stop.mjs` | policy/sign/topic-stop |
+| `core/policy/sign/work-stop.mjs` | policy/sign/work-stop |
 | `core/policy/step.mjs` | policy/step |
+| `core/policy/step/deliver.mjs` | policy/step/deliver |
+| `core/policy/step/fail-brief.mjs` | policy/step/fail-brief |
+| `core/policy/step/fail-closed.mjs` | policy/step/fail-closed |
+| `core/policy/step/fail-stuck.mjs` | policy/step/fail-stuck |
+| `core/policy/step/fail.mjs` | policy/step/fail |
+| `core/policy/step/judgement.mjs` | policy/step/judgement |
+| `core/policy/step/missing.mjs` | policy/step/missing |
+| `core/policy/step/named.mjs` | policy/step/named |
+| `core/policy/step/opening.mjs` | policy/step/opening |
+| `core/policy/step/period.mjs` | policy/step/period |
+| `core/policy/step/pin.mjs` | policy/step/pin |
+| `core/policy/step/review.mjs` | policy/step/review |
+| `core/policy/step/sign.mjs` | policy/step/sign |
+| `core/policy/step/stale.mjs` | policy/step/stale |
+| `core/policy/step/topics.mjs` | policy/step/topics |
 | `core/policy/task.mjs` | policy/task |
 | `core/replay/index.mjs` | replay |
 | `core/replay/reducers/brief.mjs` | review 域（一） |
@@ -115,8 +175,10 @@
 | `core/replay/reducers/segment.mjs` | segment 域 |
 | `core/replay/reducers/session.mjs` | session 域 |
 | `core/replay/reducers/talk.mjs` | talk 域 |
-| `core/replay/reducers/topic.mjs` | topic 域 |
+| `core/replay/reducers/topic-confirm.mjs` | topic 域（两次确认） |
+| `core/replay/reducers/topic-create.mjs` | topic 域（创建） |
 | `core/replay/reducers/verdict.mjs` | review 域（二） |
+| `core/replay/reducers/work-carry.mjs` | replay/work/carry |
 | `core/replay/reducers/work.mjs` | work 域（一） |
 | `core/replay/verdict/apply.mjs` | replay/verdict/apply |
 | `core/replay/verdict/check.mjs` | replay/verdict/check |

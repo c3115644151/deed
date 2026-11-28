@@ -1,45 +1,11 @@
-import { ROOT, parse, guard } from "../session.mjs";
-import { GROUPS, SPEC } from "../spec.mjs";
-import { readTraces, byVerb } from "../trace.mjs";
-
-// 观察层只印量。这里的每一行都要能被人拿着工具复核：
-// 窗口多少天、多少次调用、每条命令几次、退出码分布、耗时、哪些开关在窗口内没出现、
-// 程序打出的那些话各出现几次。这里不解释这些量，也不替读的人下判断。
-
-const ms = (one) => (one === null || one === undefined ? null : one);
-const round = (one) => (one === null ? "—" : String(one));
-const secs = (one) => (one === null ? "—" : one < 1000 ? one + "ms" : (one / 1000).toFixed(1) + "s");
-
-const groupOf = (verb) => GROUPS.find((one) => one.verbs.includes(verb))?.title ?? "";
-
-// SPEC 里有、窗口内一次都没出现过。这是量出来的，不是想出来的。
-const absentVerbs = (rows) => {
-  const seen = new Set(rows.map((one) => one.verb));
-  return Object.keys(SPEC).filter((one) => !seen.has(one) && one !== "debug");
-};
-
-const absentSwitches = (rows) => {
-  const used = new Set(rows.flatMap((one) => one.switches ?? []));
-  const out = [];
-  for (const [verb, spec] of Object.entries(SPEC))
-    for (const flag of spec.flags ?? []) if (!used.has("--" + flag)) out.push({ verb, flag: "--" + flag });
-  return out;
-};
-
+import { parse, ROOT, guard } from "../session.mjs";
+import { groupOf, ms, secs, summarize } from "../debug/summary.mjs";
 export default function debug(argv) {
   const { flags } = parse(argv, "debug");
   guard(() => {
     const days = Number(flags.days ?? 30);
     const window = Number.isFinite(days) && days > 0 ? days : 30;
-    const rows = readTraces(ROOT, window);
-    const verbs = byVerb(rows);
-    const absent = absentVerbs(rows);
-    const switches = absentSwitches(rows);
-    const whys = new Map();
-    for (const one of verbs) for (const w of one.whys) whys.set(w.why, (whys.get(w.why) ?? 0) + w.n);
-    const refusals = [...whys.entries()].sort((a, b) => b[1] - a[1]);
-    const first = rows[0]?.at ?? null;
-    const last = rows[rows.length - 1]?.at ?? null;
+    const { rows, verbs, absent, switches, refusals, first, last } = summarize(ROOT, window);
 
     if (flags.json) {
       console.log(

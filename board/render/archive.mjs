@@ -2,7 +2,8 @@
 // 只画已经不在手上的期；正在推进的那一期由三屏来讲。
 
 import { currentSession } from "../../core/policy/session.mjs";
-import { reviewOf, reviewState } from "../../core/policy/review.mjs";
+import { reviewOf } from "../../core/policy/review/verdict.mjs";
+import { reviewState } from "../../core/policy/review/state.mjs";
 import { STAMP, esc, when } from "./parts.mjs";
 
 export function archiveBlock(doc, zone) {

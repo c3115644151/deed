@@ -1,6 +1,5 @@
 // facts/task: 条目（task）的事实——它在哪一段、动过没有、上一次判定是什么。
 // 纯函数：session/task 进，值出。
-import { awaitingVerdict, awaitingJudgement } from "./review.mjs";
 import { noway } from "./errors.mjs";
 
 export const taskOf = (session, id) => {
@@ -23,26 +22,6 @@ export const rederive = (task) => {
   task.sizes = sizes;
   return task;
 };
-
-export const onTheSheet = (session, segmentId, taskId) => {
-  const segment = session.segments.find((one) => one.id === segmentId);
-  if (!segment) return false;
-  if (awaitingVerdict(session, segment)) {
-    const last = (session.briefs ?? []).filter((one) => one.scope === "segment" && one.segment === segment.id).at(-1);
-    if (!last) return false;
-    return Array.isArray(last.tasks) ? last.tasks.includes(taskId) : true;
-  }
-  if (awaitingJudgement(session, segment)) {
-    const live = session.reviews.filter((one) => one.voidedAt === null && one.scope === "segment" && one.segment === segment.id);
-    const last = live.at(-1);
-    if (!last) return false;
-    return Array.isArray(last.results) ? last.results.some((one) => one.id === taskId) : true;
-  }
-  return false;
-};
-
-// 下一个段：队列里最后一个还没关闭的段（清单排好的就是它）。
-
 
 export const lastResultOf = (session, id) => {
   const hits = session.reviews

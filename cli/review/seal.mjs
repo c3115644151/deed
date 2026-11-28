@@ -6,7 +6,7 @@
 // 纯的：不读盘、不写盘、不印话；封存的账本形状由 verb 按这里交回的字段落。
 
 import { openSegment, takingSegment } from "../../core/policy/segment.mjs";
-import { sealBlockers } from "../../core/policy/sign.mjs";
+import { sealBlockers } from "../../core/policy/sign/seal.mjs";
 import { decided, refuse } from "./refusal.mjs";
 
 export const sealPlan = ({ flags, session, config }) =>

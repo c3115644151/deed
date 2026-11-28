@@ -7,7 +7,8 @@ import { checkVerdict } from "../verdict/check.mjs";
 import { sessionOf, taken } from "../../facts/session.mjs";
 import { segmentById, segmentOf, nextSegment, nextOpen, settle, sealed, editable } from "../../facts/segment.mjs";
 import { awaitingVerdict } from "../../facts/review.mjs";
-import { taskOf, rederive, onTheSheet, lastResultOf, settledSince } from "../../facts/task.mjs";
+import { taskOf, rederive, lastResultOf, settledSince } from "../../facts/task.mjs";
+import { onTheSheet } from "../../facts/sheet.mjs";
 import { awaitingJudgement } from "../../facts/review.mjs";
 
 export const HANDLERS = {

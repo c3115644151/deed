@@ -12,7 +12,7 @@ import { pressure, reading, currentSession } from "../core/policy/session.mjs";
 import { countIn } from "../core/policy/task.mjs";
 import { openSegment } from "../core/policy/segment.mjs";
 import { nextAction } from "../core/policy/step.mjs";
-import { signBlockers } from "../core/policy/sign.mjs";
+import { signBlockers } from "../core/policy/sign/blockers.mjs";
 import { readEvents } from "../lib/store.mjs";
 import { currentVersion, unknownKindNotice } from "../lib/version.mjs";
 import { wordsNotice } from "../lib/words.mjs";

@@ -1,0 +1,38 @@
+// events/work-entry: 一条活怎么写进来——加的什么、依据哪一句、标题与标准。
+import { need, contextShape } from "./shape.mjs";
+
+export const KINDS = ["task.add","task.context","task.title","task.criteria"];
+
+export const VALIDATE = {
+  "task.add": (ev, meaning) => {
+      need(ev, "id");
+      need(ev, "title");
+      need(ev, "criteria");
+      if (ev.order !== undefined && (!Number.isInteger(ev.order) || ev.order < 1))
+        throw new Error("task.add 的 order 要是不小于 1 的整数：清单上写 先后：1");
+      // 从议题里拆出来的条目带着议题号：它是这一条活从哪来的唯一记法。
+      if (ev.topic !== undefined && ev.topic !== null && !/^I\d+$/u.test(String(ev.topic)))
+        throw new Error("task.add 的 topic 要写成议题号 I1：" + ev.topic);
+      contextShape(ev);
+      return;
+  },
+  "task.context": (ev, meaning) => {
+      need(ev, "id");
+      if (ev.source === undefined) throw new Error("task.context 要写一行 依据：");
+      contextShape(ev);
+      return;
+  },
+  "task.title": (ev, meaning) => {
+      need(ev, "id");
+      need(ev, "title");
+      return;
+  },
+  "task.criteria": (ev, meaning) => {
+      need(ev, "id");
+      need(ev, "criteria");
+      need(ev, "why");
+      if (typeof ev.criteria !== "string" || ev.criteria.trim() === "")
+        throw new Error("task.criteria 要把标准写成一句话");
+      return;
+  },
+};

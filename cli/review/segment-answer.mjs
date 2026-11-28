@@ -6,7 +6,7 @@
 // 纯的：不读盘、不写盘、不印话。文件在不在由调用者传进来的 probe 回答。
 
 import { tasksIn } from "../../core/policy/task.mjs";
-import { lastBrief, sheetHolds } from "../../core/policy/review.mjs";
+import { lastBrief, sheetHolds } from "../../core/policy/review/brief.mjs";
 import { segmentVerdict } from "./segment.mjs";
 import { decided, refuse } from "./refusal.mjs";
 

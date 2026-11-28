@@ -3,7 +3,7 @@
 
 import { lastPeriodBrief, needsPeriodReview } from "../../core/policy/period.mjs";
 import { goalOf } from "../../core/policy/session.mjs";
-import { signBlockers } from "../../core/policy/sign.mjs";
+import { signBlockers } from "../../core/policy/sign/blockers.mjs";
 import { check, esc, screenHead, when } from "./parts.mjs";
 import { periodVerdictCard, verdictCard } from "./verdicts.mjs";
 

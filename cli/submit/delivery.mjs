@@ -2,7 +2,7 @@
 // 这一次交付指着什么、落成哪一条 task.done。这份文件只回答这一个问题：
 // 勾上了的这一条，现在能不能交、交的时候要带哪些事实。
 import { takingSegment } from "../../core/policy/segment.mjs";
-import { onTheSheet } from "../../core/facts/task.mjs";
+import { onTheSheet } from "../../core/facts/sheet.mjs";
 import { refuse } from "./refusal.mjs";
 import { alreadyDelivered } from "./redelivery.mjs";
 

@@ -4,7 +4,7 @@
 //
 // 纯的：不读盘、不写盘、不印话。
 
-import { lastBrief } from "../../core/policy/review.mjs";
+import { lastBrief } from "../../core/policy/review/brief.mjs";
 import { decided, refuse } from "./refusal.mjs";
 
 export const withdrawPlan = ({ flags, session, seg }) =>

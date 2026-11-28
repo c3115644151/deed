@@ -1,14 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fold } from "../core/fold.mjs";
-import { onTheSheet, settledSince  } from "../core/facts/task.mjs";
+import { settledSince } from "../core/facts/task.mjs";
+import { onTheSheet } from "../core/facts/sheet.mjs";
 import { awaitingJudgement } from "../core/facts/review.mjs";
 import { byOrder, pointsAtNothing, unpinned } from "../core/policy/task.mjs";
-import { freshBrief, reviewDue, sheetHolds, verdictStands, needsReview, reviewOf, reviewState, reviewable } from "../core/policy/review.mjs";
+import { freshBrief, sheetHolds } from "../core/policy/review/brief.mjs";
+import { reviewDue } from "../core/policy/review/due.mjs";
+import { verdictStands } from "../core/policy/review/stands.mjs";
+import { needsReview, reviewable } from "../core/policy/review/gate.mjs";
+import { reviewOf } from "../core/policy/review/verdict.mjs";
+import { reviewState } from "../core/policy/review/state.mjs";
 import { stalePeriod } from "../core/policy/period.mjs";
 import { nextAction } from "../core/policy/step.mjs";
 import { reading } from "../core/policy/session.mjs";
-import { sealBlockers, signBlockers } from "../core/policy/sign.mjs";
+import { sealBlockers } from "../core/policy/sign/seal.mjs";
+import { signBlockers } from "../core/policy/sign/blockers.mjs";
 
 const config = { review: { required: ["src/**", "core/**", "apps/**"], exempt: ["docs/**", "*.md"] } };
 // 期审：段都关了之后，这一期做成的样子还要有人判。它记在整期上，判的不是条目。
