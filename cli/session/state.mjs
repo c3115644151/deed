@@ -24,7 +24,6 @@ import { append, appendMany, paths, readConfigFile, readEvents, withLock } from 
 import { SPEC, closest } from "../spec.mjs";
 import { stamp0 } from "../../lib/format.mjs";
 import { ROOT } from "./base.mjs";
-import { load } from "./write.mjs";
 import { showSegments } from "./segments.mjs";
 import { commandSurface, show, split } from "../session.mjs";
 
@@ -32,8 +31,7 @@ import { commandSurface, show, split } from "../session.mjs";
 // 它只印，不算：该谁动由 core/policy/step.mjs 说，这里照抄。
 
 
-export function printState() {
-  const { doc, events } = load();
+export function printState(doc, events) {
   const config = doc.config;
   const open = currentSession(doc);
   // 没接过 deed 的目录不能看起来"一切正常"：状态里每个字都得有账本撑着。
