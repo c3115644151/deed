@@ -59,6 +59,7 @@ const LIMITS = [
   { match: /^core\/policy\//u, lines: 150, branches: 8, what: "policy/*" },
   { match: /^core\/facts\//u, lines: 200, branches: 8, what: "facts/*" },
   { match: /^cli\/verbs\//u, lines: 200, branches: 10, what: "cli/verbs/*" },
+  { match: /^cli\/(submit|review)\//u, lines: 200, branches: 10, what: "cli/submit|review/*（纯函数那半边）" },
   { match: /^board\/render\//u, lines: 200, branches: 12, what: "board/render/*" },
 ];
 
