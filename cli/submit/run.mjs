@@ -1,0 +1,94 @@
+// cli/submit/run.mjs：真跑一条命令，并把它的数读出来（--run 与「期望：」都走这里）。
+// 它动的是真的工作区——这是 io 那一侧的东西，所以留在 cli 层，不进 core。
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { rel, workspaceFingerprint } from "../../lib/store.mjs";
+import { prints } from "../pins.mjs";
+import { ROOT, fail } from "../session.mjs";
+import { expectLines } from "../submit-body.mjs";
+export const summary = (text) => {
+  const num = (name) => {
+    const hit = new RegExp("(?:^# " + name + " |\u2139 " + name + " )(\\d+)", "mu").exec(text);
+    return hit ? Number(hit[1]) : null;
+  };
+  return { tests: num("tests"), pass: num("pass"), fail: num("fail") };
+};
+
+// 自己是在测试进程里被调起来的（node --test 会给子进程设 NODE_TEST_CONTEXT）：
+// 把那个变量带进被测命令，它的总结行会换成另一种格式，条数就采不到。
+export const cleanEnv = () => {
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  return env;
+};
+
+export const runOnce = (command) => {
+  // 跑之前取指纹：命令自己可能写工作区（测试会造临时文件），跑完之后那份字节
+  // 已经不是"我要交的那份"了——记的是它跑之前站的那一版。
+  const fingerprint = workspaceFingerprint(ROOT);
+  const at = new Date().toISOString();
+  const r = spawnSync(command, { shell: true, cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 24, env: cleanEnv() });
+  const text = (r.stdout ?? "") + (r.stderr ?? "");
+  return { command, exit: r.status ?? -1, ...summary(text), fingerprint, at, tail: text.trim().split("\n").slice(-4).join(" / ") };
+};
+
+// 同一份字节上跑过的同一条命令，不必再跑：那次的结果连同它站的那一版指纹都在账本里。
+// 认它的只有一条——指纹一样。变了就照旧真跑，绝不拿旧数冒充新的。
+export const runCachePath = () => path.join(ROOT, ".deed", "tmp", "runs.json");
+export const readRunCache = () => {
+  try {
+    return JSON.parse(fs.readFileSync(runCachePath(), "utf8"));
+  } catch {
+    return {};
+  }
+};
+export const writeRunCache = (fingerprint, entry) => {
+  try {
+    fs.mkdirSync(path.dirname(runCachePath()), { recursive: true });
+    const all = readRunCache();
+    all[fingerprint] = entry;
+    fs.writeFileSync(runCachePath(), JSON.stringify(all, null, 1) + "\n", "utf8");
+  } catch {
+    // 缓存写不进去不影响记账：它省的只是时间，不是事实。
+  }
+};
+export const cachedRun = (command, fingerprint) => {
+  const one = readRunCache()[fingerprint];
+  if (!one || one.command !== command) return null;
+  return one;
+};
+export const reusedRun = (events, command, fingerprint) => {
+  for (let at = events.length - 1; at >= 0; at -= 1) {
+    const one = events[at];
+    if (one.k !== "task.done" || !one.run) continue;
+    if (one.run.command !== command || !one.run.fingerprint) continue;
+    if (one.run.fingerprint !== fingerprint) continue;
+    return one.run;
+  }
+  return null;
+};
+
+// 交付记录里写着多少比多少，与 --run 采到的对不上就是抄来的数：比法与那句拒绝都在
+// cli/submit-body.mjs 的 numbersRefusal 里——这里只负责在被拒时停下。
+
+// 交回真跑过的那几条：账本里要留下「这条说法是怎么核的」，不然它只是话。
+export const runExpectations = (item) => {
+  const list = expectLines(item.claim ?? "");
+  const done = [];
+  if (list.length > 5) fail(item.id + " 写了 " + list.length + " 条期望：一次交付最多核 5 条，多的写进下一次的交付记录");
+  for (const one of list) {
+    const r = spawnSync(one.command, { shell: true, cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 24, env: cleanEnv() });
+    const text = (r.stdout ?? "") + (r.stderr ?? "");
+    if (text.includes(one.want)) {
+      done.push({ command: one.command, want: one.want });
+      continue;
+    }
+    fail(
+      item.id + " 的期望没跑出来：命令「" + one.command + "」要看到「" + one.want + "」，实际是「" +
+        text.trim().split("\n").slice(0, 2).join(" / ").slice(0, 200) + "」",
+    );
+  }
+  return done;
+};
+

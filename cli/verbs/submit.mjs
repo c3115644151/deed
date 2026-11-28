@@ -8,7 +8,9 @@ import { prints, weigh } from "../pins.mjs";
 import { draft as planDraft, parse as parsePlan } from "../plan.mjs";
 import { checkLanded } from "../../lib/landed.mjs";
 import { ROOT, parse, load, transactMany, targetSession, nextId, fail, guard, undoesOf, commandSurface } from "../session.mjs";
-import { expectLines, numbersRefusal, planEvents } from "../submit-body.mjs";
+import { numbersRefusal, planEvents } from "../submit-body.mjs";
+import { cachedRun, runExpectations, runOnce, reusedRun, writeRunCache } from "../submit/run.mjs";
+import { echoEach } from "../submit/echo.mjs";
 
 // 这个 verb 只做记账：读盘、真跑 --run 与 期望、称字节、写账本、重画清单、印话。
 // 清单到事件的翻译（顺序、段号、每一条落什么、拒在哪一句）在 cli/submit-body.mjs。
@@ -17,91 +19,6 @@ import { expectLines, numbersRefusal, planEvents } from "../submit-body.mjs";
 // 数由工具采。node --test 两种输出（TAP 的 # tests 与默认的 ℹ tests）都认；
 // 命令不报条数时留 null——「没有数」与「数对不上」是两件事。
 // 先后、段号、每一条落什么、拒在哪一句：都在 cli/submit-body.mjs 的 planEvents 里。
-
-const summary = (text) => {
-  const num = (name) => {
-    const hit = new RegExp("(?:^# " + name + " |\u2139 " + name + " )(\\d+)", "mu").exec(text);
-    return hit ? Number(hit[1]) : null;
-  };
-  return { tests: num("tests"), pass: num("pass"), fail: num("fail") };
-};
-
-// 自己是在测试进程里被调起来的（node --test 会给子进程设 NODE_TEST_CONTEXT）：
-// 把那个变量带进被测命令，它的总结行会换成另一种格式，条数就采不到。
-const cleanEnv = () => {
-  const env = { ...process.env };
-  delete env.NODE_TEST_CONTEXT;
-  return env;
-};
-
-const runOnce = (command) => {
-  // 跑之前取指纹：命令自己可能写工作区（测试会造临时文件），跑完之后那份字节
-  // 已经不是"我要交的那份"了——记的是它跑之前站的那一版。
-  const fingerprint = workspaceFingerprint(ROOT);
-  const at = new Date().toISOString();
-  const r = spawnSync(command, { shell: true, cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 24, env: cleanEnv() });
-  const text = (r.stdout ?? "") + (r.stderr ?? "");
-  return { command, exit: r.status ?? -1, ...summary(text), fingerprint, at, tail: text.trim().split("\n").slice(-4).join(" / ") };
-};
-
-// 同一份字节上跑过的同一条命令，不必再跑：那次的结果连同它站的那一版指纹都在账本里。
-// 认它的只有一条——指纹一样。变了就照旧真跑，绝不拿旧数冒充新的。
-const runCachePath = () => path.join(ROOT, ".deed", "tmp", "runs.json");
-const readRunCache = () => {
-  try {
-    return JSON.parse(fs.readFileSync(runCachePath(), "utf8"));
-  } catch {
-    return {};
-  }
-};
-const writeRunCache = (fingerprint, entry) => {
-  try {
-    fs.mkdirSync(path.dirname(runCachePath()), { recursive: true });
-    const all = readRunCache();
-    all[fingerprint] = entry;
-    fs.writeFileSync(runCachePath(), JSON.stringify(all, null, 1) + "\n", "utf8");
-  } catch {
-    // 缓存写不进去不影响记账：它省的只是时间，不是事实。
-  }
-};
-const cachedRun = (command, fingerprint) => {
-  const one = readRunCache()[fingerprint];
-  if (!one || one.command !== command) return null;
-  return one;
-};
-const reusedRun = (events, command, fingerprint) => {
-  for (let at = events.length - 1; at >= 0; at -= 1) {
-    const one = events[at];
-    if (one.k !== "task.done" || !one.run) continue;
-    if (one.run.command !== command || !one.run.fingerprint) continue;
-    if (one.run.fingerprint !== fingerprint) continue;
-    return one.run;
-  }
-  return null;
-};
-
-// 交付记录里写着多少比多少，与 --run 采到的对不上就是抄来的数：比法与那句拒绝都在
-// cli/submit-body.mjs 的 numbersRefusal 里——这里只负责在被拒时停下。
-
-// 交回真跑过的那几条：账本里要留下「这条说法是怎么核的」，不然它只是话。
-const runExpectations = (item) => {
-  const list = expectLines(item.claim ?? "");
-  const done = [];
-  if (list.length > 5) fail(item.id + " 写了 " + list.length + " 条期望：一次交付最多核 5 条，多的写进下一次的交付记录");
-  for (const one of list) {
-    const r = spawnSync(one.command, { shell: true, cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 24, env: cleanEnv() });
-    const text = (r.stdout ?? "") + (r.stderr ?? "");
-    if (text.includes(one.want)) {
-      done.push({ command: one.command, want: one.want });
-      continue;
-    }
-    fail(
-      item.id + " 的期望没跑出来：命令「" + one.command + "」要看到「" + one.want + "」，实际是「" +
-        text.trim().split("\n").slice(0, 2).join(" / ").slice(0, 200) + "」",
-    );
-  }
-  return done;
-};
 
 export default function submit(argv) {
     const { flags } = parse(argv, "submit");
@@ -207,27 +124,7 @@ export default function submit(argv) {
         console.log("  把它补上再交一次（deed submit 会按账本重画清单），或者在那条交付里说清它为什么空着");
         process.exitCode = 1;
       }
-      for (const ev of evs) {
-        if (ev.k === "goal.set") console.log("目的 · " + ev.s + " · " + ev.text);
-        // 新条目落到哪一段由账本说得算，不是清单里写着哪一节算哪一段：说出来，别让人
-        // 到下一次 deed plan 才发现它换了一节。
-        if (ev.k === "task.add")
-          console.log(
-            "写进清单 · " + ev.id + " · " + (after.tasks.find((t) => t.id === ev.id)?.segment ?? "") + " · " + ev.title,
-          );
-        if (ev.k === "task.context") console.log("补依据 · " + ev.id);
-        if (ev.k === "task.title") console.log("改标题 · " + ev.id + " · " + ev.title);
-        if (ev.k === "task.criteria") console.log("改正标准 · " + ev.id + " · " + ev.why);
-        if (ev.k === "task.done") console.log("交付 · " + ev.id + " · " + ev.evidence);
-        if (ev.k === "task.undo") {
-          const walked = after.tasks.find((t) => t.id === ev.id)?.revived?.some((one) => one.at === ev.at);
-          console.log((walked ? "撤回放弃 · " : "撤回 · ") + ev.id + " · " + ev.why);
-        }
-        if (ev.k === "task.defer") console.log("延后 · " + ev.id + " · " + ev.why);
-        if (ev.k === "task.drop") console.log("放弃 · " + ev.id + " · " + ev.why);
-        if (ev.k === "task.carry")
-          console.log("改到下一段 · " + ev.id + " · " + (after.tasks.find((t) => t.id === ev.id)?.segment ?? ""));
-      }
+      echoEach(evs, after);
       console.log("记账 " + evs.length + " 条 · 清单 " + rel(ROOT, file));
       const step = nextAction(doc, doc.config);
       console.log("  下一步 · " + step.who + " · " + step.what + "：" + step.text);
