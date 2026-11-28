@@ -118,6 +118,9 @@
 | `core/replay/reducers/topic.mjs` | topic 域 |
 | `core/replay/reducers/verdict.mjs` | review 域（二） |
 | `core/replay/reducers/work.mjs` | work 域（一） |
+| `core/replay/verdict/apply.mjs` | replay/verdict/apply |
+| `core/replay/verdict/check.mjs` | replay/verdict/check |
+| `core/replay/verdict/results.mjs` | replay/verdict/results |
 | `core/stale.mjs` | stale |
 | `lib/format.mjs` | 给人看的时间 |
 | `lib/heartbeat.mjs` | 心跳 |

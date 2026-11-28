@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { CHECKS, checkAll, projectState } from "../core/checks.mjs";
+
+const here = fileURLToPath(import.meta.url);
 
 // 体检层是纯的：同样的账本 + 同样的目录快照，永远得到同样的结论。
 // 这三条检查是这张表的第一批；以后每点亮一条机制，就在 CHECKS 里多一行。
@@ -31,6 +35,30 @@ const declared = (extra = {}) => ({
   ],
   extras: [],
   ...extra,
+});
+
+// 一条检查如果从来没有红过，它就只是个装饰：谁也不知道它到底判不判。
+// 这里要求每条检查都写清"哪条用例把它弄红过"——加新检查就得同时写这条，不许只登记。
+const RED = {
+  workspace: "a ledger that cannot be read turns the first check red, before anything else",
+  shape: "a software project that is missing a required role says which one",
+  background: "an empty background is a failure: signing would have no ruler",
+  "system-layers": "a dependency that points the wrong way is red, with the edge",
+  "file-size": "a branch count over the limit is red, and it names the file",
+  registry: "every event kind has a handler, and a handler without a kind is red too",
+  "free-names": "a name that was left behind turns the import check red, and it names the file",
+  tree: "a directory nobody claims is reported, and extras is how you say it does not belong",
+};
+
+test("each check has a test that makes it red", () => {
+  const ids = CHECKS.map((one) => one.id);
+  const missing = ids.filter((id) => !Object.hasOwn(RED, id));
+  assert.deepEqual(missing, [], "新检查要同时写明哪条用例把它弄红过");
+  const stale = Object.keys(RED).filter((id) => !ids.includes(id));
+  assert.deepEqual(stale, [], "登记表里不该留着已经删掉的检查");
+  const names = new Set([...readFileSync(here, "utf8").matchAll(/^test\("(.+?)"/gmu)].map((hit) => hit[1]));
+  for (const [id, name] of Object.entries(RED))
+    assert.ok(names.has(name), id + " 指的那条用例不在这个文件里：" + name);
 });
 
 test("the registry is an ordered list of named checks", () => {
