@@ -5,7 +5,7 @@ import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import net from "node:net";
-import { workspace } from "../../support/lib.mjs";
+import { workspace } from "./lib.mjs";
 import { readEvents } from "../../lib/store.mjs";
 import { fold } from "../../core/fold.mjs";
 import { EVENT_VERSION, validateEvent } from "../../core/events/index.mjs";

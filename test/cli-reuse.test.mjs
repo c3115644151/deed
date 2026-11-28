@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { workspace } from "../support/lib.mjs";
+import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
 import { addTask, deed, planFile } from "./support/cli.mjs";
 

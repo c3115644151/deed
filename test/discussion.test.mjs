@@ -8,7 +8,7 @@ import { nextAction } from "../core/policy/step.mjs";
 import { applyGate, gatesOf } from "../board/gates.mjs";
 import { renderBoard } from "../board/render/index.mjs";
 import { append, readEvents } from "../lib/store.mjs";
-import { workspace } from "../support/lib.mjs";
+import { workspace } from "./support/lib.mjs";
 
 const T = (n) => new Date(Date.UTC(2026, 10, 27, 10, n)).toISOString();
 const V = EVENT_VERSION;
@@ -182,7 +182,7 @@ test("出口之后条目带着议题号，议题那头记下它出口了谁", ()
 // CLI 一路：清单里写 来自：I1，没出口的议题整批拒并点名第几行；出口之后落进账本。
 // 时间是"此刻往后"：init 自己会记一轮（就在现在），比它早的行会被排到它前面去。
 test("the CLI refuses a 来自 line for an unopened topic, and lands one after the gate", async () => {
-  const { workspace } = await import("../support/lib.mjs");
+  const { workspace } = await import("./support/lib.mjs");
   const { append, readEvents } = await import("../lib/store.mjs");
   const { deed, writePlan, readPlan } = await import("./support/cli.mjs");
   const soon = (n) => new Date(Date.now() + 60000 * n).toISOString();

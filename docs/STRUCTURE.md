@@ -190,6 +190,7 @@
 | `lib/panel.mjs` | 面板是这台机器上的一个进程，不是账本里的一件事 |
 | `lib/record.mjs` | 一条要落进账本的行 |
 | `lib/store.mjs` | store |
+| `lib/tmp.mjs` | lib/tmp.mjs |
 | `lib/tree.mjs` | tree |
 | `lib/version.mjs` | 版本 |
 | `lib/words.mjs` | words |

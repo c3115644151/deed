@@ -10,16 +10,14 @@ node_modules/
 # Test workspaces when TEMP is not usable. Not a deliverable.
 .deed-test/
 
-# os.tmpdir() 在这台机器上会回 "undefined\temp"：拿它拼路径就会写进仓库根目录。
-# 真的临时目录不存在时就该落 .deed-test/，这一条只是兜住手写脚本的那一下。
+# 临时件只有一个根：.tmp/<种类>/<时间-说明>/（见 lib/tmp.mjs）。
+# 整目录可删，删掉不影响项目；这几条是兜底，不是常态。
+/.tmp/
 /undefined/
 /%SystemDrive%/
 
 # 审查者的临时区：清单发出去时建、结论落地时删；里面的东西不属于工作区。
 .deed/tmp/
-
-# Scratch workspaces used while proving a behavior by hand (drift checks etc.).
-.tmp/
 
 # Archify diagram working directory and its run receipts (the spec and the HTML are the deliverables).
 .archify/

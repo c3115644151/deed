@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { workspace } from "../support/lib.mjs";
+import { workspace } from "./support/lib.mjs";
 import { deed, addTask, deliverTask , startReview, startPeriodReview} from "./support/cli.mjs";
 import { newVerdicts, pollVerdicts, wakeMessage } from "../adapters/dsh/verdicts.mjs";
 

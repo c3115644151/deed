@@ -10,7 +10,7 @@ import { when } from "../board/render/parts.mjs";
 import { shouldRetire, start } from "../board/serve.mjs";
 import { applyGate } from "../board/gates.mjs";
 import { buildNow } from "../lib/panel.mjs";
-import { workspace } from "../support/lib.mjs";
+import { workspace } from "./support/lib.mjs";
 import { addTask, deliverTask } from "./support/cli.mjs";
 import { spawnSync } from "node:child_process";
 import { readEvents } from "../lib/store.mjs";

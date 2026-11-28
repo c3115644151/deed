@@ -10,14 +10,14 @@
 
 - 行为先写 `docs/DESIGN.md`（唯一权威），再动代码。
 - 零运行时依赖，Node ≥ 22 纯 ESM；层只往下依赖：`core → {}`、`lib → core`、`board → {core,lib}`、`cli → {core,lib,board}`。
-- 写操作先重放后追加（`lib/record.mjs`）；规则只在 `core/rules.mjs` 算，面板和文档不另立判断。
+- 写操作先重放后追加（`lib/store.mjs` 与 `cli/session/write.mjs`）；一切判断只在 `core/` 算，面板、命令与文档都不另立一份。
 - 改 `core/`、`lib/`、`cli/`、`board/` 跑全量 `npm test`；改面板真开一次页面看。数字要能复核。
 - 改文件用定位替换，别整文件覆盖。结论靠验证，不靠叙述。
 - 加动词三处一起改：`cli/spec.mjs`、`cli/verbs/<动词>.mjs`、`cli/deed.mjs`。
 
 ## 文档
 
-`README.md`（对外入口）、`docs/DESIGN.md`（行为权威）、`docs/INSTALL.md`；辅助 `docs/research.md`、`docs/deed-architecture.html`（由 candidate.json 重出，别手改）。`adapters/` 是客户端适配器（DSH 一份），不属于 CLI 包、不进 npm 发布：它只调命令，不碰账本格式。新增文档先问三条：哪一格的事实、谁读了会改变哪个动作、多久过期（见 `docs/README.md`）。过程材料不进仓库，只留结论。
+`README.md`（对外入口）、`docs/DESIGN.md`（行为权威）、`docs/INSTALL.md`；辅助 `docs/STRUCTURE.md`（文件地图，由首句注释生成）、`docs/deed-architecture.html`（由 candidate.json 重出，别手改）。`adapters/` 是客户端适配器（DSH 一份），不属于 CLI 包、不进 npm 发布：它只调命令，不碰账本格式。新增文档先问三条：哪一格的事实、谁读了会改变哪个动作、多久过期（见 `docs/README.md`）。过程材料不进仓库，只留结论。
 
 ## 边界
 

@@ -1,6 +1,6 @@
 # 文档索引与规矩
 
-对着什么找什么，一篇就够。下面五份是**权威**，其余都不是：
+对着什么找什么，一篇就够。下面四份是**权威**，其余都不是：
 
 | 文件 | 说什么 | 谁改 |
 | --- | --- | --- |
@@ -11,7 +11,7 @@
 
 辅助清单两件：
 
-- [`research.md`](research.md)：对照与出处，「站在哪一格」那一节的底稿。
+- [`STRUCTURE.md`](STRUCTURE.md)：一行一个文件、它回答什么问题；体检里 `tree` 那条拿它和目录对账。
 - [`deed-architecture.html`](deed-architecture.html)：架构图（单文件、可交互）；同目录的 `deed-architecture.candidate.json` 是它的图源，`architecture.png` 是它的一张截图，给 README 用。
 
 

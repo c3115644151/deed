@@ -23,7 +23,7 @@ export const PARADIGM = {
 };
 
 
-// ---- 系统结构那三条（docs/PLAN-ARCH.md 的 R1/R2/R3）----------------------------------
+// ---- 系统结构那三条（docs/DESIGN.md 13.6）----------------------------------
 // 这三条不判"这个工作区的项目像不像个项目"，判的是**deed 自己这套源码**的结构：
 // 一次改动要读多少、一条事件的处理散没散、依赖有没有反着走。它们读盘上的事实（tree），
 // 不自己读文件——体检层是纯的。
@@ -275,6 +275,30 @@ export const CHECKS = [
         verdict: "fail",
         detail: left.slice(0, 4).map(([file, names]) => file + " 用了 " + names.join("、")).join("；"),
         fix: "把缺的名字补进 import（或从它现在住的那个文件取）；地图里查它住哪",
+      };
+    },
+  },
+  {
+    id: "trash",
+    title: "临时件只有一个根",
+    capability: "删掉的成本可预期",
+    fix: "临时件写进 .tmp/<种类>/（lib/tmp.mjs 的 tmpDir）；不要在仓库里另建临时目录",
+    // 临时件散在仓库各处时，"删掉不影响项目"这句话就不成立了：
+    // 谁也不知道哪一份 .shots/.deed-test/.archify 是别人还要用的。
+    only: "self",
+    judge: ({ tree }) => {
+      if (!tree) return { verdict: "na", detail: "这次没带目录快照" };
+      // 这条量的是 deed 自己的仓库：用户项目的临时件不归这条管。
+      if (!tree.self) return { verdict: "na", detail: "这个工作区不是 deed 自己" };
+      const roots = ["undefined", "%SystemDrive%", "support"];
+      // 顶层目录与文件都算：一个空的临时目录也能在仓库里扎下根。
+      const seen = new Set([...(tree.topDirs ?? []), ...(tree.files ?? []).map((f) => f.split("/")[0])]);
+      const found = roots.filter((one) => seen.has(one));
+      if (found.length === 0) return { verdict: "pass", detail: "临时件都在 .tmp/ 下" };
+      return {
+        verdict: "fail",
+        detail: "仓库里另有临时目录：" + found.join("、"),
+        fix: "临时件写进 .tmp/<种类>/（lib/tmp.mjs 的 tmpDir）；不要在仓库里另建临时目录",
       };
     },
   },

@@ -1,0 +1,23 @@
+# 一个只会做一件事的门：把本机能过的东西在别人的机器上再跑一遍。
+# 两条命令，和我在本地跑的是同一组：先体检，再跑快的那套用例。
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: 体检
+        run: node cli/deed.mjs check
+      - name: 账本可重放
+        run: node cli/deed.mjs check --ledger
+      - name: 快的那套用例
+        run: npm run test:fast
