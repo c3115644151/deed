@@ -36,7 +36,7 @@ const declared = (extra = {}) => ({
 test("the registry is an ordered list of named checks", () => {
   assert.deepEqual(
     CHECKS.map((one) => one.id),
-    ["workspace", "shape", "background", "system-layers", "file-size", "registry", "tree"],
+    ["workspace", "shape", "background", "system-layers", "file-size", "registry", "free-names", "tree"],
     "顺序就是它们成立的顺序：能记账 → 树对不对 → 背景写没写",
   );
   for (const one of CHECKS) {
@@ -50,10 +50,10 @@ test("without a project, only the workspace check applies", () => {
   const state = projectState(doc(), tree([]));
   assert.equal(state.declared, false);
   assert.equal(state.missing.length, 0, "不适用不算未结项");
-  assert.deepEqual(checkAll(doc(), tree([])).map((one) => one.verdict), ["pass", "na", "na", "pass", "na", "na", "pass"]);
+  assert.deepEqual(checkAll(doc(), tree([])).map((one) => one.verdict), ["pass", "na", "na", "pass", "na", "na", "na", "pass"]);
   // 用户工作区不该被 deed 自己的分层判：三条都显示 na。
   const user = checkAll(doc(), tree([], [], true, { self: false })).map((one) => one.verdict);
-  assert.deepEqual(user, ["pass", "na", "na", "na", "na", "na", "na"], "不当成 deed 时结构三条不适用");
+  assert.deepEqual(user, ["pass", "na", "na", "na", "na", "na", "na", "na"], "不当成 deed 时结构四条不适用");
 });
 
 test("a declared project passes when the tree keeps the declared directions", () => {
@@ -66,7 +66,7 @@ test("a declared project passes when the tree keeps the declared directions", ()
     tree(["core/a.mjs", "app/b.mjs", "tests/c.test.mjs"], [{ from: "app/b.mjs", to: "core/a.mjs" }]),
   );
   assert.equal(state.declared, true);
-  assert.equal(state.passed, 7);
+  assert.equal(state.passed, 8);
   assert.deepEqual(state.missing, []);
 });
 
@@ -126,14 +126,23 @@ test("a ledger that cannot be read turns the first check red, before anything el
   assert.equal(state.checks[0].verdict, "fail");
 });
 
+test("a name that was left behind turns the import check red, and it names the file", () => {
+  const left = tree(["core/a.mjs"], [], true, { freeNames: { "core/a.mjs": ["stamp0"] } });
+  const one = checkAll(doc(software()), left).find((x) => x.id === "free-names");
+  assert.equal(one.verdict, "fail", "用了仓库别处导出的名字却没带过来，要红");
+  assert.match(one.detail, /core\/a\.mjs 用了 stamp0/u, "要说清哪个文件用了哪个名字");
+  const clean = checkAll(doc(software()), tree(["core/a.mjs"], [], true, { freeNames: {} })).find((x) => x.id === "free-names");
+  assert.equal(clean.verdict, "pass", "没有漏的就通过");
+});
+
 test("the standing falls back when the tree moves: it is a value, not a badge", () => {
   const before = projectState(doc(software()), tree(["core/a.mjs", "app/b.mjs", "tests/c.test.mjs"]));
-  assert.equal(before.passed, 7);
+  assert.equal(before.passed, 8);
   const after = projectState(
     doc(software()),
     tree(["core/a.mjs", "app/b.mjs", "tests/c.test.mjs"], [{ from: "core/a.mjs", to: "app/b.mjs" }]),
   );
-  assert.equal(after.passed, 6);
+  assert.equal(after.passed, 7);
   assert.ok(after.missing.includes("文件树符合范式"), after.missing.join("、"));
 });
 
@@ -209,7 +218,7 @@ test("a project that opted out of structure says so instead of passing it", () =
   const list = checkAll(doc(declared({ shape: "free", layers: [] })), null);
   assert.deepEqual(
     list.map((one) => one.verdict),
-    ["pass", "na", "pass", "na", "na", "na", "na"],
+    ["pass", "na", "pass", "na", "na", "na", "na", "na"],
     "不适用就是 na：它没通过，只是这条对它不成立",
   );
 });

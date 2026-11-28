@@ -1,6 +1,7 @@
 // facts/task: 条目（task）的事实——它在哪一段、动过没有、上一次判定是什么。
 // 纯函数：session/task 进，值出。
 import { awaitingVerdict, awaitingJudgement } from "./review.mjs";
+import { noway } from "./errors.mjs";
 
 export const taskOf = (session, id) => {
   const task = session.tasks.find((one) => one.id === id);
