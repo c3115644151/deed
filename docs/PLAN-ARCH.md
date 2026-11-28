@@ -397,3 +397,35 @@ export const reduce = (ctx, ev) => {
 
 7. **分支上限**：12 个分支／文件，这个数要不要按域调（`reducers/work` 天然分支多，可能要给 16）？
 8. **地图是否当硬门**：`docs/STRUCTURE.md` 与目录双向对账，缺一条就红——现在没有这份地图，等于要先补齐 35 个文件的行。
+
+## 13. 迁移走完（2026-11-29 · P0–P5 走完）
+
+| 段 | 做了什么 | 结果 |
+|---|---|---|
+| P0 | 量：`lib/tree.mjs` 快照、三条结构检查 | 基线可复算 |
+| P1 | 一个事件移出 fold，对拍同 sha | `0ff0ad27be65b7ad` |
+| P2 | 33 种事件移出 fold：1132 → 19 行 | 重放按域分家 |
+| P3 | `rules.mjs` 42 导出 → `policy/*`，转出口删除 | 16 个调用方改 import |
+| P3.5 | `events.mjs` 545 行 → `events/<域>` | 34 种 kind 各有归属 |
+| P4 | 概念出口：审查门 `policy/review/due*`、判决门 `policy/review/{verdict,stands}`、签收门 `policy/sign/blockers` | 每门一处，按钮与命令行共用 |
+| P5 | cli/board 瘦身：render 14 份、submit 13 份、review 12 份、session 6 份、verbs 若干 | `deed check` 8/8 |
+
+走完时的账（`deed check`，214 个源文件）：
+
+- 分支数：全部在上限内（登记豁免 2 条：`cli/verbs/submit.mjs` 与 `cli/submit/echo.mjs`——一条命令的拒绝路径，不是两件事）。
+- 依赖方向：768 条相对引用，方向都对。
+- 事件：34 种，都有处理处。
+- 漏名：0（`free-names`：移函数没把 import 带走的名字，扫描口径见 `lib/tree.mjs`）。
+- 地图：188 行，双向对账全对。
+
+**留下的两条自证要求**（写进用例，不靠自觉）：
+
+1. 每条检查都要写明「哪条用例把它弄红过」（`test/checks.test.mjs` 的 `RED` 表）；新检查不写就红。
+2. 一个恒为空集的检查与一条通过的检查看起来一样——`treeOf` 的 `exportsOf` 曾是 `Map` 还用 `Object.values` 取，
+   扫描静悄悄空跑了一轮才发现。凡是「扫一遍」的东西，都要有一条会红的变异用例。
+
+**本轮之后仍未做的**（进下一阶段的候选，不是未结项）：
+
+- P4 的第三层：面板上的门（`board/gates.mjs`）与命令行共用同一判断已成立，但按钮的可用性仍是渲染层自己算的，可收进 `policy` 的一处。
+- `review/verdict.mjs` 里 `staleReview` 是死代码（原样移过来的），下一轮清。
+- 观察层 `trace` 的 `absentVerbs` 只报「窗口内没出现」，没报「从来没用过」；后者才是删动词的依据。
