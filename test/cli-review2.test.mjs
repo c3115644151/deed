@@ -701,3 +701,24 @@ test("the sheet prints the reason the ledger holds, not a stock sentence", () =>
   assert.match(text, /凭什么：一条交付都没有，没有可审的/u);
   assert.doesNotMatch(text, /审查设置说这一段不用审/u);
 });
+
+// 出清单不再只在面板上按：条件满足时 agent 自己判断（第 42 版）。闸表还是那一张——
+// 手上已经有一份在判，第二份不该落；这一句由 core/policy/gates 说，命令面只把它交回来。
+test("an agent may hand out a sheet itself, and the same gate still says when not to", () => {
+  const cwd = workspace("sheet-self-serve");
+  deed(cwd, "init", "--said", "开始");
+  addTask(cwd, "出清单", "这一段能自己出清单");
+  deliverTask(cwd, "T1", "跑了 3 条", { run: 'node -e "process.exit(0)"' });
+
+  const first = deed(cwd, "review", "--segment", "S01.1");
+  assert.equal(first.status, 0, first.stderr);
+  assert.match(first.stdout, /审查清单 · \.deed\/review\/S01\.1-\d+\.md/);
+  assert.match(first.stdout, /这一段从此冻住/, "出清单的代价要先说出来");
+  const brief = readEvents(cwd).filter((one) => one.k === "review.brief").at(-1);
+  assert.equal(brief.via, "cmd", "通道记号：这一行是命令写的");
+  assert.equal(brief.by, "agent");
+
+  const second = deed(cwd, "review", "--segment", "S01.1");
+  assert.equal(second.status, 1);
+  assert.match(second.stderr, /S01\.1 的清单交出去了，正在判/);
+});

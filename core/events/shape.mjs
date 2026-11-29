@@ -1,10 +1,13 @@
 // events/shape: 事件行的形状——含义版本表、写者版本、校验用的小工具。
 // 校验只查形状：写得对不对由 fold 判；这里的每一句都在回答"这一行能不能读"。
 
-export const EVENT_VERSION = 41;
+export const EVENT_VERSION = 42;
 export const WHO = ["user"];
 
 export const MEANING = {
+  // 出清单也不再只在面板上按：条件满足时 agent 自己判断出不出（via:"cmd"），
+  // 拿不准时它去问人——这一步的出口从「人按按钮」变成「人被告知」。
+  sheetSelfServe: 42,
   // 议题的成立与出口不再只在面板上按：命令面也能走（via:"cmd"），标了 hold 的才等人。
   topicSelfServe: 41,
   // 出清单一律在面板上按，通道记号只收 panel（"auto" 那一版 agent 能自己出清单）。

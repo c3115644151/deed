@@ -10,7 +10,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 
-import { removeScratch } from "../../lib/brief.mjs";
+import { hintOf, noticeOf, planBrief, removeScratch, writeBrief } from "../../lib/brief.mjs";
+import { rel } from "../../lib/store.mjs";
 
 import { draft as planDraft } from "../plan.mjs";
 
@@ -30,7 +31,33 @@ const redraw = (after, id) => {
 };
 
 // 每种 plan.mode 一个执行处。判断不在这些函数里：它们只做"读盘 / 记账 / 印话"。
+// 出清单要规划文件名再写盘：repo 根与命令面别的动词是同一个（cli/session/base 的 ROOT）。
 const RUN = {
+  // 出一份段清单：与面板上按那一下是同一套（lib/brief 规划与写盘，账本记
+  // review.brief 的 by/via 由通道决定）。命令行这一路 via:"cmd"。
+  "segment-sheet": (plan, ctx) => {
+    const at = new Date().toISOString();
+    const made = planBrief(ROOT, ctx.session, ctx.session.segments.find((one) => one.id === plan.segment), at);
+    const nth = ctx.session.briefs.filter((one) => (one.segment ?? null) === plan.segment).length + 1;
+    const brief = rel(ROOT, made.file);
+    const guide = rel(ROOT, made.guideFile);
+    const after = transact(ctx.flags, () => ({
+      k: "review.brief",
+      s: ctx.session.id,
+      segment: plan.segment,
+      brief,
+      guide,
+      tasks: made.todo,
+      by: "agent",
+      via: "cmd",
+    })).doc;
+    writeBrief(made, brief);
+    console.log("审查清单 · " + brief + "（审什么）· " + plan.segment + " 的第 " + nth + " 份");
+    console.log("  角色包 · " + guide + "（怎么审）· 两份一起交给审查者");
+    for (const one of hintOf(nth)) console.log("  " + one);
+    console.log("  这一段从此冻住：还没交付的条目要等下一段（" + plan.segment + " 的清单已发出去）");
+    nextLine(after);
+  },
   // 宿主插件问这一句：只读，一行 JSON。没有活时印 {"kind":null}。
   due: (plan) => {
     console.log(JSON.stringify(plan.answer));

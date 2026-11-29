@@ -19,7 +19,10 @@ export const VALIDATE = {
       // 通道记号：面板按的写 "panel"。它不改变能不能，只让账本读得出「这一行是人按的」。
       // 取值收窄，免得将来有人塞一个自述的名字进来。
       // 旧行里还有 "auto"（那时 agent 能自己出清单）：老行从不复检，这里只收新行。
-      const vias = meaningOf(ev) >= MEANING.viaPanelOnly ? ["panel"] : ["panel", "auto"];
+      const vias =
+        meaningOf(ev) >= MEANING.sheetSelfServe ? ["panel", "cmd"]
+        : meaningOf(ev) >= MEANING.viaPanelOnly ? ["panel"]
+        : ["panel", "auto"];
       if (ev.via !== undefined && !vias.includes(ev.via))
         throw new Error("review.brief 的 via 只认 " + vias.join(" 或 ") + "：" + String(ev.via));
       need(ev, "brief");

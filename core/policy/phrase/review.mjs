@@ -1,4 +1,7 @@
 // policy/phrase/review: 段审的四句——结论旧了、清单在身上、还没有结论。
+//
+// 这三句原来都指着面板那一下（审查必须经过人点头）。第 42 版起 agent 自己判断：
+// 条件满足就出清单，条件不够就去问人——所以这里指的是命令，并且说清它该不该问。
 export const staleFresh = (seat) => ({
   who: "reviewer",
   what: "落结论",
@@ -8,10 +11,10 @@ export const staleFresh = (seat) => ({
 
 
 export const staleRestart = (seat) => ({
-  who: "user",
+  who: "agent",
   what: "重新开始审查",
-  text: `${seat.segment.id} 的结论早于最后一次交付（它回答的是旧内容）：面板上「开始审查」按下去才出下一份清单`,
-  command: "deed panel",
+  text: `${seat.segment.id} 的结论早于最后一次交付（它回答的是旧内容）：另出一份清单；拿不准就先问人`,
+  command: `deed review --segment ${seat.segment.id}`,
 });
 
 
@@ -24,16 +27,16 @@ export const missingFresh = (seat) => ({
 
 
 export const missingStart = (seat) => ({
-  who: "user",
+  who: "agent",
   what: "开始审查",
-  text: `${seat.segment.id} 的 ${seat.total} 条都交付了，要一份独立结论：面板上「开始审查」按下去才出清单`,
-  command: "deed panel",
+  text: `${seat.segment.id} 的 ${seat.total} 条都交付了，要一份独立结论：出清单（拿不准就先问人）`,
+  command: `deed review --segment ${seat.segment.id}`,
 });
 
 
 export const missingRetry = (seat) => ({
-  who: "user",
+  who: "agent",
   what: "重新开始审查",
-  text: `${seat.segment.id} 的 ${seat.total} 条都交付了，要一份独立结论：面板上「开始审查」按下去才出清单`,
-  command: "deed panel",
+  text: `${seat.segment.id} 的 ${seat.total} 条都交付了，要一份独立结论：另出一份清单（拿不准就先问人）`,
+  command: `deed review --segment ${seat.segment.id}`,
 });
