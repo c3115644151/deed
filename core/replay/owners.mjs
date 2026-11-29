@@ -40,6 +40,10 @@ export const OWNERS = {
   // 审查与议题
   // 交出那一份清单被谁回答：结论落盘时写，只有这一处。
   answeredBy: ["replay/verdict/apply.mjs"],
+  // 清单被撤回：与「被回答」是同族的两条出路，写者也只有一处。
+  withdrawnAt: ["replay/reducers/brief.mjs"],
+  withdrawnBy: ["replay/reducers/brief.mjs"],
+  withdrawnWhy: ["replay/reducers/brief.mjs"],
   // 段是不是从别处改过来的那一段：建段时定下，改到下一段时再起一次。
   carried: ["facts/segment.mjs", "replay/reducers/work-carry.mjs"],
   voidedAt: ["facts/review-state.mjs"],

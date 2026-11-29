@@ -6,6 +6,7 @@ import { noway } from "../../facts/errors.mjs";
 import { currentSession, sessionById } from "../session.mjs";
 import { queuedRefusal } from "./queued.mjs";
 import { onTheSheet } from "../../facts/sheet.mjs";
+import { awaitingJudgement } from "../../facts/review.mjs";
 import { frozenUntilJudgement, underReview, underReviewKeep } from "../phrase/segment.mjs";
 
 // 三句话按「这一段此刻是什么样子」查表，不再在判断里堆三目。
@@ -20,7 +21,7 @@ const refusalOf = (ev, session, task, home) => {
   const queued = queuedRefusal(task, home, session);
   if (queued) return queued;
   if (!onTheSheet(session, task.segment, task.id)) return null;
-  const waiting = home?.verdict === "pass" && home?.closedAt === null;
+  const waiting = awaitingJudgement(session, home);
   return SAY[waiting ? "waiting" : ev.k === "task.done" ? "reviewing" : "undoing"](task.segment);
 };
 

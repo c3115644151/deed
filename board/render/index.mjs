@@ -11,7 +11,6 @@ import { nextAction } from "../../core/policy/step.mjs";
 import { gatesOf } from "../../core/policy/gates.mjs";
 import { currentSession, reading } from "../../core/policy/session.mjs";
 
-import { signBlockers } from "../../core/policy/sign/blockers.mjs";
 import { userTurns } from "../../core/facts/turns.mjs";
 import { SCRIPT, STYLE } from "../page.mjs";
 import { PLACE, READING, esc } from "./parts.mjs";
@@ -85,7 +84,6 @@ export function renderBoard(doc, config, options = {}) {
   // 原来页面各自算一遍（渲染一处、gatesOf 一处），走散过一次——规则说能按，页面上没按钮。
   const gates = gatesOf(doc, config);
   const session = currentSession(doc);
-  const sign = session ? signBlockers(doc, session, config) : [];
   const turns = doc.sessions.reduce((sum, one) => sum + userTurns(one).length, 0);
   const stateKey = session ? reading(doc) : "discuss";
   const state = READING[stateKey];
@@ -111,7 +109,7 @@ export function renderBoard(doc, config, options = {}) {
     acceptScreen(doc, session, config, zone, here === "accept", gates) +
     "</main>" +
     archiveBlock(doc, zone) +
-    footer(doc, session, config, sign, state, "跟着账本刷新") +
+    footer(doc, session, config, gates?.sign?.blockers ?? [], state, "跟着账本刷新") +
     "</div>\n" + SCRIPT + "\n</body>\n</html>\n"
   );
 }
