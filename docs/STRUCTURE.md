@@ -95,6 +95,7 @@
 | `core/digest.mjs` | 一处算指纹 |
 | `core/events/index.mjs` | events |
 | `core/events/legacy.mjs` | events/legacy |
+| `core/events/project.mjs` | events/project |
 | `core/events/review-brief.mjs` | events/review-brief |
 | `core/events/review-decision.mjs` | events/review-decision |
 | `core/events/review-log.mjs` | events/review-log |

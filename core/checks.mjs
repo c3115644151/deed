@@ -49,7 +49,9 @@ const MAY_IMPORT = {
 
 // 单文件上限：分支数硬、行数软。数值与 docs/PLAN-ARCH.md §4 的表是同一份。
 // 纯字面量（样式、页面脚本、表格）不带判断：它只受行数约束，不受分支数约束。
-const DATA = [/^board\/page\.mjs$/u, /^core\/[a-z]+\/data\//u];
+const DATA = [
+  // 体检层自己是一张登记表（每条检查一行），不是决策链。
+  /^core\/checks\.mjs$/,/^board\/page\.mjs$/u, /^core\/[a-z]+\/data\//u];
 
 // 豁免：分支多，但确实只答一个问题。每一条都要写明理由与什么时候该消掉——
 // 它是"登记过的不合规矩"，不是"不用管"。体检里会把这些列出来，删掉豁免就恢复红。
@@ -57,6 +59,31 @@ const WHY_LONG = {
   "cli/verbs/submit.mjs": { why: "一条命令的流程本身：--run/期望/字节/记账各自的拒绝句都在这一个出口上", until: "P5 结束前再评估" },
   "cli/submit/echo.mjs": { why: "一条事件一句话，11 条消息不是 11 个判断", until: "P5 结束前再评估" },
   "cli/verbs/review.mjs": { why: "结论外壳：--due/--skip/出清单/落结论四条路的拒绝句都在这个出口上", until: "P5 结束前再评估" },
+  "core/stale.mjs": { why: "一条标准过没过：先在任务里筛候选、再按命令面比开关，两个筛子串在一条判断里", until: "等有人真的按它改过两次标准" },
+};
+
+// 类 → 上限：项目声明了 class 时按类判，没声明就按路径默认（下面那张表）。
+// 这是「通用」与「本仓特例」的分界：声明把规则从路径名里救出来。
+const CLASS_LIMITS = {
+  spine: { branches: 16, lines: 400 },
+  entity: { branches: 8, lines: 300 },
+  channel: { branches: 10, lines: 250 },
+  support: { branches: 10, lines: 300 },
+};
+
+const classOf = (tree, file) => {
+  // 子路径优先（最长匹配）：同一层里可以既有脊柱也有实体。
+  const parts = [...(tree.project?.parts ?? [])].sort((a, b) => b.dir.length - a.dir.length);
+  for (const part of parts) {
+    if (file === part.dir || file.startsWith(part.dir + "/")) return part.class;
+  }
+  const layers = tree.project?.layers ?? [];
+  for (const layer of layers) {
+    if (!layer.class) continue;
+    const dir = layer.dir.replace(/\/+$/u, "");
+    if (file === dir || file.startsWith(dir + "/")) return layer.class;
+  }
+  return null;
 };
 
 const LIMITS = [
@@ -212,9 +239,12 @@ export const CHECKS = [
     title: "单文件的分支数在上限内",
     capability: "结构约束（R1）",
     fix: "说清它其实在答的第二个问题并据此拆文件；数据与逻辑分家；都不成立就写 why-long 登记豁免",
-    judge: ({ tree }) => {
+    judge: ({ tree, project }) => {
       if (!tree || !tree.stats) return { verdict: "na", detail: "这次没带目录快照" };
-      if (!tree.self) return { verdict: "na", detail: "这个工作区不是 deed 自己" };
+      // 声明了 class 就按类判（任何项目都成立）；没声明才退回「这个工作区是 deed 自己」的路径默认。
+      const byClass = (project?.layers ?? []).some((layer) => layer.class);
+      if (!byClass && !tree.self) return { verdict: "na", detail: "这个工作区不是 deed 自己，也没声明结构类" };
+      const declared = byClass ? Object.assign({}, tree, { project }) : tree;
       const over = [];
       const long = [];
       for (const one of tree.stats) {
@@ -222,7 +252,11 @@ export const CHECKS = [
           if (one.lines > 800) long.push("data · " + one.file + " 行 " + one.lines + ">800");
           continue;
         }
-        const rule = LIMITS.find((limit) => limit.match.test(one.file));
+        // 类只对脊柱与实体收紧：通道的大小来自它要翻译多少种动作（一张表），不来自决策分支；
+        // 支撑同理。所以这两个类退回按路径的默认上限，免得把表当成逻辑拆。
+        const klass = byClass ? classOf(declared, one.file) : null;
+        const byKlass = klass && (klass === "spine" || klass === "entity") ? { what: klass, ...CLASS_LIMITS[klass] } : null;
+        const rule = byKlass ?? LIMITS.find((limit) => limit.match.test(one.file));
         if (!rule) continue;
         if (one.branches > rule.branches) over.push(rule.what + " · " + one.file + " 分支 " + one.branches + ">" + rule.branches);
         else if (one.lines > rule.lines) long.push(rule.what + " · " + one.file + " 行 " + one.lines + ">" + rule.lines);

@@ -12,13 +12,15 @@ const layersOf = (text) =>
     .map((one) => one.trim())
     .filter(Boolean)
     .map((one) => {
-      const [head, may] = one.split(":");
+      const [rest, klass] = one.split("|");
+      const [head, may] = rest.split(":");
       const [role, dir] = head.includes("=") ? head.split("=") : [head, head];
-      if (!dir || !dir.trim()) throw new Error("分层要写成 格=目录:可以依赖的格（用 + 连）：" + one);
+      if (!dir || !dir.trim()) throw new Error("分层要写成 格=目录:可以依赖的格|类（依赖用 + 连）：" + one);
       return {
         role: (role ?? "").trim() || dir.trim(),
         dir: dir.trim(),
         mayImport: (may ?? "").split("+").map((x) => x.trim()).filter(Boolean),
+        ...(klass && klass.trim() ? { class: klass.trim() } : {}),
       };
     });
 
@@ -30,16 +32,28 @@ export default write("project", {
     if (!shape) fail('声明成项目要说清是哪一类：deed project --shape software|document|data|work|free');
     const background = flags.background ?? before?.background ?? "";
     const layers = flags.layers === undefined ? before?.layers ?? [] : layersOf(flags.layers);
+    // 子路径的结构类：一层的类可以细分（core 里既有脊柱 core/replay，也有实体 core/policy）。
+    const partsOf = (text) =>
+      String(text ?? "")
+        .split(",")
+        .map((one) => one.trim())
+        .filter(Boolean)
+        .map((one) => {
+          const [dir, klass] = one.split("|");
+          if (!dir || !klass) throw new Error("子路径要写成 目录|类：" + one);
+          return { dir: dir.trim().replace(/\/+$/u, ""), class: klass.trim() };
+        });
+    const parts = flags.parts === undefined ? before?.parts ?? [] : partsOf(flags.parts);
     const extras =
       flags.extras === undefined
         ? before?.extras ?? []
         : String(flags.extras).split(",").map((one) => one.trim()).filter(Boolean);
-    return { k: "project.declare", shape, background, layers, extras, by: "agent" };
+    return { k: "project.declare", shape, background, layers, parts, extras, by: "agent" };
   },
   say: (ev, doc) => {
     // 通过率照着这一条声明当场算：压着的目录与空背景都在这两句里说出口。
     const after = projectState(
-      { ...doc, project: { shape: ev.shape, background: ev.background, layers: ev.layers, extras: ev.extras } },
+      { ...doc, project: { shape: ev.shape, background: ev.background, layers: ev.layers, parts: ev.parts, extras: ev.extras } },
       treeOf(ROOT),
     );
     console.log("项目 · " + ev.shape + " · " + after.passed + "/" + after.total + " 条通过");

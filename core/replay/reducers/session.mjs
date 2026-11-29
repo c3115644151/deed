@@ -25,9 +25,15 @@ export const HANDLERS = {
               role: String(one.role ?? dir).replace(/^\/+|\/+$/gu, ""),
               dir,
               mayImport: Array.isArray(one.mayImport) ? [...one.mayImport] : [],
+              // 结构类：脊柱/实体/通道/支撑。没写就是没声明，检查按路径默认。
+              ...(one.class ? { class: one.class } : {}),
             };
           }),
           extras: (ev.extras ?? []).map((one) => String(one).replace(/^\/+|\/+$/gu, "")),
+          // 子路径的类（可选）：一层的类可以细分。
+          ...((ev.parts ?? []).length
+            ? { parts: (ev.parts ?? []).map((one) => ({ dir: String(one.dir).replace(/^\/+|\/+$/gu, ""), class: one.class })) }
+            : {}),
         };
         return;
   },

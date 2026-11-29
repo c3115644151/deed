@@ -108,11 +108,12 @@ export const SPEC = {
     ],
   },
   project: {
-    flags: ["shape", "background", "layers", "extras", "why"],
+    flags: ["shape", "background", "layers", "parts", "extras", "why"],
     usage: [
       'deed project --shape software      声明这个工作区是一个项目（形态决定启用哪些约束）',
       'deed project --background "是什么、为谁、不做什么"',
-      'deed project --layers "core=core:,app=cli:core+lib"   每条写 格=目录：它可以依赖的格',
+      'deed project --layers "core=core:|spine,app=cli:core+lib|channel"   格=目录：可依赖的格|类（类可省）',
+      'deed project --parts "core/events|spine,core/policy|entity"  一层的类可以细分（子路径优先）',
       'deed project --extras "scripts,examples"           不在结构里的顶层目录，说清它们不参与',
     ],
   },
