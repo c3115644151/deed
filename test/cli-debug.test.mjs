@@ -132,3 +132,19 @@ test("the window can be read along two axes: by day and by build", () => {
   );
   assert.deepEqual(byDay([]), [], "空窗口不编一行出来");
 });
+
+// 体检的历史：每跑一次留一行逐条结论。没有这条线，「这条红了多久」「修过以后还红不红」只能靠回忆。
+// 它不进账本（体检是我问过它一次），也不进 git。
+test("every check run leaves one line of its own verdicts behind", () => {
+  const cwd = workspace("check-history");
+  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  assert.equal(deed(cwd, "check").status, 0);
+  assert.equal(deed(cwd, "check").status, 0);
+  const file = path.join(cwd, ".deed", "tmp", "checks.jsonl");
+  const rows = fs.readFileSync(file, "utf8").trim().split("\n").map((one) => JSON.parse(one));
+  assert.equal(rows.length, 2, "两次体检两行");
+  assert.match(rows[0].at, /^\d{4}-\d{2}-\d{2}T/u, "带时间");
+  assert.ok(Array.isArray(rows[0].rows) && rows[0].rows.length > 0, "逐条在，不是摘要");
+  assert.ok(rows[0].rows.every((one) => one.id && one.verdict), "每条都带 id 与判定");
+  assert.equal(typeof rows[0].passed, "number", "通过几条是数出来的");
+});

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { checkAll, projectState } from "../../core/checks.mjs";
+import { currentVersion } from "../../lib/version.mjs";
 import { treeOf } from "../../lib/tree.mjs";
 import { ROOT, guard, load, parse } from "../session.mjs";
 import { checkGates, checkLedger } from "../ledger.mjs";
@@ -16,7 +17,8 @@ const keepHistory = (rows, standing) => {
     const at = new Date().toISOString();
     const one = {
       at,
-      v: standing?.shape ?? "none",
+      shape: standing?.shape ?? "none",
+      v: currentVersion(),
       passed: standing?.passed ?? null,
       total: standing?.total ?? null,
       rows: rows.map((row) => ({ id: row.id, verdict: row.verdict })),
