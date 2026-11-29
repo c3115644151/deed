@@ -1,6 +1,12 @@
 // facts/review: 一次审查此刻"在等谁"——清单交出去了在等结论，结论落下了在等判决。
 // 这两问要同时看 items 与 reviews，所以它们单独住在这里，segment 与 task 都来问它。
 
+// 「这份清单还有人在读吗」：答了（answeredBy）或被撤回（withdrawnAt）都算有结局。
+// 宿主插件靠它判「谁在判」，所以它只回答事实，不回答"该不该再审"。
+export const settledSheet = (brief) => brief.answeredBy !== null || brief.withdrawnAt !== undefined;
+
+export const settledSheets = (session) => (session?.briefs ?? []).filter(settledSheet).map((one) => one.brief);
+
 export const awaitingVerdict = (session, segment) => {
   // 只有手上最后那一份算数：再出一份清单，前一份没人回答也不再是这一段的"等结论"。
   // 按"有哪一份没被回答"去判，一段只要发过两回就永远解不开——第二份被回答，第一份还挂着 null。

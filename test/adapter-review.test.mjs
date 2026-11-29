@@ -276,3 +276,19 @@ test("a withdrawn sheet stops counting as somebody being busy", () => {
   assert.deepEqual(stillOpen, [], "第二份还没人答，不在里面");
   assert.ok(SETTLING_KINDS.has("review.withdraw"), "撤回是收场的一种");
 });
+
+// 宿主不该自己解账本：「哪几份清单已经有结局」由 due 一并带出来（含撤回）。
+test("the due answer carries which sheets are already settled", () => {
+  const cwd = workspace("adapter-settled");
+  assert.equal(deed(cwd, "init", "--said", "开始", "--review", "core/**").status, 0);
+  addTask(cwd, "做一", "跑得通");
+  fs.writeFileSync(path.join(cwd, "a.md"), "改动\n");
+  deliverTask(cwd, "T1", "跑：跑得通", { file: "a.md" });
+  assert.equal(startReview(cwd, "S01.1").status, 0, "出一份清单");
+  const asked = JSON.parse(deed(cwd, "review", "--due").stdout.trim().split("\n").at(-1));
+  assert.deepEqual(asked.settled ?? [], [], "刚出、还没人答的清单不算有结局");
+  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--withdraw", "--why", "判的人一直没答").status, 0);
+  const after = JSON.parse(deed(cwd, "review", "--due").stdout.trim().split("\n").at(-1));
+  assert.equal((after.settled ?? []).length, 1, "撤回之后那一份算有结局");
+  assert.match(after.settled[0], /S01\.1/u, "带的是清单路径");
+});

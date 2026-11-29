@@ -20,7 +20,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { pollVerdicts } from "./verdicts.mjs";
-import { SETTLING_KINDS } from "../../core/policy/review/settled.mjs";
 
 export const name = "deed-dsh";
 export const inject = ["sessions"];
@@ -387,31 +386,6 @@ export function apply(ctx, config = {}) {
     return { childId: run?.childId ?? run?.id, api: "start", result: run?.result };
   };
 
-  // 名册上那一份是不是已经有人回答过：账本里 review.log／verdict.pass 带着 brief 路径。
-  // 读账本尾巴就够，不必把整本重放一遍。
-  const answeredBriefs = (root) => {
-    try {
-      const dir = path.join(root, ".deed", "log");
-      const names = fs.readdirSync(dir).filter((one) => one.endsWith(".jsonl")).sort().slice(-2);
-      const seen = [];
-      for (const name of names) {
-        for (const line of fs.readFileSync(path.join(dir, name), "utf8").split("\n")) {
-          if (!line.trim()) continue;
-          try {
-            const ev = JSON.parse(line);
-            // review.withdraw 也算这一份结束了：撤回之后没人再回答它，把它当成"还在判"
-            // 会让那一段永远占着"有人在审"，整个工作区再也起不了审查者。
-            if (ev.brief && SETTLING_KINDS.has(ev.k))
-              seen.push(ev.brief);
-          } catch {}
-        }
-      }
-      return seen;
-    } catch {
-      return [];
-    }
-  };
-
   const deliver = async (root, due) => {
     const subagents = ctx.get("subagents") ?? ctx.subagents ?? null;
     // 起子代理要「精确的在线父级」：先问 agent 注册表，再退回事件里抓到的那一个。
@@ -429,7 +403,8 @@ export function apply(ctx, config = {}) {
     // 这个工作区一次只判一件事：手上已经有别人在判（他的那一份还没被回答），就等它落结论。
     // 同时起好几个审查者，先是消息排队，接着就是"判 → 叫醒 → 再判"的轮子。
     // 已经回答过的那一份不算"在判"：那个审查者是空闲的，同一段的新一份还要发回给他。
-    const answered = answeredBriefs(root);
+    // 哪几份清单已经有结局：问 due 那一句（它从账本重放出来，宿主不必自己解账本）。
+    const answered = due.settled ?? [];
     const busy = [...hands.entries()].filter(([, one]) => one.brief && !answered.includes(one.brief));
     if (busy.length > 0 && !busy.some(([old]) => old === key)) {
       note(root, "已经有人在判（" + busy.map(([old]) => old).join("、") + "） · 等它落结论 · 不再另起");
