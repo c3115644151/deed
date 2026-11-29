@@ -8,6 +8,7 @@ import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
 import { fold } from "../core/fold.mjs";
 import { reviewDue } from "../core/policy/review/due.mjs";
+import { SETTLING_KINDS, settledBriefs } from "../core/policy/review/settled.mjs";
 import { deed, addTask, deliverTask, gate , startReview, startPeriodReview} from "./support/cli.mjs";
 
 // 一个够用的宿主：把钩子收进来，服务用替身。
@@ -255,4 +256,23 @@ test("a segment that outgrew its pass gets a fresh sheet at the top of a turn", 
   handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
   assert.ok(await waitFor(() => started.length === 1), "过期 pass 之后，按下去就把审查者起起来");
   assert.ok(await waitFor(() => readEvents(cwd).some((one) => one.k === "review.brief" && one.at > new Date(Date.now() - 60000).toISOString())), "新的一份清单进了账本");
+});
+
+// 撤回一份清单之后，「有人在判」这件事就该结束了。以前 answeredBriefs 只认 review.log 与
+// verdict.pass，撤回的那一份永远算在 busy 里：此后该审的段一律被「已经有人在判」挡住，
+// 这个工作区再也起不了审查者——而撤回是设计允许的动作。
+test("a withdrawn sheet stops counting as somebody being busy", () => {
+  // 撤回是设计允许的收场：判的人一直没答，作者把那一份收回去。
+  // 它此后不该再算「有人在判」——否则该审的段会被一句「已经有人在判」永久挡住。
+  const brief1 = ".deed/review/S01.1-1.md";
+  const brief2 = ".deed/review/S01.2-1.md";
+  const events = [
+    { k: "review.brief", segment: "S01.1", brief: brief1, at: "2026-11-29T01:00:00.000Z" },
+    { k: "review.withdraw", segment: "S01.1", brief: brief1, at: "2026-11-29T01:10:00.000Z" },
+    { k: "review.brief", segment: "S01.2", brief: brief2, at: "2026-11-29T02:00:00.000Z" },
+  ];
+  assert.deepEqual(settledBriefs(events), [brief1], "撤回的那一份也算有过结局");
+  const stillOpen = settledBriefs(events).filter((one) => one === brief2);
+  assert.deepEqual(stillOpen, [], "第二份还没人答，不在里面");
+  assert.ok(SETTLING_KINDS.has("review.withdraw"), "撤回是收场的一种");
 });

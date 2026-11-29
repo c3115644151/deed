@@ -20,6 +20,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { pollVerdicts } from "./verdicts.mjs";
+import { SETTLING_KINDS } from "../../core/policy/review/settled.mjs";
 
 export const name = "deed-dsh";
 export const inject = ["sessions"];
@@ -152,6 +153,31 @@ export function apply(ctx, config = {}) {
     };
   };
 
+  // 同一个命令的异步版：due 那一问在每个节拍上都会发生，同步跑会把宿主的事件循环
+  // 挡上几十毫秒；钩子不该让用户等它。
+  const runDeedAsync = (root, args, input) =>
+    new Promise((resolve) => {
+      const { command, prefix } = deedInvocation(root, config);
+      const child = spawn(command, [...prefix, ...args], {
+        cwd: root,
+        env: { ...process.env, DEED_NO_PANEL: "1" },
+      });
+      let out = "";
+      let err = "";
+      const timer = setTimeout(() => child.kill(), 30_000);
+      child.stdout.on("data", (chunk) => (out += chunk));
+      child.stderr.on("data", (chunk) => (err += chunk));
+      child.on("error", (error) => {
+        clearTimeout(timer);
+        resolve({ code: 1, out, err, why: String(error?.message ?? error) });
+      });
+      child.on("close", (code) => {
+        clearTimeout(timer);
+        resolve({ code, out: String(out).trim(), err: String(err).trim(), why: "" });
+      });
+      if (input !== undefined) child.stdin.end(input);
+    });
+
   // ---- 1. 原文 ------------------------------------------------------------------
   // 人说的话由钩子交来：话仍是人说的，只是通道写着 hook。同一个消息号交过就不再交。
   ctx.on("session/event", (session, event) => {
@@ -278,30 +304,12 @@ export function apply(ctx, config = {}) {
 
   const handKey = (due) => String(due?.hand ?? "");
 
-  // 这一份清单展开成"### T…"的那些条目就是要判的（沿用的一律压成一行，不展开）。
-  // 复审的消息只写这些号，审查者不必把整份清单再读一遍才知道该看哪。
-  const redoIds = (root, brief) => {
-    try {
-      const text = fs.readFileSync(path.join(root, String(brief)), "utf8");
-      return [...text.matchAll(/^### (T\d+) /gmu)].map((one) => one[1]);
-    } catch {
-      return [];
-    }
-  };
+  // 这一份要重判哪几条由 --due 的答案给（账本上 brief.tasks 记着）。
+  // 适配器不再去解清单的 Markdown：那是排版，改一次标题层级就会静悄悄发一个空列表。
+  const redoIds = (due) => due?.redo ?? [];
 
-  // 这一段出过几份清单：盘上 S<段>-<时刻>.md 的个数（角色包不算）。
-  const countBriefs = (root, segment) => {
-    if (!segment) return 1;
-    try {
-      const dir = path.join(root, ".deed", "review");
-      return Math.max(
-        1,
-        fs.readdirSync(dir).filter((one) => one.startsWith("S" + String(segment).replace(/^S/u, "") + "-") && one.endsWith(".md") && !one.endsWith("-reviewer.md")).length,
-      );
-    } catch {
-      return 1;
-    }
-  };
+  // 这是这一段的第几份清单：账本数得出来（--due 的答案里带 nth）。
+  const countBriefs = (due) => due?.nth ?? 1;
 
   // 第一次：角色包 + 清单，一起读。复审：同一个人接着判，角色包不再发——
   // 上一份他已经读过，重发一遍只是让他把同一段话再读一次。
@@ -391,7 +399,10 @@ export function apply(ctx, config = {}) {
           if (!line.trim()) continue;
           try {
             const ev = JSON.parse(line);
-            if (ev.brief && (ev.k === "review.log" || ev.k === "verdict.pass")) seen.push(ev.brief);
+            // review.withdraw 也算这一份结束了：撤回之后没人再回答它，把它当成"还在判"
+            // 会让那一段永远占着"有人在审"，整个工作区再也起不了审查者。
+            if (ev.brief && SETTLING_KINDS.has(ev.k))
+              seen.push(ev.brief);
           } catch {}
         }
       }
@@ -452,8 +463,8 @@ export function apply(ctx, config = {}) {
     const known = due.kind === "period" ? null : hands.get(key);
     // 这一段已经出过几份清单：第二份起只发增量（角色包不再重发）。
     // 数盘上的清单文件（S02.20-<时刻>.md），不新造一条命令去问账本。
-    const which = countBriefs(root, due.segment);
-    const text = promptFor(root, due, which, redoIds(root, due.brief));
+    const which = countBriefs(due);
+    const text = promptFor(root, due, which, redoIds(due));
     const prompt = [{ type: "text", text }];
     const signal = AbortSignal.timeout(REVIEW_TIMEOUT_MS);
 
@@ -508,7 +519,7 @@ export function apply(ctx, config = {}) {
     // 并发问两次不会起两个审查者：inflight 与「这一份还在他手上」两道都在 deliver 里。
 
     try {
-      let asked = runDeed(root, ["review", "--due"]);
+      let asked = await runDeedAsync(root, ["review", "--due"]);
       if (asked.code !== 0) {
         note(root, "问 due 失败 · " + clip(asked.err || asked.out, 200));
         return;
