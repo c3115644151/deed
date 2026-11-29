@@ -11,7 +11,7 @@ import { shouldRetire, start } from "../board/serve.mjs";
 import { applyGate } from "../board/gates.mjs";
 import { buildNow } from "../lib/panel.mjs";
 import { workspace } from "./support/lib.mjs";
-import { addTask, deed, deliverTask } from "./support/cli.mjs";
+import { addTask, deed, deliverTask, startReview } from "./support/cli.mjs";
 import { spawnSync } from "node:child_process";
 import { readEvents } from "../lib/store.mjs";
 
@@ -701,3 +701,5 @@ test("a topic without a body has no button to press, and a blank body cannot be 
   assert.match(html, /data-gate="topic-establish"/u, "有正文的草稿按得下去");
   assert.equal(deed(cwd, "topic", topic.id, "--body", "  ").status, 1, "改成空白也拒");
 });
+
+

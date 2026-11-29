@@ -4,7 +4,7 @@
 // 已经有一份在手上时不写第二行——那一下只是把路径再报一遍。
 import { segmentById } from "../../core/facts/segment.mjs";
 import { awaitingVerdict } from "../../core/facts/review.mjs";
-import { openSegment, queuedSegments } from "../../core/policy/segment.mjs";
+import { openSegment, queuedSegments, takingSegment } from "../../core/policy/segment.mjs";
 import { needsReview } from "../../core/policy/review/gate.mjs";
 import { lastBrief } from "../../core/policy/review/brief.mjs";
 import { demand, foldEvents, hintOf, noticeOf, planBrief, rel, sessionOf, startSheet } from "./shared.mjs";
@@ -16,7 +16,7 @@ export const reviewStart = (root, action) => {
   // 面板上那一格本来就长在收活的那一段上：不写段号就是它。
   const asked = String(action.segment ?? "").trim();
   const doc = foldEvents(root);
-  const id = asked || (openSegment(sessionOf(doc, action.session ?? null))?.id ?? "");
+  const id = asked || (takingSegment(sessionOf(doc, action.session ?? null))?.id ?? "");
   if (!id) demand("现在没有正在做的段：没有可审的东西");
   const session = sessionOf(doc, action.session ?? null);
   if (!session) demand("还没有在推进的一期");

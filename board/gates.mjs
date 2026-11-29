@@ -6,9 +6,10 @@ import { awaitingVerdict } from "../core/facts/review.mjs";
 import { awaitingJudgement } from "../core/facts/review.mjs";
 import { signBlockers } from "../core/policy/sign/blockers.mjs";
 import { debt } from "../core/policy/sign/debt.mjs";
-import { openSegment, queuedSegments } from "../core/policy/segment.mjs";
+import { openSegment, queuedSegments, takingSegment } from "../core/policy/segment.mjs";
 import { needsReview, reviewable } from "../core/policy/review/gate.mjs";
 import { needsPeriodReview, lastPeriodBrief } from "../core/policy/period.mjs";
+import { hasBody } from "../core/policy/step/topics.mjs";
 
 // 面板按下「开始审查」之后，这一行由面板自己写：出清单的规划与写盘在 lib/brief，
 // 与命令行同一个实现，但**不经过命令行**——账本里 by/via 记的是「人在面板上按的」，
@@ -53,7 +54,8 @@ export function gatesOf(doc, config = doc.config) {
     : { open: false, why: "没有等你判决的段" };
   // 讨论域的两下：成立（统合要点成正文后由人认）与锁定（允许出口为任务）。
   const topics = session ? (session.topics ?? []) : [];
-  const establish = topics.find((one) => one.state === "draft" && String(one.body ?? "").trim());
+  // 「有没有正文」问判断层那一句：面板闸、渲染、下一步三处都用它（原来各写一遍，走散过一次）。
+  const establish = topics.find((one) => one.state === "draft" && hasBody(one));
   const release = topics.find((one) => one.state === "established");
   const topicEstablish = establish
     ? { open: true, why: "", topic: establish.id, title: establish.title, body: establish.body }
@@ -61,12 +63,14 @@ export function gatesOf(doc, config = doc.config) {
   const topicRelease = release
     ? { open: true, why: "", topic: release.id, title: release.title }
     : { open: false, why: "没有等你确认出口的议题" };
-  // 开始审查：段审与期审都由人按下才开始。agent 与系统不擅自启动——这是用户定下的规矩
+  // 开始审查：段审与期审都由人按下才开始。
+  // 「收活的那一段」由 takingSegment 说（清单排在后头的段不算）——面板渲染也问它；
+  // 这里原来用 openSegment（第一个没关的段），于是排队段存在时，规则说「可以审」而页面上没有按钮。agent 与系统不擅自启动——这是用户定下的规矩
   // （审查必须经过人同意），所以出清单那条命令在命令行那头是关着的。
   const review = (() => {
     if (!session) return { open: false, why: "还没有在推进的一期" };
     if (session.closeKind) return { open: false, why: "这一期已经结束" };
-    const seg = shut;
+    const seg = session ? takingSegment(session) : null;
     if (!seg) return { open: false, why: "没有正在做的段" };
     if (!reviewable(session, seg)) return { open: false, why: seg.id + " 没有交付，也没有在案结论：这一段不用审，直接封" };
     if (handOut(session, seg.id)) return { open: false, why: seg.id + " 的清单交出去了，正在判" };
