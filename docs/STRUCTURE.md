@@ -214,3 +214,5 @@
 | `core/policy/review/settled-result.mjs` | 上一次判定还算不算数（被动过就要重判） |
 | `core/policy/gate/frozen.mjs` | 审查期间哪些行不许落（冻结、排队、撤回交付） |
 | `core/policy/gate/queued.mjs` | 排在队里的段只记条目，交付等轮到 |
+| `adapters/dsh/prompt.mjs` | 交给审查者的那几行字：第一份与复审 |
+| `adapters/dsh/spawn.mjs` | 起一个审查者：三种 API 按能力挑 |

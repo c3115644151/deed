@@ -20,6 +20,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { pollVerdicts } from "./verdicts.mjs";
+import { countBriefs, handKey, promptFor, redoIds } from "./prompt.mjs";
+import { spawnChild } from "./spawn.mjs";
 
 export const name = "deed-dsh";
 export const inject = ["sessions"];
@@ -301,90 +303,6 @@ export function apply(ctx, config = {}) {
     }
   });
 
-  const handKey = (due) => String(due?.hand ?? "");
-
-  // 这一份要重判哪几条由 --due 的答案给（账本上 brief.tasks 记着）。
-  // 适配器不再去解清单的 Markdown：那是排版，改一次标题层级就会静悄悄发一个空列表。
-  const redoIds = (due) => due?.redo ?? [];
-
-  // 这是这一段的第几份清单：账本数得出来（--due 的答案里带 nth）。
-  const countBriefs = (due) => due?.nth ?? 1;
-
-  // 第一次：角色包 + 清单，一起读。复审：同一个人接着判，角色包不再发——
-  // 上一份他已经读过，重发一遍只是让他把同一段话再读一次。
-  const promptFor = (root, due, nth = 1, redo = []) => {
-    const { command, prefix } = deedInvocation(root, config);
-    const deed = [command, ...prefix].join(" ");
-    const segment = due.kind === "period" ? null : due.segment;
-    const verdict = segment
-      ? deed + " review --segment " + segment + " --verdict pass --result-all met"
-      : deed + " review --all --verdict pass";
-    const fail = segment
-      ? deed + " review --segment " + segment + " --verdict fail --rework T1,T2 --why \"为什么\""
-      : deed + " review --all --verdict fail --rework S01.1 --why \"为什么\"";
-    if (nth > 1) {
-      // 复审：同一个人接着判。角色包、方法、边界他都知道，这里只给这一份的
-      // 变量部分——清单在哪、哪几条要判、结论怎么落。多一个字都是让他重读。
-      const only = redo.join("、");
-      return [
-        "这一段还是你在审：第 " + nth + " 份清单。上一份判过的沿用，这次只判" + (only ? "：" + only : "「要重判的」那几条") + "。",
-        "清单：" + path.join(root, due.brief),
-        "落结论：" + verdict,
-        "        " + fail,
-      ].join("\n");
-    }
-    return [
-      "你是 deed 的审查者，只回答一件事：这份清单上写的标准，在这一份字节上成立不成立。",
-      "",
-      "清单（审什么）：" + path.join(root, due.brief),
-      "角色包（怎么审）：" + path.join(root, due.guide ?? ""),
-      "",
-      "先读角色包，再读清单，逐条核；每条给一个判断（达成／未达成／无法判断）与依据（命令、输出、文件:行）。",
-      "",
-      "结论用命令落（账本只有一个写入口，别直接改账本）：",
-      "  " + verdict,
-      "不合格：",
-      "  " + fail,
-      "",
-      "不要改工作区里的任何文件：你判的是别人交付的那一份字节。",
-    ].join("\n");
-  };
-
-  // 不同构建的子代理 API 名字不一样（本机装的是 startContinuable，另一些构建是
-  // startActivation/start）。这里按能力挑，挑不到就说清，不猜。
-  const spawnChild = async (subagents, agent, prompt, signal, key) => {
-    if (typeof subagents.startContinuable === "function") {
-      const started = await subagents.startContinuable({
-        provider: "spawn",
-        // 标签就是这个名字：热重载把内存清空之后，靠它从子代理目录里找回同一个审查者。
-        label: key,
-        request: { parent: agent, prompt },
-        signal,
-      });
-      // result 一起带回去：它落定的那一刻就是"这个审查者已经收工"，
-      // 之后这一段再来一份清单不能再发给他。
-      return { childId: started.childId, api: "startContinuable", result: started.result };
-    }
-    // 本机装的是 startActivation：它要 delivery:"caller" 才把结果交给调用方，
-    // 而 dsh-subagent 的 notifySettlement 在 delivery === "caller" 时直接返回——
-    // 完成通知根本不会发给父会话（实测：审查者落了结论，主会话什么都没收到）。
-    // 所以"叫作者回来"这件事不能靠子代理的完成提示，只能靠账本（见 verdicts.mjs）。
-    if (typeof subagents.startActivation === "function") {
-      const started = await subagents.startActivation({
-        provider: "spawn",
-        // 标签用与段绑定的那个名字（不是笼统的 "deed review"）：重启之后靠它从
-        // 子代理目录里把同一个审查者找回来，找不到才会另起一个。
-        label: key,
-        prompt,
-        parent: agent,
-        signal,
-        delivery: "caller",
-      });
-      return { childId: started.childId, api: "startActivation", result: started.result };
-    }
-    const run = await subagents.start("spawn", { label: key, prompt, parent: agent, signal });
-    return { childId: run?.childId ?? run?.id, api: "start", result: run?.result };
-  };
 
   const deliver = async (root, due) => {
     const subagents = ctx.get("subagents") ?? ctx.subagents ?? null;
@@ -439,7 +357,8 @@ export function apply(ctx, config = {}) {
     // 这一段已经出过几份清单：第二份起只发增量（角色包不再重发）。
     // 数盘上的清单文件（S02.20-<时刻>.md），不新造一条命令去问账本。
     const which = countBriefs(due);
-    const text = promptFor(root, due, which, redoIds(due));
+    const { command, prefix } = deedInvocation(root, config);
+    const text = promptFor(root, due, { deed: [command, ...prefix].join(" "), nth: which, redo: redoIds(due) });
     const prompt = [{ type: "text", text }];
     const signal = AbortSignal.timeout(REVIEW_TIMEOUT_MS);
 
