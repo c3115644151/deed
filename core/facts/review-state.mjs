@@ -22,14 +22,6 @@ export const overturnedBy = (review, at, by, why) => {
   review.overturned = true;
 };
 
-export const supersede = (review, byReviewId) => {
-  review.supersededBy = byReviewId;
-};
-
-export const overturn = (review, at, by) => {
-  review.overturned = { at, by };
-};
-
 // 被后一份结论取代（不是推翻）：旧的作废，同时指出是谁取代了它。
 export const replacedBy = (review, at, by, reviewId) => {
   review.voidedAt = at;

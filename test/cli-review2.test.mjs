@@ -500,7 +500,7 @@ test("review passing hands the segment back, and only the user's judgement close
   const waiting = fold(readEvents(cwd)).sessions[0].segments[0];
   assert.equal(waiting.closedAt, null, "审查通过不等于这一段结束了");
   assert.equal(waiting.verdict, "pass");
-  assert.equal(waiting.reviewedBy, "agent", "命令落下的结论按通道记");
+  assert.equal(waiting.reviewBy, "agent", "命令落下的结论按通道记（reviewedBy 已并进这一套字段）");
   // 签收闸挡着：这一段还没有人判。
   const blocked = gate(cwd, { action: "sign", words: "可以" });
   assert.equal(blocked.status, 1);

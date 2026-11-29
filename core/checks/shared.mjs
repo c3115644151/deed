@@ -77,8 +77,8 @@ export const classOf = (tree, file) => {
 export const LIMITS = [
   // 今天的热点：拆完就该落回上限内。把它们写在这里，红的就是"要拆的地方"，不是"新写的代码"。
   { match: /^core\/fold\.mjs$/u, lines: 80, branches: 6, what: "core/fold.mjs（目标：分发器）" },
-  { match: /^core\/events\.mjs$/u, lines: 220, branches: 12, what: "core/events.mjs（目标：拆成 events/<域>）" },
-  { match: /^cli\/session\.mjs$/u, lines: 150, branches: 8, what: "cli/session.mjs（目标：只剩 io 帮助）" },
+  // 这两行原来指着 core/events.mjs 与 cli/session.mjs 的"目标上限"：前者已经拆成 events/<域>、
+  // 后者只剩 52 行门面。留着它们，下一个人会照这行去找一个不存在的文件。
 
   { match: /^core\/events\//u, lines: 220, branches: 12, what: "events/*" },
   { match: /^core\/replay\/reducers\//u, lines: 260, branches: 16, what: "replay/reducers/*" },

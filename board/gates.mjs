@@ -5,11 +5,9 @@ import { segmentById } from "../core/facts/segment.mjs";
 import { awaitingVerdict } from "../core/facts/review.mjs";
 import { awaitingJudgement } from "../core/facts/review.mjs";
 import { signBlockers } from "../core/policy/sign/blockers.mjs";
-import { exemptSegments } from "../core/policy/sign/exempt.mjs";
 import { debt } from "../core/policy/sign/debt.mjs";
 import { openSegment, queuedSegments } from "../core/policy/segment.mjs";
 import { needsReview, reviewable } from "../core/policy/review/gate.mjs";
-import { lastBrief } from "../core/policy/review/brief.mjs";
 import { needsPeriodReview, lastPeriodBrief } from "../core/policy/period.mjs";
 
 // 面板按下「开始审查」之后，这一行由面板自己写：出清单的规划与写盘在 lib/brief，
@@ -29,7 +27,6 @@ const handOut = (session, segmentId) => awaitingVerdict(session, segmentById(ses
 
 // 这一期叫什么：第几期。它只是一个标题，从账本里数得出来。
 const periodOf = (doc, session) => "第 " + (doc.sessions.indexOf(session) + 1) + " 期";
-import { rel } from "../lib/store.mjs";
 
 const sessionOf = (doc, id) =>
   id ? doc.sessions.find((one) => one.id === id) ?? null : (doc.sessions.at(-1) ?? null);
@@ -51,7 +48,7 @@ export function gatesOf(doc, config = doc.config) {
         open: true,
         why: "",
         segment: shut.id,
-        at: shut.reviewedAt ?? null,
+        at: shut.reviewAt ?? null,
       }
     : { open: false, why: "没有等你判决的段" };
   // 讨论域的两下：成立（统合要点成正文后由人认）与锁定（允许出口为任务）。

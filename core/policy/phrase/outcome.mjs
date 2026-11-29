@@ -15,7 +15,6 @@ const oneLine = (row) => {
 };
 
 // 一句话说清这条结论是什么：审查结论有自己的一整段，其余各一行。
-export const sayOutcome = (row) => (row.k === "review.log" ? reviewOutcome(row)[0] : oneLine(row));
 
 // 作者照着改要看的全部：审查结论是一段，其余就那一行。
 export const detailOutcome = (row) => (row.k === "review.log" ? reviewOutcome(row) : [oneLine(row)]);

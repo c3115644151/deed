@@ -20,8 +20,11 @@ export const seal = (segment, at, by, why) => {
 // 判决说这一段通过：结论落成 pass，判决人与时间留下（这一段随后由处理它的那条路关掉）。
 export const reviewedPass = (segment, at, by) => {
   segment.verdict = "pass";
-  segment.reviewedAt = at;
-  segment.reviewedBy = by;
+  // 与 reviewed() 写同一套字段：一段「审查过了」只有一个说法，
+  // 原来这里另写 reviewedAt/reviewedBy，于是重开之后 reviewAt 清了、reviewedAt 还留着残影。
+  segment.reviewAt = at;
+  segment.reviewBy = by;
+  segment.reviewVerdict = "pass";
 };
 
 export const pass = (segment, at) => {
@@ -47,19 +50,9 @@ export const reviewed = (segment, at, by, verdict) => {
   segment.reviewVerdict = verdict;
 };
 
-// 期审通过一个段：段的结论跟着期审一起落。
-export const periodPass = (segment, at, by) => {
-  segment.verdict = "pass";
-  segment.judgedAt = at;
-  segment.closedAt = at;
-  segment.reviewAt = at;
-  segment.reviewBy = by;
-  segment.reviewVerdict = "pass";
-};
-
 // 判决不合格：段回到未判，把这次审查记成 fail，上一次的标准撤掉。
 // 判词说这一段不算数了：结论全部撤掉，连同审查留下的痕迹。
-export const unsettle = (segment, deep = false) => {
+export const unsettle = (segment) => {
   segment.verdict = null;
   segment.judgedAt = null;
   segment.closedAt = null;
@@ -67,9 +60,6 @@ export const unsettle = (segment, deep = false) => {
   segment.reviewVerdict = null;
   segment.reviewAt = null;
   segment.reviewBy = null;
-  if (!deep) return;
-  segment.reviewedAt = null;
-  segment.reviewedBy = null;
 };
 
 // 只清结论，不动审查痕迹（推翻一个早已过期的结论时用）。

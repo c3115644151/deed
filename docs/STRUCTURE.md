@@ -244,3 +244,4 @@
 | `core/checks/tree.mjs` | 地图与文件一一对上 |
 | `cli/debug/refusals.mjs` | 被拒的两张表：按类别、按位置 |
 | `test/trace.test.mjs` | 观测层：拒绝那一行记的量（含位置） |
+| `adapters/dsh/index.js` | DSH 适配器：原文、惯例、该审时起一个审查者；任何异常都吞掉 |

@@ -19,7 +19,7 @@ export const underReviewKeep = (segment) => segment + " 在审：撤回交付会
 export const judge = (seat) => ({
   who: "user",
   what: "判决",
-  text: `${seat.segment.id} 的审查通过了（${seat.segment.reviewedBy ?? "审查者"}）：这一段过不过，等你判`,
+  text: `${seat.segment.id} 的审查通过了（${seat.segment.reviewBy ?? "审查者"}）：这一段过不过，等你判`,
   command: "deed panel",
 });
 

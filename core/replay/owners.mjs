@@ -19,13 +19,14 @@ export const OWNERS = {
   sealedBy: ["facts/segment-state.mjs"],
   sealedWhy: ["facts/segment-state.mjs"],
   sealedByReview: ["facts/segment-state.mjs"],
-  reviewedAt: ["facts/segment-state.mjs"],
-  reviewedBy: ["facts/segment-state.mjs"],
+  // reviewedAt/reviewedBy 曾是第二套「审查过了」的字段：已并进 reviewAt/reviewBy/reviewVerdict，
+  // 留着这两行等于给旧账本之外的新代码开一条写入口。
   reviewAt: ["facts/segment-state.mjs"],
   reviewBy: ["facts/segment-state.mjs"],
   reviewVerdict: ["facts/segment-state.mjs"],
   verdict: ["facts/segment-state.mjs"],
   judgedAt: ["facts/segment-state.mjs"],
+  judgedBy: ["facts/segment-state.mjs"],
   closedAt: ["facts/segment-state.mjs", "facts/session-state.mjs", "facts/ask-state.mjs"],
   // 会话
   goal: ["facts/session-state.mjs"],
