@@ -417,6 +417,11 @@ h1, h2, h3 { scroll-margin-top: 96px; }
   white-space: nowrap; }
 .gpress:hover { background: var(--signal); color: var(--bg); }
 .gpress:disabled { opacity: .5; cursor: default; }
+.djump { margin: 0; padding: 0 18px 12px; }
+.djump a { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; color: var(--signal); text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--signal) 40%, transparent); }
+.djump a:hover { border-bottom-color: var(--signal); }
+.directive .gate.small { margin: 0 18px 12px; }
 .gate.small { margin-top: 8px; align-items: center; padding: 0 14px; }
 .gask { font-size: 12px; color: var(--dim); white-space: nowrap; }
 .gate.small .gpress { font-size: 10px; padding: 4px 8px; }
@@ -644,13 +649,6 @@ document.addEventListener("submit", (event) => {
       say(answer.why || "按不下去");
     })
     .catch(() => { if (button) button.disabled = false; say("面板没连上"); });
-});
-document.addEventListener("keydown", (event) => {
-  const map = { 1: "discuss", 2: "execute", 3: "accept" };
-  const name = map[event.key];
-  if (!name || event.metaKey || event.ctrlKey || event.altKey) return;
-  const tab = document.querySelector('.tab[data-screen="' + name + '"]');
-  if (tab) tab.click();
 });
 const say = (text) => {
   const live = document.getElementById("live");

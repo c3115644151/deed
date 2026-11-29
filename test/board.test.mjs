@@ -12,6 +12,7 @@ import path from "node:path";
 import { fold } from "../core/fold.mjs";
 import { append } from "../lib/store.mjs";
 import { renderBoard } from "../board/render/index.mjs";
+import { directive } from "../board/render/directive.mjs";
 import { when } from "../board/render/parts.mjs";
 import { shouldRetire, start } from "../board/serve.mjs";
 import { applyGate } from "../board/gates.mjs";
@@ -1016,4 +1017,23 @@ test("the page answers to a few keys and says so", () => {
   assert.match(html, /key === "\/"/);
   assert.match(html, /jumpSeg\(key === "j" \? 1 : -1\)/);
   assert.match(html, /<span class="keys"><b>\/<\/b> 找/);
+});
+
+// 「下一步 · user」那句话原来只说了该谁动，人还得自己去别的屏找那个按钮。
+// 一句话就能落账的（议题成立/出口）给按钮，要填字的（判决/签收）给一条跳过去的链接。
+test("the directive carries the button a person is being asked to press", () => {
+  const step = { who: "user", kind: "topic-establish", text: "确认议题成立：议题 I2 已经有正文", command: "deed panel", topic: { id: "I2" } };
+  const html = directive(step, null, { topic: "I2", segment: "", screen: "discuss" });
+  assert.match(html, /<form class="gate small" data-gate="topic-establish" data-topic="I2">/);
+  assert.match(html, /<button class="gpress" type="submit">确认议题成立<\/button>/);
+
+  const judged = directive({ who: "user", kind: "judge", text: "判这一段", command: "deed panel", segment: { id: "S02.20" } }, null, {
+    topic: "",
+    segment: "S02.20",
+    screen: "accept",
+  });
+  assert.match(judged, /<a href="#S02\.20">跳到结论卡 ↗<\/a>/, "判决要在那张卡上按，这里给路");
+
+  const agentStep = directive({ who: "agent", kind: "deliver", text: "接着做", command: "deed plan" }, null, { topic: "", segment: "", screen: "execute" });
+  assert.doesNotMatch(agentStep, /gpress|djump/, "agent 的那一步不给按钮");
 });

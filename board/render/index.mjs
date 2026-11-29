@@ -102,7 +102,11 @@ export function renderBoard(doc, config, options = {}) {
     hud(state, turns, events) +
     (options.notice ? '<p class="notice">' + esc(options.notice) + "</p>" : "") +
     stateTabs(doc, session, here) +
-    directive(step, session) +
+    directive(step, session, {
+      topic: step.topic?.id ?? "",
+      segment: step.segment?.id ?? "",
+      screen: (step.who === "user" ? ASK[step.kind] : null) ?? here,
+    }) +
     '<main class="screens">' +
     discussScreen(session, zone, here === "discuss", gates) +
     executeScreen(session, config, zone, here === "execute", gates) +
