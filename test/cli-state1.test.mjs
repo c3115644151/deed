@@ -100,7 +100,9 @@ test("a panel comes up with the first command, and the next one leaves it alone"
     const now = run("panel");
     assert.equal(now.status, 0, now.stderr);
     const port = Number(now.stdout.match(/127\.0\.0\.1:(\d+)/)[1]);
-    assert.equal(port > 0, true);
+    // 探到的号可能在这两句之间被机器上另一份测试拿走：那时面板会往后挨一格开，
+    // 命令照样跑通。这一条测的是「你不必先起 serve」，不是「那一格一定空着」。
+    assert.ok(port >= free && port <= free + 9, "面板开在声明号或它后面那几格：" + port + " / " + free);
 
     const stop = run("panel", "--stop");
     assert.match(stop.stdout, /面板已停/);
