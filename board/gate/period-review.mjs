@@ -3,7 +3,8 @@
 // 「到没到该期审的时候」「手上有没有一份还没回答的期审清单」都在 core/policy/gates 里；
 // 闸表关着时 applyGate 把它的原话交回去（已经在判的那一份会以 reuse 交回来）。
 // 这里只写这一行。
-import { foldEvents, planWhole, rel, sessionOf, startSheet } from "./shared.mjs";
+import { gatesOf } from "../../core/policy/gates.mjs";
+import { foldEvents, planWhole, recheck, rel, sessionOf, startSheet } from "./shared.mjs";
 
 export const periodReview = (root, action) => {
   const doc = foldEvents(root);
@@ -12,7 +13,9 @@ export const periodReview = (root, action) => {
   const made = planWhole(root, session, at);
   const written = startSheet(
     root,
-    () => ({
+    (doc) => {
+      recheck(doc, (one) => gatesOf(one, one.config).periodReview, made);
+      return {
       k: "review.brief",
       s: session.id,
       scope: "session",
@@ -21,7 +24,8 @@ export const periodReview = (root, action) => {
       guide: rel(root, made.guideFile),
       by: "user",
       via: "panel",
-    }),
+      };
+    },
     made,
   );
   const nth = session.briefs.filter((one) => (one.scope ?? "segment") === "session").length + 1;

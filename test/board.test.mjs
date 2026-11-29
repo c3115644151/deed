@@ -12,6 +12,7 @@ import { renderBoard } from "../board/render/index.mjs";
 import { when } from "../board/render/parts.mjs";
 import { shouldRetire, start } from "../board/serve.mjs";
 import { applyGate } from "../board/gates.mjs";
+import { recheck } from "../board/gate/shared.mjs";
 import { buildNow } from "../lib/panel.mjs";
 import { workspace } from "./support/lib.mjs";
 import { addTask, deed, deliverTask, startReview } from "./support/cli.mjs";
@@ -838,4 +839,22 @@ test("one segment, one word: the card and the state screen name the same stage",
   assert.match(page, /<span class="stamp"><span class="tag grit">在判<\/span><\/span>/u, "卡片说在判");
   const state = deed(cwd, "state").stdout;
   assert.match(state, /段 S01\.1 · 清单发出去、等结论/u, "状态屏说的是同一件事");
+});
+
+// 闸的检查在写事务外面（为了先把话说回去），所以两个标签页各按一次时，两次都可能先通过。
+// 锁里那次复检是兜底：同一个 gatesOf、同一份锁内的 doc，第二份清单不落。
+test("the lock-time recheck refuses a second sheet even after the outer check passed", () => {
+  const cwd = workspace("gate-recheck");
+  deed(cwd, "init", "--said", "开始");
+  addTask(cwd, "做一", "跑得通");
+  deliverTask(cwd, "T1", "跑了：跑得通");
+  const review = (doc) => gatesOf(doc, doc.config).review;
+  const first = fold(readEvents(cwd));
+  assert.equal(review(first).open, true, "第一份还没出：闸开着");
+  assert.equal(recheck(first, review, null).open, true, "锁里复检同一份账本，也开着");
+
+  assert.equal(applyGate(cwd, { action: "review-start", segment: "S01.1" }).ev.k, "review.brief");
+  const after = fold(readEvents(cwd));
+  assert.throws(() => recheck(after, review, null), /正在判/u, "第二份落不下去：锁里看到已经有一份在判");
+  assert.doesNotMatch(JSON.stringify(review(after).reuse ?? ""), /^$/, "闸表把那一份的路径交回来了");
 });
