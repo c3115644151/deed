@@ -1,4 +1,5 @@
 import { gatesOf } from "../core/policy/gates.mjs";
+import { EVENT_VERSION } from "../core/events/index.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -784,4 +785,33 @@ test("every gate the rules say is open is a button on the page, and no other", (
   const opened = deed(cwd, "topic", "先把出口想清楚", "--points", "P1", "--body", "一次说清");
   assert.equal(opened.status, 0, opened.stderr || opened.stdout);
   agree("topicEstablish");
+});
+
+// 审查通过之后、人判之前，这一段又动过（改标题也算动）：那份结论判的是旧内容，判决不该落。
+// 少问这一句的后果是实打实的——屏上同时写着「要重审」和「判决通过」，按下去就在没人审过的
+// 内容上关掉这一段、把交付全判成 accepted。step/judgement 与 sign/open-stop 一直在问两句，
+// 闸表这一处漏了；这条用例看住它。
+test("a conclusion that stopped matching the content cannot be judged", () => {
+  const cwd = workspace("judge-stale-gate");
+  deed(cwd, "init", "--said", "开始");
+  addTask(cwd, "旧标题", "标准一");
+  deliverTask(cwd, "T1", "跑了：跑得通");
+  assert.equal(startReview(cwd, "S01.1").status, 0);
+  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
+  const before = fold(readEvents(cwd)).sessions[0];
+  assert.equal(gatesOf(fold(readEvents(cwd)), fold(readEvents(cwd)).config).judgement.open, true, "此刻等你判决");
+
+  // 改一条标题：落一条 task.title（这是合法的事件，不是坏账），这一条的 touchedAt
+  // 越过 review.at，那份结论判的就是旧内容了。冻结只盯交付与撤回，标题不在它管的范围。
+  append(cwd, { v: EVENT_VERSION, at: new Date().toISOString(), k: "task.title", s: "S01", id: "T1", title: "新标题", by: "agent" });
+
+  const doc = fold(readEvents(cwd));
+  const gate = gatesOf(doc, doc.config).judgement;
+  assert.equal(gate.open, false, "结论过期：判决那一格不该开");
+  assert.match(gate.why, /过期/u);
+  assert.throws(() => applyGate(cwd, { action: "judgement", segment: "S01.1" }), /过期/u);
+  const page = renderBoard(doc, doc.config, { zone: "UTC" });
+  assert.doesNotMatch(page, /data-gate="judgement"/, "页面不再给判决按钮");
+  assert.equal(fold(readEvents(cwd)).sessions[0].segments[0].closedAt, null, "账本里没有判决落下去");
+  assert.equal(before.segments[0].closedAt, null);
 });

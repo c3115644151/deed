@@ -59,9 +59,14 @@ export function applyGate(root, action = {}) {
     demand("账本里没有段 " + askedSegment + "（" + (session?.id ?? "（还没有在推进的一期）") + " 里的是 " +
       ((session?.segments ?? []).map((one) => one.id).join("、") || "（一个都没有）") + "）");
 
-  // 判决这一格问的是「哪一段审查通过了」：按的那一段不在那一列里，就说清它还没过审查。
-  if (kind === "judgement" && askedSegment && !(gate.waiting ?? []).includes(askedSegment))
+  // 判决这一格问的是「哪一段审查通过了」：按的那一段不在那一列里，就说清它还没过审查——
+  // 或者过了、但那段结论已经过期（这一段又动过），那要先重审。
+  if (kind === "judgement" && askedSegment && !(gate.waiting ?? []).includes(askedSegment)) {
+    const shut = (session?.segments ?? []).find((one) => one.id === askedSegment);
+    if (shut && shut.verdict === "pass")
+      demand(askedSegment + " 的结论已经过期（这一段又动过）：要重审，先 deed review --segment " + askedSegment);
     demand(askedSegment + " 还没有审查通过：判决在审查通过之后才按得下去");
+  }
 
   // 先看按的是不是那一格。顺序有讲究：说的是另一份时，那句「它还没轮到」比
   // 「此刻那一格关着」更接近事实——按的人问的本来就是「我这一份为什么按不动」。
