@@ -57,30 +57,20 @@ export const HANDLERS = {
         setGoal(session, ev);
         return;
   },
-  "sign": (doc, ev) => {        const session = sessionOf(doc, ev);
-        if (ev.k === "sign") {
-          const left = session.tasks.filter((one) => one.status === "todo" || one.status === "done");
-          if (left.length > 0) noway(`还有没结清的：${left.map((one) => `${one.id} ${one.status}`).join("、")}`);
-          // 谁按的这一下、从哪按的：命令行不给这条路，账本要读得出是人按的。
-          setTitle(session, ev.title, ev.words);
-          endBySign(session, { words: ev.words, by: ev.by, via: ev.via, at: ev.at });
-        } else {
-          endByShelve(session, { why: ev.why, at: ev.at });
-        }
-        closeAt(session, ev.at);
-        return;
+  "sign": (doc, ev) => {
+    const session = sessionOf(doc, ev);
+    const left = session.tasks.filter((one) => one.status === "todo" || one.status === "done");
+    if (left.length > 0) noway(`还有没结清的：${left.map((one) => `${one.id} ${one.status}`).join("、")}`);
+    // 谁按的这一下、从哪按的：命令行不给这条路，账本要读得出是人按的。
+    setTitle(session, ev.title, ev.words);
+    endBySign(session, { words: ev.words, by: ev.by, via: ev.via, at: ev.at });
+    closeAt(session, ev.at);
   },
-  "shelve": (doc, ev) => {        const session = sessionOf(doc, ev);
-        if (ev.k === "sign") {
-          const left = session.tasks.filter((one) => one.status === "todo" || one.status === "done");
-          if (left.length > 0) noway(`还有没结清的：${left.map((one) => `${one.id} ${one.status}`).join("、")}`);
-          // 谁按的这一下、从哪按的：命令行不给这条路，账本要读得出是人按的。
-          setTitle(session, ev.title, ev.words);
-          endBySign(session, { words: ev.words, by: ev.by, via: ev.via, at: ev.at });
-        } else {
-          endByShelve(session, { why: ev.why, at: ev.at });
-        }
-        closeAt(session, ev.at);
-        return;
+  // 搁下：这一期不做了，理由留在账本上。它和签收的收场是两件事，不共用一段代码——
+  // 原来这里抄了一份 sign 的分支，里面 `ev.k === "sign"` 恒假，等于一段永远走不到的代码。
+  "shelve": (doc, ev) => {
+    const session = sessionOf(doc, ev);
+    endByShelve(session, { why: ev.why, at: ev.at });
+    closeAt(session, ev.at);
   },
 };
