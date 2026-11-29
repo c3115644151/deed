@@ -6,7 +6,7 @@ import net from "node:net";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { workspace } from "./support/lib.mjs";
-import { readEvents } from "../lib/store.mjs";
+import { append, readEvents } from "../lib/store.mjs";
 import { fold } from "../core/fold.mjs";
 import { EVENT_VERSION, validateEvent } from "../core/events/index.mjs";
 import { panelRecord, buildNow, watchedFiles } from "../lib/panel.mjs";
@@ -848,4 +848,34 @@ test("a reason with nothing to undo names the entry it belongs to", () => {
   assert.equal(r.status, 1);
   assert.match(r.stdout + r.stderr, /T1 没有改到下一段，也没有交付或放弃可撤回/u);
   assert.match(r.stdout + r.stderr, /没有可撤的东西/u);
+});
+
+// 段封存之后是定下来的历史：只有审查者点名退回能再改。改标题、改依据、改「来自哪条议题」
+// 也在这条规矩里——它们都不碰字节，却会把一段已经判过的工作改成另一件事。
+test("a sealed segment refuses a new title, a new source and a new criteria", () => {
+  const cwd = workspace("sealed-edits");
+  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  addTask(cwd, "做一", "跑得通");
+  fs.writeFileSync(path.join(cwd, "a.txt"), "改动\n");
+  deliverTask(cwd, "T1", "跑：跑得通", { file: "a.txt" });
+  assert.equal(startReview(cwd, "S01.1").status, 0);
+  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
+  judgeAll(cwd);
+  const closed = fold(readEvents(cwd)).sessions[0].segments.find((one) => one.id === "S01.1");
+  assert.ok(closed.closedAt, "这一段已经关了");
+  for (const ev of [
+    { k: "task.title", id: "T1", title: "改过的标题" },
+    { k: "task.context", id: "T1", source: "I1" },
+    { k: "task.criteria", id: "T1", criteria: "改过的标准" },
+  ]) {
+    append(cwd, { ...ev, at: new Date().toISOString(), by: "agent", v: EVENT_VERSION });
+    assert.throws(() => fold(readEvents(cwd)), /已封存/u, ev.k + " 改的是封存段里的一条");
+    // 把这一行挪走，下一次循环从干净的账本开始。
+    const file = path.join(cwd, ".deed", "log");
+    const name = fs.readdirSync(file).filter((one) => one.endsWith(".jsonl")).at(-1);
+    const full = path.join(file, name);
+    const rows = fs.readFileSync(full, "utf8").trim().split("\n");
+    assert.equal(JSON.parse(rows.at(-1)).k, ev.k);
+    fs.writeFileSync(full, rows.slice(0, -1).join("\n") + "\n", "utf8");
+  }
 });

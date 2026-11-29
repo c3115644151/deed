@@ -66,17 +66,20 @@ export const HANDLERS = {
   },
   "task.context": (doc, ev) => {        const session = sessionOf(doc, ev);
         const task = taskOf(session, ev.id);
+        editable(session, task);
         setSource(task, ev.source);
         return;
   },
   "task.title": (doc, ev) => {        const session = sessionOf(doc, ev);
         const task = taskOf(session, ev.id);
+        editable(session, task);
         setTitle(task, ev.title, ev.at);
         // 改标题也算这条被动了：重审时"自上次判定以来动过"要看得见它。
         return;
   },
   "task.criteria": (doc, ev) => {        const session = sessionOf(doc, ev);
         const task = taskOf(session, ev.id);
+        editable(session, task);
         setCriteria(task, ev.criteria, ev.at);
         bumpCriteria(task);
         return;

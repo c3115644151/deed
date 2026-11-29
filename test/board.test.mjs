@@ -1,4 +1,5 @@
 import { gatesOf } from "../core/policy/gates.mjs";
+import { nextAction as stepOf } from "../core/policy/step.mjs";
 import { dueSegment } from "../core/policy/review/due-segment.mjs";
 import { queuedSegments, stageOf, takingSegment } from "../core/policy/segment.mjs";
 import { EVENT_VERSION } from "../core/events/index.mjs";
@@ -970,4 +971,26 @@ test("the badge on a task asks the same question the rules ask", () => {
   const back = after.tasks.find((one) => one.id === "T1");
   assert.equal(settledSince(after, back), null, "判断层说这条要重判");
   assert.equal(judgementOf(after, back).outgrown, true, "徽章与判断层同一句话");
+});
+
+// 「等你按的那一下」要开在按钮所在的那一屏：议题确认出口（topic-release）曾漏在这张表外，
+// 人照提示开面板，落在没有按钮的那一屏。这条用例看住 kind → 屏 的这张表。
+test("the screen opened for a user step is the one its button lives on", () => {
+  const cwd = workspace("screen-for-step");
+  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  assert.equal(deed(cwd, "point", "出口要一次说清").status, 0);
+  const opened = deed(cwd, "topic", "先把出口想清楚", "--points", "P1", "--body", "一次说清");
+  assert.equal(opened.status, 0, opened.stderr || opened.stdout);
+  assert.equal(applyGate(cwd, { action: "topic-establish", topic: "I1" }).ok ?? true, true);
+  // 成立之后，下一步是「确认议题出口」：这一屏上要有那个按钮。
+  // 让这一段先动起来：此刻的状态屏是「执行」，正是那次漏表时人的落点。
+  addTask(cwd, "做一", "跑得通");
+  fs.writeFileSync(path.join(cwd, "a.txt"), "改动\n");
+  deliverTask(cwd, "T1", "跑：跑得通", { file: "a.txt" });
+  const doc = fold(readEvents(cwd));
+  const html = renderBoard(doc, doc.config, { zone: "UTC", events: readEvents(cwd).length });
+  const kind = stepOf(doc, doc.config);
+  assert.equal(kind.kind, "topic-release", "此刻等的是确认出口");
+  assert.ok(html.includes('data-gate="topic-release"'), "按钮要画在某一屏上");
+  assert.match(html, /<section class="screen on" data-screen="discuss"/u, "等着按的那一屏是讨论屏，不是执行屏");
 });
