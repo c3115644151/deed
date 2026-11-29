@@ -51,7 +51,7 @@ export const deliver = (seat) => ({
 export const pinFiles = (seat) => ({
   who: "agent",
   what: "记下文件",
-  text: `${seat.bare.map((one) => one.id).join("、")} 的交付没记下文件：在清单里重新勾一次，submit 按工作区自己称`,
+  text: `${seat.bare.map((one) => one.id).join("、")} 的交付什么也没指着：要么记下一个文件，要么写一条当场能跑出来的 期望：`,
   command: `deed submit`,
 });
 

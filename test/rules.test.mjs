@@ -16,6 +16,7 @@ import { nextAction } from "../core/policy/step.mjs";
 import { frontOf, reading } from "../core/policy/session.mjs";
 import { sealBlockers } from "../core/policy/sign/seal.mjs";
 import { signBlockers } from "../core/policy/sign/blockers.mjs";
+import { pinStop as pinStopFull } from "../core/policy/sign/pin-stop.mjs";
 
 const config = { review: { required: ["src/**", "core/**", "apps/**"], exempt: ["docs/**", "*.md"] } };
 // 期审：段都关了之后，这一期做成的样子还要有人判。它记在整期上，判的不是条目。
@@ -592,4 +593,19 @@ test("a segment with nothing delivered is not something to review", () => {
   // 有交付的那一段照常要审：这一条防的是"把不审的规矩用宽了"。
   const delivered = fold([turn(1), add(2, "T1", ["src/a.mjs"]), done(3, "T1")]);
   assert.equal(reviewable(delivered.sessions[0], delivered.sessions[0].segments[0]), true);
+});
+
+// T175：签收差按「指着点什么」算。一条交付写了「期望：命令 => 要看到的话」，submit 记账前
+// 真跑过，它指着的东西就在那里——不该因为没改文件就被拦在签收外面。
+test("a delivery that only carries an expectation still points at something", () => {
+  const expecting = (n, id) => ({
+    v: 36, at: T(n), k: "task.done", s: null, id, evidence: "跑了", by: "agent",
+    expects: [{ command: "node -e 0", want: "0" }],
+  });
+  const doc = fold([turn(1), add(2, "T1", ["src/a.mjs"]), expecting(3, "T1")]);
+  const segment = doc.sessions[0].segments[0];
+  assert.equal(unpinned(doc.sessions[0], segment).length, 0, "它指着一条当场能跑出来的现象");
+  assert.deepEqual(pinStopFull(config, doc.sessions[0]), [], "签收差里没有它");
+  const bare = fold([turn(1), add(2, "T1", ["src/a.mjs"]), { v: 1, at: T(3), k: "task.done", s: null, id: "T1", evidence: "跑了", by: "agent" }]);
+  assert.equal(unpinned(bare.sessions[0], bare.sessions[0].segments[0]).length, 1, "什么也没指着的那条仍被拦");
 });
