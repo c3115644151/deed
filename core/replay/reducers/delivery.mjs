@@ -22,7 +22,7 @@ export const HANDLERS = {
         const task = taskOf(session, ev.id);
         editable(session, task);
         // 冻结不在这里拦：账本里的行是已经发生的事实，重放不因为「这一段后来送了审」
-        // 就把它判成坏账——读的一侧只读，拦在写的一侧（cli/session.mjs 的 refuseFrozen）。
+        // 就把它判成坏账——读的一侧只读，拦在写的一侧（core/policy/gate/frozen.mjs 的 frozenRefusal）。
         touch(task, ev.at);
         if (task.status !== "todo" && task.status !== "done")
           noway(`任务 ${task.id} 不在未做状态：${task.status}`, "not-now");
