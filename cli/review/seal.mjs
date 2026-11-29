@@ -7,6 +7,7 @@
 
 import { openSegment, takingSegment } from "../../core/policy/segment.mjs";
 import { sealBlockers } from "../../core/policy/sign/seal.mjs";
+import { notYet } from "../../core/policy/gate/queued.mjs";
 import { decided, refuse } from "./refusal.mjs";
 
 export const sealPlan = ({ flags, session, config }) =>
@@ -21,7 +22,7 @@ export const sealPlan = ({ flags, session, config }) =>
       );
     const take = takingSegment(session);
     if (seg.plannedAt !== null && take && take.id !== seg.id && seg.closedAt === null)
-      refuse("段 " + seg.id + " 还没轮到：现在收活的是 " + take.id + "，它关闭之后才轮到这一段");
+      refuse(notYet(seg.id, take.id));
     const blockers = sealBlockers(config, session, seg);
     if (blockers.length > 0) refuse("这一段不能封存：" + blockers.join("；"));
     if (!flags.why) refuse('封存要写清凭什么不用审：--why "…"');

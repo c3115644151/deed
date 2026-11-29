@@ -188,6 +188,22 @@ test("the two shapes the draft no longer prints are still read", () => {
   assert.equal(plan.problems.length, 0);
 });
 
+// 排好的下一段还没轮到：清单里那一节要说清现在收活的是谁，人别把活往那里放。
+test("a queued segment in the draft says who is taking work now", () => {
+  const cwd = workspace("plan-queued-line");
+  deed(cwd, "init", "--said", "开始", "--exempt", "docs/**");
+  addTask(cwd, "写文档", "读完能上手");
+  // 这一段还开着，下一条活本该仍落它：清单却把 S01.2 排在后面。
+  append(cwd, { k: "segment.plan", segment: "S01.2", at: new Date().toISOString(), v: 36 });
+  const one = fold(readEvents(cwd)).sessions.at(-1);
+  const text = draft(one);
+  assert.match(
+    text,
+    /<!-- 段 S01\.2 还没轮到：现在收活的是 S01\.1，它关闭之后才轮到这一段 -->/u,
+    "排队的段要说清谁在收活",
+  );
+});
+
 // 清单预排的段即使一条条目都没有，也得印出来：它是「排了、还没往里放」，不是「没有内容」。
 // 不印它，人看不见这一段；submit 会把下一件活开进新的一段，那一段就永远开着——
 // 账本里没有任何一条事件能把它关掉，最后挡住期审与签收。

@@ -11,7 +11,7 @@ export const voidedReview = (session, segment) => {
 // voids the old verdict, so reviews are filtered rather than overwritten.
 export const reviewOf = (session, segment) => {
   if (!segment) return null;
-  const live = session.reviews.filter((one) => one.segment === segment.id && !one.voidedAt);
+  const live = session.reviews.filter((one) => one.segment === segment.id && one.voidedAt === null);
   return live[live.length - 1] ?? null;
 };
 

@@ -10,6 +10,8 @@ import { judgingNote } from "../core/policy/phrase/segment.mjs";
 import { awaitingJudgement } from "../core/facts/review.mjs";
 import { awaitingVerdict } from "../core/facts/review.mjs";
 import { groupsOf } from "../core/policy/session.mjs";
+import { notYet } from "../core/policy/gate/queued.mjs";
+import { takingSegment } from "../core/policy/segment.mjs";
 
 export const HEAD = "# 这一期要做成什么";
 
@@ -198,8 +200,8 @@ export function draft(session) {
     // 最后挡住期审与签收（账本里没有任何一条事件能把它关掉）。
     out.push("## 段 " + segment.id);
     // 只有"排好的下一段"才印这句：它前面还有一段没收活。这是 takingSegment 的那一条。
-    const taking = session.segments.find((one) => one.closedAt == null && one.plannedAt == null) ?? null;
-    if (taking && taking.id !== segment.id) out.push("<!-- 还没轮到：现在收活的是 " + taking.id + "，轮到了这一段才收交付 -->");
+    const taking = takingSegment(session);
+    if (taking && taking.id !== segment.id) out.push("<!-- " + notYet(segment.id, taking.id) + " -->");
     // 组与组之间空一行：四组挨着写，读的人看不出哪几条是交过、哪几条是退回来的。
     const groups = groupsOf(tasks);
     for (const [n, group] of groups.entries()) {

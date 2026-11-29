@@ -7,6 +7,7 @@
 import { openSegment, takingSegment } from "../../core/policy/segment.mjs";
 import { verdictStands } from "../../core/policy/review/stands.mjs";
 import { sealedVerdict } from "../../core/policy/review/shape.mjs";
+import { notYet } from "../../core/policy/gate/queued.mjs";
 import { decided, refuse } from "./refusal.mjs";
 
 export const segmentDoor = ({ flags, session }) =>
@@ -23,10 +24,7 @@ export const segmentDoor = ({ flags, session }) =>
     // 排在后头的段还没轮到：前一段判过、它接过活，才谈得上审它。
     const take = takingSegment(session);
     if (seg.plannedAt !== null && seg.closedAt === null && take && take.id !== seg.id)
-      refuse(
-        "段 " + seg.id + " 还没轮到：现在收活的是 " + take.id +
-          "（清单里这一节是排好的下一段，它只记条目；前面那段判过、关闭之后这一段才接过活）",
-      );
+      refuse(notYet(seg.id, take.id));
     // 审查通过、而且判的还是现在这份内容：这一段在等你判决，再落一份结论等于重判一遍。
     if (verdictStands(session, seg))
       refuse("段 " + seg.id + " 的审查已经通过了，在等你判决：结论已经落过，判完这一段才动");
