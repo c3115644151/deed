@@ -1,4 +1,5 @@
 import { gatesOf } from "../core/policy/gates.mjs";
+import { dueSegment } from "../core/policy/review/due-segment.mjs";
 import { queuedSegments, stageOf, takingSegment } from "../core/policy/segment.mjs";
 import { EVENT_VERSION } from "../core/events/index.mjs";
 import test from "node:test";
@@ -883,4 +884,24 @@ test("a planned segment that is not the anchor is queued, not taking", () => {
   const after = fold(readEvents(cwd)).sessions[0];
   assert.equal(stageOf(after, after.segments[0], doc.config), "judging");
   assert.equal(stageOf(after, after.segments[1], doc.config), "queued", "预排的那一段没有因此变成收活");
+});
+
+// 「这一段此刻能不能出一份清单」只有一个判断：面板上那一格（gates/review）与
+// 谁该起审查者（due-segment）各写一遍时，闸不问"结论还立不立得住"、不问"还有没有
+// 没交的条目"——于是人按得下一份没人该答的卷子。
+test("the gate and the duty ask one question about handing out a sheet", () => {
+  const cwd = workspace("sheet-one-question");
+  deed(cwd, "init", "--said", "开始");
+  addTask(cwd, "先做一条", "做完能用");
+  deliverTask(cwd, "T1", "跑了：能用");
+  assert.equal(startReview(cwd, "S01.1").status, 0);
+  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
+  // 审查通过之后又添了一条还没做的活：那段内容不再"做成这样就够了"，可清单里写的东西还没成形。
+  append(cwd, { v: EVENT_VERSION, at: new Date().toISOString(), k: "task.add", s: "S01", id: "T2", title: "又想到一条", criteria: "还没做" });
+  const doc = fold(readEvents(cwd));
+  const session = doc.sessions[0];
+  const gate = gatesOf(doc, doc.config).review;
+  assert.equal(gate.open, false, "闸不开");
+  assert.match(gate.why, /没有交付|没交付|不用审/u, "理由说清是哪一条");
+  assert.equal(dueSegment(session, doc.config), null, "谁该起审查者那边也不该有活");
 });

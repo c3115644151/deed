@@ -147,6 +147,7 @@
 | `core/policy/review/due-period.mjs` | policy/review/due-period |
 | `core/policy/review/due-segment.mjs` | policy/review/due-segment |
 | `core/policy/review/due-sheet.mjs` | policy/review/due-sheet |
+| `core/policy/review/sheet-now.mjs` | policy/review/sheet-now |
 | `core/policy/review/due.mjs` | policy/review/due |
 | `core/policy/review/gate.mjs` | policy/review/gate |
 | `core/policy/review/hand.mjs` | policy/review/hand |
