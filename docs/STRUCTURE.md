@@ -91,7 +91,7 @@
 | `cli/verbs/state.mjs` | 只读动词也过开关表 |
 | `cli/verbs/submit.mjs` | 这个 verb 只做记账 |
 | `cli/verbs/topic.mjs` | deed topic |
-| `core/checks.mjs` | checks |
+| `core/checks.mjs` | 体检层的登记表：一条检查一个文件，顺序只在这里 |
 | `core/digest.mjs` | 一处算指纹 |
 | `core/events/index.mjs` | events |
 | `core/events/legacy.mjs` | events/legacy |
@@ -230,3 +230,15 @@
 | `board/routes/retire.mjs` | POST /__deed/retire 让位 |
 | `board/routes/meta.mjs` | GET /__deed 这个进程是谁 |
 | `cli/debug/checks.mjs` | 体检历史：哪一条红过几次、最近一次红 |
+| `core/checks/shared.mjs` | 体检层共用：范式、层方向、上限与豁免 |
+| `core/checks/workspace.mjs` | 账本读得动、审查设置已声明 |
+| `core/checks/shape.mjs` | 文件树符合范式 |
+| `core/checks/background.mjs` | 项目背景写没写 |
+| `core/checks/system-layers.mjs` | 依赖方向（声明优先，内置表兜底） |
+| `core/checks/file-size.mjs` | 一个文件在管几件事（分支硬/行数软） |
+| `core/checks/registry.mjs` | 每种事件都有处理处 |
+| `core/checks/free-names.mjs` | 用了别处的名字却没 import |
+| `core/checks/duplicates.mjs` | 同一条逻辑没有第二处 |
+| `core/checks/state-owners.mjs` | 一片状态只有一个写者 |
+| `core/checks/trash.mjs` | 临时件只有一个根 |
+| `core/checks/tree.mjs` | 地图与文件一一对上 |

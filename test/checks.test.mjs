@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { CHECKS, checkAll, projectState } from "../core/checks.mjs";
@@ -370,4 +372,12 @@ test("every event kind has a handler, and a handler without a kind is red too", 
   ).find((x) => x.id === "registry");
   assert.equal(extra.verdict, "fail");
   assert.match(extra.detail, /ghost\.kind/u);
+});
+
+// 登记表与目录不能脱节：一条检查一个文件（core/checks/<id>.mjs），两边一一对上。
+// 少了这一条，删掉一个文件而忘了删表里的那一行，体检会安静地少一条规矩。
+test("every registered check is one file, and every file is registered", () => {
+  const dir = path.join(import.meta.dirname, "..", "core", "checks");
+  const files = fs.readdirSync(dir).filter((one) => one.endsWith(".mjs") && one !== "shared.mjs").map((one) => one.replace(/\.mjs$/u, "")).sort();
+  assert.deepEqual(files, CHECKS.map((one) => one.id).slice().sort(), "表里的 id 与目录里的文件是同一批");
 });
