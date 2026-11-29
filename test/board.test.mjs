@@ -14,6 +14,8 @@ import { when } from "../board/render/parts.mjs";
 import { shouldRetire, start } from "../board/serve.mjs";
 import { applyGate } from "../board/gates.mjs";
 import { judgementGate } from "../board/gate/judgement.mjs";
+import { judgementOf } from "../board/render/judgement.mjs";
+import { settledSince } from "../core/policy/review/settled-result.mjs";
 import { recheck } from "../board/gate/shared.mjs";
 import { buildNow } from "../lib/panel.mjs";
 import { workspace } from "./support/lib.mjs";
@@ -946,4 +948,26 @@ test("a judgement that went stale between the check and the write is refused ins
     /没有等你判决的段|已经过期/u,
     "锁里要再问一次：结论过期了就不许落",
   );
+});
+
+// 卡片上那句「这条之后改过，判定说的是旧内容」不许自己算一遍：它是 policy 的 settledSince
+// 那句话在屏上的样子。这条用例看住两者同源——改一处而另一处不跟，它就红。
+test("the badge on a task asks the same question the rules ask", () => {
+  const cwd = workspace("badge-same-question");
+  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  addTask(cwd, "做一", "跑得通");
+  fs.writeFileSync(path.join(cwd, "a.txt"), "改动\n");
+  deliverTask(cwd, "T1", "跑：跑得通", { file: "a.txt" });
+  assert.equal(startReview(cwd, "S01.1").status, 0);
+  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
+  const done = fold(readEvents(cwd)).sessions[0];
+  const task = done.tasks.find((one) => one.id === "T1");
+  assert.equal(judgementOf(done, task).outgrown, false, "刚判完、之后没动过：徽章照旧");
+  assert.ok(settledSince(done, task), "判断层也说这条判定还算数");
+  // 判完之后这条又改过（改标题是合法事件，不在冻结范围）：判定说的是旧内容。
+  append(cwd, { k: "task.title", id: "T1", title: "改了标题", at: new Date().toISOString(), by: "agent", v: EVENT_VERSION });
+  const after = fold(readEvents(cwd)).sessions[0];
+  const back = after.tasks.find((one) => one.id === "T1");
+  assert.equal(settledSince(after, back), null, "判断层说这条要重判");
+  assert.equal(judgementOf(after, back).outgrown, true, "徽章与判断层同一句话");
 });

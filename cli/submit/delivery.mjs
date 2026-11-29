@@ -5,6 +5,8 @@ import { takingSegment } from "../../core/policy/segment.mjs";
 import { pointsAt } from "../../core/events/work-done.mjs";
 import { onTheSheet } from "../../core/facts/sheet.mjs";
 import { refuse } from "./refusal.mjs";
+import { underReview } from "../../core/policy/phrase/segment.mjs";
+import { notYet } from "../../core/policy/gate/queued.mjs";
 import { alreadyDelivered } from "./redelivery.mjs";
 
 export const deliver = (ctx, item, task) => {
@@ -18,17 +20,11 @@ export const deliver = (ctx, item, task) => {
   const take = takingSegment(one);
   const home = one.segments.find((seg) => seg.id === task.segment);
   // 新条目只要不在手上那份清单里，冻结就管不着它——它进的是下一份清单。
-  if (task.status === "todo" && home && onTheSheet(one, task.segment, task.id))
-    refuse(
-      task.segment + " 的清单已经发出去、这一条也在那一份里：先等结论（或者把清单撤回再改）" +
-        "，别让审查者读的字节在他眼下换掉",
-    );
-  if (!take || (home && home.plannedAt !== null && take.id !== task.segment))
-    refuse(
-      item.id + " 在段 " + task.segment + " 里，轮到它的那一段还没开" +
-        (take ? "（现在收活的是 " + take.id + "：它判过、关闭之后这一段才接过活）" : "") +
-        "：清单上这一节是排好的下一段，它只记条目，交付等轮到再做",
-    );
+  // 句子只有 policy 那一份（写侧的门念的也是它）：命令面先说，所以人看到的就是这一句。
+  if (task.status === "todo" && home && onTheSheet(one, task.segment, task.id)) refuse(underReview(task.segment));
+  if (!take)
+    refuse(item.id + " 在段 " + task.segment + " 里，还没有收活的那一段：先在清单里排一段，或者等这一段关上");
+  if (home && home.plannedAt !== null && take.id !== task.segment) refuse(notYet(task.segment, take.id));
   if (!item.claim) refuse(item.id + " 勾上了，但没有写一行 交付：——勾上就是交付，得写清跑了什么、结果几比几");
   // 一条交付总要指着点什么，否则就是一条谁也核不了的空话。指着什么有两种：
   //   1. 这一批真的量到了改动（改了一个文件、或删了一个文件——删也算动）；

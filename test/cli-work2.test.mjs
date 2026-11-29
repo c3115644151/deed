@@ -501,10 +501,10 @@ test("the plan can line up several segments, and only the first takes work", () 
   fs.writeFileSync(path.join(cwd, "proof.txt"), "p\n");
   const queued = deliverTask(cwd, "T2", "试试看");
   assert.equal(queued.status, 1, "还没轮到的那一段不能交付");
-  assert.match(queued.stderr, /轮到它的那一段还没开/u);
+  assert.match(queued.stderr, /S01\.2 还没轮到：现在收活的是 S01\.1/u, "交付被拒时念的是同一句（policy/gate/queued）");
   const early = startReview(cwd, "S01.2");
   assert.equal(early.status, 1);
-  assert.match(early.stderr, /轮到它的那一段还没开|还没轮到/u);
+  assert.match(early.stderr, /还没轮到/u);
 
   // 第一段交付、审过、判过之后，第二段才接过活。
   assert.equal(deliverTask(cwd, "T1", "做完了").status, 0);

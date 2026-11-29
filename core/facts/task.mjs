@@ -26,7 +26,12 @@ export const lastResultOf = (session, id) => {
     // 只要那一条自己没再动过，就该沿用。被推翻的（review.overturn）不一样——那是一句
     // "判错了"，它的判定不能再用，所以 overturned 的仍然排除。
     .filter((one) => one.scope !== "session" && !one.overturned)
-    .flatMap((one) => (one.results ?? []).filter((two) => two.id === id).map((two) => ({ ...two, at: one.at, by: one.by })));
+    .flatMap((one) =>
+      (one.results ?? [])
+        .filter((two) => two.id === id)
+        // 作废时刻跟着那一条走：屏上要说「那条结论作废了」，读的人得知道它指的是哪份结论。
+        .map((two) => ({ ...two, at: one.at, by: one.by, voidedAt: one.voidedAt ?? null })),
+    );
   return hits.at(-1) ?? null;
 };
 
