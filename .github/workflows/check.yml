@@ -1,5 +1,5 @@
 # 一个只会做一件事的门：把本机能过的东西在别人的机器上再跑一遍。
-# 两条命令，和我在本地跑的是同一组：先体检，再跑快的那套用例。
+# 三条命令，和我在本地跑的是同一组：先体检，再跑快的那套用例。
 name: check
 
 on:
@@ -19,5 +19,17 @@ jobs:
         run: node cli/deed.mjs check
       - name: 账本可重放
         run: node cli/deed.mjs check --ledger
+      # 失败的那几条要能被读到：日志在网页上要登录才翻得开，跑出什么由这一步
+      # 写成 annotation（公开仓库的 check-run 里读得到），不必再猜是哪一条红的。
       - name: 快的那套用例
-        run: npm run test:fast
+        shell: bash
+        run: |
+          set +e
+          npm run test:fast > fast.log 2>&1
+          code=$?
+          cat fast.log
+          if [ $code -ne 0 ]; then
+            echo "::error title=deed test:fast 失败::$(grep -E '^(✖|not ok)|AssertionError|SyntaxError|ERR_MODULE' fast.log | head -6 | tr '\n' '|')"
+            echo "::error title=deed 环境::$(node --version) $(uname -a | cut -c1-120)"
+          fi
+          exit $code

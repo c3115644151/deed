@@ -1019,3 +1019,5 @@
 {"at":"2026-11-29T10:52:16.069Z","verb":"check","code":0,"ms":792,"switches":[],"refusal":null,"v":"0.35.0"}
 {"at":"2026-11-29T10:52:37.184Z","verb":"check","code":0,"ms":20467,"switches":["--ledger"],"refusal":null,"v":"0.35.0"}
 {"at":"2026-11-29T11:20:05.145Z","verb":"check","code":0,"ms":415,"switches":[],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T11:27:25.071Z","verb":"point","code":0,"ms":98,"switches":[],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T11:27:28.193Z","verb":"review","code":0,"ms":55,"switches":["--due"],"refusal":null,"v":"0.35.0"}
