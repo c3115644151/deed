@@ -1,4 +1,5 @@
 // T141：同一份字节上跑过的同一条命令不必再跑——账本记着那次跑站在哪一版字节上。
+import { scratchRoot } from "../lib/tmp.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -15,7 +16,7 @@ const countingRun = (counter) =>
 
 test("the same bytes are not run twice: a plan-only fix reuses the recorded run", () => {
   const cwd = workspace("run-reuse");
-  const counter = path.join(os.tmpdir(), "deed-run-count-" + process.pid + "-" + Date.now());
+  const counter = path.join(workspace("run-count"), "deed-run-count-" + process.pid + "-" + Date.now());
   const command = countingRun(counter);
   try {
     assert.equal(deed(cwd, "init", "--said", "开始", "--review", "core/**").status, 0);

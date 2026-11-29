@@ -5,6 +5,7 @@ import { tasksIn } from "../core/policy/task.mjs";
 import { settledSince } from "../core/facts/task.mjs";
 import { ensureDirs } from "../lib/store.mjs";
 import { fileStamp, stamp0 } from "../lib/format.mjs";
+import { scratchRoot } from "../lib/tmp.mjs";
 
 // 审查清单是唯一落到账本外、又要交给别人的文件：先算好文件名（plan），
 // 再在账本收下这条事实时才写盘（write）。中间失败，磁盘上什么也不留。
@@ -12,7 +13,7 @@ import { fileStamp, stamp0 } from "../lib/format.mjs";
 // 审查者的临时区开在仓库外：仓库里的目录一旦被当成临时区，把整个工作区复制进去
 // 就成了自己套自己，而且一次 git add -A 就会把它带进提交。它也不进账本、不归仓库管。
 export function scratchPath(name) {
-  return path.join(os.tmpdir(), "deed-scratch", String(name).replace(/\.md$/u, ""));
+  return path.join(scratchRoot("review"), "deed-scratch", String(name).replace(/\.md$/u, ""));
 }
 
 // 结论落地时按同一条规则把它删掉：名字来自那份清单的文件名，不另存一份，也就不会对不上。
