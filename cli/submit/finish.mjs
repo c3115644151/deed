@@ -29,9 +29,11 @@ export const closeBatch = (ctx) => {
         "账本一个字都没动",
     );
   // 已关闭的段不在这份文件里（它们的事实全在账本上）：缺不等于"消失"。
-  // 只有还没关闭的那几段，条目不许自己不见。
+  // 还没关闭的那几段里，**还没动手**的条目不许自己不见——那才可能是有人把没做的删了、
+  // 当作没发生。交过的、判过的、延后的、放弃的都可以折起来不印：它们的事实（含理由）
+  // 全在账本上，不印只是不重复，不是丢了。
   const open = new Set(one.segments.filter((seg) => seg.closedAt === null).map((seg) => seg.id));
-  const gone = one.tasks.filter((t) => !ctx.mentioned.has(t.id) && t.status !== "dropped" && open.has(t.segment));
+  const gone = one.tasks.filter((t) => !ctx.mentioned.has(t.id) && t.status === "todo" && open.has(t.segment));
   if (gone.length > 0)
     refuse(
       "清单里少了 " + gone.map((t) => t.id).join("、") + "：还没关闭的段里，账本有的条目不能自己消失——不做了就写成 - [~] " +

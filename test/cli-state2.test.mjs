@@ -193,7 +193,8 @@ test("the draft keeps judged entries ticked", () => {
   assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
   const draft = freshPlan(cwd);
   assert.equal(draft.status, 0, draft.stderr);
-  assert.match(readPlan(cwd), /- \[x\] T1 写一句话/, "判过的条目在草稿里还是勾上的");
+  // 判过的条目折成一行（号还在）：它已经了结，草稿不再逐条印；下一次 submit 仍不会把它当没做。
+  assert.match(readPlan(cwd), /<!-- 已完成（1 条）：[^>]*：T1 -->/u, "判过的条目在草稿里折起来，号还印着");
   const again = deed(cwd, "submit");
   assert.equal(again.status, 1, "判过的条目不会再交一次");
   assert.match(again.stderr, /没有要落的改动/);

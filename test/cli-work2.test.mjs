@@ -12,12 +12,7 @@ import { EVENT_VERSION, validateEvent } from "../core/events/index.mjs";
 import { panelRecord, buildNow, watchedFiles } from "../lib/panel.mjs";
 import { applyGate } from "../board/gates.mjs";
 import { gatesOf } from "../core/policy/gates.mjs";
-import {
-  CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof,
-  writeLines, planFile, writePlan, readPlan,
-  freshPlan,
-
-  addTask, deliverTask, undoDelivery, dropTask,startReview, startPeriodReview} from "./support/cli.mjs";
+import { CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof, writeLines, planFile, writePlan, readPlan, freshPlan, addTask, deliverTask, undoDelivery, dropTask, startReview, startPeriodReview, writeEntry } from "./support/cli.mjs";
 
 
 test("a plan with a line nobody can read lands nothing, and a task cannot vanish", () => {
@@ -249,8 +244,11 @@ test("an entry still to be done is carried to the next segment from the plan", (
   // 按勾判会让这一行被当成"没有要落的改动"吞掉，用户只得到一句和 改到下一段： 无关的话。
   freshPlan(cwd);
   const drawn = fs.readFileSync(plan, "utf8");
-  assert.match(drawn, /- \[x\] T1 先做这一件/u, "清单自己把交过的条目画成勾着的");
-  fs.writeFileSync(plan, drawn.replace(/(  交付：跑了 1\/1\n)/u, "$1  改到下一段：换个段\n"));
+  assert.match(drawn, /<!-- 已完成（1 条）：[^>]*：T1 -->/u, "清单把交过的折成一行（号还在）");
+  // 折起来的条目写回来再试：说清交过的条目不能改段。
+  writeEntry(cwd, "T1", { box: "x" });
+  // 补出来的那一行在文件末尾、没有结尾换行：注记直接追加在它下面。
+  fs.appendFileSync(plan, "\n  改到下一段：换个段\n", "utf8");
   const refused = deed(cwd, "submit");
   assert.equal(refused.status, 1, "写了 改到下一段： 却 exit 0，等于静默吞掉");
   assert.match(refused.stderr, /已经交过（done）/u);
@@ -385,12 +383,13 @@ test("a drop can be taken back in the plan, and then the entry can be delivered 
   assert.equal(deed(cwd, "submit").status, 0);
 
   // 撤回来却没写理由：账本里会留下一条谁也读不出原因的事实，先拒。
-  writePlan(cwd, readPlan(cwd).replace("- [~] T1 写一份说明", "- [ ] T1 写一份说明").replace("\n  理由：过时的活", ""));
+  // 放弃过的条目也被折起来了：写回来时不带理由，账本里就少一条能读的原因。
+  writeEntry(cwd, "T1", { box: " " });
   const bare = deed(cwd, "submit");
   assert.equal(bare.status, 1);
   assert.match(bare.stderr, /已经放弃过：要撤回来接着做，把它写回 - \[ \] 并在下面写一条 理由：/u);
 
-  writePlan(cwd, readPlan(cwd).replace("  标准：docs/a.md 有一句话", "  标准：docs/a.md 有一句话\n  理由：其实还得做"));
+  writeEntry(cwd, "T1", { box: " ", why: "其实还得做" });
   const back = deed(cwd, "submit");
   assert.equal(back.status, 0, back.stderr);
   assert.match(back.stdout, /撤回放弃 · T1 · 其实还得做/u);
@@ -613,7 +612,7 @@ test("a verdict redraws the draft so a reworked entry is no longer ticked", () =
   deed(cwd, "init", "--said", "开始", "--review", "core/**");
   addTask(cwd, "一件事", "跑得通");
   assert.equal(deliverTask(cwd, "T1", "跑：跑得通").status, 0);
-  assert.match(readPlan(cwd), /- \[x\] T1 /u, "交付之后勾上了");
+  assert.match(readPlan(cwd), /<!-- 已完成（1 条）：[^>]*：T1 -->/u, "交付之后折进已完成那一行");
   assert.equal(startReview(cwd, "S01.1").status, 0);
   assert.equal(
     deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--rework", "T1", "--why", "没做到").status,
@@ -711,14 +710,8 @@ test("a segment in review still takes new entries, but not new deliveries of lis
 
   // 但手上那份清单里列出的 T1 要再交一版：仍然被拒。
   // 取消勾选要写在条目自己那几行里（理由 跟在标题下面），不是甩到文件尾巴上。
-  const again = fs
-    .readFileSync(path.join(cwd, ".deed", "plan.md"), "utf8")
-    .split("\n")
-    .flatMap((line) =>
-      line.startsWith("- [x] T1 做一") ? ["- [ ] T1 做一", "  理由：再改一版"] : [line],
-    )
-    .join("\n");
-  fs.writeFileSync(path.join(cwd, ".deed", "plan.md"), again, "utf8");
+  // 交过的那条折起来了：写回来才能试「在审的段不许动清单里那几条」。
+  writeEntry(cwd, "T1", { box: " ", why: "再改一版" });
   const refused = deed(cwd, "submit");
   assert.equal(refused.status, 1, "冻结的是清单里的条目");
   assert.match(refused.stderr, /在审|撤回/u);
@@ -780,7 +773,8 @@ test("a plan that was broken by hand can be redrawn from the ledger", () => {
   assert.equal(redrawn.status, 0, redrawn.stderr);
   assert.match(redrawn.stdout, /重画/u);
   const after = fs.readFileSync(plan, "utf8");
-  assert.match(after, /  交付：跑：跑得通/u, "已交付条目的交付行回来了");
+  assert.match(after, /<!-- 已完成（1 条）：[^>]*：T1 -->/u, "已交付的条目折回来（号还在）");
+  assert.doesNotMatch(after, /  交付：跑：跑得通/u, "交过的条目不再逐条印交付行：事实在账本里");
   assert.doesNotMatch(after, /这一行谁也看不懂/u, "看不懂的那行没了");
   // 重画出来的那份与账本一致：submit 会说"没有要落的改动"（exit 1），
   // 但那不再是看不懂的行——这才是重画要的结果。

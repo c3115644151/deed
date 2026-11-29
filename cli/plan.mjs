@@ -22,7 +22,10 @@ export const HEAD = "# 这一期要做成什么";
 //   - [~] T1 标题    不做了（必须写 理由：）
 // 注记只有一种开头：两个空格一个箭头，后面跟一个词——延后 或 下一段。
 const FIELD = /^\s*(?:→\s*)?(标准|依据|来自|交付|理由|延后|下一段|改到下一段)\s*[：:]\s*(.*)$/u;
-const CHECK = /^\s*-\s*\[([ xX~?])\]\s+(?:(T\d+)\s+)?(.*)$/u;
+// 号后面可以不写标题：一行的标题是空的，账本里那条本来就有标题（撤回一条交过的条目
+// 只要写回 "- [ ] T7" 加一行 理由：，不必把标题再抄一遍）。号必须顶到行尾或跟一个空格，
+// 否则 "T7x" 会被读成号——那正是这条正则唯一要防的事。
+const CHECK = /^\s*-\s*\[([ xX~?])\]\s+(?:(T\d+)(?:\s+|$))?(.*)$/u;
 const LEGACY_FRESH = /^\s*-\s*\?\s+(.*)$/u;
 const LEGACY_DROPPED = /^\s*~~\s*(T\d+)\s*(.*)$/u;
 const HEADING = /^(#{1,6})\s*(.*)$/u;
@@ -200,6 +203,16 @@ export function draft(session) {
     // 组与组之间空一行：四组挨着写，读的人看不出哪几条是交过、哪几条是退回来的。
     const groups = groupsOf(tasks);
     for (const [n, group] of groups.entries()) {
+      // 交过、判过、延后、放弃的折成一行（号仍列出来）：它们的整段事实在账本上，
+      // 逐条印出来只会把「还没做什么」推到几十行之外。撤回一条交付时写一行
+      // "- [ ] T7" 加一行 理由： 就够了，标题与标准由账本说。
+      if (group.key === "settled" || group.key === "closed") {
+        out.push(
+          "<!-- " + group.label + "（" + group.tasks.length + " 条）" + GROUP_NOTE[group.key] +
+            "：" + group.tasks.map((task) => task.id).join(" ") + " -->",
+        );
+        continue;
+      }
       if (n > 0) out.push("");
       out.push("<!-- " + group.label + "（" + group.tasks.length + " 条）" + GROUP_NOTE[group.key] + " -->");
       for (const task of group.tasks) {

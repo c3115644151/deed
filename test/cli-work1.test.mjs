@@ -12,12 +12,7 @@ import { EVENT_VERSION, validateEvent } from "../core/events/index.mjs";
 import { panelRecord, buildNow, watchedFiles } from "../lib/panel.mjs";
 import { applyGate } from "../board/gates.mjs";
 import { gatesOf } from "../core/policy/gates.mjs";
-import {
-  CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof,
-  writeLines, planFile, writePlan, readPlan,
-  freshPlan,
-
-  addTask, deliverTask, undoDelivery, dropTask,startReview, startPeriodReview} from "./support/cli.mjs";
+import { CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof, writeLines, planFile, writePlan, readPlan, freshPlan, addTask, deliverTask, undoDelivery, dropTask, startReview, startPeriodReview, writeEntry } from "./support/cli.mjs";
 
 
 test("an entry needs a standard of done, and the plan says so instead of recording it", () => {
@@ -232,7 +227,8 @@ test("a plan lands as one batch: a ? takes a number, a tick is a delivery", () =
   assert.ok(done.files.some((one) => one.path === "docs/a.md"), "勾上就是交付：submit 按工作区自己称，记下动过的文件");
   assert.equal(done.evidence, "写了 docs/a.md", "交付记录就是清单上那一行");
 
-  writePlan(cwd, readPlan(cwd).replace("- [x] T1 写一份说明", "- [ ] T1 写一份说明").replace("  交付：写了 docs/a.md", "  理由：这份说明写错了"));
+  // 交过的条目在草稿上折成一行：撤回就从那里写回来（标题与标准由账本说）。
+  writeEntry(cwd, "T1", { box: " ", why: "这份说明写错了" });
   const undone = deed(cwd, "submit");
   assert.equal(undone.status, 0, undone.stderr);
   assert.match(undone.stdout, /撤回 · T1 · 这份说明写错了/);

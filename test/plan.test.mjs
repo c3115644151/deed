@@ -87,23 +87,22 @@ test("reading the draft back gives the ledger the same items", () => {
   const back = parse(text);
   assert.deepEqual(back.problems, []);
   assert.equal(back.goal, "把清单做成一个文件。");
-  // 印出来的次序就是做事的次序：在做 → 等着 → 已完成 → 撤回或放弃。
-  assert.deepEqual(
-    back.items.map((one) => [one.id, one.box]),
-    [["T2", " "], ["T1", "x"], ["T3", " "], ["T4", "~"]],
-  );
-  const at = (id) => back.items.find((one) => one.id === id);
-  assert.equal(at("T1").claim, "npm test 129/129");
-  assert.equal(at("T3").later, "等下一轮");
-  assert.equal(at("T4").why, "想法变了");
-  assert.match(text, /<!-- 在做（1 条）/, "正在做的那一组写着它是什么");
+  // 草稿只画要动手的：还没做的那条带着完整的一行，交过的、延后、放弃的折成一行——
+  // 它们的整段事实在账本上，逐条印出来只会把「还没做什么」推到几十行之外。号仍然印着。
+  assert.deepEqual(back.items.map((one) => [one.id, one.box]), [["T2", " "]]);
+  assert.equal(back.items[0].criteria, "写得出");
+  assert.match(text, /<!-- 已完成（1 条）：[^>]*：T1 -->/);
+  assert.match(text, /<!-- 撤回或放弃（2 条）：[^>]*：T3 T4 -->/);
   assert.ok(text.indexOf("<!-- 在做") < text.indexOf("T2 还没做"), "在做排在等着之前");
-  assert.ok(text.indexOf("T2 还没做") < text.indexOf("T1 已经交付"), "等着排在已完成之前");
-  assert.ok(text.indexOf("T1 已经交付") < text.indexOf("T3 延后了"), "已完成排在撤回或放弃之前");
+  assert.ok(text.indexOf("T2 还没做") < text.indexOf("<!-- 已完成"), "等着排在已完成之前");
+
+  // 撤回一条交过的：把号写回文件就够了（标题与标准由账本说），读得出来才算真的能撤回。
+  const reopened = parse(section(["# 这一期要做成什么", "把清单做成一个文件。", "", "## 段 S01.1", "- [ ] T1", "  理由：跑错了"]));
+  assert.deepEqual(reopened.problems, []);
+  assert.deepEqual(reopened.items.map((one) => [one.id, one.box, one.title]), [["T1", " ", ""]]);
+  assert.equal(reopened.items[0].why, "跑错了");
 });
 
-// 清单里写着哪一节，不等于新条目就落进那一段：一段送审还在等结论时它不再收东西。
-// 那一节印不出来，就把它印出来——写 ? 的人得知道这些条目会去哪儿。
 test("the draft shows where a new entry will land when the open segment is waiting", () => {
   const base = {
     goal: { text: "把清单做成一个文件。" },

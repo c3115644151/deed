@@ -91,10 +91,19 @@ export const freshPlan = (cwd) => {
 
 const planLines = (cwd) => readPlan(cwd).split("\n");
 
-const writeEntry = (cwd, id, change) => {
+export const writeEntry = (cwd, id, change) => {
   const lines = planLines(cwd);
-  const at = lines.findIndex((one) => one.startsWith("- ") && one.includes(" " + id + " "));
-  if (at < 0) throw new Error("清单里没有 " + id + "：先 addTask");
+  // 号后面可能是标题，也可能什么都没有（折起来的条目写回来时只要号）：两种都算它。
+  const at = lines.findIndex((one) => new RegExp("^- \\[[ xX~?]\\] " + id + "(\\s|$)").test(one));
+  // 交过的、判过的、延后、放弃的那两组在草稿上折成一行（号还在，条目本身不印了）。
+  // 撤回一条交付就是从这一行开始的：照账本补一行 - [ ] T7 进去，标题与标准由账本说。
+  if (at < 0) {
+    const extra = change.box === "x" && change.claim ? ["  交付：" + change.claim] : change.why ? ["  理由：" + change.why] : [];
+    while (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
+    lines.push("", "- " + (change.box === "x" ? "[x]" : "[ ]") + " " + id, ...extra);
+    writePlan(cwd, lines.join("\n"));
+    return;
+  }
   const next = lines.findIndex((one, i) => i > at && (one.startsWith("- ") || one.startsWith("## ") || one.startsWith("<!--")));
   const end = next < 0 ? lines.length : next;
   const body = lines.slice(at + 1, end);
