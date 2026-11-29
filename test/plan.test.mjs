@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { draft, parse } from "../cli/plan.mjs";
+import { fold } from "../core/fold.mjs";
+import { workspace } from "./support/lib.mjs";
+import { deed, addTask, deliverTask } from "./support/cli.mjs";
+import { append, readEvents } from "../lib/store.mjs";
+import fs from "node:fs";
+import path from "node:path";
 
 const section = (lines) => lines.join("\n");
 
@@ -181,4 +187,40 @@ test("the two shapes the draft no longer prints are still read", () => {
   const plan = parse(section(["- ? 新条目", "  标准：甲", "~~ T3 放弃的", "  理由：不做了"]));
   assert.deepEqual(plan.items.map((one) => [one.id, one.box]), [[null, "?"], ["T3", "~"]]);
   assert.equal(plan.problems.length, 0);
+});
+
+// 清单预排的段即使一条条目都没有，也得印出来：它是「排了、还没往里放」，不是「没有内容」。
+// 不印它，人看不见这一段；submit 会把下一件活开进新的一段，那一段就永远开着——
+// 账本里没有任何一条事件能把它关掉，最后挡住期审与签收。
+test("a pre-arranged segment with no items is still shown, and takes the next one", () => {
+  const cwd = workspace("plan-empty-segment");
+  deed(cwd, "init", "--said", "开始", "--exempt", "docs/**");
+  addTask(cwd, "写文档", "读完能上手");
+  deliverTask(cwd, "T1", "写了：读完能上手", { file: "docs/a.md" });
+  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--skip", "--why", "只改文档").status, 0);
+  // 清单排下一段：账本上有一条 segment.plan，但这一段还没有条目。
+  append(cwd, { k: "segment.plan", segment: "S01.2", at: new Date().toISOString(), v: 36 });
+  const one = fold(readEvents(cwd)).sessions.at(-1);
+  const text = draft(one);
+  assert.match(text, /## 段 S01\.2/u, "排好的空段也要印出来，人才看得见它");
+
+  // 人在这一节里写一条新的，submit 之后它落在这个段里，而不是另开一段。
+  const file = path.join(cwd, ".deed", "plan.md");
+  fs.writeFileSync(file, text + "\n- [?] T2 下一件事\n  标准：做成了\n", "utf8");
+  const run = deed(cwd, "submit");
+  assert.equal(run.status, 0, run.stderr);
+  const after = fold(readEvents(cwd)).sessions.at(-1);
+  const home = after.tasks.find((task) => task.id === "T2");
+  assert.equal(home.segment, "S01.2", "新条目落进排好的那一段");
+  assert.deepEqual(after.segments.map((seg) => seg.id), ["S01.1", "S01.2"], "没有多开出 S01.3");
+
+  // 手写一份没写段号的一节（## 段 后面空着）：那一条落进「现在收活的那一段」，
+  // 不是另开一段。这里判的正是 prologue 的 take——它必须和 takingSegment 同一个答案。
+  const loose = "## 段\n\n- [ ] T2 下一件事\n  标准：做成了\n- [?] T3 空标题里的一条\n  标准：也能跑\n";
+  fs.writeFileSync(file, loose, "utf8");
+  const second = deed(cwd, "submit");
+  assert.equal(second.status, 0, second.stderr);
+  const final = fold(readEvents(cwd)).sessions.at(-1);
+  assert.equal(final.tasks.find((task) => task.id === "T3").segment, "S01.2", "空标题的那一条落进收活的段");
+  assert.deepEqual(final.segments.map((seg) => seg.id), ["S01.1", "S01.2"], "还是没有多开段");
 });

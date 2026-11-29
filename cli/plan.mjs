@@ -189,7 +189,9 @@ export function draft(session) {
   }
   for (const segment of open) {
     const tasks = session.tasks.filter((one) => one.segment === segment.id);
-    if (tasks.length === 0) continue;
+    // 空着也印：清单预排的那一节如果一条条目都没有，它就不是"没有内容"，而是"排了、还没往里放"。
+    // 不印它，人看不见这一段，submit 又会把下一件活开进新的一段——那一段就永远开着，
+    // 最后挡住期审与签收（账本里没有任何一条事件能把它关掉）。
     out.push("## 段 " + segment.id);
     // 只有"排好的下一段"才印这句：它前面还有一段没收活。这是 takingSegment 的那一条。
     const taking = session.segments.find((one) => one.closedAt == null && one.plannedAt == null) ?? null;
