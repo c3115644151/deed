@@ -18,7 +18,7 @@ export function pathsOf(session, segment) {
   return [...new Set(files)].sort();
 }
 
-export function segmentBlock(session, segment, index, config, zone, anchors) {
+export function segmentBlock(session, segment, index, config, zone, anchors, gates = null) {
   const count = countIn(session, segment);
   const state = reviewState(config, session, segment);
   const review = reviewOf(session, segment);
@@ -51,7 +51,9 @@ export function segmentBlock(session, segment, index, config, zone, anchors) {
     "</div>" +
     // 「要审」和「要重审」是同一扇门：结论旧了也得有按钮，不然人只剩一句「要重审」，
     // agent 又被「出清单只在面板上按」挡着——这一段谁也推不动（实测过一次）。
-    ((state === "missing" || state === "stale") && needsReview(config, session, segment) && reviewable(session, segment) && !judging && here
+    // 按钮只由闸表决定（review 这一格说的是「收活的那一段、有新改动、没人在判」）。
+    // 原来这里自己再算一遍四条件，与 gatesOf 走散过一次：规则说能按，页面上没按钮。
+    (gates?.review?.open === true && gates.review.segment === segment.id
       ? '<p class="why">这一段碰了要审的路径：' + esc(pathsOf(session, segment).join("  ")) + "</p>" +
         '<form class="gate small" data-gate="review-start" data-segment="' + esc(segment.id) + '">' +
         '<span class="gask">审查由你按下才开始</span>' +

@@ -18,7 +18,7 @@ export function anchorSet(session) {
   return { ids, turns: turnNumbers(session ?? { turns: [] }) };
 }
 
-export function executeScreen(session, config, zone, on) {
+export function executeScreen(session, config, zone, on, gates) {
   const segments = session ? session.segments : [];
   const open = session ? openSegment(session) : null;
   const tasks = session ? session.tasks : [];
@@ -29,7 +29,7 @@ export function executeScreen(session, config, zone, on) {
     screenHead("02", "执行", open ? "这一段开着 · " + open.id : "没有开着的段", (tasks.length - todo) + " / " + tasks.length + " 已交付") +
     '<div class="segs">' +
     (segments.length
-      ? [...segments].reverse().map((segment, index) => segmentBlock(session, segment, segments.length - index, config, zone, anchors)).join("")
+      ? [...segments].reverse().map((segment, index) => segmentBlock(session, segment, segments.length - index, config, zone, anchors, gates)).join("")
       : '<p class="quiet">清单是空的：还没有一条任务</p>') +
     "</div></section>"
   );

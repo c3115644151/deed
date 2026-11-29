@@ -11,7 +11,7 @@ import { STAMP, esc, when } from "./parts.mjs";
 import { findingList } from "./findings.mjs";
 import { verdictHistory } from "./verdict-history.mjs";
 
-export function verdictCard(session, segment, taking, config, zone) {
+export function verdictCard(session, segment, taking, config, zone, gates = null) {
   const review = reviewOf(session, segment);
   const state = reviewState(config, session, segment);
   const count = countIn(session, segment);
@@ -52,7 +52,7 @@ export function verdictCard(session, segment, taking, config, zone) {
       : "") +
     (logs.length > 1 || sheets.length > 1 ? verdictHistory(logs, sheets, zone) : "") +
     (review && review.findings.length ? '<div class="fds">' + findingList(review.findings) + "</div>" : "") +
-    (waiting
+    (gates?.judgement?.open === true && gates.judgement.segment === segment.id
       ? '<form class="gate small" data-gate="judgement" data-segment="' + esc(segment.id) + '">' +
         '<span class="gask">这一段过不过？</span>' +
         '<button class="gpress" type="submit">判决通过 ' + esc(segment.id) + "</button></form>"

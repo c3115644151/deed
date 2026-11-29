@@ -7,7 +7,7 @@ import { signBlockers } from "../../core/policy/sign/blockers.mjs";
 import { check, esc, screenHead, when } from "./parts.mjs";
 import { periodVerdictCard, verdictCard } from "./verdicts.mjs";
 
-export function acceptScreen(doc, session, config, zone, on) {
+export function acceptScreen(doc, session, config, zone, on, gates) {
   const segments = session ? session.segments : [];
   const tasks = session ? session.tasks : [];
   const blocks = signBlockers(doc, session, config);
@@ -17,16 +17,13 @@ export function acceptScreen(doc, session, config, zone, on) {
   const todo = tasks.filter((task) => task.status === "todo").length;
   const cards = [...segments]
     .reverse()
-    .map((segment) => verdictCard(session, segment, taking, config, zone))
+    .map((segment) => verdictCard(session, segment, taking, config, zone, gates))
     .join("");
   const periodCard = periodVerdictCard(session, zone);
   // 期审也一样由人按下才开始：按钮只在该期审、又没人在判的时候亮。
   const periodAsk = (() => {
-    if (!session || session.closeKind) return "";
-    if (!needsPeriodReview(session)) return "";
-    const handed = lastPeriodBrief(session);
-    if (handed && periodFresh(session))
-      return '<p class="quiet">期审清单交出去了，正在判：' + esc(String(handed.brief).split(/[\\/]/).pop()) + "</p>";
+    // 只问闸表：期审该不该开，这件事在 policy 说，页面不自己判一遍。
+    if (!gates?.periodReview?.open) return "";
     return '<form class="gate small" data-gate="period-review">' +
       '<span class="gask">这一期做成的样子，由你按下去才开审</span>' +
       '<button class="gpress" type="submit">开始期审</button></form>';

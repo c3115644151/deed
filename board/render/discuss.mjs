@@ -5,7 +5,7 @@ import { turnNumbers } from "../../core/facts/turns.mjs";
 import { esc, screenHead, when } from "./parts.mjs";
 import { topicCard } from "./topics.mjs";
 
-export function discussScreen(session, zone, on) {
+export function discussScreen(session, zone, on, gates) {
   const turns = session ? session.turns : [];
   // 原文是两半：人说的（轮次）与我说的话（回复）。以前只画了前一半，
   // 于是屏幕上看着像"只有用户在说话"——账本里两半都在，界面得把它们并到一条时间线上。
@@ -14,7 +14,7 @@ export function discussScreen(session, zone, on) {
   const topics = session ? (session.topics ?? []) : [];
   const livePoints = points.filter((one) => !one.absorbedBy);
   const numbers = turnNumbers(session ?? { turns: [] });
-  const topicRows = [...topics].reverse().map((t) => topicCard(t, points, numbers.size)).join("");
+  const topicRows = [...topics].reverse().map((t) => topicCard(t, points, numbers.size, gates)).join("");
   // 一条时间线：轮次与回复按当时发生的顺序并排，谁说的写在左边。
   // 回复原文可能很长（我的一句话就是几百字），所以默认折起，点开看全文。
   const line = (who, at, text, anchor) => {

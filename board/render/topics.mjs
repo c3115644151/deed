@@ -21,10 +21,16 @@ export function pointLinks(topic, points, size) {
 
 // 议题卡：一条议题的字面。原来写在 discussScreen 的 map 里，提出来只为让屏本身留在
 // 讨论屏那个文件里；参数就是它当时看见的那三个值。
-export function topicCard(t, points, size) {
+export function topicCard(t, points, size, gates) {
   const WORD = { draft: "确认成立", established: "确认出口", released: "已锁定" };
   // 草稿没有正文时这一下按不动（面板闸会拒）：不画按钮，改说清还差什么。
-  const gate = t.state === "draft" ? (hasBody(t) ? "topic-establish" : null) : t.state === "established" ? "topic-release" : null;
+  // 两下都由闸表说：这里不再自己判"有没有正文""该不该亮"。
+  const establish = gates?.topicEstablish;
+  const release = gates?.topicRelease;
+  const gate =
+    t.state === "draft" && establish?.open && establish.topic === t.id ? "topic-establish"
+      : t.state === "established" && release?.open && release.topic === t.id ? "topic-release"
+        : null;
   return (
     '<li class="qa" id="' + esc(t.id) + '" data-state="' + esc(t.state) + '">' +
     '<div class="qhead"><span class="aid">' + esc(t.id) + "</span>" +

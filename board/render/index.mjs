@@ -8,6 +8,7 @@
 // 指令、三屏、档案，按顺序拼成一页；每一块的字面都在它自己那个文件里。
 
 import { nextAction } from "../../core/policy/step.mjs";
+import { gatesOf } from "../gates.mjs";
 import { currentSession, reading } from "../../core/policy/session.mjs";
 import { openSegment } from "../../core/policy/segment.mjs";
 import { signBlockers } from "../../core/policy/sign/blockers.mjs";
@@ -80,6 +81,9 @@ export function renderBoard(doc, config, options = {}) {
   const zone = options.zone ?? "UTC";
   const events = options.events ?? null;
   const step = nextAction(doc, config);
+  // 「哪个闸开着、为什么关着」只算一次，三屏与卡片都用这一份：
+  // 原来页面各自算一遍（渲染一处、gatesOf 一处），走散过一次——规则说能按，页面上没按钮。
+  const gates = gatesOf(doc, config);
   const session = currentSession(doc);
   const sign = session ? signBlockers(doc, session, config) : [];
   const turns = doc.sessions.reduce((sum, one) => sum + userTurns(one).length, 0);
@@ -101,9 +105,9 @@ export function renderBoard(doc, config, options = {}) {
     stateTabs(doc, session, here) +
     directive(step, session) +
     '<main class="screens">' +
-    discussScreen(session, zone, here === "discuss") +
-    executeScreen(session, config, zone, here === "execute") +
-    acceptScreen(doc, session, config, zone, here === "accept") +
+    discussScreen(session, zone, here === "discuss", gates) +
+    executeScreen(session, config, zone, here === "execute", gates) +
+    acceptScreen(doc, session, config, zone, here === "accept", gates) +
     "</main>" +
     archiveBlock(doc, zone) +
     footer(doc, session, config, sign, state, "跟着账本刷新") +

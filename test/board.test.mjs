@@ -1,3 +1,4 @@
+import { gatesOf } from "../board/gates.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -717,4 +718,50 @@ test("rendering does not allocate a segment", () => {
   renderBoard(doc, doc.config, { zone: "UTC", events: readEvents(cwd).length });
   const after = doc.sessions[0].segments.map((one) => one.id + "@" + String(one.plannedAt)).join(",");
   assert.equal(after, before, "渲染不许往段表里加东西");
+});
+
+// 页面与规则共用一份闸表（renderBoard 算一次 gatesOf，三屏与卡片都问它）。
+// 这条用例是那句话的守门人：谁把某一格改回自己算，它就会红——议题没正文那次就是这么走散的。
+test("every gate the rules say is open is a button on the page, and no other", () => {
+  const cwd = workspace("gate-agreement");
+  assert.equal(deed(cwd, "init", "--said", "开始", "--review", "core/**").status, 0);
+  const pair = () => {
+    const doc = fold(readEvents(cwd));
+    const gates = gatesOf(doc, doc.config);
+    const html = renderBoard(doc, doc.config, { zone: "UTC", events: readEvents(cwd).length });
+    return { doc, gates, html };
+  };
+  // 闸表里的键名与页面上的 data-gate 名字不是一回事（review → review-start）：
+  // 这张表就是那一层映射，两边改名字，这里先红。
+  const ATTR = {
+    review: "review-start",
+    periodReview: "period-review",
+    topicEstablish: "topic-establish",
+    topicRelease: "topic-release",
+  };
+  const agree = (key) => {
+    const { gates, html } = pair();
+    const attr = ATTR[key] ?? key;
+    const drawn = html.includes('data-gate="' + attr + '"');
+    assert.equal(drawn, gates[key].open, key + "（" + attr + "）：规则说 " + (gates[key].open ? "开" : "关（" + gates[key].why + "）") + "，页面 " + (drawn ? "画了" : "没画"));
+  };
+  agree("review");
+  addTask(cwd, "做一", "跑得通");
+  fs.writeFileSync(path.join(cwd, "a.core.txt"), "改动\n");
+  agree("review");
+  deliverTask(cwd, "T1", "跑：跑得通", { file: "a.core.txt" });
+  agree("review");
+  assert.equal(startReview(cwd, "S01.1").status, 0);
+  agree("review");
+  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
+  agree("review");
+  agree("judgement");
+  // 议题：没有正文时按不动，有正文时才有那一格。
+  assert.equal(deed(cwd, "point", "出口要一次说清").status, 0);
+  const blank = deed(cwd, "topic", "先把出口想清楚", "--points", "P1", "--body", " ");
+  assert.equal(blank.status, 1, "空白正文要被拒（门里那一句）");
+  assert.match(blank.stderr, /统合成正文/u);
+  const opened = deed(cwd, "topic", "先把出口想清楚", "--points", "P1", "--body", "一次说清");
+  assert.equal(opened.status, 0, opened.stderr || opened.stdout);
+  agree("topicEstablish");
 });
