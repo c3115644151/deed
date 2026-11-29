@@ -148,6 +148,23 @@ test("a reversed import is a structural failure, and it says which edge", () => 
   assert.match(shape.fix, /deed project/u, "未通过要给一条能跑的修法");
 });
 
+// 方向只有一个口径：项目声明。把 board → cli 声明成允许，同一条反向依赖就不再红——
+// 反过来说，检查若自带一张表、不跟声明走，它量的就不是这个项目的结构。
+test("the declaration decides the direction, not the built-in table", () => {
+  const reversed = [{ from: "board/b.mjs", to: "cli/c.mjs" }];
+  const strict = checkAll(doc(null), tree(["board/b.mjs", "cli/c.mjs"], reversed)).find((one) => one.id === "system-layers");
+  assert.equal(strict.verdict, "fail", "没有声明时按内置方向判：board 不许引 cli");
+  const loose = checkAll(
+    doc(declared({ layers: [
+      { role: "core", dir: "core", mayImport: [] },
+      { role: "app", dir: "cli", mayImport: ["core"] },
+      { role: "board", dir: "board", mayImport: ["core", "app"] },
+    ] })),
+    tree(["board/b.mjs", "cli/c.mjs", "core/a.mjs"], reversed),
+  ).find((one) => one.id === "system-layers");
+  assert.equal(loose.verdict, "pass", "声明说 board 可以引 app（cli），这条边就不算反向");
+});
+
 test("a declared layer that is not on disk fails, and says which one", () => {
   const list = checkAll(
     doc(declared({ layers: [
