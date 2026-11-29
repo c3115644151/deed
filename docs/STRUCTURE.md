@@ -229,3 +229,4 @@
 | `board/routes/gate.mjs` | POST /gate 面板唯一写入口 |
 | `board/routes/retire.mjs` | POST /__deed/retire 让位 |
 | `board/routes/meta.mjs` | GET /__deed 这个进程是谁 |
+| `cli/debug/checks.mjs` | 体检历史：哪一条红过几次、最近一次红 |

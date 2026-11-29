@@ -1,4 +1,5 @@
 import { parse, ROOT, guard } from "../session.mjs";
+import { checkHistoryLines, readCheckHistory } from "../debug/checks.mjs";
 import { groupOf, ms, secs, summarize } from "../debug/summary.mjs";
 import { dayLines, versionLines } from "../debug/axes.mjs";
 export default function debug(argv) {
@@ -63,6 +64,9 @@ export default function debug(argv) {
     if (switches.length === 0) console.log("  （没有）");
 
     for (const line of [...dayLines(byDayRows), ...versionLines(versions)]) console.log(line);
+
+    // 体检的历史：只在 --checks 时印，免得每次问「命令被怎么用」都带出一张体检表。
+    if (flags.checks) for (const line of checkHistoryLines(readCheckHistory(ROOT, window))) console.log(line);
 
     if (codes.length > 0) {
       console.log("");

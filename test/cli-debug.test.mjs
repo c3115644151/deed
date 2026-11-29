@@ -7,6 +7,7 @@ import { readEvents } from "../lib/store.mjs";
 import { changedPaths } from "../lib/store.mjs";
 import { deed } from "./support/cli.mjs";
 import { byDay, byVerb, byVersion, readTraces } from "../cli/trace.mjs";
+import { perCheck, readCheckHistory } from "../cli/debug/checks.mjs";
 
 const rows = (cwd) =>
   fs
@@ -147,4 +148,28 @@ test("every check run leaves one line of its own verdicts behind", () => {
   assert.ok(Array.isArray(rows[0].rows) && rows[0].rows.length > 0, "逐条在，不是摘要");
   assert.ok(rows[0].rows.every((one) => one.id && one.verdict), "每条都带 id 与判定");
   assert.equal(typeof rows[0].passed, "number", "通过几条是数出来的");
+});
+
+// 体检历史只回答量：跑过几次、红过几次、最近一次红是什么时候。红了排前面。
+test("a check that keeps going red shows up first in the history", () => {
+  const cwd = workspace("check-red");
+  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  const file = path.join(cwd, ".deed", "tmp", "checks.jsonl");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const run = (at, verdict) => JSON.stringify({ at, v: "0.0.0", passed: 0, total: 1, rows: [{ id: "file-size", verdict }] });
+  fs.writeFileSync(file, [
+    run("2026-11-28T01:00:00.000Z", "fail"),
+    run("2026-11-29T01:00:00.000Z", "pass"),
+    run("2026-11-29T02:00:00.000Z", "fail"),
+    JSON.stringify({ at: "2026-11-29T03:00:00.000Z", rows: [{ id: "trash", verdict: "pass" }] }),
+  ].join("\n") + "\n",
+  );
+  const runs = readCheckHistory(cwd, 30);
+  assert.equal(runs.length, 4);
+  const rows = perCheck(runs);
+  assert.equal(rows[0].id, "file-size", "红过的那条排前面");
+  assert.equal(rows[0].red, 2, "两次红都数上");
+  assert.equal(rows[0].seen, 3, "跑过三次");
+  assert.equal(rows[0].lastRed, "2026-11-29T02:00:00.000Z", "最近一次红是哪一次");
+  assert.equal(rows[1].id, "trash");
 });
