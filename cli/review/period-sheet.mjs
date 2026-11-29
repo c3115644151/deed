@@ -5,6 +5,7 @@
 // 纯的：不读盘、不写盘、不印话。文件在不在由调用者传进来的 probe 回答——
 // 这里只问"还在不在"，不碰 fs。
 
+import { periodFresh } from "../../core/policy/period.mjs";
 import { openSegment } from "../../core/policy/segment.mjs";
 import { lastPeriodBrief, needsPeriodReview } from "../../core/policy/period.mjs";
 import { decided, refuse } from "./refusal.mjs";
@@ -23,7 +24,7 @@ export const periodSheetPlan = ({ flags, session, probe }) =>
           "；到那时候用 deed review --all 出期审清单",
       );
     const handed = lastPeriodBrief(session);
-    if (handed && handed.withdrawnAt === undefined && handed.answeredBy === null) {
+    if (handed && periodFresh(session)) {
       if (probe.exists(handed.brief))
         return { mode: "period-reuse", brief: handed.brief };
     }

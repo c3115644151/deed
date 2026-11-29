@@ -1,6 +1,8 @@
 // 人只在面板上出手：签收（议题那一层还没做，闸先占位）。命令行那条路关掉了，
 // 命令行那条路关掉了，因为「人按的」与「程序跑的」必须在账本上分得开：
 // 面板只收本机、只收同源，落下的行写着 by 与 via:"panel"。
+import { segmentById } from "../core/facts/segment.mjs";
+import { awaitingVerdict } from "../core/facts/review.mjs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { awaitingJudgement } from "../core/facts/review.mjs";
@@ -31,10 +33,7 @@ const runReview = (root, args) => {
 };
 
 // 手里那一份交出去、还没人回答：这一段此刻在判，按钮不该亮。
-const handOut = (session, segmentId) => {
-  const last = lastBrief(session, segmentId);
-  return Boolean(last) && last.answeredBy === null && last.withdrawnAt === undefined;
-};
+const handOut = (session, segmentId) => awaitingVerdict(session, segmentById(session, segmentId));
 
 // 这一期叫什么：第几期。它只是一个标题，从账本里数得出来。
 const periodOf = (doc, session) => "第 " + (doc.sessions.indexOf(session) + 1) + " 期";

@@ -1,4 +1,5 @@
 // policy/sign/seal: 免审段要人封一次，理由写在账本里；但它不能顶替审查结论：要审的段封不了。
+import { awaitingVerdict } from "../../facts/review.mjs";
 import { openSegment } from "../segment.mjs";
 import { countIn } from "../task.mjs";
 import { needsReview, reviewable } from "../review/gate.mjs";
@@ -18,8 +19,8 @@ export function sealBlockers(config, session, segment = openSegment(session)) {
     blockers.push("这一段已经有审查结论：结局由那份结论定（要改就开新一期）");
   // 手上还挂着一份没人回答的清单：封存会让它成为一件没人结的账（而且它本来也不该在
   // 这段的字节已经不用审之后还存在）。先撤回那一份，再封。
-  const handed = lastBrief(session, segment.id);
-  if (handed && handed.answeredBy === null && handed.withdrawnAt === undefined)
+  const handed = awaitingVerdict(session, segment) ? lastBrief(session, segment.id) : null;
+  if (handed)
     blockers.push(
       `这一段还有一份交出去、没人回答的清单（${handed.brief}）：先撤回它（deed review --segment ${segment.id} --withdraw --why "…"）再封存`,
     );

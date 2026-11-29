@@ -509,6 +509,33 @@ test("a task exported from a topic says so, and the topic is one click away", ()
   assert.match(html, /已经出口：T1/u, "议题卡说出出口了哪几条");
 });
 
+// 「在判」这一格只认最后那一份清单：第一份没人回答、第二份被判过的段，不该永远显示「在判」。
+// 这条回归修过一次又在显示层写回来过一次，所以它得有一条会红的用例。
+test(
+  "a superseded sheet stops saying the segment is still under review",
+  () => {
+    const sheet = (n, name, tasks, answeredBy = null) => ({
+      v: 36, at: T(n), k: "review.brief", s: null, segment: "S01.1", by: "agent",
+      brief: name, tasks, answeredBy, guide: name.replace(/\.md$/u, "-reviewer.md"),
+    });
+    const ledger = [
+      { v: 1, at: T(1), k: "turn", s: null, who: "user", said: "做一件事" },
+      { v: 1, at: T(2), k: "task.add", s: null, id: "T1", title: "做", criteria: "做成了", files: ["a.md"] },
+      { v: 1, at: T(3), k: "task.done", s: null, id: "T1", evidence: "跑过了", by: "agent" },
+      sheet(4, "s011-a.md", ["T1"]),
+      sheet(6, "s011-b.md", ["T1"]),
+      {
+        v: 35, at: T(7), k: "review.log", s: null, segment: "S01.1", by: "qa", verdict: "pass",
+        brief: "s011-b.md", findings: [], results: [{ id: "T1", verdict: "met" }],
+      },
+    ];
+    const one = fold(ledger);
+    const html = renderBoard(one, config, { zone, events: ledger.length });
+    assert.doesNotMatch(html, /在判/u, "最后一份已经被回答：这一段在等判决，不是在判");
+    assert.match(html, /判过/u, "审查通过、等判决");
+  },
+);
+
 // 一段走过不止一帧：几份清单、几次结论都看得见，作废的也在时间线上标出来；
 // 每条条目印它最近一次被判成什么。屏上原来只剩最后那一帧，读不出"怎么走过来的"。
 test("a segment shows how it got here: every sheet, every verdict, and what each item was judged", () => {

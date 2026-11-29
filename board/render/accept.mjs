@@ -1,7 +1,7 @@
 // accept: 验收屏——每段的结论卡、期审、以及签收要做的那几条。
 // 判决卡与期审卡的字面在 verdicts.mjs；这里管怎么摆、什么时候给按钮。
 
-import { lastPeriodBrief, needsPeriodReview } from "../../core/policy/period.mjs";
+import { lastPeriodBrief, needsPeriodReview, periodFresh } from "../../core/policy/period.mjs";
 import { goalOf } from "../../core/policy/session.mjs";
 import { signBlockers } from "../../core/policy/sign/blockers.mjs";
 import { check, esc, screenHead, when } from "./parts.mjs";
@@ -25,7 +25,7 @@ export function acceptScreen(doc, session, config, zone, on) {
     if (!session || session.closeKind) return "";
     if (!needsPeriodReview(session)) return "";
     const handed = lastPeriodBrief(session);
-    if (handed && handed.answeredBy === null && handed.withdrawnAt === undefined)
+    if (handed && periodFresh(session))
       return '<p class="quiet">期审清单交出去了，正在判：' + esc(String(handed.brief).split(/[\\/]/).pop()) + "</p>";
     return '<form class="gate small" data-gate="period-review">' +
       '<span class="gask">这一期做成的样子，由你按下去才开审</span>' +

@@ -1,6 +1,7 @@
 // segmentcard: 一段收了多少活、走到哪一步——条数、进度、审查结论、段里的条目。
 // 一段自己的路径清单也从这里出（审查要说的就是「碰了哪几条」）。
 
+import { awaitingVerdict } from "../../core/facts/review.mjs";
 import { groupsOf } from "../../core/policy/session.mjs";
 import { needsReview, reviewable } from "../../core/policy/review/gate.mjs";
 import { reviewOf } from "../../core/policy/review/verdict.mjs";
@@ -26,9 +27,9 @@ export function segmentBlock(session, segment, index, config, zone, anchors) {
   const here = take?.id === segment.id;
   // 清单交出去了、还没人回答：这一段此刻"在判"——它既不是"要审"（已经发出去了），
   // 也不是"等判决"（判决要等结论）。屏上得说出这一格，不然人看着分不清谁在动。
-  const judging = (session.briefs ?? []).some(
-    (one) => one.segment === segment.id && one.answeredBy === null && one.withdrawnAt === undefined,
-  );
+  // 「在判」这一格只问一处：awaitingVerdict 看最后那一份清单。曾经在这里按「有任一份没回答」判，
+  // 于是出一份新清单、回答它、旧的那份还挂着 null 的段会永远显示「在判」——修过又写回来过一次。
+  const judging = awaitingVerdict(session, segment);
   const stamp =
     segment.closedAt === null && !here ? tag("quiet", "等前面") :
     judging && segment.closedAt === null ? tag("grit", "在判") :
