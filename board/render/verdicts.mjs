@@ -6,6 +6,7 @@ import { countIn } from "../../core/policy/task.mjs";
 import { periodReviewOf } from "../../core/policy/period.mjs";
 import { reviewOf } from "../../core/policy/review/verdict.mjs";
 import { reviewState } from "../../core/policy/review/state.mjs";
+import { queuedSegments } from "../../core/policy/segment.mjs";
 import { verdictStands } from "../../core/policy/review/stands.mjs";
 import { STAMP, esc, when } from "./parts.mjs";
 import { findingList } from "./findings.mjs";
@@ -18,7 +19,10 @@ export function verdictCard(session, segment, taking, config, zone, gates = null
   // 一段走过几份清单、被判过几次：屏上原来只剩最后那一帧，看不出这一段怎么走过来的。
   const sheets = session.briefs.filter((one) => (one.segment ?? null) === segment.id);
   const logs = session.reviews.filter((one) => one.scope === "segment" && one.segment === segment.id);
-  const queued = segment.closedAt === null && taking !== segment;
+  // 「等前面」只指清单预排、还没轮到的那几段（policy/segment.mjs 的 queuedSegments）。
+  // 从前写成"没关、又不是收活的那一段"——等判决的段也因此被说成"等前面"，
+  // 而它等的其实是你按判决那一下。
+  const queued = queuedSegments(session).some((one) => one.id === segment.id);
   // 判决按钮只画在"那份结论判的还是现在这份内容"的段上：结论过期了，
   // 该做的是重审，不是让人去判一份已经不对的内容。
   const waiting = verdictStands(session, segment) && segment.closedAt === null;

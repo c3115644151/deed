@@ -14,6 +14,12 @@ const oneLine = (row) => {
   return "账本上多了一条结论 · " + row.k;
 };
 
+// 哪件事值得把作者叫回来：结论、判决、推翻、签收、封存。
+// 清单出门不叫（那只是有人在读），撤回也不叫（作者自己撤的，再叫他一遍只是打转）。
+// 这张表从前写在 adapters/dsh/verdicts.mjs 里，与上面这套话术分两处——同一个问题两个答案。
+export const WAKES = new Set(["review.log", "verdict.pass", "review.overturn", "sign", "segment.seal"]);
+export const wakes = (row) => WAKES.has(row.k);
+
 // 一句话说清这条结论是什么：审查结论有自己的一整段，其余各一行。
 
 // 作者照着改要看的全部：审查结论是一段，其余就那一行。

@@ -2,6 +2,7 @@
 // 这一次交付指着什么、落成哪一条 task.done。这份文件只回答这一个问题：
 // 勾上了的这一条，现在能不能交、交的时候要带哪些事实。
 import { takingSegment } from "../../core/policy/segment.mjs";
+import { pointsAt } from "../../core/events/work-done.mjs";
 import { onTheSheet } from "../../core/facts/sheet.mjs";
 import { refuse } from "./refusal.mjs";
 import { alreadyDelivered } from "./redelivery.mjs";
@@ -35,8 +36,10 @@ export const deliver = (ctx, item, task) => {
   //      记账前刚真跑过、跑出来了。
   // 第二种是给"能力已经在、只是没有字节可改"的条目留的路：它比伪造一次改动诚实，
   // 也比"只能放弃"多一条出路。
-  const provesItself = (expectsOf.get(item.id) ?? []).length > 0;
-  if (changed.length === 0 && !provesItself)
+  // 这条规矩在事实层一处（core/events/work-done.mjs 的 pointsAt），这里只是把它翻译成人话，
+  // 并且在记账之前就说——重放那边同一句话是英文的"这一行读不过去"。
+  const shape = { changed, files: changed.map((one) => ({ path: one })), expects: expectsOf.get(item.id) ?? [] };
+  if (!pointsAt(shape))
     refuse(
       item.id +
         " 勾上了，但这一批没有量到任何改动，记录里也没有一条当场能跑出来的 期望：——交付总得指着点什么：" +

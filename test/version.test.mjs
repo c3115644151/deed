@@ -77,6 +77,21 @@ test("a round the agent wrote for itself is history, not a new breach", () => {
   assert.throws(() => validateEvent({ ...line, v: EVENT_VERSION }, line.at), /轮次只记你和用户之间的一轮/);
 });
 
+
+test("a delivery that points at nothing is a line the replay refuses, and old lines still read", () => {
+  // 含义第 38 版起：一条交付必须指着点什么。从前这条只写在 cli/submit/delivery.mjs 里，
+  // 只绑住那一个写者——手写一行、"别的通道写出来的空交付"，重放照收。
+  const line = { k: "task.done", s: "S01", id: "T1", evidence: "说了一句", by: "agent", at: "2026-11-29T00:00:00.000Z" };
+  assert.throws(() => validateEvent({ ...line, v: EVENT_VERSION }, line.at), /什么也没指着/);
+  // 量到了改动、或者带着一条当场能跑出来的现象：两种都算指着什么。
+  assert.doesNotThrow(() => validateEvent({ ...line, v: EVENT_VERSION, changed: ["a.md"] }, line.at));
+  assert.doesNotThrow(() =>
+    validateEvent({ ...line, v: EVENT_VERSION, expects: [{ command: "node -e 0", want: "0" }] }, line.at),
+  );
+  // 改这条规矩之前写下的同一行按它那一版读：那时它就是能写下来的东西。
+  assert.doesNotThrow(() => validateEvent({ ...line, v: 37 }, line.at), "第 37 版的行照读");
+});
+
 test("the running version comes from the package it ships with", () => {
   assert.match(currentVersion(), /^\d+\.\d+\.\d+$/);
 });

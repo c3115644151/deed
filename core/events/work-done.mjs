@@ -7,6 +7,14 @@ import { expectsShape } from "./work-expects.mjs";
 
 export const KINDS = ["task.done","task.undo","task.defer","task.drop"];
 
+// 一条交付指着什么：量到的改动（改/删了文件），或一条当场能跑出来的现象（期望：命令 => 要看到的话）。
+// 这句话从前只写在 cli/submit/delivery.mjs 里——只绑住了那一个写者：手写一行、或别的通道写出的
+// 空交付，重放照收。现在这条规矩在这里，命令行那侧调同一个函数，只说人话。
+export const pointsAt = (one) =>
+  (Array.isArray(one?.files) && one.files.length > 0) ||
+  (Array.isArray(one?.changed) && one.changed.length > 0) ||
+  (Array.isArray(one?.expects) && one.expects.length > 0);
+
 export const VALIDATE = {
   "task.done": (ev, meaning) => {
       need(ev, "id");
@@ -28,6 +36,12 @@ export const VALIDATE = {
       runShape(ev);
       filesShape(ev);
       expectsShape(ev);
+      // 含义第 38 版起：空交付不再是"一条说法"，而是一行读不过去的账。
+      // 更早的行按它们写下的那版读——那时它就是能写下来的东西。
+      if (meaning >= 38 && !pointsAt(ev))
+        throw new Error(
+          "task.done 什么也没指着：要有量到的改动（changed/files），或至少一条 expects（当场能跑出来的现象）",
+        );
       return;
   },
   "task.undo": (ev, meaning) => {

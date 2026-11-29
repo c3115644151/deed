@@ -3,15 +3,19 @@
 
 import { lastPeriodBrief, needsPeriodReview, periodFresh } from "../../core/policy/period.mjs";
 import { goalOf } from "../../core/policy/session.mjs";
-import { signBlockers } from "../../core/policy/sign/blockers.mjs";
+import { takingSegment } from "../../core/policy/segment.mjs";
 import { check, esc, screenHead, when } from "./parts.mjs";
 import { periodVerdictCard, verdictCard } from "./verdicts.mjs";
 
 export function acceptScreen(doc, session, config, zone, on, gates) {
   const segments = session ? session.segments : [];
   const tasks = session ? session.tasks : [];
-  const blocks = signBlockers(doc, session, config);
-  const taking = segments.find((one) => one.closedAt === null) ?? null;
+  // 签收这一格开不开、差在哪，只有 policy 的闸表说（gates.sign 带 blockers）。
+  // 这里从前自己算一遍 signBlockers、也自己取"第一个没关的段"（那是 openSegment，
+  // 不是收活的那一段），于是同一屏上的两句判断各有一份。
+  const signOpen = Boolean(gates?.sign?.open);
+  const blocks = gates?.sign?.blockers ?? [];
+  const taking = takingSegment(session);
   const unreviewed = segments.filter((segment) => segment.verdict === "exempt");
   const sealed = segments.filter((segment) => segment.closedAt !== null);
   const todo = tasks.filter((task) => task.status === "todo").length;
@@ -47,9 +51,11 @@ export function acceptScreen(doc, session, config, zone, on, gates) {
     "</ul>" +
     (signed
       ? '<p class="signwords">「' + esc(signed.words) + '」</p><p class="quiet">' + esc(signed.by) + " · " + when(signed.at, zone) + "</p>"
-      : blocks.length
-        ? '<ul class="blockers">' + blocks.map((one) => "<li>" + esc(one) + "</li>").join("") + "</ul>" +
-          '<p class="quiet">先把上面挡路的清掉，再签这一句原话</p>'
+      : !signOpen
+        ? blocks.length
+          ? '<ul class="blockers">' + blocks.map((one) => "<li>" + esc(one) + "</li>").join("") + "</ul>" +
+            '<p class="quiet">先把上面挡路的清掉，再签这一句原话</p>'
+          : '<p class="quiet">' + esc(gates?.sign?.why ?? "还不能签收") + "</p>"
         : '<p class="ok">签收可行 · 该结的都结了</p>' +
           '<form class="gate" data-gate="sign">' +
           '<input class="gwords" type="text" placeholder="这一句就是你的原话" aria-label="签收要说的一句话">' +

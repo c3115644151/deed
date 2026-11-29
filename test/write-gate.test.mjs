@@ -42,7 +42,9 @@ test("the frozen segment refuses a delivery from either entry", () => {
   assert.equal(startReview(cwd, "S01.1").status, 0, "先发清单");
   const before = readEvents(cwd).length;
   assert.throws(
-    () => record(cwd, () => ({ k: "task.done", s: null, id: "T1", evidence: "又跑了一遍", by: "agent" })),
+    // 一条形式合法的交付（指着一次改到的文件）：这样拒它的才轮到"这一段在审"那扇门，
+    // 而不是事件层那句"什么也没指着"。
+    () => record(cwd, () => ({ k: "task.done", s: null, id: "T1", evidence: "又跑了一遍", by: "agent", changed: ["a.md"] })),
     /在审|不能交付/u,
   );
   assert.equal(readEvents(cwd).length, before, "被拒的交付没进账本");

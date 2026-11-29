@@ -4,6 +4,7 @@ import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { answers, buildNow, clearPanel, readPanel, recordPanel } from "../lib/panel.mjs";
+import { DEFAULT_CONFIG } from "../lib/store.mjs";
 
 // 面板跟着命令走，不跟着开机走：这条系统不是开机就要用的，但你要用它的那一下
 // 页面应该在。所以每条命令先问一句"那一条页面是谁"，不在就把它拉起来。
@@ -17,13 +18,17 @@ const entry = path.join(here, "deed.mjs");
 
 export const panelOff = () => process.env.DEED_NO_PANEL === "1";
 
+// 端口只有一个默认值，写在 lib/store.mjs 的 DEFAULT_CONFIG.board.port：这里从前把 7317
+// 写死两遍，改了默认值就有两个数要对上。
 const portOf = (root) => {
   try {
     const one = JSON.parse(fs.readFileSync(path.join(root, ".deed", "config.json"), "utf8"));
     const port = one?.board?.port;
-    return Number.isInteger(port) && port > 0 ? port : 7317;
+    return Number.isInteger(port) && port > 0 ? port : DEFAULT_CONFIG.board.port;
   } catch {
-    return 7317;
+    // 文件坏了不是"该退回默认值"：那会让面板开在别人以为的号上。此时用默认值只是
+    // "还没接过这个目录"的同一种情况，真接过就会读到声明值。
+    return DEFAULT_CONFIG.board.port;
   }
 };
 

@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { randomUUID } from "node:crypto";
 
-import { detailOutcome } from "../../core/policy/phrase/outcome.mjs";
+import { detailOutcome, wakes } from "../../core/policy/phrase/outcome.mjs";
 
 // 审查者落完结论，得有人把作者叫回来。账本里出现"结论"这一行就是那一刻：
 // 适配器盯着它，出现了就开一轮，把结论说成一句人话。不猜、不转述——只说账本上有的事实。
@@ -15,9 +15,9 @@ import { detailOutcome } from "../../core/policy/phrase/outcome.mjs";
 // 它只是"有人在读"，屏上看得见；把它也当成叫醒，就会变成"出清单 → 叫作者 → 作者动手 →
 // 又出清单"的轮子，一轮一轮把自己转起来。
 // （哪几份有结局由 due 带出来：core/facts/review.mjs 的 settledSheets；这里只负责叫醒。）
-// 虽然只差一行：那张表回答「这份清单还有人在读吗」（撤回也算有结局），
-// 这张表回答「哪件事值得开一轮」（撤回不叫人——作者自己撤的，再叫他一遍只是打转）。
-const KINDS = new Set(["review.log", "verdict.pass", "review.overturn", "sign", "segment.seal"]);
+// 「哪件事值得开一轮」在判断层一处（core/policy/phrase/outcome.mjs 的 wakes）：
+// 这张表回答的问题与那套话术是同一个——从前往这里抄了一份白名单，改一处另一处不跟。
+
 
 // 账本最后几百行里，比 after 新的那些结论（按月文件走，月底跨文件也能接上）。
 export function newVerdicts(root, after) {
@@ -53,7 +53,7 @@ export function newVerdicts(root, after) {
       } catch {
         continue;
       }
-      if (!KINDS.has(ev.k)) continue;
+      if (!wakes(ev)) continue;
       if (after !== null && !(String(ev.at) > after)) continue;
       rows.push(ev);
     }
