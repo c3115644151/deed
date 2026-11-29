@@ -6,6 +6,7 @@
 
 import { openSegment, takingSegment } from "../../core/policy/segment.mjs";
 import { verdictStands } from "../../core/policy/review/stands.mjs";
+import { sealedVerdict } from "../../core/policy/review/shape.mjs";
 import { decided, refuse } from "./refusal.mjs";
 
 export const segmentDoor = ({ flags, session }) =>
@@ -17,7 +18,8 @@ export const segmentDoor = ({ flags, session }) =>
           ? "会话 " + session.id + " 里没有段 " + flags.segment + "：账本里的段是 " + (session.segments.map((one) => one.id).join("、") || "（一个都没有）")
           : "现在没有待审的段",
       );
-    if (seg.closedAt) refuse("段 " + seg.id + " 已经封存，结论不能再落");
+    const shut = sealedVerdict({ segment: seg });
+    if (!shut.ok) refuse(shut.why);
     // 排在后头的段还没轮到：前一段判过、它接过活，才谈得上审它。
     const take = takingSegment(session);
     if (seg.plannedAt !== null && seg.closedAt === null && take && take.id !== seg.id)

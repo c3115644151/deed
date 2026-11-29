@@ -147,6 +147,7 @@
 | `core/policy/review/gate.mjs` | policy/review/gate |
 | `core/policy/review/hand.mjs` | policy/review/hand |
 | `core/policy/review/scale.mjs` | policy/review/scale |
+| `core/policy/review/shape.mjs` | policy/review/shape |
 | `core/policy/review/stands.mjs` | policy/review/stands |
 | `core/policy/review/state.mjs` | policy/review/state |
 | `core/policy/review/task-needs.mjs` | policy/review/task-needs |

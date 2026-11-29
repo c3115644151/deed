@@ -2,15 +2,17 @@
 // 点名的条目在不在这一段、逐条判定齐不齐。这里不写账：判不过就 noway，重放时那一条落不下来。
 import { MEANING } from "../../events/shape.mjs";
 import { noway } from "../../facts/errors.mjs";
-import { segmentById, sealed } from "../../facts/segment.mjs";
+import { segmentById } from "../../facts/segment.mjs";
 import { taskOf } from "../../facts/task.mjs";
 import { checkResults } from "./results.mjs";
+import { sealedVerdict, undelivered } from "../../policy/review/shape.mjs";
 
 export function checkVerdict(session, ev, meaning) {
         // 它看的是这一期全部任务；它通过时所有还没封的段一起封。
         const scope = ev.scope === "session" ? "session" : "segment";
         const segment = scope === "session" ? null : segmentById(session, ev.segment);
-        if (segment && sealed(segment)) noway(`段 ${segment.id} 已经封存，结论不能再落`, "not-now");
+        const shut = sealedVerdict({ segment });
+        if (!shut.ok) noway(shut.why, shut.code);
         const subject = segment ? `段 ${segment.id}` : `这一期 ${session.id}`;
         const inScope = segment ? session.tasks.filter((one) => one.segment === segment.id) : session.tasks;
         // 结论回答的是它那份清单："卷子上列出的条目都交完了"就够。
@@ -22,9 +24,8 @@ export function checkVerdict(session, ev, meaning) {
           const listed = handed?.tasks;
           return Array.isArray(listed) && segment ? new Set(listed) : null;
         })();
-        const missing = inScope.filter((one) => one.status === "todo" && (sheet === null || sheet.has(one.id)));
-        if (missing.length > 0)
-          noway(`${subject} 还有没交付的（${missing.map((one) => one.id).join("、")}）：结论只能落在交付之后`);
+        const door = undelivered({ subject, inScope, sheet });
+        if (!door.ok) noway(door.why, door.code);
         // 两种对象各有一份"在案结论"：整体审的互斥只看本段，签收核对的只看整期。
         const live = session.reviews.filter(
           (one) => one.voidedAt === null && (segment ? one.scope === "segment" && one.segment === segment.id : one.scope === "session"),

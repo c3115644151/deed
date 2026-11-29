@@ -6,9 +6,9 @@
 // "这一句结论立不立得住、要退回哪几条、哪几条已经没有交付可结清"。
 
 import { tasksIn } from "../../core/policy/task.mjs";
-import { settledSince } from "../../core/facts/task.mjs";
 import { decided, refuse } from "./refusal.mjs";
 import { segmentResults } from "./results.mjs";
+import { resultsShape } from "../../core/policy/review/shape.mjs";
 
 export const segmentVerdict = ({ verdict, why, result, bulk, findings, rework, session, seg, onSheet }) =>
   decided(() => {
@@ -23,23 +23,10 @@ export const segmentVerdict = ({ verdict, why, result, bulk, findings, rework, s
     } else if (rework.length > 0) {
       refuse("--rework 只跟 --verdict fail 一起用：pass 的意思是这一段过了，没有要退回的条目");
     }
-    // 通过或不通过都要逐条有判定：没退回的那些在这一次里是 met，下一次重审沿用它，
-    // 不必把整段再判一遍。自上次判定以来没动过的条目（清单里"判定沿用"那一节）
-    // 可以不写——它那一判还是对它下的。
+    // 逐条判定齐不齐只问一处（policy/review/shape）：重放拿它拒行，这里拿它在记账之前拒人。
     {
-      const judged = new Set(results.map((one) => one.id));
-      const bare = tasksIn(session, seg)
-        .filter((task) => onSheet === null || onSheet.has(task.id))
-        .filter((task) => task.status !== "dropped" && task.status !== "deferred")
-        .filter((task) => !judged.has(task.id))
-        .filter((task) => settledSince(session, task) === null)
-        .map((task) => task.id);
-      if (bare.length > 0)
-        refuse(
-          (verdict === "pass" ? "pass " : "不合格") +
-            "要每条都判过：" + bare.join("、") + " 还没有判定（--result " + bare[0] + "=met 这样逐条写；" +
-            "清单里「判定沿用」那一节可以不写）",
-        );
+      const shaped = resultsShape({ session, verdict, results, inScope: tasksIn(session, seg), sheet: onSheet, rework });
+      if (!shaped.ok) refuse(shaped.why);
     }
     // 上一份不合格点名的条目里，被放弃的那些没有交付可结清：结论不是"改好了"，
     // 而是"这件事改主意不做了"。在落结论的地方说出来，下一个读账本的人才知道。
