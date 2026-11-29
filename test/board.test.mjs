@@ -1009,3 +1009,11 @@ test("a settled group folds its rows but keeps their numbers", () => {
   assert.match(html, /<details class="tfold" data-group="settled"><summary class="tgroup">已完成 · \d+ 条/);
   assert.match(html, /<details class="tfold" data-group="settled"><summary class="tgroup">已完成 · \d+ 条 · T\d+/);
 });
+
+// 一百多条之后靠滚动找人不行：键盘那几下要在，而且提示得挂在目录条上，不然没人知道有。
+test("the page answers to a few keys and says so", () => {
+  const html = render();
+  assert.match(html, /key === "\/"/);
+  assert.match(html, /jumpSeg\(key === "j" \? 1 : -1\)/);
+  assert.match(html, /<span class="keys"><b>\/<\/b> 找/);
+});

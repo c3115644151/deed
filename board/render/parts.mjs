@@ -79,6 +79,7 @@ export function screenNav(items, label) {
       (one.note ? '<i>' + esc(one.note) + "</i>" : "") + "</a>").join("")) +
     // 找东西：按号或标题过滤这一屏。数据再多一档，也不必先滚一遍。
     '<input class="find" type="search" placeholder="找 · 号或标题" aria-label="找号或标题" data-find>' +
+    '<span class="keys"><b>/</b> 找 <b>1 2 3</b> 切屏 <b>j k</b> 上下</span>' +
     "</nav>"
   );
 }

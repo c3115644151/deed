@@ -150,6 +150,9 @@ html[data-theme="light"] body {
 .find::placeholder { color: var(--dim); }
 .find:focus { border-color: var(--signal); outline: none; }
 [hidden] { display: none !important; }
+.keys { margin-left: 10px; flex: 0 0 auto; font-family: var(--mono); font-size: 10px; letter-spacing: .06em; color: var(--dim); }
+.keys b { color: var(--ink); font-weight: 400; }
+@media (max-width: 820px) { .keys { display: none; } }
 /* 已了结的两组：只留一行号，点开才逐条 */
 details.tfold > summary.tgroup { cursor: pointer; list-style: none; margin: 8px 13px 4px; }
 details.tfold > summary.tgroup::-webkit-details-marker { display: none; }
@@ -585,6 +588,42 @@ document.addEventListener("input", (event) => {
   if (!box) return;
   findIn(box.closest(".screen"), box.value);
 });
+// 键盘：一百多条之后，鼠标滚动与点算不上快。
+// "/" 跳到这一屏的「找」，1/2/3 切屏，j/k 在段之间上下走，Esc 把「找」清空并交还焦点。
+// 在输入框里打字时一律不接管（那是人在写字，不是在指挥这一屏）。
+const typing = (event) => {
+  const node = event.target;
+  if (!node) return false;
+  const tag = String(node.tagName ?? "").toLowerCase();
+  return tag === "input" || tag === "textarea" || tag === "select" || node.isContentEditable;
+};
+const liveScreen = () => document.querySelector(".screen.on") || document;
+const jumpSeg = (step) => {
+  const scope = liveScreen();
+  const segs = [...scope.querySelectorAll(".seg")];
+  if (segs.length === 0) return;
+  const at = segs.findIndex((seg) => seg.getBoundingClientRect().top > 60);
+  const from = at < 0 ? segs.length - 1 : at;
+  const next = segs[Math.min(segs.length - 1, Math.max(0, from + step))];
+  next.scrollIntoView({ block: "start" });
+  next.setAttribute("open", "");
+};
+document.addEventListener("keydown", (event) => {
+  if (typing(event) || event.metaKey || event.ctrlKey || event.altKey) return;
+  const key = String(event.key ?? "");
+  if (key === "/") {
+    const box = liveScreen().querySelector("[data-find]");
+    if (box) { event.preventDefault(); box.focus(); box.select(); }
+  } else if (key === "1" || key === "2" || key === "3") {
+    const name = ["discuss", "execute", "accept"][Number(key) - 1];
+    if (name) { event.preventDefault(); goto(name); }
+  } else if (key === "j" || key === "k") {
+    event.preventDefault(); jumpSeg(key === "j" ? 1 : -1);
+  } else if (key === "Escape") {
+    const box = document.activeElement?.closest?.("[data-find]");
+    if (box) { box.value = ""; findIn(box.closest(".screen"), ""); box.blur(); }
+  }
+});
 document.addEventListener("submit", (event) => {
   const form = event.target.closest("[data-gate]");
   if (!form) return;
@@ -654,6 +693,16 @@ if (window.EventSource) {
   source.onerror = () => say("断开 · 正在重连");
 } else {
   say("离线快照");
+}
+// 页面自己先打开的那一屏，头部与标题都跟着它——否则一进来就是两种说法。
+{
+  const first = document.querySelector(".screen.on");
+  const name = first ? first.getAttribute("data-screen") : null;
+  if (name && WORDS[name]) {
+    const word = document.querySelector("[data-state]");
+    if (word) { word.textContent = WORDS[name]; word.setAttribute("data-state", name); }
+    document.title = "deed · " + WORDS[name];
+  }
 }
 // 带着 #screen-execute 或 #S02.20 这样的地址进来，直接落在那一屏、那一段；
 // 后面接 ?find=S02.9 就是顺手把这一屏筛一遍（筛在切屏之后，筛的是要落的那一屏）。
