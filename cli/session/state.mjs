@@ -25,7 +25,7 @@ import { signBlockers } from "../../core/policy/sign/blockers.mjs";
 
 import { nextAction } from "../../core/policy/step.mjs";
 
-import { openSegment, takingSegment } from "../../core/policy/segment.mjs";
+import { openSegment, stageOf, takingSegment } from "../../core/policy/segment.mjs";
 
 
 import { configDrift } from "../../core/policy/review/drift.mjs";
@@ -101,12 +101,21 @@ export function printState(doc, events) {
     // 同一个等判决的段会既当概述又当正文，印两遍）。
     for (const other of unclosed.filter((one) => one !== shown)) {
       const c = countIn(open, other);
+      // 这一段此刻是什么样只问 policy 的 stageOf：卡片上叫"在判"，这里叫"清单发出去、等结论"，
+      // 读的人会以为说的是两件事。
+      const stage = stageOf(open, other, config);
       const label =
-        other.plannedAt !== null
+        stage === "queued"
           ? "还没轮到、只记条目"
-          : other.verdict === "pass"
+          : stage === "waiting"
             ? "审查通过、等你判决"
-            : "清单发出去、等结论";
+            : stage === "stale"
+              ? "结论旧了、要重审"
+              : stage === "judging"
+                ? "清单发出去、等结论"
+                : stage === "sealed" || other.verdict === "exempt"
+                  ? "免审（没经过审查）"
+                  : "收活";
       console.log(
         "  段 " + other.id + " · " + label + " · " + c.total + " 条（未做 " + c.todo + " · 已交付 " + (c.done + c.accepted) + "）",
       );

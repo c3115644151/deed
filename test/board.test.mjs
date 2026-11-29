@@ -1,4 +1,5 @@
 import { gatesOf } from "../core/policy/gates.mjs";
+import { stageOf } from "../core/policy/segment.mjs";
 import { EVENT_VERSION } from "../core/events/index.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -814,4 +815,27 @@ test("a conclusion that stopped matching the content cannot be judged", () => {
   assert.doesNotMatch(page, /data-gate="judgement"/, "页面不再给判决按钮");
   assert.equal(fold(readEvents(cwd)).sessions[0].segments[0].closedAt, null, "账本里没有判决落下去");
   assert.equal(before.segments[0].closedAt, null);
+});
+
+// 这一段此刻是什么样，一处定义、两处印。从前卡片自己排一条优先级链（第一格是"不是收活段
+// → 等前面"），状态屏自己按 verdict 猜，于是同一个段在卡片上说"在判"、在状态屏上说
+// "清单发出去、等结论"——读的人以为是两件事。
+test("one segment, one word: the card and the state screen name the same stage", () => {
+  const cwd = workspace("stage-words");
+  deed(cwd, "init", "--said", "开始");
+  addTask(cwd, "先做一条", "做完能用");
+  deliverTask(cwd, "T1", "跑了：能用");
+  assert.equal(startReview(cwd, "S01.1").status, 0);
+  // 清单在手时新写的活自己开一段：S01.1 在判，S01.2 收活（facts/segment.mjs 的 segmentOf
+  // 是落点的那一处判断；这里落一条合法事件，走过同一条重放）。
+  append(cwd, { v: EVENT_VERSION, at: new Date().toISOString(), k: "task.add", s: "S01", id: "T2", title: "新的一条", criteria: "还没做" });
+  const doc = fold(readEvents(cwd));
+  const session = doc.sessions[0];
+  assert.equal(stageOf(session, session.segments[0], doc.config), "judging");
+  assert.equal(stageOf(session, session.segments[1], doc.config), "taking");
+
+  const page = renderBoard(doc, doc.config, { zone: "UTC" });
+  assert.match(page, /<span class="stamp"><span class="tag grit">在判<\/span><\/span>/u, "卡片说在判");
+  const state = deed(cwd, "state").stdout;
+  assert.match(state, /段 S01\.1 · 清单发出去、等结论/u, "状态屏说的是同一件事");
 });

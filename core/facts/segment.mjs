@@ -9,6 +9,16 @@ import { awaitingJudgement } from "./review.mjs";
 
 export const segmentById = (session, id) => mustFind(session.segments, id, "段");
 
+// 「下一条活会落进哪一段」——只读版：不建段。手上那批停着（等结论/等判决）时是新开的那一段，
+// 不然就是收活的那一段。标签（stageOf）与清单排版读它，账本重放读 segmentOf。
+export const landingOf = (session) => {
+  const open = (session?.segments ?? []).filter((one) => one.closedAt === null);
+  const pick = open.find((one) => one.plannedAt === null) ?? open[0] ?? null;
+  if (!pick) return null;
+  const stuck = awaitingVerdict(session, pick) || awaitingJudgement(session, pick);
+  return stuck ? open.filter((one) => one !== pick).at(-1) ?? null : pick;
+};
+
 export function segmentOf(session, at, v = 1) {
   settle(session);
   const open = session.segments.filter((one) => one.closedAt === null);

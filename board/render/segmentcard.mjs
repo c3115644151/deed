@@ -7,7 +7,7 @@ import { needsReview, reviewable } from "../../core/policy/review/gate.mjs";
 import { reviewOf } from "../../core/policy/review/verdict.mjs";
 import { reviewState } from "../../core/policy/review/state.mjs";
 import { verdictStands } from "../../core/policy/review/stands.mjs";
-import { takingSegment } from "../../core/policy/segment.mjs";
+import { STAGE, stageOf, takingSegment, queuedSegments } from "../../core/policy/segment.mjs";
 import { byOrder, countIn } from "../../core/policy/task.mjs";
 import { STAMP, esc, tag, when } from "./parts.mjs";
 import { findingList } from "./findings.mjs";
@@ -22,20 +22,17 @@ export function segmentBlock(session, segment, index, config, zone, anchors, gat
   const count = countIn(session, segment);
   const state = reviewState(config, session, segment);
   const review = reviewOf(session, segment);
-  // 收活的那一段才叫"手上这一段"；清单排在后头的段在这儿是"等前面"。
-  const take = takingSegment(session);
-  const here = take?.id === segment.id;
-  // 清单交出去了、还没人回答：这一段此刻"在判"——它既不是"要审"（已经发出去了），
-  // 也不是"等判决"（判决要等结论）。屏上得说出这一格，不然人看着分不清谁在动。
-  // 「在判」这一格只问一处：awaitingVerdict 看最后那一份清单。曾经在这里按「有任一份没回答」判，
-  // 于是出一份新清单、回答它、旧的那份还挂着 null 的段会永远显示「在判」——修过又写回来过一次。
-  const judging = awaitingVerdict(session, segment);
+  // 这一段此刻是什么样，只问 policy 的 stageOf；这一格不再自己排一条优先级链。
+  // 从前它的第一条就是"不是收活段 → 等前面"，于是在判的段被说成"等前面"，
+  // 而同一个段在"正在判"的面板其他地方又说成在判。
+  const stage = stageOf(session, segment, config);
+  const here = stage === "taking" || stage === "judging" || stage === "waiting" || stage === "stale";
   const stamp =
-    segment.closedAt === null && !here ? tag("quiet", "等前面") :
-    judging && segment.closedAt === null ? tag("grit", "在判") :
-    segment.verdict === "pass" && verdictStands(session, segment) ? tag("pass", "判过") :
-    segment.verdict === "pass" ? tag("grit", "要重审") :
-    segment.verdict === "exempt" ? tag("quiet", "免审") :
+    stage === "judging" ? tag("grit", STAGE.judging) :
+    stage === "waiting" ? tag("pass", "判过") :
+    stage === "stale" ? tag("grit", STAGE.stale) :
+    stage === "queued" ? tag("quiet", STAGE.queued) :
+    stage === "sealed" ? tag("quiet", "免审") :
     segment.verdict === "rework" ? tag("fail", "打回") : tag(state === "pass" ? "quiet" : "grit", STAMP[state] ?? "要审");
   const tasks = byOrder(session.tasks.filter((task) => task.segment === segment.id));
   return (
@@ -59,11 +56,11 @@ export function segmentBlock(session, segment, index, config, zone, anchors, gat
         '<span class="gask">审查由你按下才开始</span>' +
         '<button class="gpress" type="submit">开始审查 ' + esc(segment.id) + "</button></form>"
       : "") +
-    (state === "stale"
-      ? judging
+    (stage === "stale"
+      ? '<p class="why">结论早于最后一次交付：审的是旧内容，要重审一次</p>'
+      : stage === "judging" && state === "stale"
         ? '<p class="why">上一份结论审的是旧内容：新的一份已经交出去了，正在判</p>'
-        : '<p class="why">结论早于最后一次交付：审的是旧内容，要重审一次</p>'
-      : "") +
+        : "") +
     (review
       ? '<p class="revline"><span class="k">审查</span>' + esc(review.by) + " · " + when(review.at, zone) +
         " · " + esc(String(review.brief).split(/[\\/]/).pop()) + (review.findings.length ? " · 发现 " + review.findings.length + " 条" : " · 无发现") +
