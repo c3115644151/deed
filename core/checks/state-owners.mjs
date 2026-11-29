@@ -16,15 +16,23 @@ export const check = {
     judge: ({ tree }) => {
       if (!tree) return { verdict: "na", detail: "这次没带目录快照" };
       const bad = [];
+      // 没登记的字段不进判定：这里面多数不是文档上的状态（Error 的 name、事件行上的临时赋值），
+      // 把它们当"写的状态"会逼着人往表里塞假行。但也不能假装表是全覆盖——
+      // 数出来、说出来，读的人才知道这条检查的边界在哪。
+      const unknown = new Set();
       for (const [file, fields] of Object.entries(tree.writes ?? {})) {
         if (!file.startsWith("core/") && !startsWithChannel(file)) continue;
         for (const field of fields) {
           const allowed = OWNERS[field];
-          if (!allowed) continue;
+          if (!allowed) {
+            unknown.add(field);
+            continue;
+          }
           if (!allowed.map((one) => "core/" + one).includes(file)) bad.push(file + " 写了 " + field);
         }
       }
-      if (bad.length === 0) return { verdict: "pass", detail: "字段写者都在声明之内" };
-      return { verdict: "fail", detail: bad.slice(0, 6).join("；") + (bad.length > 6 ? "（共 " + bad.length + " 处）" : "") };
+      const tail = unknown.size === 0 ? "" : "；另有 " + unknown.size + " 个字段没登记（只列不判：" + [...unknown].sort().slice(0, 8).join("、") + (unknown.size > 8 ? "…" : "") + "）";
+      if (bad.length === 0) return { verdict: "pass", detail: "字段写者都在声明之内" + tail };
+      return { verdict: "fail", detail: bad.slice(0, 6).join("；") + (bad.length > 6 ? "（共 " + bad.length + " 处）" : "") + tail };
     },
   };

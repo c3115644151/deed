@@ -702,4 +702,19 @@ test("a topic without a body has no button to press, and a blank body cannot be 
   assert.equal(deed(cwd, "topic", topic.id, "--body", "  ").status, 1, "改成空白也拒");
 });
 
-
+// 读的时候不造事实：渲染前后 session.segments 必须一样多。
+// 这条量的是一个真问题：补段原来可以在读的路上发生（segmentOf → nextSegment 直接 push），
+// 于是同一份 doc 被渲染读过之后段数变多，规则（gatesOf）与页面各看不同的一段——
+// 规则说「可以审」，页面上没有按钮。修好之前它红，就是那条用例存在的意义。
+test("rendering does not allocate a segment", () => {
+  const cwd = workspace("render-pure");
+  assert.equal(deed(cwd, "init", "--said", "开始", "--review", "core/**").status, 0);
+  addTask(cwd, "做一", "跑得通");
+  fs.writeFileSync(path.join(cwd, "a.core.txt"), "改动\n");
+  deliverTask(cwd, "T1", "跑：跑得通", { file: "a.core.txt" });
+  const doc = fold(readEvents(cwd));
+  const before = doc.sessions[0].segments.map((one) => one.id + "@" + String(one.plannedAt)).join(",");
+  renderBoard(doc, doc.config, { zone: "UTC", events: readEvents(cwd).length });
+  const after = doc.sessions[0].segments.map((one) => one.id + "@" + String(one.plannedAt)).join(",");
+  assert.equal(after, before, "渲染不许往段表里加东西");
+});

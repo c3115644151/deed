@@ -381,3 +381,15 @@ test("every registered check is one file, and every file is registered", () => {
   const files = fs.readdirSync(dir).filter((one) => one.endsWith(".mjs") && one !== "shared.mjs").map((one) => one.replace(/\.mjs$/u, "")).sort();
   assert.deepEqual(files, CHECKS.map((one) => one.id).slice().sort(), "表里的 id 与目录里的文件是同一批");
 });
+
+// 「一片状态只有一个写者」只判登记过的字段：没登记的多数不是文档上的状态（Error 的 name、事件行上的临时赋值），
+// 逼着人往表里塞假行更糟。但检查也不能假装表是全覆盖——数出来、说出来。
+test("unregistered fields are listed, not judged; registered ones are judged hard", () => {
+  const dirty = tree(["core/a.mjs"], [], true, { freeNames: {}, writes: { "core/facts/task-state.mjs": ["status", "zzz_unknown"] } });
+  const one = checkAll(doc(software()), dirty).find((x) => x.id === "state-owners");
+  assert.equal(one.verdict, "pass", "没登记的字段不判");
+  assert.match(one.detail, /另有 1 个字段没登记/u, "但要数出来");
+  assert.match(one.detail, /zzz_unknown/u, "并点名");
+  const wrong = tree(["core/a.mjs"], [], true, { freeNames: {}, writes: { "core/policy/x.mjs": ["status"] } });
+  assert.equal(checkAll(doc(software()), wrong).find((x) => x.id === "state-owners").verdict, "fail", "登记过的字段写错人照旧红");
+});
