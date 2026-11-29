@@ -1,7 +1,7 @@
 // cli/debug/summary.mjs：观察层的账怎么算——窗口内每个动词的调用/退出码/耗时/开关，以及没出现过的。
 // 它只读 .deed/debug/*.jsonl 的行，不判断好坏：说的是量，不是评价。
 import { GROUPS, SPEC } from "../spec.mjs";
-import { byVerb, readTraces, refusalCounts } from "../trace.mjs";
+import { byDay, byVerb, byVersion, readTraces, refusalCounts } from "../trace.mjs";
 
 const ms = (one) => (one === null || one === undefined ? null : one);
 const round = (one) => (one === null ? "—" : String(one));
@@ -35,9 +35,12 @@ export function summarize(ROOT, window) {
   // 按码数一遍：哪一类「不行」在这段时间里最常发生。它答的是「这条规则在不在咬人」，
   // 不是「程序好不好」——所以这里只有码和次数，没有解释。
   const codes = refusalCounts(rows);
+  // 时间与版本两条轴：同一句拒绝跨了哪几个构建，报表里看得出来。
+  const days = byDay(rows);
+  const versions = byVersion(rows);
   const first = rows[0]?.at ?? null;
   const last = rows[rows.length - 1]?.at ?? null;
-  return { rows, verbs, absent, switches, refusals, codes, first, last };
+  return { rows, verbs, absent, switches, refusals, codes, days, versions, first, last };
 }
 
 export { ms, round, secs, groupOf };

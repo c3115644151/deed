@@ -40,6 +40,34 @@ export const takeRefusal = () => {
   return one;
 };
 
+// 按天与按版本分桶：答的是"这条机制修过以后还出现吗"，不是"总共发生了什么"。
+// 两样都只从行上的客观量算（at、v、code）——没有解释，也没有评价。
+export const byDay = (rows) => {
+  const out = new Map();
+  for (const one of rows) {
+    const day = String(one.at ?? "").slice(0, 10);
+    if (!day) continue;
+    if (!out.has(day)) out.set(day, { day, calls: 0, fail: 0, ms: [] });
+    const row = out.get(day);
+    row.calls += 1;
+    if (one.code !== 0) row.fail += 1;
+    if (typeof one.ms === "number") row.ms.push(one.ms);
+  }
+  return [...out.values()].sort((a, b) => (a.day < b.day ? -1 : 1));
+};
+
+export const byVersion = (rows) => {
+  const out = new Map();
+  for (const one of rows) {
+    const v = String(one.v ?? "?");
+    if (!out.has(v)) out.set(v, { version: v, calls: 0, fail: 0 });
+    const row = out.get(v);
+    row.calls += 1;
+    if (one.code !== 0) row.fail += 1;
+  }
+  return [...out.values()].sort((a, b) => (a.version < b.version ? -1 : 1));
+};
+
 // 被拒的分布：按码数次数。它回答的是「这条规则在不在咬人」，不是「程序好不好」。
 export const refusalCounts = (rows) => {
   const out = new Map();

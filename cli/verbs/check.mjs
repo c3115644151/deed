@@ -1,9 +1,31 @@
+import fs from "node:fs";
+import path from "node:path";
 import { checkAll, projectState } from "../../core/checks.mjs";
 import { treeOf } from "../../lib/tree.mjs";
 import { ROOT, guard, load, parse } from "../session.mjs";
 import { checkGates, checkLedger } from "../ledger.mjs";
 
 const MARK = { pass: "✓", fail: "✗", na: "—" };
+
+// 体检的历史：每跑一次追加一行（带的还是逐条结论，不是摘要）。它不进账本——账本记工作区发生过的事，
+// 体检是我问过它一次；也不进 git。有这条线，「这条红了多久」「修过以后还红不红」才答得出来。
+const keepHistory = (rows, standing) => {
+  try {
+    const dir = path.join(ROOT, ".deed", "tmp");
+    fs.mkdirSync(dir, { recursive: true });
+    const at = new Date().toISOString();
+    const one = {
+      at,
+      v: standing?.shape ?? "none",
+      passed: standing?.passed ?? null,
+      total: standing?.total ?? null,
+      rows: rows.map((row) => ({ id: row.id, verdict: row.verdict })),
+    };
+    fs.appendFileSync(path.join(dir, "checks.jsonl"), JSON.stringify(one) + "\n", "utf8");
+  } catch {
+    /* 体检的历史写不进去就算了：观察用的东西不该挡住一条正常命令。 */
+  }
+};
 
 export default function check(argv) {
   // 体检：三件事共用这一个入口——项目状态（默认）、账本能不能重放（--ledger）、
@@ -28,7 +50,9 @@ export default function check(argv) {
           ? "项目 · " + standing.shape + " · " + standing.passed + "/" + standing.total + " 条通过"
           : "项目 · 没有声明（工作区模式：三种状态照常，项目级的检查不适用）",
       );
-      for (const one of checkAll(doc, tree, ledger))
+      const rows = checkAll(doc, tree, ledger);
+      keepHistory(rows, standing);
+      for (const one of rows)
         console.log("  " + MARK[one.verdict] + " " + one.title + " · " + one.detail + (one.verdict === "fail" ? "\n      修法：" + one.fix : ""));
       if (!ledger.ok) {
         console.log("\n账本读不动：先处理那一行（deed check --ledger 给出文件、行号与唯一修法），再谈这个工作区是不是项目。");

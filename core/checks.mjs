@@ -383,10 +383,24 @@ export const CHECKS = [
       if (!tree) return { verdict: "na", detail: "这次没带目录快照" };
       // 这条量的是 deed 自己的仓库：用户项目的临时件不归这条管。
       if (!tree.self) return { verdict: "na", detail: "这个工作区不是 deed 自己" };
+      // 规矩不是名单：顶层目录要么有被 git 跟踪的文件（它就是项目的一部分），
+      // 要么是这套东西自己的两个系统目录（.git 与 .deed/.tmp）。别的都是临时根——
+      // 名字叫什么不重要，%SystemDrive%、.shots、.deed-test 都是同一类事。
+      const tops = [...new Set([...(tree.topDirs ?? []), ...(tree.files ?? []).map((one) => one.split("/")[0])])];
+      const system = new Set([".git", ".deed", ".tmp", "node_modules"]);
+      if (Array.isArray(tree.trackedTops)) {
+        const kept = new Set(tree.trackedTops);
+        const found = tops.filter((one) => !kept.has(one) && !system.has(one));
+        if (found.length === 0) return { verdict: "pass", detail: "临时件都在 .tmp/ 下（" + tops.length + " 个顶层目录都有主人）" };
+        return {
+          verdict: "fail",
+          detail: "这些顶层目录里没有一个文件被 git 跟踪，像是随手建的临时根：" + found.join("、"),
+          fix: "临时件写进 .tmp/<种类>/（lib/tmp.mjs 的 tmpDir）；要留下的东西就提交进去",
+        };
+      }
+      // 没有 git 可问：退回名字表，只认那几个真出现过的东西。
       const roots = ["undefined", "%SystemDrive%", "support"];
-      // 顶层目录与文件都算：一个空的临时目录也能在仓库里扎下根。
-      const seen = new Set([...(tree.topDirs ?? []), ...(tree.files ?? []).map((f) => f.split("/")[0])]);
-      const found = roots.filter((one) => seen.has(one));
+      const found = roots.filter((one) => tops.includes(one));
       if (found.length === 0) return { verdict: "pass", detail: "临时件都在 .tmp/ 下" };
       return {
         verdict: "fail",

@@ -96,6 +96,18 @@ test("a stray temp directory in the repo root is red, because deleting it would 
   assert.equal(clean.verdict, "pass", "只有一个根时通过");
 });
 
+// 判据不是名单：顶层目录要么有被 git 跟踪的文件，要么是这套东西自己的系统目录。
+// 名字叫什么不重要——%SystemDrive%、.shots、.deed-test 都是同一类事，名单永远追不上新的那一个。
+test("a top-level directory with nothing tracked is a stray root, whatever it is called", () => {
+  const dirty = tree(["core/a.mjs", "%SystemDrive%/temp/x", ".archify/out/y"], [], true, { freeNames: {}, trackedTops: ["core", ".deed", ".tmp"] });
+  const one = checkAll(doc(software()), dirty).find((x) => x.id === "trash");
+  assert.equal(one.verdict, "fail");
+  assert.match(one.detail, /%SystemDrive%/u);
+  assert.match(one.detail, /\.archify/u, "不认名字：一眼看不出来的那个也点名");
+  const clean = tree(["core/a.mjs", ".tmp/x", ".deed/y"], [], true, { freeNames: {}, trackedTops: ["core", ".deed", ".tmp"] });
+  assert.equal(checkAll(doc(software()), clean).find((x) => x.id === "trash").verdict, "pass");
+});
+
 test("the registry is an ordered list of named checks", () => {
   assert.deepEqual(
     CHECKS.map((one) => one.id),

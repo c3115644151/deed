@@ -6,7 +6,7 @@ import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
 import { changedPaths } from "../lib/store.mjs";
 import { deed } from "./support/cli.mjs";
-import { readTraces, byVerb } from "../cli/trace.mjs";
+import { byDay, byVerb, byVersion, readTraces } from "../cli/trace.mjs";
 
 const rows = (cwd) =>
   fs
@@ -110,4 +110,25 @@ test("only the window counts", () => {
   const one = readTraces(cwd, 30);
   assert.equal(one.some((row) => row.verb === "old"), false, "五年前的调用不在三十天窗口里");
   assert.equal(byVerb(readTraces(cwd, 4000)).some((row) => row.verb === "old"), true, "窗口放宽就看得见");
+});
+
+// 两条轴只从行上的客观量算（at / v / code）：它答的是「这条机制修过以后还出现吗」，
+// 不是「总共发生了什么」。所以这里只校验分桶与计数，不校验任何解释。
+test("the window can be read along two axes: by day and by build", () => {
+  const rows = [
+    { at: "2026-11-27T01:00:00.000Z", v: "0.34.0", code: 0, ms: 10 },
+    { at: "2026-11-27T02:00:00.000Z", v: "0.34.0", code: 1, ms: 30, refusal: { code: "not-now", text: "不行" } },
+    { at: "2026-11-28T01:00:00.000Z", v: "0.35.0", code: 0, ms: 20 },
+  ];
+  assert.deepEqual(
+    byDay(rows).map((one) => [one.day, one.calls, one.fail]),
+    [["2026-11-27", 2, 1], ["2026-11-28", 1, 0]],
+    "按天：一天的调用与拒绝都在一行里",
+  );
+  assert.deepEqual(
+    byVersion(rows).map((one) => [one.version, one.calls, one.fail]),
+    [["0.34.0", 2, 1], ["0.35.0", 1, 0]],
+    "按版本：同一个数字是一套代码",
+  );
+  assert.deepEqual(byDay([]), [], "空窗口不编一行出来");
 });

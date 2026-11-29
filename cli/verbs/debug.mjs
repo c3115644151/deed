@@ -1,11 +1,12 @@
 import { parse, ROOT, guard } from "../session.mjs";
 import { groupOf, ms, secs, summarize } from "../debug/summary.mjs";
+import { dayLines, versionLines } from "../debug/axes.mjs";
 export default function debug(argv) {
   const { flags } = parse(argv, "debug");
   guard(() => {
     const days = Number(flags.days ?? 30);
     const window = Number.isFinite(days) && days > 0 ? days : 30;
-    const { rows, verbs, absent, switches, refusals, codes, first, last } = summarize(ROOT, window);
+    const { rows, verbs, absent, switches, refusals, codes, days: byDayRows, versions, first, last } = summarize(ROOT, window);
 
     if (flags.json) {
       console.log(
@@ -28,6 +29,8 @@ export default function debug(argv) {
             absentSwitches: switches,
             refusals: refusals.map(([why, n]) => ({ why, n })),
             refusalCodes: codes.map(([code, n]) => ({ code, n })),
+            days: byDayRows,
+            versions,
           },
           null,
           1,
@@ -58,6 +61,8 @@ export default function debug(argv) {
     console.log("窗口内一次都没出现过的开关（" + switches.length + " 个）");
     for (const one of switches) console.log("  " + (one.verb + " " + one.flag).padEnd(22));
     if (switches.length === 0) console.log("  （没有）");
+
+    for (const line of [...dayLines(byDayRows), ...versionLines(versions)]) console.log(line);
 
     if (codes.length > 0) {
       console.log("");

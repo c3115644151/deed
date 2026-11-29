@@ -210,3 +210,4 @@
 | `lib/tree.mjs` | ---- 同形函数体 |
 | `lib/version.mjs` | 版本 |
 | `lib/words.mjs` | words |
+| `cli/debug/axes.mjs` | 窗口的两条轴：按天、按版本 |
