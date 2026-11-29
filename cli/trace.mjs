@@ -163,12 +163,21 @@ export function byVerb(rows) {
 
 // 按位置数一遍：哪一条规矩最常咬人。位置是「哪个文件哪一行」，不是类别——
 // 同一个 not-now 可能来自三道闸，答「冻结还是排队」得看位置。
+// 带上首次出现的时间：新规矩上线之后有没有立刻咬人，看这一列就够（不用去翻整段窗口）。
+// rows 假定已按时间排好（readTraces 排过），所以第一次遇到的那一行就是它最早的面貌。
 export const siteCounts = (rows) => {
   const seen = new Map();
   for (const row of rows) {
     const site = row.refusal?.site;
     if (!site) continue;
-    seen.set(site, (seen.get(site) ?? 0) + 1);
+    const one = seen.get(site);
+    if (one) {
+      one.n += 1;
+      one.last = row.at ?? one.last;
+      continue;
+    }
+    // 首次出现连同那一行的版本：它答的是「哪一版开始有这条规矩」。
+    seen.set(site, { site, n: 1, first: row.at ?? null, firstV: row.v ?? null, last: row.at ?? null });
   }
-  return [...seen.entries()].sort((a, b) => b[1] - a[1]);
+  return [...seen.values()].sort((a, b) => b.n - a.n || String(a.site).localeCompare(String(b.site)));
 };

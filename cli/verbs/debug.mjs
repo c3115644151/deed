@@ -31,7 +31,7 @@ export default function debug(argv) {
             absentSwitches: switches,
             refusals: refusals.map(([why, n]) => ({ why, n })),
             refusalCodes: codes.map(([code, n]) => ({ code, n })),
-            refusalSites: sites.map(([site, n]) => ({ site, n })),
+            refusalSites: sites,
             days: byDayRows,
             versions,
           },
@@ -70,12 +70,7 @@ export default function debug(argv) {
     // 体检的历史：只在 --checks 时印，免得每次问「命令被怎么用」都带出一张体检表。
     if (flags.checks) for (const line of checkHistoryLines(readCheckHistory(ROOT, window))) console.log(line);
 
-    if (codes.length > 0) {
-      console.log("");
-      console.log("被拒的类别（哪道闸在咬人）· 码 × 次数");
-      for (const [code, n] of codes) console.log("  " + String(n).padStart(4) + " × " + code);
-    }
-
+    // 三张表（位置 / 类别 / 原话）都在 cli/debug/refusals.mjs，动词只负责把它们印出来。
     for (const line of refusalLines(codes, sites, refusals)) console.log(line);
   });
 }

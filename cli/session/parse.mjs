@@ -22,6 +22,7 @@
 
 
 import { SPEC, closest } from "../spec.mjs";
+import { refused } from "../trace.mjs";
 
 
 
@@ -50,6 +51,7 @@ export function parse(argv, verb) {
     const name = equals > 0 ? body.slice(0, equals) : body;
     if (!spec.flags.includes(name)) {
       const guess = closest(name, spec.flags);
+      refused("deed " + verb + " 不认 --" + name + " 这个开关", "malformed");
       throw new Error(
         "deed " + verb + " 不认 --" + name + " 这个开关" +
           (guess ? "：是不是 --" + guess + "？" : spec.flags.length === 0 ? "；deed " + verb + " 不收开关" : "；它认的是 --" + spec.flags.join("、--")),
@@ -68,8 +70,10 @@ export function parse(argv, verb) {
       put(body, true);
       continue;
     }
-    if (next.startsWith("--"))
+    if (next.startsWith("--")) {
+      refused("--" + body + " 的值不能以 -- 开头", "malformed");
       throw new Error("--" + body + " 的值不能以 -- 开头：值就是那一串的话，写成 --" + body + '="…"');
+    }
     put(body, next);
     i += 1;
   }
