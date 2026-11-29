@@ -91,7 +91,6 @@ const RUN = {
       by: "agent",
       verdict: plan.verdict,
       brief: plan.brief,
-      briefDigest: plan.briefDigest,
       findings: plan.findings,
       ...plan.extra,
     })).doc;
@@ -110,7 +109,6 @@ const RUN = {
       by: "agent",
       verdict: plan.verdict,
       brief: plan.brief,
-      briefDigest: plan.briefDigest,
       findings: plan.findings,
       ...plan.extra,
     }));
@@ -165,7 +163,6 @@ const RUN = {
       s: ctx.session.id,
       segment: plan.segment,
       brief: plan.brief,
-      briefDigest: plan.briefDigest,
       why: plan.why,
       by: "agent",
     }));
@@ -182,7 +179,6 @@ const RUN = {
       by: "agent",
       verdict: plan.verdict,
       brief: plan.brief,
-      briefDigest: plan.briefDigest,
       results: plan.results,
       findings: plan.findings,
       ...plan.extra,
@@ -212,7 +208,6 @@ const RUN = {
       by: "agent",
       verdict: plan.verdict,
       brief: plan.brief,
-      briefDigest: plan.briefDigest,
       results: plan.results,
       findings: plan.findings,
       ...plan.extra,

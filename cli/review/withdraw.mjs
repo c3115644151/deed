@@ -21,7 +21,6 @@ export const withdrawPlan = ({ flags, session, seg }) =>
       session: session.id,
       segment: seg.id,
       brief: handed.brief,
-      briefDigest: handed.briefDigest,
       why: flags.why,
     };
   });

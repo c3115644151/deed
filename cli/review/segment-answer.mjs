@@ -51,7 +51,6 @@ export const segmentAnswerPlan = ({ flags, session, seg, probe, findings, rework
       verdict: flags.verdict,
       segment: seg.id,
       brief: handed.brief,
-      briefDigest: handed.briefDigest,
       results: shape.results,
       findings: shape.findings,
       rework: shape.rework,

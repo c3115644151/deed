@@ -31,7 +31,6 @@ export const periodAnswerPlan = ({ flags, session, probe, findings, rework }) =>
       verdict: flags.verdict,
       session: session.id,
       brief: handed.brief,
-      briefDigest: handed.briefDigest,
       findings: shape.findings,
       rework: shape.rework,
       why: flags.why,

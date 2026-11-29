@@ -39,12 +39,6 @@ export function transactMany(flags, buildAll, commit) {
     written = recordMany(ROOT, (doc, at) => {
       const specs = buildAll(doc, flags);
       if (specs.length === 0) fail("清单里没有要落的改动：改了哪一条再来一次");
-      // 一批里的交付共用一次工作区差：进来的 batch: true 在这里换成这一批的时刻与条数。
-      const marked = specs.filter((one) => one.batch === true);
-      if (marked.length > 0) {
-        const batch = { at, size: marked.length };
-        for (const one of marked) one.batch = batch;
-      }
       return specs;
     }, { at: stamp() });
   } catch (error) {
