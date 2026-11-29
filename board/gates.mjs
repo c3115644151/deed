@@ -3,7 +3,6 @@
 // 面板只收本机、只收同源，落下的行写着 by 与 via:"panel"。
 import { segmentById } from "../core/facts/segment.mjs";
 import { awaitingVerdict } from "../core/facts/review.mjs";
-import path from "node:path";
 import { awaitingJudgement } from "../core/facts/review.mjs";
 import { signBlockers } from "../core/policy/sign/blockers.mjs";
 import { exemptSegments } from "../core/policy/sign/exempt.mjs";
@@ -18,7 +17,9 @@ import { needsPeriodReview, lastPeriodBrief } from "../core/policy/period.mjs";
 // 这一点只有在面板进程自己写的时候才是事实。
 import { fold } from "../core/fold.mjs";
 import { reviewStart } from "./gate/review-start.mjs";
-import { startSheet } from "./gate/shared.mjs";
+import { signGate } from "./gate/sign.mjs";
+import { judgementGate } from "./gate/judgement.mjs";
+import { topicEstablish, topicRelease } from "./gate/topics.mjs";
 import { periodReview } from "./gate/period-review.mjs";
 import { readEvents } from "../lib/store.mjs";
 const foldEvents = (root) => fold(readEvents(root));
@@ -28,8 +29,6 @@ const handOut = (session, segmentId) => awaitingVerdict(session, segmentById(ses
 
 // 这一期叫什么：第几期。它只是一个标题，从账本里数得出来。
 const periodOf = (doc, session) => "第 " + (doc.sessions.indexOf(session) + 1) + " 期";
-import { record } from "../lib/record.mjs";
-import { hintOf, noticeOf, planBrief, planWhole, writeBrief } from "../lib/brief.mjs";
 import { rel } from "../lib/store.mjs";
 
 const sessionOf = (doc, id) =>
@@ -96,108 +95,14 @@ const demand = (text) => {
 };
 
 // 按下其中一个：写一行、返回写完的文档。条件不满足就抛（消息就是面板上那句话）。
-// 签下的这一刻要把两件事摆出来：没人审过的段、带着走的未结项。页面和回执说同一句话。
-const notesAfterSign = (doc, sessionId) => {
-  const session = doc.sessions.find((one) => one.id === sessionId);
-  const notes = [];
-  const unread = exemptSegments(session);
-  if (unread.length > 0)
-    notes.push("没经过审查 · " + unread.map((one) => (one.sealedWhy ? one.id + "（" + one.sealedWhy + "）" : one.id)).join("、"));
-  const owed = debt(session);
-  const list = (tasks) => tasks.map((one) => one.id).join("、");
-  if (owed.deferred.length + owed.dropped.length > 0)
-    notes.push("带着走的未结项 · 延后 " + (list(owed.deferred) || "（没有）") + " · 放弃 " + (list(owed.dropped) || "（没有）"));
-  return notes;
-};
-
 export function applyGate(root, action = {}) {
   const kind = String(action.action ?? "");
   if (kind === "review-start") return reviewStart(root, action);
   if (kind === "period-review") return periodReview(root, action);
-  if (kind === "sign") {
-    if (!String(action.words ?? "").trim()) demand("签收要写一句原话：这就是你为这一期签下的那句话");
-    const written = record(
-      root,
-      (doc, at) => {
-        const session = sessionOf(doc, action.session ?? null);
-        if (action.session && !session) demand("账本里没有会话 " + action.session);
-        if (!session) demand("还没有在推进的一期");
-        if (session.closeKind) demand("这一期已经" + (session.closeKind === "signed" ? "签收" : "搁下"));
-        const blockers = signBlockers(doc, session, doc.config);
-        if (blockers.length > 0) demand("还不能签收：" + blockers.join("；"));
-        return {
-          k: "sign",
-          s: session.id,
-          words: String(action.words).trim(),
-          title: action.title ?? periodOf(doc, session),
-          by: "user",
-          via: "panel",
-        };
-      },
-      { at: action.at ?? null },
-    );
-    return { ...written, notes: notesAfterSign(written.doc, written.ev.s) };
-  }
-  if (kind === "judgement") {
-    const id = String(action.segment ?? "").trim();
-    if (!id) demand("判决要说是哪一段");
-    const written = record(
-      root,
-      (doc) => {
-        const session = sessionOf(doc, action.session ?? null);
-        if (!session) demand("还没有在推进的一期");
-        if (session.closeKind) demand("这一期已经结束");
-        const home = session.segments.find((one) => one.id === id);
-        if (!home) demand("账本里没有段 " + id);
-        if (home.closedAt !== null) demand(home.id + " 已经判过了");
-        if (home.verdict !== "pass") demand(home.id + " 还没有审查通过：判决在审查通过之后才按得下去");
-        return { k: "verdict.pass", s: session.id, segment: id, by: "user", via: "panel" };
-      },
-      { at: action.at ?? null },
-    );
-    return written;
-  }
-  if (kind === "topic-establish") {
-    const id = String(action.topic ?? "").trim();
-    if (!id) demand("议题成立要说是哪一个");
-    const written = record(
-      root,
-      (doc) => {
-        const session = sessionOf(doc, action.session ?? null);
-        if (!session) demand("还没有在推进的一期");
-        if (session.closeKind) demand("这一期已经结束");
-        const topic = (session.topics ?? []).find((one) => one.id === id);
-        if (!topic) demand("账本里没有议题 " + id);
-        if (topic.state !== "draft") demand(topic.id + " 已经" + (topic.state === "established" ? "成立" : "锁定"));
-        if (!String(topic.body ?? "").trim()) demand(topic.id + " 还没有正文：先把要点统合成正文");
-        return {
-          k: "topic.establish", s: session.id, id: topic.id,
-          body: topic.body, points: [...topic.points],
-          by: "user", via: "panel",
-        };
-      },
-      { at: action.at ?? null },
-    );
-    return written;
-  }
-  if (kind === "topic-release") {
-    const id = String(action.topic ?? "").trim();
-    if (!id) demand("议题锁定要说是哪一个");
-    const written = record(
-      root,
-      (doc) => {
-        const session = sessionOf(doc, action.session ?? null);
-        if (!session) demand("还没有在推进的一期");
-        if (session.closeKind) demand("这一期已经结束");
-        const topic = (session.topics ?? []).find((one) => one.id === id);
-        if (!topic) demand("账本里没有议题 " + id);
-        if (topic.state !== "established") demand(topic.id + " 还没成立：先按成立那一下");
-        return { k: "topic.release", s: session.id, id: topic.id, by: "user", via: "panel" };
-      },
-      { at: action.at ?? null },
-    );
-    return written;
-  }
+  if (kind === "sign") return signGate(root, action);
+  if (kind === "judgement") return judgementGate(root, action);
+  if (kind === "topic-establish") return topicEstablish(root, action);
+  if (kind === "topic-release") return topicRelease(root, action);
   demand("面板不认这个闸：" + (kind || "（空）"));
 }
 
