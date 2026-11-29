@@ -660,7 +660,7 @@ test("starts a review only when a person presses it, and says so in the ledger",
   assert.equal(line.via, "panel", "账本上读得出这一行是从面板来的");
   assert.deepEqual(line.tasks, ["T1"]);
 // 清单预排的段只在队列里：轮到它之前，面板上的「开始审查」也不该能按。
-// 命令行那条路已经关死（出清单只在面板上按），所以这条判据只能落在这个闸上。
+// 命令行那条路已经关死（出清单只在面板上按），所以这条规矩只能落在这个闸上。
 test("a queued segment cannot be sent for review from the panel either", () => {
   const cwd = workspace("gate-queued-segment");
   assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
