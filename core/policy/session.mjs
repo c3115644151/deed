@@ -1,7 +1,8 @@
 // policy/session: 谁在推进、这一期是什么形态、目的与压力数。
 // 只回答一个问题：现在这一期长什么样。下一步是谁不在这里（见 policy/step.mjs）。
+import { lastResultOf } from "../facts/task.mjs";
 import { openSegment } from "./segment.mjs";
-import { byOrder, countIn } from "./task.mjs";
+import { byOrder, countIn, tasksIn } from "./task.mjs";
 
 
 export const currentSession = (doc) => {
@@ -53,6 +54,25 @@ export const groupsOf = (tasks) => {
     { key: "settled", label: "已完成", tasks: settled },
     { key: "closed", label: "撤回或放弃", tasks: closed },
   ].filter((one) => one.tasks.length > 0);
+};
+
+
+// 一段此刻该看的东西：正在做的那一条、等着的那几条、被判没过还没重交的那几条。
+// 其余的了结条目只报数——一次只做一件事，一屏只放要动的活。
+// 「上次判没过」读的是事实层的 lastResultOf（审查者当时留下的原话），不另算一遍。
+export const frontOf = (session, segment) => {
+  const tasks = tasksIn(session, segment);
+  const todo = tasks.filter((one) => one.status === "todo");
+  const unmet = todo
+    .map((task) => ({ task, last: lastResultOf(session, task.id) }))
+    .filter((one) => one.last !== null && one.last.verdict === "unmet");
+  return {
+    doing: todo[0] ?? null,
+    waiting: todo.slice(1),
+    unmet,
+    done: tasks.filter((one) => one.status === "done" || one.status === "accepted"),
+    closed: tasks.filter((one) => one.status === "dropped" || one.status === "deferred"),
+  };
 };
 
 

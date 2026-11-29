@@ -13,7 +13,7 @@ import { reviewOf } from "../core/policy/review/verdict.mjs";
 import { reviewState } from "../core/policy/review/state.mjs";
 import { stalePeriod } from "../core/policy/period.mjs";
 import { nextAction } from "../core/policy/step.mjs";
-import { reading } from "../core/policy/session.mjs";
+import { frontOf, reading } from "../core/policy/session.mjs";
 import { sealBlockers } from "../core/policy/sign/seal.mjs";
 import { signBlockers } from "../core/policy/sign/blockers.mjs";
 
@@ -36,6 +36,35 @@ const verdict = (n, v, segment = "S01.1") => ({ v: 1, at: T(n), k: "review.log",
 const goal = (n, text = "把这一期收干净") => ({ v: 1, at: T(n), k: "goal.set", s: null, text, by: "user" });
 // 现在的结论自己关闭这一段（事件含义第 3 版起）；老账本里的结论只算一句判断。
 const sealed = (n, segment = "S01.1") => ({ v: 5, at: T(n), k: "review.log", s: null, segment, by: "qa", verdict: "pass", brief: "b.md", findings: [] });
+
+
+// 一屏只放要动的活：79 条一段时，53 条已交付 + 24 条撤回/放弃逐条列出来，只会把"现在该做什么"推远。
+// 判没过的那几条要带上审查者当时的原话——那正是下一条要改的地方。
+test("a segment's screen keeps the live work and what the reviewer said about it", () => {
+  const seg = { id: "S01.1" };
+  const task = (id, status, order) => ({ id, status, title: id, criteria: "c-" + id, order, segment: seg.id, evidence: [] });
+  const session = {
+    id: "S01",
+    segments: [seg],
+    tasks: [task("T1", "todo", 1), task("T2", "todo", 2), task("T3", "done", 3), task("T5", "accepted", 4), task("T4", "dropped", 5)],
+    reviews: [{ k: "review.log", scope: "segment", segment: "S01.1", by: "qa", at: T(9), results: [{ id: "T2", verdict: "unmet", note: "记录写着 3/3，实测 2/3" }] }],
+  };
+  const front = frontOf(session, seg);
+  assert.equal(front.doing.id, "T1", "在做的是排在最前的那一条（order 说话，不是账本次序）");
+  assert.deepEqual(front.waiting.map((one) => one.id), ["T2"]);
+  assert.equal(front.unmet.length, 1);
+  assert.equal(front.unmet[0].task.id, "T2");
+  assert.equal(front.unmet[0].last.note, "记录写着 3/3，实测 2/3", "原话跟着过来，不另写一遍");
+  assert.deepEqual(front.done.map((one) => one.id), ["T3", "T5"]);
+  assert.deepEqual(front.closed.map((one) => one.id), ["T4"]);
+
+  // 交付过、后来判没过的条目不在 todo 里，也就不在 unmet 里：它已经了结，等的是重开，不是再做。
+  session.tasks[0].status = "done";
+  session.reviews[0].results.push({ id: "T1", verdict: "unmet", note: "另一句" });
+  const again = frontOf(session, seg);
+  assert.deepEqual(again.unmet.map((one) => one.task.id), ["T2"], "只有还没动手的才进这一列");
+  assert.deepEqual(again.done.map((one) => one.id), ["T1", "T3", "T5"]);
+});
 
 test("an empty period reads as discussing, a delivered batch as executing, a judged one as accepting", () => {
   assert.equal(reading(fold([])), "idle");
