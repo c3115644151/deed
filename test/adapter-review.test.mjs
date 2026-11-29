@@ -292,3 +292,48 @@ test("the due answer carries which sheets are already settled", () => {
   assert.equal((after.settled ?? []).length, 1, "撤回之后那一份算有结局");
   assert.match(after.settled[0], /S01\.1/u, "带的是清单路径");
 });
+
+// 起不来的审查者不能留下任何记号：名册上没有他，下一次问 due 还能正常起一个新的。
+// 这一条钉的是失败路径——之前只有成功路径有用例，起不来时会安静地把这一段挂住。
+test("a reviewer that cannot start leaves no hand behind, and the next ask still works", async () => {
+  const cwd = workspace("adapter-spawn-fail");
+  assert.equal(deed(cwd, "init", "--said", "开始", "--review", "core/**").status, 0);
+  addTask(cwd, "做一", "跑得通");
+  fs.writeFileSync(path.join(cwd, "a.md"), "改动\n");
+  deliverTask(cwd, "T1", "跑：跑得通");
+  assert.equal(startReview(cwd, "S01.1").status, 0, "出一份清单");
+
+  let attempts = 0;
+  const services = {
+    agents: { get: () => ({ session: sessionOf(cwd) }) },
+    subagents: {
+      startContinuable: async () => {
+        attempts += 1;
+        if (attempts === 1) throw new Error("spawn 被拒");
+        return { childId: "child-late" };
+      },
+      sendMessage: async () => {},
+      listChildren: async () => [],
+    },
+  };
+  const { ctx, handlers } = host(cwd, services);
+  const mod = await import("../adapters/dsh/index.js");
+  mod.apply(ctx, {});
+  handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
+  assert.ok(await waitFor(() => attempts === 1), "第一次伸手被拒");
+
+  const roster = () => {
+    try {
+      return JSON.parse(fs.readFileSync(path.join(cwd, ".deed", "tmp", "hands.json"), "utf8").replace(/^\uFEFF/u, ""));
+    } catch {
+      return {};
+    }
+  };
+  assert.deepEqual(Object.keys(roster()), [], "名册上没留下没起来的那个人");
+  assert.match(logText(cwd), /起不来|被拒|起审查者/u, "日志里说了这件事");
+
+  // 再问一次：同样的条件，这一次起得来。
+  handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
+  assert.ok(await waitFor(() => attempts === 2), "第二次照常伸手");
+  assert.ok(await waitFor(() => Object.keys(roster()).length === 1), "这一次记下了");
+});
