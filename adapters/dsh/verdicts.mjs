@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { detailOutcome, sayOutcome } from "../../core/policy/phrase/outcome.mjs";
 
 // 审查者落完结论，得有人把作者叫回来。账本里出现"结论"这一行就是那一刻：
 // 适配器盯着它，出现了就开一轮，把结论说成一句人话。不猜、不转述——只说账本上有的事实。
@@ -11,49 +12,6 @@ import { randomUUID } from "node:crypto";
 // 它只是"有人在读"，屏上看得见；把它也当成叫醒，就会变成"出清单 → 叫作者 → 作者动手 →
 // 又出清单"的轮子，一轮一轮把自己转起来。
 const KINDS = new Set(["review.log", "verdict.pass", "review.overturn", "sign", "segment.seal"]);
-
-// 一条结论的完整模样：结论本身、为什么、逐条判定、发现。作者要照着改，
-// 只告诉他"打回了哪几条"不够——他得知道每条为什么没过、还有哪些话没被采纳。
-const clip = (text, max) => {
-  const one = String(text ?? "").replace(/\s+/gu, " ").trim();
-  return one.length > max ? one.slice(0, max) + "…" : one;
-};
-
-export function detail(row) {
-  const out = [say(row)];
-  if (row.k !== "review.log") return out;
-  if (row.why) out.push("  为什么：" + clip(row.why, 600));
-  const results = row.results ?? [];
-  const missed = results.filter((one) => one.verdict !== "met");
-  if (results.length > 0) {
-    out.push(
-      "  逐条 " + results.length + " 条 · 达成 " + (results.length - missed.length) + " · 没过 " + missed.length +
-        (row.resultsAll ? "（全部逐条给过）" : ""),
-    );
-    for (const one of missed) out.push("    " + one.id + " · " + one.verdict + (one.note ? " · " + clip(one.note, 600) : ""));
-  }
-  for (const one of row.findings ?? []) out.push("  发现 · " + clip(one, 600));
-  if (row.brief) out.push("  清单 · " + row.brief);
-  return out;
-}
-
-// 一句话说清这条结论是什么。
-export function say(row, doc) {
-  const segment = String(row.segment ?? row.s ?? "");
-  const task = doc?.tasks?.find?.((one) => one.id === row.id) ?? null;
-  if (row.k === "review.log") {
-    const rework = (row.rework ?? []).join(" ");
-    const scope = row.scope === "period" || row.scope === "session" ? "整期" : segment;
-    return row.verdict === "pass"
-      ? "审查结论落好了 · " + scope + " · 通过（等你判决）"
-      : "审查结论落好了 · " + scope + " · 不合格" + (rework ? " · 点名 " + rework : "");
-  }
-  if (row.k === "verdict.pass") return "判决通过 · " + segment + "（这一段关了）";
-  if (row.k === "review.overturn") return "结论被推翻 · " + segment + " · " + String(row.why ?? "").slice(0, 80);
-  if (row.k === "sign") return "这一期签收了 · " + String(row.s ?? "");
-  if (row.k === "segment.seal") return "段封了（免审）· " + segment;
-  return "账本上多了一条结论 · " + row.k + (task ? " · " + task.id : "");
-}
 
 // 账本最后几百行里，比 after 新的那些结论（按月文件走，月底跨文件也能接上）。
 export function newVerdicts(root, after) {
@@ -103,7 +61,7 @@ export function newVerdicts(root, after) {
 const stampOf = (at) => String(at ?? "").slice(11, 19) + "Z";
 
 export function wakeMessage(rows, doc) {
-  const lines = rows.flatMap((one) => detail(one).map((line, n) => (n === 0 ? "· " + line + "（" + stampOf(one.at) + "）" : line)));
+  const lines = rows.flatMap((one) => detailOutcome(one).map((line, n) => (n === 0 ? "· " + line + "（" + stampOf(one.at) + "）" : line)));
   return {
     id: randomUUID(),
     role: "user",

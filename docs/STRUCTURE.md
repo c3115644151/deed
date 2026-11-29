@@ -131,6 +131,8 @@
 | `core/policy/period.mjs` | policy/period |
 | `core/policy/phrase/fail.mjs` | policy/phrase/fail |
 | `core/policy/phrase/index.mjs` | policy/phrase |
+| `core/policy/phrase/outcome-review.mjs` | policy/phrase/outcome-review |
+| `core/policy/phrase/outcome.mjs` | policy/phrase/outcome |
 | `core/policy/phrase/period.mjs` | policy/phrase/period |
 | `core/policy/phrase/review.mjs` | policy/phrase/review |
 | `core/policy/phrase/segment.mjs` | policy/phrase/segment |
