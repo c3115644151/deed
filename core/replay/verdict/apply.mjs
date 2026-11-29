@@ -18,11 +18,11 @@ export function applyVerdict({ session, ev, segment, scope, meaning, id, rework,
         // 第 22 版及以前的行按当时的样子读——那时审查者的放行就是这一段关闭的时刻，
         // 拿今天的规矩重放旧账本，等于把已经发生过的事判成没发生。
         if (ev.verdict === "pass" && meaning >= MEANING.judgement) {
-          reviewedPass(segment, ev.at, ev.by);
+          if (segment) reviewedPass(segment, ev.at, ev.by);
         } else if (segment && meaning >= MEANING.judgement) {
           // 不合格把这一段交回执行：它不再"等你判决"。少了这一步，先判 pass 再判 fail，
           // 段头上会一直挂着 pass——冻结、判决按钮、签收差三处全说错话。
-          unsettle(segment, true);
+          if (segment) unsettle(segment, true);
         } else if (ev.verdict === "pass" && meaning >= 3) {
           const shut = segment ? [segment] : session.segments.filter((one) => one.closedAt === null);
           for (const one of shut) {
