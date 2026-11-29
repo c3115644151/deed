@@ -38,6 +38,10 @@ export const OWNERS = {
   topics: ["facts/session-state.mjs"],
   segments: ["facts/session-state.mjs"],
   // 审查与议题
+  // 交出那一份清单被谁回答：结论落盘时写，只有这一处。
+  answeredBy: ["replay/verdict/apply.mjs"],
+  // 段是不是从别处改过来的那一段：建段时定下，改到下一段时再起一次。
+  carried: ["facts/segment.mjs", "replay/reducers/work-carry.mjs"],
   voidedAt: ["facts/review-state.mjs"],
   voidedBy: ["facts/review-state.mjs"],
   voidedWhy: ["facts/review-state.mjs"],
