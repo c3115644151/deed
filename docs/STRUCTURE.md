@@ -67,6 +67,10 @@
 | `cli/submit/redelivery.mjs` | cli/submit/redelivery.mjs |
 | `cli/submit/refusal.mjs` | cli/submit/refusal.mjs |
 | `cli/submit/run.mjs` | cli/submit/run.mjs |
+| `cli/submit/say.mjs` | 整批落不下去时那一屏话：位置有就印位置 |
+| `cli/submit/dry.mjs` | 只看不落的那一路：--check 印出这一次会落哪几条事件，不记账 |
+| `cli/submit/observed.mjs` | --run 那一侧：跑没跑、复用哪一次、要不要落缓存 |
+| `cli/submit/after.mjs` | 记完账之后要说与要核的几件事：基线、复用的跑、对不上的交付 |
 | `cli/submit/standards.mjs` | cli/submit/standards.mjs |
 | `cli/submit/subject.mjs` | cli/submit/subject.mjs |
 | `cli/submit/withdrawal.mjs` | cli/submit/withdrawal.mjs |

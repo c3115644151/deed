@@ -7,21 +7,24 @@ import { nextAction } from "../../core/policy/step.mjs";
 
 import { sessionById } from "../../core/policy/session.mjs";
 
-import { changedPaths, rel, workspaceFingerprint, writeSnapshot } from "../../lib/store.mjs";
+import { changedPaths, rel } from "../../lib/store.mjs";
 
 import { prints, weigh } from "../pins.mjs";
 
 import { draft as planDraft, parse as parsePlan } from "../plan.mjs";
 
-import { checkLanded } from "../../lib/landed.mjs";
 
 import { ROOT, parse, load, transactMany, targetSession, nextId, fail, guard, undoesOf, commandSurface } from "../session.mjs";
 
 import { numbersRefusal, planEvents } from "../submit-body.mjs";
 
-import { cachedRun, runExpectations, runOnce, reusedRun, writeRunCache } from "../submit/run.mjs";
+import { runExpectations } from "../submit/run.mjs";
 
+import { afterStamped } from "../submit/after.mjs";
+import { drySubmit } from "../submit/dry.mjs";
+import { observeRun } from "../submit/observed.mjs";
 import { echoEach } from "../submit/echo.mjs";
+import { sayRefusals } from "../submit/say.mjs";
 
 import { runGate } from "../submit/gate.mjs";
 
@@ -32,18 +35,6 @@ import { runGate } from "../submit/gate.mjs";
 // 数由工具采。node --test 两种输出（TAP 的 # tests 与默认的 ℹ tests）都认；
 // 命令不报条数时留 null——「没有数」与「数对不上」是两件事。
 // 先后、段号、每一条落什么、拒在哪一句：都在 cli/submit-body.mjs 的 planEvents 里。
-
-// 被拒的那几条一次印全：整批一个字都没落，改完再敲一次，不必一条一条试。
-// 位置有就印位置（清单第几行、哪一条），没有的是整批级的（清单本身不成立）。
-const sayRefusals = (refusals) => {
-  const lines = refusals.map(
-    (one, at) => "  " + (at + 1) + ". " + (one.where === null ? "" : one.where + "：") + one.why,
-  );
-  fail(
-    "清单有 " + refusals.length + " 处落不下去，账本一个字都没动：\n" + lines.join("\n") +
-      "\n  一次报全了：改完直接再 submit，不用一条一条试",
-  );
-};
 
 export default function submit(argv) {
     const { flags } = parse(argv, "submit");
@@ -61,38 +52,9 @@ export default function submit(argv) {
       const dry = flags.check === true;
       if (dry && command !== null) fail("--check 只看清单这一面，不真跑：去掉 --run；真记账时它才跑");
 
-      if (dry) {
-        const { doc } = load();
-        const one = targetSession(doc, flags);
-        if (one.closeKind)
-          fail("这一期已经" + (one.closeKind === "signed" ? "签收" : "搁下") + "：账本不往回改；要接着做就记一轮，会话自己开新一期");
-        const scanned = changedPaths(ROOT);
-        const outcome = planEvents({
-          plan,
-          session: one,
-          firstNumber: Number(nextId(doc, "T").slice(1)),
-          surface: commandSurface(),
-          undoOf: undoesOf,
-          observed: null,
-          earlierRun: null,
-          changed: scanned.changed,
-          bytes: weigh(ROOT, scanned.changed),
-          sha: prints(ROOT, scanned.changed),
-          expectsOf: new Map(),
-        });
-        if (outcome.refusals.length > 0) sayRefusals(outcome.refusals);
-        console.log("清单这一面没有落不下去的地方 · 这一次会落 " + outcome.events.length + " 条事件（--check 不记账、不跑命令）");
-        for (const ev of outcome.events) console.log("  " + ev.k + (ev.id ? " · " + ev.id : ""));
-        return;
-      }
-      // 先问账本：同一条命令、同一份字节，上一次跑出来的结果还算数。
-      const { events: past } = load();
-      const stamp = command === null ? null : workspaceFingerprint(ROOT);
-      // 名字别跟下面的任务表撞：这里说的是"上一次那次跑"，不是"账本里已有的条目"。
-      const earlierRun = command === null ? null : reusedRun(past, command, stamp) ?? cachedRun(command, stamp);
-      const observed = command === null ? null : earlierRun ? earlierRun : runOnce(command);
-      // 真跑过的结果先落进缓存：这一次就算被拒，下一次同一份字节不必再跑一遍。
-      if (command !== null && !earlierRun) writeRunCache(observed.fingerprint, observed);
+      if (dry) return drySubmit({ plan, doc: load().doc, flags });
+      // --run 那一侧：跑没跑、复用哪一次、要不要落缓存，都在 submit/observed.mjs。
+      const { earlierRun, observed } = observeRun({ root: ROOT, past: load().events, command });
       runGate(observed);
       // --run 只给这一次真交的那几条核数：清单里早就交过的条目还带着当时的数，
       // 拿今天跑的条数去核它们，等于每交一条就把整份清单判错一次。
@@ -143,23 +105,8 @@ export default function submit(argv) {
           return outcome.events;
         },
         (stamped) => {
-          // 只有真交付过才刷新基线：一次只加条目或只领号的 submit 如果也刷新，
-          // 工作区里那些改动就被它吃掉了——下一条交付看起来什么都没动。
-          if (stamped.some((ev) => ev.k === "task.done")) writeSnapshot(ROOT, scanned.now);
-          // 记账之后只留一句：这一步真的跑过。没有这一行，谁也不知道它跑没跑。
-          if (earlierRun) console.log("复用上一次的跑 · " + earlierRun.command + " · 工作区自 " + earlierRun.at + " 起没变");
-          // 记账之后再核一遍，不是核"记没记上"，是核"那句话指得到东西吗"：
-          // 它点到的路径此刻在不在、是不是 0 字节的空壳。只在记账那一刻成立还不够——
-          // 读账本的人看到的是这条记录，他没法回到那一刻；这里当场把说不通的说出来。
-          const landed = stamped.filter((ev) => ev.k === "task.done");
-          const checked = landed.filter((ev) => (ev.files ?? []).length > 0);
-          brokenAfter.push(...checkLanded(ROOT, landed));
-          if (checked.length > 0)
-            console.log(
-              brokenAfter.length > 0
-                ? "记账后核对 · " + brokenAfter.length + " 条对不上"
-                : "记账后核对 · " + checked.length + " 条都对得上当时那份内容",
-            );
+          // 记账之后要说与要核的几件事（基线、复用的跑、对不上的交付）在 submit/after.mjs。
+          brokenAfter.push(...afterStamped({ root: ROOT, stamped, scanned, earlierRun }));
         },
       );
       // 落过账就把清单按账本重写一遍：新条目领到的号要写回去，不然下一次 submit
