@@ -575,3 +575,21 @@ test("a fail without new work does not summon another sheet", () => {
   const moved = fold([...ledger, { v: 1, at: T(7), k: "task.done", s: null, id: "T1", evidence: "改了一版", by: "agent", digest: "c".repeat(64), digestPath: "core/fold.mjs", changed: ["core/fold.mjs"], bytes: { "core/fold.mjs": 90 } }]);
   assert.equal(reviewDue(moved, config)?.needs, "brief", "改过之后才出清单");
 });
+
+// T173：一段一条交付都没有（三条全放弃），那不是「要审」的段——出清单只是让审查者
+// 去读「这一段什么也没做」。可判的东西只有一种：有交付，或者有结论在案要落回来。
+// 这一条用例盯的是三处口径一致：reviewable 说 false，reviewDue 说没有，封存不被挡。
+test("a segment with nothing delivered is not something to review", () => {
+  const drop = (n, id) => ({ v: 1, at: T(n), k: "task.drop", s: null, id, why: "改主意不做了", by: "agent" });
+  const all = fold([turn(1), add(2, "T1", ["src/a.mjs"]), add(3, "T2", ["src/b.mjs"]), add(4, "T3", ["src/c.mjs"]),
+    drop(5, "T1"), drop(6, "T2"), drop(7, "T3")]);
+  const segment = all.sessions[0].segments[0];
+  assert.equal(reviewable(all.sessions[0], segment), false, "一条交付都没有：没有可判的东西");
+  assert.equal(reviewDue(all, config), null, "没人该被叫起来审这一段");
+  assert.deepEqual(sealBlockers(config, all.sessions[0], segment), [], "封存不被挡：它的结局是封存，不是一份没人答的卷子");
+  assert.match(nextAction(all, config).command, /--skip|deed submit|deed point|deed check/, "下一步不该是起审查");
+
+  // 有交付的那一段照常要审：这一条防的是"把不审的规矩用宽了"。
+  const delivered = fold([turn(1), add(2, "T1", ["src/a.mjs"]), done(3, "T1")]);
+  assert.equal(reviewable(delivered.sessions[0], delivered.sessions[0].segments[0]), true);
+});

@@ -3,7 +3,7 @@ import { begin, openSegmentSay } from "./start.mjs";
 import { topicEstablish, topicExport, topicRelease } from "./topics.mjs";
 import { periodFail, periodRestart, periodStart, periodVerdict } from "./period.mjs";
 import { deliver, judge, pinFiles, sealExempt, signBlocked, signClear } from "./segment.mjs";
-import { missingFresh, missingRetry, missingStart, staleFresh, staleRestart } from "./review.mjs";
+import { emptySegment, missingFresh, missingRetry, missingStart, staleFresh, staleRestart } from "./review.mjs";
 import { failDropped, failFresh, failNewPeriod, failRestart, failStuck, failStuckDeferred } from "./fail.mjs";
 
 const SAY = {
@@ -33,6 +33,7 @@ const SAY = {
   "fail-dropped": failDropped,
   "fail-restart": failRestart,
   "seal-exempt": sealExempt,
+  "empty-segment": emptySegment,
 };
 
 

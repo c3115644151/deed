@@ -18,6 +18,15 @@ export const reviewable = (session, segment) => {
 };
 
 
+// 有活、可一条交付都没有（条目全放弃了/全退回）：没有可判的东西，它的结局是封存。
+// 刚开的那一段不算——它还没有条目，正在收活；两者都不是「缺一份清单」。
+export const emptySegment = (session, segment) => {
+  if (!segment) return false;
+  const tasks = tasksIn(session, segment);
+  return tasks.length > 0 && !reviewable(session, segment) && tasks.every((one) => one.status !== "todo");
+};
+
+
 export function needsReview(config, session, segment) {
   // 封存是账本上已经做出的决定：这一段按当时的事实不用审。后来把审查设置写细了，
   // 也不回头改写它——否则一次收紧就能把关闭过的段重新算成"少一份结论"，

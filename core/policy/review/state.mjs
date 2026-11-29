@@ -3,7 +3,7 @@
 // a reviewer who found something is never ignored because of a glob.
 import { reviewOf } from "./verdict.mjs";
 import { verdictStands } from "./stands.mjs";
-import { needsReview } from "./gate.mjs";
+import { emptySegment, needsReview } from "./gate.mjs";
 
 
 export function reviewState(config, session, segment) {
@@ -11,5 +11,8 @@ export function reviewState(config, session, segment) {
   if (review?.verdict === "fail") return "fail";
   if (review?.verdict === "pass" && !verdictStands(session, segment)) return "stale";
   if (!needsReview(config, session, segment)) return review?.verdict === "pass" ? "pass" : "exempt";
+  // 一条交付都没有（条目全放弃了）：出清单只是让审查者读「这一段什么也没做」。
+  // 这不是「缺一份清单」，是「没有可判的东西」——它的结局是封存。
+  if (emptySegment(session, segment)) return "empty";
   return review?.verdict === "pass" ? "pass" : "missing";
 }

@@ -34,6 +34,15 @@ export const missingStart = (seat) => ({
 });
 
 
+// 一段的条目全放弃了：没有可判的东西。它的结局是封存，封存时把理由写在账本里。
+export const emptySegment = (seat) => ({
+  who: "agent",
+  what: "封存这一段",
+  text: `${seat.segment.id} 的 ${seat.total} 条都放弃了，一条交付也没有：没有可判的东西，封存它并写清凭什么`,
+  command: `deed review --segment ${seat.segment.id} --skip --why "…"`,
+});
+
+
 export const missingRetry = (seat) => ({
   who: "agent",
   what: "重新开始审查",
