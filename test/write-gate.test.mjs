@@ -49,3 +49,23 @@ test("the frozen segment refuses a delivery from either entry", () => {
   );
   assert.equal(readEvents(cwd).length, before, "被拒的交付没进账本");
 });
+
+// 一次只交一条也是这扇门的规矩：一次 submit 只量了一次差，两条交付共用同一份
+// 「改了什么」，读账本的人再也分不出哪一处改动属于哪一条。
+// 这条原来只写在 cli/submit/finish.mjs 里——手写一行、或别的通道，绕得过去。
+test("two deliveries in one batch are refused at the door, not only in the command", () => {
+  const cwd = workspace("record-two-dones");
+  deed(cwd, "init", "--said", "开始");
+  addTask(cwd, "一", "a");
+  addTask(cwd, "二", "b");
+  const before = readEvents(cwd).length;
+  assert.throws(
+    () =>
+      recordMany(cwd, () => [
+        { k: "task.done", s: null, id: "T1", evidence: "跑了 1", by: "agent", changed: ["a.md"] },
+        { k: "task.done", s: null, id: "T2", evidence: "跑了 2", by: "agent", changed: ["b.md"] },
+      ]),
+    /一次只交一条/u,
+  );
+  assert.equal(readEvents(cwd).length, before, "半批也不该落盘");
+});

@@ -31,10 +31,24 @@ const topicRefusal = (evs) => {
   }
 };
 
+// 一次只交一条：一次 submit 只量了一次差，两条交付写进账本只能共用同一份「改了什么」，
+// 读账本的人再也分不出哪一处改动属于哪一条。这条规矩原来只写在 cli/submit/finish.mjs 里——
+// 只绑住那一个写者：手写一行、面板、将来的适配器都绕得过去。
+const deliveryRefusal = (evs) => {
+  const dones = evs.filter((one) => one.k === "task.done");
+  if (dones.length < 2) return;
+  noway(
+    "这一批有 " + dones.length + " 条交付（" + dones.map((one) => one.id).join("、") + "）：一次只交一条——" +
+      "先交此刻在做的那一条，写完 交付： 提交一次，再做下一条。账本一个字都没动",
+    "too-many",
+  );
+};
+
 // 门本身：没接过的目录只能由 init 落基线（mayBind 只有 init 用）。
 export const writable = (doc, evs, { mayBind = false } = {}) => {
   const binding = evs.some((one) => one.k === "config.change");
   if (!mayBind && !doc.config && !binding) noway(BOUND, "not-here");
   topicRefusal(evs);
+  deliveryRefusal(evs);
   frozenRefusal(doc, evs);
 };
