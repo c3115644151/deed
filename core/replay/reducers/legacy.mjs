@@ -13,7 +13,7 @@ import { awaitingJudgement } from "../../facts/review.mjs";
 
 export const HANDLERS = {
   "ask.raise": (doc, ev) => {        const session = sessionOf(doc, ev);
-        if (taken(session, ev.id)) noway(`这个会话里已经有 ${ev.id} 了`);
+        if (taken(session, ev.id)) noway(`这个会话里已经有 ${ev.id} 了`, "twice");
         session.ids.add(ev.id);
         session.asks.push({ id: ev.id, text: ev.text, reading: ev.reading, why: ev.why, at: ev.at, state: "pending", decision: null, by: null });
         return;
@@ -21,14 +21,14 @@ export const HANDLERS = {
   "ask.resolve": (doc, ev) => {        const session = sessionOf(doc, ev);
         const ask = session.asks.find((one) => one.id === ev.id);
         if (!ask) noway(`这个会话里没有待裁项：${ev.id}`);
-        if (ask.state !== "pending") noway(`待裁项 ${ask.id} 已经处置过：${ask.state}`);
+        if (ask.state !== "pending") noway(`待裁项 ${ask.id} 已经处置过：${ask.state}`, "twice");
         settleAsk(ask, { state: ev.k === "ask.resolve" ? "resolved" : "withdrawn", decision: ev.decision, why: ev.why, by: ev.by, at: ev.at });
         return;
   },
   "ask.withdraw": (doc, ev) => {        const session = sessionOf(doc, ev);
         const ask = session.asks.find((one) => one.id === ev.id);
         if (!ask) noway(`这个会话里没有待裁项：${ev.id}`);
-        if (ask.state !== "pending") noway(`待裁项 ${ask.id} 已经处置过：${ask.state}`);
+        if (ask.state !== "pending") noway(`待裁项 ${ask.id} 已经处置过：${ask.state}`, "twice");
         settleAsk(ask, { state: ev.k === "ask.resolve" ? "resolved" : "withdrawn", decision: ev.decision, why: ev.why, by: ev.by, at: ev.at });
         return;
   },

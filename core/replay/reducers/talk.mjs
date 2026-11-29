@@ -32,22 +32,22 @@ export const HANDLERS = {
         return;
   },
   "point.add": (doc, ev) => {        const session = sessionOf(doc, ev);
-        if (!/^P\d+$/u.test(String(ev.id))) noway(`要点号要写成 P1：${ev.id}`);
+        if (!/^P\d+$/u.test(String(ev.id))) noway(`要点号要写成 P1：${ev.id}`, "malformed");
         // 更新同一个要点：同一个 id 再落一行，旧行留在账本里，重放只留最新那句。
         const source = ev.replaces ? session.points.find((one) => one.id === ev.replaces) : null;
-        if (ev.replaces && !source) noway(`账本里没有要点 ${ev.replaces}：改要点要点名已有的那一条`);
+        if (ev.replaces && !source) noway(`账本里没有要点 ${ev.replaces}：改要点要点名已有的那一条`, "not-here");
         if (source) {
           if (source.absorbedBy) noway(`要点 ${source.id} 已经被 ${source.absorbedBy} 收编：它是议题的历史来源，改要开新议题`);
           roster(session).dropPoint(source);
           for (const topic of session.topics) detachPoint(topic, source.id);
-        } else if (taken(session, ev.id)) noway(`这个会话里已经有 ${ev.id} 了：改内容用同一个 id 再记一条（deed point ${ev.id} "…"）`);
+        } else if (taken(session, ev.id)) noway(`这个会话里已经有 ${ev.id} 了：改内容用同一个 id 再记一条（deed point ${ev.id} "…"）`, "twice");
         session.ids.add(ev.id);
         const wanted = ev.topic ?? source?.topic ?? null;
         let topic = null;
         if (wanted) {
           topic = session.topics.find((one) => one.id === wanted);
-          if (!topic) noway(`账本里没有议题 ${wanted}：要点挂不上`);
-          if (topic.state === "released") noway(`议题 ${topic.id} 已经锁定出口：新要点挂在它上面要开新议题`);
+          if (!topic) noway(`账本里没有议题 ${wanted}：要点挂不上`, "not-here");
+          if (topic.state === "released") noway(`议题 ${topic.id} 已经锁定出口：新要点挂在它上面要开新议题`, "twice");
         }
         const absorbedBy = topic && topic.state === "established" ? topic.id : null;
         // 记下这条要点是「第几轮人话」：面板据此把议题卡上的号链回原文。

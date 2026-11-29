@@ -30,7 +30,8 @@ test("every call leaves one line, and a refusal leaves the reason on it", () => 
   assert.equal(typeof said.ms, "number");
   const failed = lines.find((one) => one.verb === "submit");
   assert.equal(failed.code, 1, "非零退出码：客观量");
-  assert.match(failed.why, /还没有清单/u, "被拒的那一句跟着这一行走");
+  assert.match(failed.refusal.text, /还没有清单/u, "被拒的那一句跟着这一行走");
+  assert.equal(failed.refusal.code, "said", "手写的拒绝有一个自己的码：不冒充重放那几类");
   assert.deepEqual(said.switches, [], "没有开关就空着");
   assert.ok(failed.switches.includes("--run"), "开关只记名字");
   const text = fs.readFileSync(path.join(cwd, ".deed", "debug", lines[0].at.slice(0, 7) + ".jsonl"), "utf8");
@@ -38,6 +39,28 @@ test("every call leaves one line, and a refusal leaves the reason on it", () => 
 });
 
 // 账本只记发生过的事：统计是另一处，一条都不进账本，也不进方案快照。
+// 重放说「这不行」也是拒绝：它没写账本，该和手写的拒绝一样进观测，并且带一个码。
+// 少了这一步，只有 fail() 被数到，重放那道闸等于隐形——上一轮 DESIGN 图上第 5 条漏点就是这个。
+test("a refusal from the replay is counted too, and it carries a code", () => {
+  const cwd = workspace("trace-replay-refusal");
+  deed(cwd, "init", "--said", "开始", "--exempt", "docs/**");
+  // 往账本里塞一条重放不认的行（模拟越权写/坏行）：条目落在一个没声明过的段上。
+  const dir = path.join(cwd, ".deed", "log");
+  const name = fs.readdirSync(dir).filter((one) => one.endsWith(".jsonl"))[0];
+  const line = JSON.stringify({ k: "task.add", id: "T1", title: "x", criteria: "y", segment: "S09.9", at: new Date().toISOString(), v: 40 });
+  fs.appendFileSync(path.join(dir, name), line + "\n", "utf8");
+
+  const run = deed(cwd, "state");
+  assert.equal(run.status, 1, "重放读不动：命令失败");
+  assert.match(run.stderr, /没有段 S09\.9/u, "话还是那句给人读的话");
+
+  const last = rows(cwd).at(-1);
+  assert.equal(last.verb, "state");
+  assert.equal(last.code, 1);
+  assert.equal(last.refusal.code, "not-here", "码说清是哪一类：账本里没有那一样");
+  assert.match(last.refusal.text, /没有段 S09\.9/u);
+});
+
 test("the trace is not the ledger, and not part of the workspace", () => {
   const cwd = workspace("debug-separate");
   deed(cwd, "init", "--said", "开始");

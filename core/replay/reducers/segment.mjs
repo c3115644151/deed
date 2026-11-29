@@ -22,7 +22,7 @@ export const HANDLERS = {
   },
   "segment.seal": (doc, ev) => {        const session = sessionOf(doc, ev);
         const segment = segmentById(session, ev.segment);
-        if (sealed(segment)) noway(`段 ${segment.id} 已经封存`);
+        if (sealed(segment)) noway(`段 ${segment.id} 已经封存`, "not-now");
         const todo = session.tasks.filter((one) => one.segment === segment.id && one.status === "todo");
         if (todo.length > 0)
           noway(`段 ${segment.id} 还有没交付的：${todo.map((one) => one.id).join("、")}`);
@@ -35,7 +35,7 @@ export const HANDLERS = {
   },
   "judge.pass": (doc, ev) => {        const session = sessionOf(doc, ev);
         const segment = segmentById(session, ev.segment);
-        if (sealed(segment)) noway(`段 ${segment.id} 已经封存，判过了`);
+        if (sealed(segment)) noway(`段 ${segment.id} 已经封存，判过了`, "not-now");
         const todo = session.tasks.filter((one) => one.segment === segment.id && one.status === "todo");
         if (todo.length > 0) noway(`段 ${segment.id} 还有没做完的：${todo.map((one) => one.id).join("、")}`);
         const ever = session.reviews.filter((one) => one.segment === segment.id);
@@ -52,7 +52,7 @@ export const HANDLERS = {
         const lastDelivery = delivered[delivered.length - 1] ?? null;
         if (review && lastDelivery && review.at < lastDelivery)
           noway(`段 ${segment.id} 的结论早于最后一次交付（${lastDelivery}）：它回答的是旧内容，重新审一次`);
-        if (segment.reviewVerdict === "fail") noway(`段 ${segment.id} 的审查结论是不合格，先补再判`);
+        if (segment.reviewVerdict === "fail") noway(`段 ${segment.id} 的审查结论是不合格，先补再判`, "too-early");
         for (const task of session.tasks)
           acceptIn(task, segment.id);
         pass(segment, ev.at);
@@ -65,7 +65,7 @@ export const HANDLERS = {
         // older segment would leave two open at once.
         const newest = session.segments[session.segments.length - 1];
         if (sealed(segment) && segment.id !== newest.id)
-          noway(`段 ${segment.id} 后面还有 ${newest.id}：先把它结束，再回打这一段`);
+          noway(`段 ${segment.id} 后面还有 ${newest.id}：先把它结束，再回打这一段`, "too-early");
         for (const id of ev.tasks) {
           const task = taskOf(session, id);
           if (task.segment !== segment.id)

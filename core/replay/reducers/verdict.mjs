@@ -29,9 +29,9 @@ export const HANDLERS = {
   },
   "verdict.pass": (doc, ev) => {        const session = sessionOf(doc, ev);
         const home = session.segments.find((one) => one.id === ev.segment);
-        if (!home) noway(`这个会话里没有段 ${ev.segment}`);
-        if (home.closedAt !== null) noway(`${home.id} 已经判过了（${home.closedAt}）：账本不往回改`);
-        if (home.verdict !== "pass") noway(`${home.id} 还没有审查通过：判决在审查通过之后才按得下去`);
+        if (!home) noway(`这个会话里没有段 ${ev.segment}`, "not-here");
+        if (home.closedAt !== null) noway(`${home.id} 已经判过了（${home.closedAt}）：账本不往回改`, "twice");
+        if (home.verdict !== "pass") noway(`${home.id} 还没有审查通过：判决在审查通过之后才按得下去`, "too-early");
         for (const task of session.tasks)
           acceptIn(task, home.id);
 judged(home, ev.at, ev.by);
@@ -39,8 +39,8 @@ judged(home, ev.at, ev.by);
   },
   "review.overturn": (doc, ev) => {        const session = sessionOf(doc, ev);
         const review = session.reviews.find((one) => one.id === ev.review);
-        if (!review) noway(`这个会话里没有结论 ${ev.review}`);
-        if (review.voidedAt !== null) noway(`结论 ${review.id} 已经作废过（${review.voidedBy}）`);
+        if (!review) noway(`这个会话里没有结论 ${ev.review}`, "not-here");
+        if (review.voidedAt !== null) noway(`结论 ${review.id} 已经作废过（${review.voidedBy}）`, "twice");
         overturnedBy(review, ev.at, ev.by, ev.why);
         // 推翻是一句「判错了」：它的逐条判定不能再被沿用。被后一份结论取代不是这个意思。
         // 推翻的痕迹已由 overturnedBy 记下。

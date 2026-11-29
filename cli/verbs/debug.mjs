@@ -5,7 +5,7 @@ export default function debug(argv) {
   guard(() => {
     const days = Number(flags.days ?? 30);
     const window = Number.isFinite(days) && days > 0 ? days : 30;
-    const { rows, verbs, absent, switches, refusals, first, last } = summarize(ROOT, window);
+    const { rows, verbs, absent, switches, refusals, codes, first, last } = summarize(ROOT, window);
 
     if (flags.json) {
       console.log(
@@ -27,6 +27,7 @@ export default function debug(argv) {
             absentVerbs: absent,
             absentSwitches: switches,
             refusals: refusals.map(([why, n]) => ({ why, n })),
+            refusalCodes: codes.map(([code, n]) => ({ code, n })),
           },
           null,
           1,
@@ -57,6 +58,12 @@ export default function debug(argv) {
     console.log("窗口内一次都没出现过的开关（" + switches.length + " 个）");
     for (const one of switches) console.log("  " + (one.verb + " " + one.flag).padEnd(22));
     if (switches.length === 0) console.log("  （没有）");
+
+    if (codes.length > 0) {
+      console.log("");
+      console.log("被拒的类别（哪道闸在咬人）· 码 × 次数");
+      for (const [code, n] of codes) console.log("  " + String(n).padStart(4) + " × " + code);
+    }
 
     if (refusals.length > 0) {
       console.log("");

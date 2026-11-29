@@ -20,7 +20,7 @@ export const HANDLERS = {
         // 就把它判成坏账——读的一侧只读，拦在写的一侧（cli/session.mjs 的 refuseFrozen）。
         touch(task, ev.at);
         if (task.status !== "todo" && task.status !== "done")
-          noway(`任务 ${task.id} 不在未做状态：${task.status}`);
+          noway(`任务 ${task.id} 不在未做状态：${task.status}`, "not-now");
         markDone(task, ev.at);
         // A delivery pins the content of every file it says it produced. Old
         // 老账本里的单文件交付记的是 digest + digestPath；新行记一串路径。

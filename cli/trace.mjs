@@ -30,13 +30,25 @@ export const trace = (root, entry) => {
 
 // 被拒的那一句由 fail() 放到这里，dispatcher 走完再取走：一次调用只写一行。
 let lastRefusal = null;
-export const refused = (why) => {
-  lastRefusal = String(why).split("\n")[0].slice(0, 240);
+// 一句话 + 一个码：话给人看，码给本文件末尾的统计看（哪道闸最常咬人）。
+export const refused = (why, code = "said") => {
+  lastRefusal = { text: String(why).split("\n")[0].slice(0, 240), code };
 };
 export const takeRefusal = () => {
   const one = lastRefusal;
   lastRefusal = null;
   return one;
+};
+
+// 被拒的分布：按码数次数。它回答的是「这条规则在不在咬人」，不是「程序好不好」。
+export const refusalCounts = (rows) => {
+  const out = new Map();
+  for (const one of rows) {
+    const code = one?.refusal?.code;
+    if (!code) continue;
+    out.set(code, (out.get(code) ?? 0) + 1);
+  }
+  return [...out.entries()].sort((a, b) => b[1] - a[1]);
 };
 
 const monthOf = (at) => at.slice(0, 7);
@@ -94,7 +106,8 @@ export function byVerb(rows) {
     if (code === 0) one.ok += 1;
     else one.fail += 1;
     if (typeof row.ms === "number") one.ms.push(row.ms);
-    if (row.why) one.whys.set(row.why, (one.whys.get(row.why) ?? 0) + 1);
+    const said = row.refusal?.text ?? row.why;
+    if (said) one.whys.set(said, (one.whys.get(said) ?? 0) + 1);
     for (const sw of row.switches ?? []) one.switches.set(sw, (one.switches.get(sw) ?? 0) + 1);
     one.last = row.at;
   }

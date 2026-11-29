@@ -16,7 +16,7 @@ export const HANDLERS = {
         // 签收核对的清单覆盖整期：它没有段这一格，也不该被某一段的封存挡在外面。
         const segment = scope === "session" ? null : segmentById(session, ev.segment);
         if (segment && sealed(segment))
-          noway(`段 ${segment.id} 已经封存：账本不往回改，要补的开新一期`);
+          noway(`段 ${segment.id} 已经封存：账本不往回改，要补的开新一期`, "not-now");
         session.briefs.push({
           scope,
           goal: ev.goal ?? null,
@@ -34,12 +34,12 @@ export const HANDLERS = {
   },
   "review.withdraw": (doc, ev) => {        const session = sessionOf(doc, ev);
         const segment = segmentById(session, ev.segment);
-        if (segment.closedAt !== null) noway(`段 ${segment.id} 已经关闭：没有正在等结论的清单可撤回`);
+        if (segment.closedAt !== null) noway(`段 ${segment.id} 已经关闭：没有正在等结论的清单可撤回`, "not-now");
         const handed = session.briefs.find(
           (one) => one.scope === "segment" && one.segment === segment.id && one.brief === ev.brief,
         );
         if (!handed) noway(`这一段的清单里没有 ${ev.brief}：撤回的是发出去过的那一份`);
-        if (handed.answeredBy !== null) noway(`${ev.brief} 已经被回答过了：撤回答不了的旧话，账本只往后加`);
+        if (handed.answeredBy !== null) noway(`${ev.brief} 已经被回答过了：撤回答不了的旧话，账本只往后加`, "twice");
         if (handed.withdrawnAt !== undefined) noway(`${ev.brief} 已经撤回过了`);
         handed.withdrawnAt = ev.at;
         handed.withdrawnBy = ev.by;

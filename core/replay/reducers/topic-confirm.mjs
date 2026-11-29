@@ -7,12 +7,12 @@ import { sessionOf } from "../../facts/session.mjs";
 export const HANDLERS = {
   "topic.establish": (doc, ev) => {        const session = sessionOf(doc, ev);
         const topic = session.topics.find((one) => one.id === ev.id);
-        if (!topic) noway(`账本里没有议题 ${ev.id}`);
+        if (!topic) noway(`账本里没有议题 ${ev.id}`, "not-here");
         if (topic.state !== "draft") noway(`议题 ${topic.id} 已经${topic.state === "established" ? "成立" : "锁定"}：账本不往回改`);
         const named = ev.points ?? topic.points;
         for (const id of named) {
           const point = session.points.find((one) => one.id === id);
-          if (!point) noway(`账本里没有要点 ${id}`);
+          if (!point) noway(`账本里没有要点 ${id}`, "not-here");
           if (point.absorbedBy && point.absorbedBy !== topic.id)
             noway(`要点 ${id} 已经被 ${point.absorbedBy} 收编：不能重复收编`);
         }
@@ -27,7 +27,7 @@ export const HANDLERS = {
   },
   "topic.release": (doc, ev) => {        const session = sessionOf(doc, ev);
         const topic = session.topics.find((one) => one.id === ev.id);
-        if (!topic) noway(`账本里没有议题 ${ev.id}`);
+        if (!topic) noway(`账本里没有议题 ${ev.id}`, "not-here");
         if (topic.state !== "established") noway(`议题 ${topic.id} 还没成立：先按成立那一下`);
         release(topic, ev.at, ev.by);
         return;

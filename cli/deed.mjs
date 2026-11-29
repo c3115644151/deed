@@ -100,7 +100,7 @@ const stamp = (code) =>
     code,
     ms: Math.round(performance.now() - began),
     switches: rest.filter((one) => one.startsWith("--")).map((one) => one.split("=")[0]),
-    why: code === 0 ? null : (takeRefusal() ?? null),
+    refusal: code === 0 ? null : (takeRefusal() ?? null),
     v: currentVersion(),
   });
 const command = commands[verb];

@@ -16,18 +16,18 @@ import { CARRY_HANDLERS } from "./work-carry.mjs";
 export const HANDLERS = {
   ...CARRY_HANDLERS,
   "task.add": (doc, ev) => {        const session = sessionOf(doc, ev);
-        if (taken(session, ev.id)) noway(`这个会话里已经有 ${ev.id} 了`);
+        if (taken(session, ev.id)) noway(`这个会话里已经有 ${ev.id} 了`, "twice");
         session.ids.add(ev.id);
         // 清单已经把这条活排进某一段时，就落在那一段：它可能还在排队，
         // 收不收活是规则的事，重放只负责把行读对。
         const planned = ev.segment === undefined ? null : session.segments.find((one) => one.id === ev.segment) ?? null;
-        if (ev.segment !== undefined && !planned) noway(`账本里没有段 ${ev.segment}：条目不能落在没声明过的段上`);
-        if (planned && planned.closedAt !== null) noway(`段 ${planned.id} 已经关闭：新条目进不去`);
+        if (ev.segment !== undefined && !planned) noway(`账本里没有段 ${ev.segment}：条目不能落在没声明过的段上`, "not-here");
+        if (planned && planned.closedAt !== null) noway(`段 ${planned.id} 已经关闭：新条目进不去`, "not-now");
         const segment = planned ?? segmentOf(session, ev.at, ev.v ?? 1);
         // 从议题里拆出来的条目：账本记下议题号，议题那头记下出口了哪几条。
         // 出口不是新事件，是「有一条条目来自它」这件事本身——事实只有一个主人。
         const home = ev.topic === undefined || ev.topic === null ? null : session.topics.find((one) => one.id === ev.topic) ?? null;
-        if (ev.topic !== undefined && ev.topic !== null && !home) noway(`账本里没有议题 ${ev.topic}：条目不能来自没立过的议题`);
+        if (ev.topic !== undefined && ev.topic !== null && !home) noway(`账本里没有议题 ${ev.topic}：条目不能来自没立过的议题`, "not-here");
         if (home) {
           if (home.state !== "released") noway(`议题 ${home.id} 还没锁定出口：它还不能拆成任务`);
         exportTo(home, ev.id, ev.at);
