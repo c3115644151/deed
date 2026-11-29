@@ -28,13 +28,21 @@
 
 ## 图的规矩
 
+**这张图跟着代码走，不是一次性配图。** 出现下面三种改动之一，同一次提交里就要更新 `candidate.json` 并重出：
+
+- 层级职责变了（某一层多接了一件事，或某件事换了层）；
+- 入口变了（命令行、面板、宿主钩子多一个或少一个）；
+- 依赖方向变了（谁读谁、谁写谁）。
+
+图的正文（每层只做什么、现在漏在哪）在 `candidate.json` 的 `cards` 里；层的边界改了却不动卡，图就会讲一个旧故事。
+
 `deed-architecture.html` 是单文件、离线、可交互的**成品**，不是手改的：它由图源 `deed-architecture.candidate.json`
 （archify 的 architecture spec）重出，重出来的字节与仓库里那份逐字节相同。改图就改 spec，别改 HTML——手改的部分下次重出就没了。
 
 ```
 node "%USERPROFILE%\.dsh\skills\archify\bin\archify.mjs" finalize architecture \
   docs\deed-architecture.candidate.json docs\deed-architecture.html \
-  --quality showcase --out-dir .tmp\arch-regen
+  --repo-root . --quality standard --out-dir .tmp\arch-regen
 ```
 
 archify 是维护机上装的工具，不在这个仓库里，也不是运行时依赖。四门（validate / deliver / check / browser-check）
