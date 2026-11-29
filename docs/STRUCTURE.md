@@ -222,3 +222,10 @@
 | `board/gate/sign.mjs` | 面板上签收：一个人为一整期签下的那句话 |
 | `board/gate/judgement.mjs` | 面板上判决：审查通过之后由人按 |
 | `board/gate/topics.mjs` | 面板上议题的两下：成立与锁定 |
+| `board/routes/shared.mjs` | 几条路由共用：重放、读不动的说法、时区与指纹 |
+| `board/routes/page.mjs` | GET / 整页 |
+| `board/routes/state.mjs` | GET /state 机器可读版 |
+| `board/routes/events.mjs` | GET /events 一条 SSE |
+| `board/routes/gate.mjs` | POST /gate 面板唯一写入口 |
+| `board/routes/retire.mjs` | POST /__deed/retire 让位 |
+| `board/routes/meta.mjs` | GET /__deed 这个进程是谁 |
