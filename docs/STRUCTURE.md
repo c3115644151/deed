@@ -75,6 +75,7 @@
 | `cli/submit/subject.mjs` | cli/submit/subject.mjs |
 | `cli/submit/withdrawal.mjs` | cli/submit/withdrawal.mjs |
 | `cli/topic/body.mjs` | cli/topic/body.mjs |
+| `cli/topic/settle.mjs` | 把议题定下来（成立／锁出口）——标了「等你确认」的只人在面板上按 |
 | `cli/topic/create.mjs` | cli/topic/create.mjs |
 | `cli/topic/look.mjs` | cli/topic/look.mjs |
 | `cli/topic/show.mjs` | cli/topic/show.mjs |

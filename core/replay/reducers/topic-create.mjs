@@ -27,6 +27,8 @@ export const HANDLERS = {
           establishedAt: source?.establishedAt ?? null, establishedBy: source?.establishedBy ?? null,
           releasedAt: source?.releasedAt ?? null, releasedBy: source?.releasedBy ?? null,
           exportedAt: source?.exportedAt ?? null, exported: source?.exported ?? [],
+          // 「等你确认」是这个议题自己的属性：改正文时保留，新建议题时按这一行写。
+          hold: source ? Boolean(source.hold) : Boolean(ev.hold),
         });
         // 已成立的议题：新收编进来的要点直接算它的历史来源，不再散在活跃清单。
         if (source?.state === "established")

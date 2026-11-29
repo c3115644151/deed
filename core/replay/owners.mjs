@@ -53,6 +53,7 @@ export const OWNERS = {
   overturned: ["facts/review-state.mjs"],
   body: ["facts/topic-state.mjs"],
   state: ["facts/topic-state.mjs", "facts/ask-state.mjs"],
+  hold: ["replay/reducers/topic-create.mjs"],
   establishedAt: ["facts/topic-state.mjs"],
   establishedBy: ["facts/topic-state.mjs"],
   releasedAt: ["facts/topic-state.mjs"],

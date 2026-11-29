@@ -10,6 +10,7 @@ import { gatesOf } from "../core/policy/gates.mjs";
 import { renderBoard } from "../board/render/index.mjs";
 import { append, readEvents } from "../lib/store.mjs";
 import { workspace } from "./support/lib.mjs";
+import { deed } from "./support/cli.mjs";
 
 const T = (n) => new Date(Date.UTC(2026, 10, 27, 10, n)).toISOString();
 const V = EVENT_VERSION;
@@ -210,4 +211,27 @@ test("the CLI refuses a 来自 line for an unopened topic, and lands one after t
   const landed = readEvents(root).filter((one) => one.k === "task.add");
   assert.equal(landed.length, 1);
   assert.equal(landed[0].topic, "I1", "账本记下它来自哪个议题");
+});
+
+// 议题不再是人的闸：agent 自己把话统合成正文、自己定下来、自己锁出口；标了 --hold 的那一条
+// 才停在命令面等人按。以前两条都只能 via:"panel"，于是"建议题"等于"请人点两下"。
+test("an agent settles its own topic, and only a held one waits for a person", () => {
+  const cwd = workspace("topic-self");
+  assert.equal(deed(cwd, "init", "--said", "起点").status, 0);
+  assert.equal(deed(cwd, "point", "第一句想法").status, 0);
+  assert.equal(deed(cwd, "topic", "第一件事", "--points", "P1", "--body", "统合成一句").status, 0);
+  const up = deed(cwd, "topic", "I1", "--establish");
+  assert.equal(up.status, 0, up.stderr);
+  const out = deed(cwd, "topic", "I1", "--release");
+  assert.equal(out.status, 0, out.stderr);
+  const one = fold(readEvents(cwd)).sessions[0].topics.find((t) => t.id === "I1");
+  assert.equal(one.state, "released", "自己锁的出口");
+  assert.equal(one.releasedBy, "agent", "落款是 agent：账本按通道记");
+
+  assert.equal(deed(cwd, "point", "第二句想法").status, 0);
+  assert.equal(deed(cwd, "topic", "第二件事", "--points", "P2", "--body", "又一句", "--hold").status, 0);
+  assert.equal(deed(cwd, "topic", "I2", "--establish").status, 0);
+  const held = deed(cwd, "topic", "I2", "--release");
+  assert.equal(held.status, 1, "标了等你确认的，命令面不代替人");
+  assert.match(held.stderr, /等你确认/u);
 });

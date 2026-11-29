@@ -220,7 +220,7 @@ test("removing a file nobody can weigh is not a small change", () => {
   const events = readEvents(cwd).filter((one) => one.k === "task.done" && one.id === "T2");
   assert.deepEqual(events.at(-1).bytes, {}, "删掉的路径不记 0，记空");
   const state = deed(cwd, "state").stdout;
-  assert.doesNotMatch(state, /免审（全部落在 exempt）/u, "删掉一万五千字节，不再算小改动");
+  assert.doesNotMatch(state, /免审/u, "删掉一万五千字节，不再算小改动");
   assert.match(state, /开始审查/u, "下一步是发清单（面板上按），不是封存");
 });
 

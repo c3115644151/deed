@@ -2,9 +2,11 @@
 // 要点在被统合前必须是「没被别处收编」的：同一句想法不该同时属于两个议题。
 import { fail, nextId, transact } from "../session.mjs";
 
+const SWITCHES = new Set(["release", "establish"]);
+
 export function createTopic(flags, head, words) {
-  if (head === "release" || head === "establish")
-    fail("议题的成立与出口在面板上按：命令行没有这条路（deed topic 标题 --points … 才是新建议题）");
+  // 这两个词是开关，不是标题：写成标题会悄悄建出一个叫 release 的议题。
+  if (SWITCHES.has(head)) fail("deed topic " + head + " 后面要跟议题号：deed topic I1 --" + head + "；新建议题写标题");
   const title = flags.title ?? (head && !/^I\d+$/u.test(head) ? head : words.join(" ").trim());
   if (!title) fail("议题要有标题：deed topic 标题 --points P1,P2 --body 统合后的正文");
   if (!flags.body) fail("议题要把要点统合成正文：--body …");
@@ -22,8 +24,10 @@ export function createTopic(flags, head, words) {
     return {
       k: "topic.create", s: session.id, id: flags.id ?? nextId(doc0, "I"),
       title, body: String(flags.body), points, by: "agent",
+      // 「这一条要等你点头」：标上之后，出口只能由人在面板上按。
+      ...(flags.hold ? { hold: true } : {}),
     };
   });
   console.log("议题草稿 · " + ev.id + " · " + ev.title + " · 统合 " + points.length + " 条要点");
-  console.log("  成立与出口都在面板上按：deed panel");
+  console.log(flags.hold ? "  等你确认之后才谈出口：deed panel" : "  下一步 · deed topic " + ev.id + " --establish");
 }

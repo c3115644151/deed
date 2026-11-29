@@ -36,12 +36,15 @@ export const SPEC = {
     ],
   },
   topic: {
-    flags: ["id", "title", "body", "points"],
+    flags: ["id", "title", "body", "points", "establish", "release", "hold"],
+    booleans: ["establish", "release", "hold"],
     usage: [
-      'deed topic "标题" --points P1,P2 --body "统合后的正文"   开一个议题草稿：要点由它统合',
+      'deed topic "标题" --points P1,P2 --body "统合后的正文"   建议题：要点由它统合',
       'deed topic I1 --body "统合后的正文" --points P1,P2   给草稿补正文（成立就收编这些要点）',
+      "deed topic I1 --establish                     把它定下来（不必等人点头）",
+      "deed topic I1 --release                       锁出口：之后它能出口成任务",
+      "                 加 --hold 表示这一条要等你确认：出口只看等你按的那一下",
       "deed topic I1                                  看它长到哪：几条要点、正文、等哪一下确认",
-      "                 议题成立与锁定出口都在面板上按：两次都是用户确认，命令行不代替",
     ],
   },
   plan: {

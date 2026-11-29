@@ -324,15 +324,16 @@ test("the plan puts a blank line between the groups", () => {
   for (const i of heads.slice(1)) assert.equal(lines[i - 1], "", "每组前面空一行");
 });
 
-// 议题的成立与出口只在面板上按：命令行上写 release 不能降级成"新建一个叫 release 的议题"。
-test("topic release on the command line refuses and creates nothing", () => {
+// 成立与出口现在也能在命令面上走，但第一个位置参数写成 release/establish 时不能降级成
+// 「新建一个叫 release 的议题」：那两个词是开关，不是标题。
+test("a bare release or establish is a switch, not a topic title", () => {
   const cwd = workspace("topics-are-panel-only");
   deed(cwd, "init", "--said", "开始");
   deed(cwd, "point", "第一句");
   for (const one of ["release", "establish"]) {
     const run = deed(cwd, "topic", one, "I1", "--body", "正文", "--points", "P1");
-    assert.equal(run.status, 1, one + " 不在命令面上");
-    assert.match(run.stderr, /面板/u);
+    assert.notEqual(run.status, 0, one + " 不是标题");
+    assert.match(run.stderr, /议题|放号|I\d/u);
   }
   assert.equal(kinds(cwd).filter((one) => one === "topic.create").length, 0, "一个字都没落");
 });

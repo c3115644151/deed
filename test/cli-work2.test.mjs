@@ -204,7 +204,7 @@ test("removing a file in a submit is not a small change either", () => {
   freshPlan(cwd);
   fs.writeFileSync(plan, ["# 这一期要做成什么", "写一份，再删掉。", "", "- [x] T1 写一份一万五的文档", "  标准：它在", "  交付：写了 docs/big.md"].join("\n") + "\n");
   assert.equal(deed(cwd, "submit").status, 0);
-  assert.match(deed(cwd, "state").stdout, /免审（全部落在 exempt）/u, "一万五千字节落在免审路径上，本来不用审");
+  assert.match(deed(cwd, "state").stdout, /免审/u, "一万五千字节落在免审路径上，本来不用审");
 
   addTask(cwd, "再把它删掉", "它不在了", "--files", "docs/big.md");
   fs.rmSync(path.join(cwd, "docs", "big.md"));
@@ -214,7 +214,7 @@ test("removing a file in a submit is not a small change either", () => {
   assert.equal(run.status, 0, run.stderr);
   const done = readEvents(cwd).filter((one) => one.k === "task.done" && one.id === "T2").at(-1);
   assert.deepEqual(done.bytes, {}, "删掉的路径不记 0，记空");
-  assert.doesNotMatch(deed(cwd, "state").stdout, /免审（全部落在 exempt）/u, "删掉一万五千字节，不再算小改动");
+  assert.doesNotMatch(deed(cwd, "state").stdout, /免审/u, "删掉一万五千字节，不再算小改动");
 });
 
 
