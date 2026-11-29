@@ -90,9 +90,11 @@ export function renderBoard(doc, config, options = {}) {
   const stateKey = session ? reading(doc) : "discuss";
   const state = READING[stateKey];
   // 轮到人按的那两下（判决／签收）就在验收屏上：此刻把这一屏打开，别让他自己找。
-  const here = step.who === "user" && (step.what === "判决" || step.what === "签收")
+  // 比的是 step.kind（这一步是哪一件事），不是 step.what（那句话怎么写）——
+  // 话术改一个字，屏不该跟着换。
+  const here = step.who === "user" && (step.kind === "judge" || step.kind === "sign-clear")
     ? "accept"
-    : step.who === "user" && (step.what === "确认议题成立" || step.what === "确认议题出口")
+    : step.who === "user" && (step.kind === "topic-establish" || step.kind === "topic-export")
       ? "discuss"
       : stateKey;
   const open = session ? openSegment(session) : null;

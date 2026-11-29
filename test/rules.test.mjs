@@ -209,6 +209,9 @@ test("a brief handed out after the last change is answered, not replaced", () =>
   ]);
   const step = nextAction(fresh, config);
   assert.equal(step.what, "落结论");
+  // 这一步是哪一件事由 kind 说（"verdict-missing-start"），那句话怎么写由 what 说。
+  // 板面按 kind 决定开哪一屏：拿中文名词当枚举，改一个字的说法就会让屏静悄悄开错。
+  assert.equal(step.kind, "verdict-missing-fresh");
   assert.match(step.text, /S01\.1-2\.md/);
   assert.match(step.command, /--verdict pass/);
 });
