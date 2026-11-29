@@ -51,37 +51,6 @@ const RUN = {
     nextLine(after);
   },
 
-  // 手上那份期审清单还在：把路径再报一遍，不另写一份。
-  "period-reuse": (plan) => {
-    console.log("期审清单 · " + plan.brief + "（已经出过，等结论落盘）");
-    console.log("  结论用 deed review --all --verdict pass|fail");
-  },
-
-  // 期审清单：两份一起交出去，账本记下它们在哪。
-  "period-sheet": (plan, ctx) => {
-    const made = planWhole(ROOT, ctx.session, stamp());
-    const brief = rel(ROOT, made.file);
-    const guide = rel(ROOT, made.guideFile);
-    transact(
-      ctx.flags,
-      () => ({
-        k: "review.brief",
-        s: ctx.session.id,
-        scope: "session",
-        goal: ctx.session.goal?.text ?? "这一期没有写下目的",
-        by: "agent",
-        ...plan.extra,
-        brief,
-        guide,
-      }),
-      () => writeBrief(made, brief),
-    );
-    const nth = ctx.session.briefs.filter((b) => b.scope === "session").length + 1;
-    console.log("期审清单 · " + brief + "（审什么）· " + ctx.session.id + " 的第 " + nth + " 份");
-    console.log("  角色包 · " + guide + "（怎么审）· 两份一起交给期审的人");
-    console.log("  结论用 deed review --all --verdict pass|fail");
-  },
-
   "period-pass": (plan, ctx) => {
     const after = transact(ctx.flags, () => ({
       k: "review.log",
@@ -116,44 +85,6 @@ const RUN = {
     console.log("期审不合格 · " + ctx.session.id + " · 退回 " + plan.rework.join("、") + " · " + plan.why);
     for (const one of plan.findings) console.log("  发现 · " + one);
     console.log("  被点名的段重新打开：那一段的条目保持交付，重判的是那一段");
-  },
-
-  // 段清单还在等结论：再要一次只是把路径再报一遍。
-  "segment-reuse": (plan) => {
-    console.log("审查清单 · " + plan.brief + "（这一段已经出过，等结论落盘）");
-    console.log("  结论用 deed review --segment " + plan.segment + " --verdict pass|fail");
-  },
-
-  // 这一段按审查设置不用审：没有卷子，也没有人等着回答。
-  "segment-no-review": (plan) => {
-    console.log("审查设置说这一段不用审（改动都落在免审路径）：不出清单与角色包，账本也不记一条等人回答的清单");
-    console.log("  关闭这一段：deed review --segment " + plan.segment + ' --skip --why "凭什么不审"');
-  },
-
-  "segment-sheet": (plan, ctx) => {
-    for (const line of noticeOf(plan.notice, plan.previous ?? "")) console.log(line);
-    const made = planBrief(ROOT, ctx.session, plan.seg, stamp());
-    const brief = rel(ROOT, made.file);
-    const guide = rel(ROOT, made.guideFile);
-    transact(
-      ctx.flags,
-      () => ({
-        k: "review.brief",
-        s: ctx.session.id,
-        segment: plan.segment,
-        brief,
-        guide,
-        tasks: made.todo,
-        by: "agent",
-        ...plan.extra,
-      }),
-      () => writeBrief(made, brief),
-    );
-    const nth = ctx.session.briefs.filter((b) => (b.segment ?? null) === plan.segment).length + 1;
-    console.log("审查清单 · " + brief + "（审什么）· " + plan.segment + " 的第 " + nth + " 份");
-    for (const line of hintOf(nth)) console.log(line);
-    console.log("  角色包 · " + guide + "（怎么审）· 两份一起交给审查者");
-    console.log("  结论用 deed review --segment " + plan.segment + " --verdict pass|fail");
   },
 
   // 撤回一份还没被回答的清单：这一段回到执行态。

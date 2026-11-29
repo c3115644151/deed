@@ -1,17 +1,13 @@
 // board/gate/period-review：面板上「整期审」那一下——出一份期审清单。
 //
-// 两条条件：这一期到了期审的时候（各段都关了）、手上没有一份还没回答的期审清单。
-import { needsPeriodReview, lastPeriodBrief } from "../../core/policy/period.mjs";
-import { demand, foldEvents, planWhole, rel, sessionOf, startSheet } from "./shared.mjs";
+// 「到没到该期审的时候」「手上有没有一份还没回答的期审清单」都在 core/policy/gates 里；
+// 闸表关着时 applyGate 把它的原话交回去（已经在判的那一份会以 reuse 交回来）。
+// 这里只写这一行。
+import { foldEvents, planWhole, rel, sessionOf, startSheet } from "./shared.mjs";
 
 export const periodReview = (root, action) => {
   const doc = foldEvents(root);
   const session = sessionOf(doc, action.session ?? null);
-  if (!session) demand("还没有在推进的一期");
-  if (!needsPeriodReview(session)) demand("这一期还不到期审的时候");
-  const handed = lastPeriodBrief(session);
-  if (handed && handed.answeredBy === null && handed.withdrawnAt === undefined)
-    return { ok: true, said: "期审清单已经出过，正在判：" + String(handed.brief), ev: null };
   const at = action.at ?? new Date().toISOString();
   const made = planWhole(root, session, at);
   const written = startSheet(

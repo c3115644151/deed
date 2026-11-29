@@ -9,9 +9,25 @@ export const topicGates = (session) => {
   return {
     establish: establish
       ? { open: true, why: "", topic: establish.id, title: establish.title, body: establish.body }
-      : { open: false, why: topics.some((one) => one.state === "draft") ? "议题还没有正文：先统合要点" : "没有等你确认成立的议题" },
+      : {
+          open: false,
+          why: topics.some((one) => one.state === "draft")
+            ? "议题还没有正文：先统合要点"
+            : topics.some((one) => one.state === "released")
+              ? "议题已经锁定：它已经允许出口成任务了"
+              : topics.some((one) => one.state === "established")
+                ? "议题已经成立：下一步是确认出口"
+                : "没有等你确认成立的议题",
+        },
     release: release
       ? { open: true, why: "", topic: release.id, title: release.title }
-      : { open: false, why: "没有等你确认出口的议题" },
+      : {
+          open: false,
+          why: topics.some((one) => one.state === "released")
+            ? "议题已经锁定：它已经允许出口成任务了"
+            : topics.some((one) => one.state === "draft")
+              ? "议题还没成立：先确认它成立"
+              : "没有等你确认出口的议题",
+        },
   };
 };

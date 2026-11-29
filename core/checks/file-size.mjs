@@ -23,10 +23,13 @@ export const check = {
           continue;
         }
         // 类只对脊柱与实体收紧：通道的大小来自它要翻译多少种动作（一张表），不来自决策分支；
-        // 支撑同理。所以这两个类退回按路径的默认上限，免得把表当成逻辑拆。
+        // 支撑同理。这两个类不量分支，但仍量行数——一张表也能长到读不动。
+        // 早先这条对它们**什么都不判**，于是 adapters/dsh/index.js（510 行 58 分支）
+        // 从来没被任何一条检查看过，而检查印的是「分支都在上限内」：那是一句假话。
         const klass = byClass ? classOf(declared, one.file) : null;
+        const loose = klass === "channel" || klass === "support";
         const byKlass = klass && (klass === "spine" || klass === "entity") ? { what: klass, ...CLASS_LIMITS[klass] } : null;
-        const rule = byKlass ?? LIMITS.find((limit) => limit.match.test(one.file));
+        const rule = byKlass ?? LIMITS.find((limit) => limit.match.test(one.file)) ?? (loose ? { what: klass, branches: Infinity, lines: CLASS_LIMITS[klass].lines } : null);
         if (!rule) continue;
         if (one.branches > rule.branches) over.push(rule.what + " · " + one.file + " 分支 " + one.branches + ">" + rule.branches);
         else if (one.lines > rule.lines) long.push(rule.what + " · " + one.file + " 行 " + one.lines + ">" + rule.lines);
@@ -41,9 +44,15 @@ export const check = {
             (waived.length ? "（登记豁免 " + waived.length + " 条：" + waived.join("；") + "）" : "") +
             (long.length ? "（另有 " + long.length + " 个文件行数超限，只列不判）" : ""),
         };
+      const loose = tree.stats.filter((one) => {
+        const klass = byClass ? classOf(declared, one.file) : null;
+        return klass === "channel" || klass === "support";
+      }).length;
       return {
         verdict: "pass",
-        detail: tree.stats.length + " 个源文件，分支都在上限内" + (long.length ? "；行数超限 " + long.length + " 个（软）" : ""),
+        detail:
+          tree.stats.length + " 个源文件：" + (loose > 0 ? "通道与支撑 " + loose + " 个不量分支（大小来自要翻译多少动作），只量行数；" : "") +
+          "其余分支都在上限内" + (long.length ? "；行数超限 " + long.length + " 个（只列不判）：" + long.slice(0, 3).join("；") : ""),
       };
     },
   };

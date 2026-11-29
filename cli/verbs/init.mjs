@@ -69,7 +69,10 @@ export default function init(argv) {
       );
     }
     writeConfig(ROOT, config);
-    writeSnapshot(ROOT, changedPaths(ROOT).now);
+    // 基线只在**第一次接这个目录**时抬一次：账本里还没有审查设置，说明工作区从此刻开始被记账。
+    // --force 改设置不是"从此刻开始"——无条件抬基线会把等着被交付的改动吃掉，
+    // 下一条交付看起来什么都没动（cli/submit/after.mjs 那句「只有真交付过才刷新」是同一条道理）。
+    if (ledger === null) writeSnapshot(ROOT, changedPaths(ROOT).now);
     console.log("deed: 建好 " + path.relative(ROOT, p.dir) + "/（账本、审查清单、配置）");
     console.log("  要审的路径：" + show(config.review.required));
     console.log("  免审的路径：" + show(config.review.exempt));

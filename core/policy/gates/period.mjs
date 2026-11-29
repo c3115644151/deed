@@ -8,6 +8,6 @@ export const periodGate = (doc, session) => {
   if (!needsPeriodReview(session)) return { open: false, why: "这一期还不到期审的时候：段都关了、没有未做与未判之后才有这一层" };
   const handed = lastPeriodBrief(session);
   if (handed && handed.answeredBy === null && handed.withdrawnAt === undefined)
-    return { open: false, why: "期审清单交出去了，正在判" };
+    return { open: false, why: "期审清单交出去了，正在判", reuse: handed.brief ?? "" };
   return { open: true, why: "", title: periodOf(doc, session) };
 };

@@ -25,7 +25,7 @@ import { signBlockers } from "../../core/policy/sign/blockers.mjs";
 
 import { nextAction } from "../../core/policy/step.mjs";
 
-import { openSegment } from "../../core/policy/segment.mjs";
+import { openSegment, takingSegment } from "../../core/policy/segment.mjs";
 
 
 import { configDrift } from "../../core/policy/review/drift.mjs";
@@ -93,9 +93,9 @@ export function printState(doc, events) {
     // 手上有两段时（一段等判决、一段在收活）两段都要露脸：只印"当前那一段"，
     // 读者会以为后来的活没地方去。等判决的那一段排在前面说一句，收活的那一段照旧细印。
     const unclosed = open.segments.filter((one) => one.closedAt === null);
-    // 收活的是「排进来、没计划在后面」的那一段（core/rules.mjs 的 takingSegment）：
-    // 按 verdict 猜会把排好的下一段当成正在收活的那一段，读的人以为活该落在还没轮到的地方。
-    const taking = unclosed.filter((one) => one.plannedAt === null && one.verdict !== "pass").at(-1) ?? null;
+    // 收活的是哪一段只问 policy：这一屏从前自己按 verdict 与位置猜了一遍（还取最后一个），
+    // 与交付真正落点不是同一段时，屏上说"正在收活"的地方与活实际去的地方对不上。
+    const taking = takingSegment(open);
     const shown = taking ?? seg ?? open.segments[open.segments.length - 1];
     // 一段只印一遍：shown 之外的段才走这一句概述（从前每段按 verdict 猜标签，
     // 同一个等判决的段会既当概述又当正文，印两遍）。

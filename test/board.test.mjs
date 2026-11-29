@@ -663,6 +663,27 @@ test("starts a review only when a person presses it, and says so in the ledger",
   assert.equal(line.by, "user");
   assert.equal(line.via, "panel", "账本上读得出这一行是从面板来的");
   assert.deepEqual(line.tasks, ["T1"]);
+
+// 面板闸只问一处：页面画的是闸表，按下去也必须过同一张表。
+// 从前 board/gate/* 各自 demand 一遍，于是同一个状态有两份答案——页面说「这一段不用审」，
+// POST 却发得出一份没人该审的清单（冻住那一段、白占一个审查者），体检十二条全绿也看不见。
+test("the panel refuses a gate the table says is shut, so the page and the write ask one place", () => {
+  const cwd = workspace("gate-asks-the-table");
+  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  addTask(cwd, "还没做的一条", "还没做");
+  const doc = fold(readEvents(cwd));
+  const gate = gatesOf(doc, doc.config).review;
+  assert.equal(gate.open, false, "没有交付、也没有在案结论：这一段不用审");
+  let said = "";
+  try {
+    applyGate(cwd, { action: "review-start" });
+  } catch (err) {
+    said = err.message;
+  }
+  assert.equal(said, gate.why, "拒的那句话就是闸表那一句，不是另写一份");
+  assert.equal(fold(readEvents(cwd)).sessions[0].briefs.length, 0, "账本里不多一份清单");
+});
+
 // 清单预排的段只在队列里：轮到它之前，面板上的「开始审查」也不该能按。
 // 命令行那条路已经关死（出清单只在面板上按），所以这条规矩只能落在这个闸上。
 test("a queued segment cannot be sent for review from the panel either", () => {

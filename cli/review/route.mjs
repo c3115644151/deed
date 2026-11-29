@@ -23,12 +23,12 @@ export const reviewPlan = ({ flags, doc, session, probe, findings, rework, resul
   if (flags.all) {
     if (flags.segment) return { refusal: "--all 判的是整期：--all 与 --segment 一次只用一个" };
     if (flags.verdict) return periodAnswerPlan({ flags, session, probe, findings, rework });
-    return periodSheetPlan({ flags, session, probe });
+    return periodSheetPlan();
   }
   const door = segmentDoor({ flags, session });
   if (door.refusal) return door;
   const seg = door.seg;
   if (flags.withdraw) return withdrawPlan({ flags, session, seg });
   if (flags.verdict) return segmentAnswerPlan({ flags, session, seg, probe, findings, rework, result });
-  return segmentSheetPlan({ flags, session, config: doc.config, seg, probe });
+  return segmentSheetPlan({ seg });
 };
