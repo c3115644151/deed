@@ -2,7 +2,7 @@
 // 每个动词都要重复四件事——认开关、拦住被拒的、记账前重放、说完话报下一步。
 // 这四件事与「这个动词做什么」无关，收到这里：动词只写 build（文档 + 开关 → 事件）与 say（事件 → 人话）。
 import { nextAction } from "../core/policy/step.mjs";
-import { guard, parse, transact, transactMany, load } from "./session.mjs";
+import { guard, parse, transact, load } from "./session.mjs";
 
 // 落完账之后印下一步：这一步只有一处，别让每个动词自己拼三行。
 export const nextLine = (doc) => {
@@ -22,17 +22,6 @@ export const write = (verb, { build, say, next = false, head = false }) =>
     guard(() => {
       const { doc, ev } = transact(flags, (doc0) => build(doc0, flags, words, first));
       say(ev, doc, flags, words);
-      if (next) nextLine(doc);
-    });
-  };
-
-// 写命令（多条事件）：一次记账里落好几条时用它（submit 那一类）。
-export const writeMany = (verb, { build, say, next = false }) =>
-  function command(argv) {
-    const { flags, words } = parse(argv, verb);
-    guard(() => {
-      const { doc, evs } = transactMany(flags, (doc0) => build(doc0, flags, words));
-      say(evs, doc, flags, words);
       if (next) nextLine(doc);
     });
   };

@@ -1,11 +1,6 @@
 // facts/topic-state.mjs：议题与要点的状态只从这里改。
 // 议题有两次确认（成立、出口），要点会被议题收编——这两件事改的是同一片字段，放一处才答得出「它现在是什么」。
 
-export const setBody = (topic, body, points) => {
-  topic.body = body;
-  topic.points = points;
-};
-
 // 成立时：正文定下、要点并进来（同一条只留一次）。
 export const establishWith = (topic, { body, points, at, by }) => {
   topic.body = String(body ?? topic.body);

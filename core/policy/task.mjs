@@ -19,19 +19,6 @@ export function countIn(session, segment) {
 }
 
 
-// The last delivery inside a segment. A conclusion older than this answered an
-// earlier version of the work, so it stops counting as a conclusion.
-export const lastDelivery = (session, segment) => {
-  const times = tasksIn(session, segment)
-    .flatMap((one) => [
-      ...one.evidence.map((proof) => proof.at),
-      ...(one.undone ?? []).map((gone) => gone.at),
-    ])
-    .sort();
-  return times[times.length - 1] ?? null;
-};
-
-
 // 一条交付能不能被复核：它要么带着当场跑过的命令与那次数，要么带着当场能跑出来的现象
 // （期望：<命令> => <要看到的话>，submit 记账前真跑过）。两样都没有时，那句话可以是真话，
 // 但账本里没有东西能核它——清单上标 †，交付那一刻也说出来。这个判断只在这里写一遍。

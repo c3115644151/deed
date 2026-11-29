@@ -75,6 +75,3 @@ export const frontOf = (session, segment) => {
   };
 };
 
-
-// 这一刻在做的是哪一条：下一步与清单说的是同一条。
-export const doingOf = (tasks) => groupsOf(tasks).find((one) => one.key === "doing")?.tasks[0] ?? null;
