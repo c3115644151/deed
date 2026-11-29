@@ -8,7 +8,7 @@ import { awaitingJudgement } from "../core/facts/review.mjs";
 import { signBlockers } from "../core/policy/sign/blockers.mjs";
 import { exemptSegments } from "../core/policy/sign/exempt.mjs";
 import { debt } from "../core/policy/sign/debt.mjs";
-import { openSegment } from "../core/policy/segment.mjs";
+import { openSegment, queuedSegments } from "../core/policy/segment.mjs";
 import { needsReview, reviewable } from "../core/policy/review/gate.mjs";
 import { lastBrief } from "../core/policy/review/brief.mjs";
 import { needsPeriodReview, lastPeriodBrief } from "../core/policy/period.mjs";
@@ -130,6 +130,10 @@ export function applyGate(root, action = {}) {
     const seg = session.segments.find((one) => one.id === id);
     if (!seg) demand("账本里没有段 " + id);
     if (seg.closedAt !== null) demand(id + " 已经判过了");
+    // 清单预排的段只在队列里：前面那段判过、关闭之后它才接过活。轮到它之前，
+    // 面板这一格也不该能按——判的是一个还不收活的段，等于拿一份清单问一个还没成形的问题。
+    if (queuedSegments(session).some((one) => one.id === id))
+      demand(id + " 还没轮到（现在收活的是 " + (openSegment(session)?.id ?? "（没有）") + "）：清单预排的那一段只记条目");
     // 已经有一份在手上：按第二次只是把路径再报一遍，不是再写一份。
     if (handOut(session, id))
       // 没有新的一行可报：按第二次只是把手上那份的路径再说一遍。回执不带 ev，免得

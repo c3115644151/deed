@@ -1,6 +1,6 @@
 // lib/tree.mjs 的 treeOf 是体检层唯一的眼睛：11 条检查里有 7 条只看它的输出。
 // 它一次也没被真目录测过——用例全是喂合成 tree，于是「扫描器坏了」与「结构没问题」看起来一样。
-// 这里用一个真目录把它的每一样产出钉住；改坏 walk/import 解析/地图读法，这里先红。
+// 这里用一个真目录把它的每一样产出逐条记下来；改坏 walk/import 解析/地图读法，这里先红。
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -20,7 +20,7 @@ test("the scanner reads a real tree: files, edges, sizes, the map and what was l
   put(root, "core/a.mjs", "import { b } from \"../lib/b.mjs\";\nexport const a = (x) => (x > 0 ? b(x) : 0);\n");
   put(root, "lib/b.mjs", "export const b = (x) => x + 1;\nexport const borrowed = 7;\nif (b(1)) console.log(1);\n");
   put(root, "cli/c.mjs", "import { a } from \"../core/a.mjs\";\nimport { b } from \"../lib/b.mjs\";\nconsole.log(a(1));\n");
-  // 用了别处的名字却没带过来：freeNames 抓的就是这一种（搬函数最常留的坑）。
+  // 用了别处的名字却没带过来：freeNames 抓的就是这一种（把一个函数挪到别处最常留的坑）。
   put(root, "cli/d.mjs", "borrowed(1);\n");
   put(root, "docs/STRUCTURE.md", "# map\n| `core/a.mjs` | 甲 |\n| `lib/b.mjs` | 乙 |\n");
   fs.mkdirSync(path.join(root, "stray"), { recursive: true });

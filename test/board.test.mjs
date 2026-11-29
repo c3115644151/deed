@@ -659,4 +659,24 @@ test("starts a review only when a person presses it, and says so in the ledger",
   assert.equal(line.by, "user");
   assert.equal(line.via, "panel", "账本上读得出这一行是从面板来的");
   assert.deepEqual(line.tasks, ["T1"]);
+// 清单预排的段只在队列里：轮到它之前，面板上的「开始审查」也不该能按。
+// 命令行那条路已经关死（出清单只在面板上按），所以这条判据只能落在这个闸上。
+test("a queued segment cannot be sent for review from the panel either", () => {
+  const cwd = workspace("gate-queued-segment");
+  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  const plan = path.join(cwd, ".deed", "plan.md");
+  fs.mkdirSync(path.dirname(plan), { recursive: true });
+  fs.writeFileSync(plan, ["# 这一期要做成什么", "分批做。", "", "## 段", "- ? 先做这一条", "  标准：在账本里", "", "## 段", "- ? 下一段的一条", "  标准：等轮到再做", ""].join("\n"), "utf8");
+  assert.equal(deed(cwd, "submit").status, 0, "两节都进了账本");
+  let said = "";
+  try {
+    applyGate(cwd, { action: "review-start", segment: "S01.2" });
+  } catch (err) {
+    said = err.message;
+  }
+  assert.match(said, /S01\.2 还没轮到/u, "排队的段按不动");
+  const doc = fold(readEvents(cwd));
+  assert.equal(doc.sessions[0].briefs.length, 0, "账本上不多一份清单");
+});
+
 });
