@@ -126,6 +126,29 @@ html[data-theme="light"] body {
 
 /* ------------------------------------------------------------------ main */
 .screens { margin-top: 20px; }
+/* 这一屏的目录：贴在屏头下面，滚到哪儿都点得到 */
+.snips {
+  position: sticky; top: 58px; z-index: 12; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px;
+  overflow-x: auto; scrollbar-width: thin; overscroll-behavior-x: contain;
+  margin: 10px 0 0; padding: 7px 0; background: color-mix(in srgb, var(--void) 90%, transparent);
+  backdrop-filter: blur(6px); border-bottom: 1px solid var(--line);
+}
+.snlabel { font-family: var(--mono); font-size: 10px; letter-spacing: .18em; color: var(--dim); margin-right: 4px; }
+.snip {
+  display: inline-flex; align-items: baseline; gap: 5px; padding: 3px 8px; border: 1px solid var(--line2);
+  color: var(--ink); text-decoration: none; font-family: var(--mono); font-size: 11px; letter-spacing: .04em;
+  background: var(--panel);
+}
+.snip:hover { border-color: var(--signal); color: var(--signal); }
+.snip i { font-style: normal; font-size: 10px; color: var(--dim); }
+/* 讨论屏把议题与要点放在前面：找议题不该等于翻时间线 */
+.cols.topics-first { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(320px, 460px); gap: 26px; }
+/* 议题正文折起时那一行：与卡片正文同样的字号，不抢标题 */
+details.body > summary { cursor: pointer; list-style: none; color: var(--ink); font-size: 12px; line-height: 1.55; }
+details.body > summary::-webkit-details-marker { display: none; }
+details.body > summary::after { content: " 展开"; color: var(--signal); font-size: 10px; letter-spacing: .08em; }
+details.body[open] > summary::after { content: ""; }
+.cols.topics-first .side { order: -1; border-right: 1px solid var(--line); padding-right: 18px; }
 .screen { display: none; }
 .screen.on { display: block; animation: rise .26s ease-out both; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -202,6 +225,52 @@ details.tsaid[open] > summary { color: var(--dim); }
 /* -------------------------------------------------------------- segments */
 .segs { margin-top: 16px; display: flex; flex-direction: column; gap: 14px; }
 .seg { border: 1px solid var(--line); background: var(--panel); }
+/* 一段一折：头是 summary，收起时只剩这一行；当前段默认展开（段条上的箭头说得出方向）。 */
+.seg > summary.segbar { cursor: pointer; list-style: none; user-select: none; }
+.seg > summary.segbar::-webkit-details-marker { display: none; }
+.seg > summary.segbar::after {
+  content: "▾"; grid-column: 8; color: var(--dim); font-size: 11px; text-align: right; padding-right: 4px;
+}
+.seg:not([open]) > summary.segbar::after { content: "▸"; }
+.seg > summary.segbar:hover { background: color-mix(in srgb, var(--panel2) 70%, var(--line)); }
+.seg[open] > summary.segbar { border-bottom: 1px solid var(--line); }
+.segbody { padding: 0; }
+.seg:not([open]) { background: var(--sunk); }
+.seg:not([open]) .scount, .seg:not([open]) .smeter2 { opacity: .82; }
+/* 折起来的更早记录与长正文 */
+details.more { margin: 10px 0 4px; }
+details.more > summary {
+  cursor: pointer; list-style: none; font-size: 11px; letter-spacing: .06em; color: var(--dim);
+  padding: 6px 10px; border: 1px dashed var(--line2); background: var(--sunk);
+}
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::before { content: "▸ "; }
+details.more[open] > summary::before { content: "▾ "; }
+details.more > summary:hover { color: var(--ink); border-color: var(--dim); }
+/* 锚点跳转要落在屏幕上，不被顶栏压住 */
+[id] { scroll-margin-top: 96px; }
+h1, h2, h3 { scroll-margin-top: 96px; }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+/* 窄屏：三屏标签横排（不换行），议题栏排到时间线上面，屏头竖排。
+   以前窄到 520 时格子互相挤压，议题卡会被压成一条竖线。 */
+@media (max-width: 820px) {
+  .rail { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 0; }
+  .rail .arrow { display: none; }
+  .tab { flex: 0 0 auto; min-width: 128px; }
+  .shd { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .cols, .cols.topics-first { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  /* 窄屏也要议题在前：找议题是这个屏最常见的动作 */
+  .cols.topics-first .side { order: -1; border-right: 0; padding-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+  .side { border-left: 0; padding-left: 0; }
+  .snips { top: 0; }
+  [id] { scroll-margin-top: 72px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen.on, .hud::after { animation: none; }
+  * { transition: none !important; }
+}
+/* 顶栏跟着滚：一百多条记录之后，还知道自己在哪一屏 */
+.hud { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--void) 88%, transparent); backdrop-filter: blur(8px); }
 .seg.here { border-color: color-mix(in srgb, var(--signal) 45%, var(--line2)); }
 .segbar {
   display: grid; grid-template-columns: 34px 82px auto 92px minmax(0,1fr) auto auto; align-items: center; gap: 14px;
@@ -359,8 +428,9 @@ body.only-debt .task[data-status="accepted"], body.only-debt .task[data-status="
   .tools { margin-left: auto; }
   .cols { grid-template-columns: 1fr; gap: 18px; }
   .side { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 12px; }
-  .rail { flex-wrap: wrap; }
-  .tab { flex: 1 1 100%; border-right: 0; border-bottom: 1px solid var(--line); }
+  /* 三屏标签在窄屏横排：竖着排会把第一屏推下去半屏，翻一次的代价比看清它更大。 */
+  .rail { flex-wrap: nowrap; overflow-x: auto; }
+  .tab { flex: 0 0 auto; min-width: 46%; border-right: 1px solid var(--line); border-bottom: 0; }
   .arrow { display: none; }
   .dwhat { font-size: 19px; }
   .smeter2 { display: none; }
@@ -405,6 +475,12 @@ body.only-debt .task[data-status="accepted"], body.only-debt .task[data-status="
 </style>`;
 
 export const SCRIPT = `<script>
+const goto = (name, id) => {
+  const tab = document.querySelector('.tab[data-screen="' + name + '"]');
+  if (tab) tab.click();
+  const target = id ? document.getElementById(id) : null;
+  if (target) setTimeout(() => target.scrollIntoView({ block: "start" }), 0);
+};
 document.addEventListener("click", (event) => {
   const tab = event.target.closest(".tab");
   if (tab) {
@@ -433,7 +509,7 @@ document.addEventListener("click", (event) => {
     const target = id ? document.getElementById(id) : null;
     if (target) {
       history.replaceState(null, "", "#" + id);
-      setTimeout(() => target.scrollIntoView({ block: "center" }), 0);
+      setTimeout(() => target.scrollIntoView({ block: "start" }), 0);
     }
     return;
   }
@@ -525,5 +601,14 @@ if (window.EventSource) {
   source.onerror = () => say("断开 · 正在重连");
 } else {
   say("离线快照");
+}
+// 带着 #screen-execute 或 #S02.20 这样的地址进来，直接落在那一屏、那一段。
+if (location.hash) {
+  const raw = String(location.hash).slice(1);
+  const named = document.getElementById(raw);
+  const asked = /^screen-/.test(raw)
+    ? raw.slice(7)
+    : named && named.closest(".screen") ? named.closest(".screen").getAttribute("data-screen") : null;
+  if (asked) goto(asked, /^screen-/.test(raw) ? null : raw);
 }
 </script>`;

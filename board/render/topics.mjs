@@ -4,6 +4,14 @@
 import { hasBody } from "../../core/policy/step/topics.mjs";
 import { esc } from "./parts.mjs";
 
+// 折起时露出来的那一行：断在句号或分号上，别把「(cli/submit/prologue.mjs」切成半个词。
+const headline = (text) => {
+  const one = String(text);
+  const cut = one.slice(0, 110);
+  const at = Math.max(cut.lastIndexOf("。"), cut.lastIndexOf("；"), cut.lastIndexOf("\n"));
+  return at > 40 ? one.slice(0, at) : cut;
+};
+
 // 议题卡上的「第 N 轮」指向讨论屏那一条原文（#turn-N）。N 是记要点时
 // 算出来的轮号（point.round），不是从正文里猜的；老账本没记轮号的只显示文字。
 export function pointLinks(topic, points, size) {
@@ -37,7 +45,12 @@ export function topicCard(t, points, size, gates) {
     '<span class="qstate">' + WORD[t.state] + "</span>" +
     '<span class="qmeta">' + t.points.length + " 条要点</span></div>" +
     '<p class="atext">' + esc(t.title) + "</p>" +
-    (t.body ? '<p class="qdone">' + esc(t.body) + "</p>" : '<p class="quiet">还没有正文</p>') +
+    (t.body
+      ? (String(t.body).length > 120
+        ? '<details class="body"><summary>' + esc(headline(t.body)) + "…</summary>" +
+          '<p class="qdone">' + esc(t.body) + "</p></details>"
+        : '<p class="qdone">' + esc(t.body) + "</p>")
+      : '<p class="quiet">还没有正文</p>') +
     pointLinks(t, points, size) +
     (t.state === "draft" && !hasBody(t)
       ? '<p class="quiet">还没有正文：deed topic ' + esc(t.id) + ' --body "把要点统合成的一段话"</p>'

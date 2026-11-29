@@ -68,6 +68,20 @@ export function cmd(text, extra) {
   );
 }
 
+// 这一屏的目录：段号 / 议题号排成一行，点一下跳过去。一百多条记录之后，
+// "找议题"不该等于往下翻几十屏。
+export function screenNav(items, label) {
+  const live = (items ?? []).filter(Boolean);
+  if (live.length === 0) return "";
+  return (
+    '<nav class="snips" aria-label="' + esc(label ?? "这一屏有什么") + '">' +
+    '<span class="snlabel">' + esc(label ?? "跳到") + "</span>" +
+    live.map((one) => '<a class="snip" href="#' + esc(one.id) + '" data-screen="' + esc(one.screen ?? "") + '">' + esc(one.id) +
+      (one.note ? '<i>' + esc(one.note) + "</i>" : "") + "</a>").join("") +
+    "</nav>"
+  );
+}
+
 export function screenHead(index, name, note, meter) {
   return (
     '<header class="shd"><span class="sidx">' + index + '</span><h2 class="sname">' + name +

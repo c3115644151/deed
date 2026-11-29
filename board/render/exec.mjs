@@ -5,7 +5,7 @@ import { openSegment } from "../../core/policy/segment.mjs";
 
 import { turnNumbers } from "../../core/facts/turns.mjs";
 
-import { screenHead } from "./parts.mjs";
+import { screenHead, screenNav } from "./parts.mjs";
 
 import { segmentBlock } from "./segmentcard.mjs";
 
@@ -18,6 +18,11 @@ export function anchorSet(session) {
   return { ids, turns: turnNumbers(session ?? { turns: [] }) };
 }
 
+const countOf = (segment) => {
+  const done = (segment.tasks ?? []).length;
+  return done ? done + " 条" : "";
+};
+
 export function executeScreen(session, config, zone, on, gates) {
   const segments = session ? session.segments : [];
   const open = session ? openSegment(session) : null;
@@ -27,6 +32,10 @@ export function executeScreen(session, config, zone, on, gates) {
   return (
     '<section class="screen' + (on ? " on" : "") + '" data-screen="execute" id="screen-execute">' +
     screenHead("02", "执行", open ? "这一段开着 · " + open.id : "没有开着的段", (tasks.length - todo) + " / " + tasks.length + " 已交付") +
+    screenNav(
+      [...segments].reverse().map((one) => ({ id: one.id, screen: "execute", note: countOf(one) })),
+      "段",
+    ) +
     '<div class="segs">' +
     (segments.length
       ? [...segments].reverse().map((segment, index) => segmentBlock(session, segment, segments.length - index, config, zone, anchors, gates)).join("")

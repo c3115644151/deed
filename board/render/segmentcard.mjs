@@ -36,8 +36,9 @@ export function segmentBlock(session, segment, index, config, zone, anchors, gat
     segment.verdict === "rework" ? tag("fail", "打回") : tag(state === "pass" ? "quiet" : "grit", STAMP[state] ?? "要审");
   const tasks = byOrder(session.tasks.filter((task) => task.segment === segment.id));
   return (
-    '<article class="seg' + (here ? " here" : "") + '" id="' + esc(segment.id) + '">' +
-    '<div class="segbar">' +
+    // 一段一折：当前这一段默认展开，别的收起——几十段铺开时，找一段要翻很久。
+    '<details class="seg' + (here ? " here" : "") + '" id="' + esc(segment.id) + '"' + (here ? " open" : "") + ">" +
+    '<summary class="segbar">' +
     '<span class="sidx">' + String(index).padStart(2, "0") + "</span>" +
     '<span class="sid">' + esc(segment.id) + "</span>" +
     '<span class="scount">' + count.total + " 条 · 未做 " + count.todo + " · 已交付 " + (count.done + count.accepted) + "</span>" +
@@ -45,7 +46,8 @@ export function segmentBlock(session, segment, index, config, zone, anchors, gat
     '<span class="sfill" style="width:' + Math.round(((count.done + count.accepted) / Math.max(1, count.total)) * 100) + '%"></span></span>' +
     '<span class="swhen">' + when(segment.openedAt, zone) + (segment.closedAt ? " → " + when(segment.closedAt, zone) : "") + "</span>" +
     '<span class="stamp">' + stamp + "</span>" +
-    "</div>" +
+    "</summary>" +
+    '<div class="segbody">' +
     // 「要审」和「要重审」是同一扇门：结论旧了也得有按钮，不然人只剩一句「要重审」，
     // agent 又被「出清单只在面板上按」挡着——这一段谁也推不动（实测过一次）。
     // 按钮只由闸表决定（review 这一格说的是「收活的那一段、有新改动、没人在判」）。
@@ -79,6 +81,6 @@ export function segmentBlock(session, segment, index, config, zone, anchors, gat
         )
         .join("") +
       "</div>" +
-    "</article>"
+    "</div></details>"
   );
 }
