@@ -1,8 +1,5 @@
-import fs from "node:fs";
-
-import path from "node:path";
-
 import { randomUUID } from "node:crypto";
+import { readSince } from "../../lib/store.mjs";
 
 import { detailOutcome, wakes } from "../../core/policy/phrase/outcome.mjs";
 
@@ -19,46 +16,14 @@ import { detailOutcome, wakes } from "../../core/policy/phrase/outcome.mjs";
 // 这张表回答的问题与那套话术是同一个——从前往这里抄了一份白名单，改一处另一处不跟。
 
 
-// 账本最后几百行里，比 after 新的那些结论（按月文件走，月底跨文件也能接上）。
-export function newVerdicts(root, after) {
-  const dir = path.join(root, ".deed", "log");
-  let names = [];
-  try {
-    names = fs.readdirSync(dir).filter((one) => /^\d{4}-\d{2}\.jsonl$/.test(one)).sort().slice(-2);
-  } catch {
-    return [];
-  }
-  const rows = [];
-  for (const name of names) {
-    let text = "";
-    try {
-      const full = path.join(dir, name);
-      const size = fs.statSync(full).size;
-      // 只读尾巴：账本会长到几十 MB，整份读一遍没必要。
-      const start = Math.max(0, size - 256 * 1024);
-      const fd = fs.openSync(full, "r");
-      const buf = Buffer.alloc(size - start);
-      fs.readSync(fd, buf, 0, buf.length, start);
-      fs.closeSync(fd);
-      text = buf.toString("utf8");
-      if (start > 0) text = text.slice(text.indexOf("\n") + 1);
-    } catch {
-      continue;
-    }
-    for (const line of text.split("\n")) {
-      if (!line.trim()) continue;
-      let ev;
-      try {
-        ev = JSON.parse(line);
-      } catch {
-        continue;
-      }
-      if (!wakes(ev)) continue;
-      if (after !== null && !(String(ev.at) > after)) continue;
-      rows.push(ev);
-    }
-  }
-  return rows.sort((a, b) => (String(a.at) < String(b.at) ? -1 : 1));
+// 账本最后那一截由 lib/store 读（readSince）：月文件名、尾窗多大、坏行怎么算，
+// 都归账本那一层。适配器只做一件事——"有没有值得开一轮的新行"。
+// 一行读不动不叫停这条线：它报个数，叫醒照旧（"账本坏了要人来看"那句话属于
+// deed check --ledger，不属于这里）。
+export function newVerdicts(root, after, log = null) {
+  const { events, broken } = readSince(root, after);
+  if (broken > 0) log?.("账本尾巴里有 " + broken + " 行读不动，叫醒照旧");
+  return events.filter((one) => wakes(one));
 }
 
 // 一轮只唤醒一次：同一次落下的好几条（结论 + 判决）合成一句，别连开好几轮。
@@ -92,7 +57,7 @@ export function wakeMessage(rows, doc) {
 export async function pollVerdicts({ root, agent, state, log }) {
   const canWake = agent && (typeof agent.followup === "function" || typeof agent.send === "function");
   if (!canWake) return [];
-  const rows = newVerdicts(root, state.armed ? state.watermark : null);
+  const rows = newVerdicts(root, state.armed ? state.watermark : null, log);
   // 第一次只记水线（重载之后不把旧结论当新消息再讲一遍）；从第二次起才说话。
   // 没有结论的时候水线停在 null，也要算"已经记过水线"，否则第一条结论会被吞掉。
   if (!state.armed) {

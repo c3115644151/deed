@@ -6,6 +6,7 @@ import path from "node:path";
 import { workspace } from "./support/lib.mjs";
 import { deed, addTask, deliverTask , startReview, startPeriodReview} from "./support/cli.mjs";
 import { newVerdicts, pollVerdicts, wakeMessage } from "../adapters/dsh/verdicts.mjs";
+import { readSince } from "../lib/store.mjs";
 
 const verdict = (root, extra = []) =>
   deed(root, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--rework", "T1", "--why", "没做到", ...extra);
@@ -179,4 +180,24 @@ test("a running author gets one queued wake, not a stack of them", async () => {
   assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
   await pollVerdicts({ root: cwd, agent, state });
   assert.equal(queued.length, 1, "已经有一条排着，不再往里塞");
+});
+
+// 账本尾巴怎么读（月文件名、尾窗多大、坏行怎么算）归 lib/store 一处；
+// 叫醒只用它的结果。一行读不动不叫停这条线——那句话属于 deed check --ledger。
+test("the tail read skips a broken line and counts it instead of throwing", () => {
+  const cwd = workspace("read-since");
+  deed(cwd, "init", "--said", "开始");
+  const dir = path.join(cwd, ".deed", "log");
+  const good = { v: 1, at: "2026-11-29T00:00:00.000Z", k: "turn", s: "S01", who: "user", said: "第一句" };
+  const later = { v: 1, at: "2026-11-29T01:00:00.000Z", k: "turn", s: "S01", who: "user", said: "第二句" };
+  fs.appendFileSync(path.join(dir, "2026-11.jsonl"), JSON.stringify(good) + "\n" + "{这一行不是事件}\n" + JSON.stringify(later) + "\n", "utf8");
+  const all = readSince(cwd, null);
+  assert.equal(all.broken, 1, "坏行跳过、报个数");
+  const added = all.events.filter((one) => one.said === "第一句" || one.said === "第二句");
+  assert.equal(added.length, 2, "好的那两行照读");
+  const after = readSince(cwd, "2099-01-01T00:00:00.000Z");
+  assert.deepEqual(after.events, [], "比水线新的才算");
+  const seen = [];
+  assert.deepEqual(newVerdicts(cwd, null, (line) => seen.push(line)), [], "叫醒只认结论类");
+  assert.match(seen.join(""), /读不动/u, "坏行由这条线报出来，但不叫停");
 });
