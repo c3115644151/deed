@@ -1,5 +1,5 @@
 import { gatesOf } from "../core/policy/gates.mjs";
-import { stageOf } from "../core/policy/segment.mjs";
+import { queuedSegments, stageOf, takingSegment } from "../core/policy/segment.mjs";
 import { EVENT_VERSION } from "../core/events/index.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -857,4 +857,30 @@ test("the lock-time recheck refuses a second sheet even after the outer check pa
   const after = fold(readEvents(cwd));
   assert.throws(() => recheck(after, review, null), /正在判/u, "第二份落不下去：锁里看到已经有一份在判");
   assert.doesNotMatch(JSON.stringify(review(after).reuse ?? ""), /^$/, "闸表把那一份的路径交回来了");
+});
+
+// 屏上说哪一段收活，写闸就往哪一段放活——同一份账本上这两句话必须一致。
+// 曾经不一致：stageOf 拿"除它以外最后一个开着段"当落点，把预排的那一段说成收活，
+// 而 queuedRefusal 按队列拒它的交付——一张页面上同一段三种说法。
+test("a planned segment that is not the anchor is queued, not taking", () => {
+  const cwd = workspace("planned-not-anchor");
+  deed(cwd, "init", "--said", "开始");
+  const plan = path.join(cwd, ".deed", "plan.md");
+  fs.mkdirSync(path.dirname(plan), { recursive: true });
+  fs.writeFileSync(plan, ["## 段", "- ? 先做这一条", "  标准：在账本里", "", "## 段", "- ? 下一段的一条", "  标准：等轮到再做", ""].join("\n"), "utf8");
+  assert.equal(deed(cwd, "submit").status, 0);
+  const doc = fold(readEvents(cwd));
+  const session = doc.sessions[0];
+  assert.equal(takingSegment(session).id, "S01.1", "第一段收活");
+  assert.deepEqual(queuedSegments(session).map((one) => one.id), ["S01.2"], "第二段排队");
+  assert.equal(stageOf(session, session.segments[0], doc.config), "taking");
+  assert.equal(stageOf(session, session.segments[1], doc.config), "queued");
+
+  // S01.1 出清单之后在判：S01.2 仍是"等前面"，不是收活（新活会另开一段）。
+  addTask(cwd, "先做这一条的交付", "跑得通");
+  deliverTask(cwd, "T1", "跑了：跑得通");
+  assert.equal(startReview(cwd, "S01.1").status, 0);
+  const after = fold(readEvents(cwd)).sessions[0];
+  assert.equal(stageOf(after, after.segments[0], doc.config), "judging");
+  assert.equal(stageOf(after, after.segments[1], doc.config), "queued", "预排的那一段没有因此变成收活");
 });

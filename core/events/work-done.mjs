@@ -13,7 +13,10 @@ export const KINDS = ["task.done","task.undo","task.defer","task.drop"];
 export const pointsAt = (one) =>
   (Array.isArray(one?.files) && one.files.length > 0) ||
   (Array.isArray(one?.changed) && one.changed.length > 0) ||
-  (Array.isArray(one?.expects) && one.expects.length > 0);
+  (Array.isArray(one?.expects) && one.expects.length > 0) ||
+  // 早的交付记一个文件（path + digest），或者只记一次当场跑过的命令——两种都指着什么。
+  Boolean(one?.path) ||
+  Boolean(one?.run);
 
 export const VALIDATE = {
   "task.done": (ev, meaning) => {

@@ -13,10 +13,14 @@ export const segmentById = (session, id) => mustFind(session.segments, id, "段"
 // 不然就是收活的那一段。标签（stageOf）与清单排版读它，账本重放读 segmentOf。
 export const landingOf = (session) => {
   const open = (session?.segments ?? []).filter((one) => one.closedAt === null);
-  const pick = open.find((one) => one.plannedAt === null) ?? open[0] ?? null;
+  const planned = open.some((one) => one.plannedAt !== null);
+  const pick = (planned ? open.find((one) => one.plannedAt === null) ?? open[0] : open.at(-1)) ?? null;
   if (!pick) return null;
   const stuck = awaitingVerdict(session, pick) || awaitingJudgement(session, pick);
-  return stuck ? open.filter((one) => one !== pick).at(-1) ?? null : pick;
+  // 停着时落点是一个**还没开的**段：segmentOf 会 newSegment，这里没有现成的段可报——null。
+  // （上一版在这里返回"除它以外最后一个开着段"，那与 segmentOf 不一样：它把预排的那一段
+  // 也说成收活，于是屏上说 S01.2 收活、写闸按 queue 拒 S01.2 的交付。）
+  return stuck ? null : pick;
 };
 
 export function segmentOf(session, at, v = 1) {
