@@ -30,6 +30,9 @@ export const HANDLERS = {
           guideDigest: ev.guideDigest ?? null,
           at: ev.at,
           by: ev.by ?? null,
+          // 从哪条通道交出去的：人按面板（via:"panel"）与 agent 敲命令（null）在这件事上
+          // 不是同一件事——「审查必须经过人同意」得在账本上读得出来。
+          via: ev.via ?? null,
           answeredBy: null,
         });
         return;

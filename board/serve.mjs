@@ -143,7 +143,9 @@ export function handler(root, onRequest = () => {}, onRetire = null, onStream = 
         try {
           const { ev } = applyGate(root, asked);
           res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
-          res.end(JSON.stringify({ ok: true, kind: ev.k, by: ev.by, via: ev.via }) + "\n");
+          // 面板按下去只回「记下了什么」：没有新的一行（已经出过清单）时就只说这件事，
+          // 不编一条不存在的回执。
+          res.end(JSON.stringify(ev ? { ok: true, kind: ev.k, by: ev.by, via: ev.via } : { ok: true, kind: null }) + "\n");
         } catch (error) {
           res.writeHead(400, { "content-type": "application/json; charset=utf-8" });
           res.end(JSON.stringify({ ok: false, why: String(error.message ?? error) }) + "\n");

@@ -12,11 +12,11 @@ import { decided, refuse } from "./refusal.mjs";
 
 export const periodSheetPlan = ({ flags, session, probe }) =>
   decided(() => {
-    if (!flags.panel)
-      refuse(
-        "出期审清单这件事只在面板上按：审查必须经过你同意（agent 或系统都不擅自启动）——" +
-          "打开 deed panel，等「开始审查」那个按钮亮起来按下去",
-      );
+    // 同段审：这条拒绝没有开关能绕过——面板按下时由面板自己写那一行。
+    refuse(
+      "出期审清单这件事只在面板上按：审查必须经过你同意（agent 或系统都不擅自启动）——" +
+        "打开 deed panel，等「开始审查」那个按钮亮起来按下去",
+    );
     if (!needsPeriodReview(session))
       refuse(
         "这一期还不到期审的时候：段都关了、没有未做与未判之后才有这一层" +

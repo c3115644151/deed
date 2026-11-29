@@ -12,11 +12,12 @@ import { decided, refuse } from "./refusal.mjs";
 export const segmentSheetPlan = ({ flags, session, config, seg, probe }) =>
   decided(() => {
     // 出清单这件事只在面板上按：审查必须经过人同意，agent 与系统都不擅自启动。
-    if (!flags.panel)
-      refuse(
-        "出这一段清单这件事只在面板上按：审查必须经过你同意（agent 或系统都不擅自启动）——" +
-          "打开 deed panel，等「开始审查 · " + seg.id + "」那个按钮亮起来按下去",
-      );
+    // 这条拒绝没有开关能绕过：面板按下时由面板自己写那一行（by:user, via:panel），
+    // 命令行这条路一律不走——一个能被 agent 敲出来的开关，不是"经过人同意"。
+    refuse(
+      "出这一段清单这件事只在面板上按：审查必须经过你同意（agent 或系统都不擅自启动）——" +
+        "打开 deed panel，等「开始审查 · " + seg.id + "」那个按钮亮起来按下去",
+    );
     // 审查设置说这一段不用审（改动全落在免审路径）：不出清单。出了一份没人需要的卷子，
     // 账本上就多一条「等着人回答的清单」，而这一段正确的结局是关闭。
     if (!needsReview(config, session, seg)) return { mode: "segment-no-review", segment: seg.id };

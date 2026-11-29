@@ -4,7 +4,6 @@
 import { segmentById } from "../core/facts/segment.mjs";
 import { awaitingVerdict } from "../core/facts/review.mjs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
 import { awaitingJudgement } from "../core/facts/review.mjs";
 import { signBlockers } from "../core/policy/sign/blockers.mjs";
 import { exemptSegments } from "../core/policy/sign/exempt.mjs";
@@ -14,22 +13,20 @@ import { needsReview, reviewable } from "../core/policy/review/gate.mjs";
 import { lastBrief } from "../core/policy/review/brief.mjs";
 import { needsPeriodReview, lastPeriodBrief } from "../core/policy/period.mjs";
 
-// 面板按下「开始审查」之后，出清单这件事由命令自己做完（写两份文件、记一条 review.brief）。
-// 它是同一套逻辑的第二个入口：命令行那条默认关着，--panel 只在面板按下时带上。
-const CLI = path.join(import.meta.dirname, "..", "cli", "deed.mjs");
+// 面板按下「开始审查」之后，这一行由面板自己写：出清单的规划与写盘在 lib/brief，
+// 与命令行同一个实现，但**不经过命令行**——账本里 by/via 记的是「人在面板上按的」，
+// 这一点只有在面板进程自己写的时候才是事实。
 import { fold } from "../core/fold.mjs";
 import { readEvents } from "../lib/store.mjs";
 const foldEvents = (root) => fold(readEvents(root));
 
-const runReview = (root, args) => {
-  const run = spawnSync(process.execPath, [CLI, ...args], {
-    cwd: root,
-    encoding: "utf8",
-    env: { ...process.env, DEED_NO_PANEL: "1" },
-  });
-  if (run.status !== 0) demand(String(run.stderr ?? run.stdout ?? "").replace(/^deed:\s*/u, "").trim());
-  // 回执要带上"记下了哪一种账"：面板照这一行说按下去发生了什么。
-  return { ok: true, said: String(run.stdout ?? "").trim(), ev: { k: "review.brief", by: "user", via: "panel" } };
+// 出一份清单并把这一行记进账本：规划与命令行动词的同一份实现（lib/brief）。
+const startSheet = (root, build, made) => {
+  const brief = rel(root, made.file);
+  const guide = rel(root, made.guideFile);
+  const written = record(root, (doc, at) => build(doc, at, brief, guide), { at: made.at });
+  writeBrief(made, brief);
+  return written;
 };
 
 // 手里那一份交出去、还没人回答：这一段此刻在判，按钮不该亮。
@@ -38,6 +35,8 @@ const handOut = (session, segmentId) => awaitingVerdict(session, segmentById(ses
 // 这一期叫什么：第几期。它只是一个标题，从账本里数得出来。
 const periodOf = (doc, session) => "第 " + (doc.sessions.indexOf(session) + 1) + " 期";
 import { record } from "../lib/record.mjs";
+import { hintOf, noticeOf, planBrief, planWhole, writeBrief } from "../lib/brief.mjs";
+import { rel } from "../lib/store.mjs";
 
 const sessionOf = (doc, id) =>
   id ? doc.sessions.find((one) => one.id === id) ?? null : (doc.sessions.at(-1) ?? null);
@@ -133,13 +132,35 @@ export function applyGate(root, action = {}) {
     if (seg.closedAt !== null) demand(id + " 已经判过了");
     // 已经有一份在手上：按第二次只是把路径再报一遍，不是再写一份。
     if (handOut(session, id))
-      return {
-        ok: true,
-        said: id + " 已经出过清单，正在判：" + String(lastBrief(session, id).brief),
-        ev: { k: "review.brief", by: "user", via: "panel" },
-      };
+      // 没有新的一行可报：按第二次只是把手上那份的路径再说一遍。回执不带 ev，免得
+      // 屏上写成「又记了一条」。
+      return { ok: true, said: id + " 已经出过清单，正在判：" + String(lastBrief(session, id).brief), ev: null };
     if (!needsReview(doc.config, session, seg)) demand(id + " 没有新改动要审");
-    return runReview(root, ["review", "--segment", id, "--panel"]);
+    const at = action.at ?? new Date().toISOString();
+    const made = planBrief(root, session, seg, at);
+    const written = startSheet(
+      root,
+      () => ({
+        k: "review.brief",
+        s: session.id,
+        segment: id,
+        brief: rel(root, made.file),
+        guide: rel(root, made.guideFile),
+        tasks: made.todo,
+        by: "user",
+        via: "panel",
+      }),
+      made,
+    );
+    const nth = session.briefs.filter((b) => (b.segment ?? null) === id).length + 1;
+    const prior = lastBrief(session, id);
+    const lines = [
+      ...noticeOf(action.notice ?? "none", prior?.brief ?? ""),
+      "审查清单 · " + rel(root, made.file) + "（审什么）· " + id + " 的第 " + nth + " 份",
+      "  角色包 · " + rel(root, made.guideFile) + "（怎么审）· 两份一起交给审查者",
+      ...hintOf(nth),
+    ];
+    return { ...written, ok: true, said: lines.join("\n") };
   }
   if (kind === "period-review") {
     const { doc } = { doc: foldEvents(root) };
@@ -148,8 +169,24 @@ export function applyGate(root, action = {}) {
     if (!needsPeriodReview(session)) demand("这一期还不到期审的时候");
     const handed = lastPeriodBrief(session);
     if (handed && handed.answeredBy === null && handed.withdrawnAt === undefined)
-      return { ok: true, said: "期审清单已经出过，正在判：" + String(handed.brief), ev: { k: "review.brief", by: "user", via: "panel" } };
-    return runReview(root, ["review", "--all", "--panel"]);
+      return { ok: true, said: "期审清单已经出过，正在判：" + String(handed.brief), ev: null };
+    const at = action.at ?? new Date().toISOString();
+    const made = planWhole(root, session, at);
+    const written = startSheet(
+      root,
+      () => ({
+        k: "review.brief",
+        s: session.id,
+        scope: "session",
+        goal: session.goal?.text ?? "这一期没有写下目的",
+        brief: rel(root, made.file),
+        guide: rel(root, made.guideFile),
+        by: "user",
+        via: "panel",
+      }),
+      made,
+    );
+    return { ...written, ok: true, said: "期审清单 · " + rel(root, made.file) + "（审什么）· " + session.id + " 的第 " + (session.briefs.filter((b) => b.scope === "session").length + 1) + " 份" };
   }
   if (kind === "sign") {
     if (!String(action.words ?? "").trim()) demand("签收要写一句原话：这就是你为这一期签下的那句话");

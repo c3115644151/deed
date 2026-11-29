@@ -16,6 +16,10 @@ export const VALIDATE = {
       // 第 20 版起清单写明谁在看（那时是自述的名字）；从写者 0.25 起这一项恒为 agent：
       // 名字由通道决定，命令行不收 --by。
       if (meaningOf(ev) >= MEANING.periodReview) need(ev, "by");
+      // 通道记号：面板按的写 "panel"，agent 敲命令不写。它不改变能不能，只让账本读得出
+      // 「这一行是人按的」。取值收窄，免得将来有人塞一个自述的名字进来。
+      if (ev.via !== undefined && ev.via !== "panel" && ev.via !== "auto")
+        throw new Error("review.brief 的 via 只认 panel 或 auto：" + String(ev.via));
       need(ev, "brief");
       // 角色包和清单成对交出去：两份一起给审查者，结论回答的是这两份。
       if (ev.guide !== undefined) need(ev, "guide");

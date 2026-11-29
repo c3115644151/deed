@@ -11,7 +11,7 @@ import { shouldRetire, start } from "../board/serve.mjs";
 import { applyGate } from "../board/gates.mjs";
 import { buildNow } from "../lib/panel.mjs";
 import { workspace } from "./support/lib.mjs";
-import { addTask, deliverTask } from "./support/cli.mjs";
+import { addTask, deed, deliverTask } from "./support/cli.mjs";
 import { spawnSync } from "node:child_process";
 import { readEvents } from "../lib/store.mjs";
 
@@ -636,4 +636,27 @@ test("a segment that wants review shows the button that starts it", () => {
   const after = fold(readEvents(cwd));
   const page2 = renderBoard(after, after.config, { zone: "UTC" });
   assert.doesNotMatch(page2, /data-gate="review-start"/, "清单出门之后，按钮收起来");
+});
+
+// 出清单只在面板上按：命令行那条路一律关着（--panel 已经不在命令面上），
+// 而面板自己写那一行——账本上 by:user / via:panel 才是「这一行是人按的」的证据。
+test("starts a review only when a person presses it, and says so in the ledger", () => {
+  const cwd = workspace("panel-review-start");
+  deed(cwd, "init", "--said", "开始");
+  addTask(cwd, "做一", "跑得通");
+  deliverTask(cwd, "T1", "跑了：跑得通", { file: "a.md" });
+
+  const cli = deed(cwd, "review", "--segment", "S01.1");
+  assert.equal(cli.status, 1, "命令开不了审查");
+  assert.match(cli.stderr, /只在面板上按/u);
+  assert.equal(readEvents(cwd).filter((ev) => ev.k === "review.brief").length, 0, "一句话都没进账本");
+
+  const pressed = applyGate(cwd, { action: "review-start", segment: "S01.1" });
+  assert.equal(pressed.ev.k, "review.brief");
+  assert.equal(pressed.ev.by, "user", "名字由通道决定：面板按的记 user");
+  assert.equal(pressed.ev.via, "panel");
+  const line = fold(readEvents(cwd)).sessions[0].briefs[0];
+  assert.equal(line.by, "user");
+  assert.equal(line.via, "panel", "账本上读得出这一行是从面板来的");
+  assert.deepEqual(line.tasks, ["T1"]);
 });

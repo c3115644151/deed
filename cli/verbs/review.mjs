@@ -2,7 +2,7 @@
 // 这个 verb 只做外壳：读盘、记账、印话，按 plan.mode 一步步执行。
 // 「这一次该做什么、立不立得住」全在 cli/review/：route 分路，其余每个文件问一个问题。
 //
-// 对外行为与从前一样：--due 的一行 JSON、--panel 的拒绝、--skip 的封存、
+// 对外行为与从前一样：--due 的一行 JSON、--skip 的封存、
 // 两份清单的路径与下一步话术、账本事件形状，都没有动。
 
 import fs from "node:fs";
@@ -12,7 +12,7 @@ import path from "node:path";
 
 import { rel } from "../../lib/store.mjs";
 
-import { planBrief, planWhole, removeScratch, writeBrief } from "../brief.mjs";
+import { hintOf, noticeOf, planBrief, planWhole, removeScratch, writeBrief } from "../../lib/brief.mjs";
 
 import { draft as planDraft } from "../plan.mjs";
 
@@ -22,21 +22,6 @@ import { reviewPlan } from "../review/route.mjs";
 
 import { ROOT, stamp, parse, load, split, list, transact, targetSession, fail, guard } from "../session.mjs";
 
-// 上一份清单出过之后这一段又动过 / 改过丢了：只在重出一份之前提一句。
-const NOTICE = {
-  stale: (plan) => ["上一份清单(" + plan.previous + ")写的那几条在它出门之后又动过：另出一份"],
-  missing: (plan) => [
-    "上一份清单(" + plan.previous + " 与角色包)改过或丢了：另出一份，旧的那条账本记录留着（它回答不了这一段现在的事）",
-  ],
-  none: () => [],
-};
-
-// 第三份起提一句：同一段反复出清单，通常是上一份没看清哪里不够，而不是这一段真的又变了。
-// 只提示不拦——拦下来会让人去编理由，而不是去读上一份。
-const HINT = {
-  true: (nth) => ["  提示 · 这一段已经出过 " + (nth - 1) + " 份清单：先看上一份的审查者点了哪几条，别从头再写一份"],
-  false: () => [],
-};
 
 // 结论一落，这一段的样子就变了：清单是账本画出来的，文件里还勾着的那几条会让
 // 下一个读的人以为它们还交着。落完结论就重画一遍。
@@ -148,7 +133,7 @@ const RUN = {
   },
 
   "segment-sheet": (plan, ctx) => {
-    for (const line of NOTICE[plan.notice](plan)) console.log(line);
+    for (const line of noticeOf(plan.notice, plan.previous ?? "")) console.log(line);
     const made = planBrief(ROOT, ctx.session, plan.seg, stamp());
     const brief = rel(ROOT, made.file);
     const guide = rel(ROOT, made.guideFile);
@@ -168,7 +153,7 @@ const RUN = {
     );
     const nth = ctx.session.briefs.filter((b) => (b.segment ?? null) === plan.segment).length + 1;
     console.log("审查清单 · " + brief + "（审什么）· " + plan.segment + " 的第 " + nth + " 份");
-    for (const line of HINT[String(nth >= 3)](nth)) console.log(line);
+    for (const line of hintOf(nth)) console.log(line);
     console.log("  角色包 · " + guide + "（怎么审）· 两份一起交给审查者");
     console.log("  结论用 deed review --segment " + plan.segment + " --verdict pass|fail");
   },

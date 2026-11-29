@@ -23,7 +23,6 @@
 | `board/render/verdict-history.mjs` | verdict-history |
 | `board/render/verdicts.mjs` | verdicts |
 | `board/serve.mjs` | serve |
-| `cli/brief.mjs` | 审查清单是唯一落到账本外、又要交给别人的文件 |
 | `cli/command.mjs` | cli/command.mjs |
 | `cli/debug/summary.mjs` | cli/debug/summary.mjs |
 | `cli/deed.mjs` | 命令面只做一件事 |
@@ -198,6 +197,7 @@
 | `core/replay/verdict/check.mjs` | replay/verdict/check |
 | `core/replay/verdict/results.mjs` | replay/verdict/results |
 | `core/stale.mjs` | stale |
+| `lib/brief.mjs` | 审查清单是唯一落到账本外、又要交给别人的文件 |
 | `lib/format.mjs` | 给人看的时间 |
 | `lib/heartbeat.mjs` | 心跳 |
 | `lib/landed.mjs` | 记账那一刻称下的字节就是这条记录指着的那份内容。读账本的人回不到那一刻， |
