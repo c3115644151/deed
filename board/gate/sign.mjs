@@ -5,7 +5,8 @@
 import { record } from "../../lib/record.mjs";
 import { exemptSegments } from "../../core/policy/sign/exempt.mjs";
 import { debt } from "../../core/policy/sign/debt.mjs";
-import { periodOf, sessionOf } from "./shared.mjs";
+import { gatesOf } from "../../core/policy/gates.mjs";
+import { periodOf, recheck, sessionOf } from "./shared.mjs";
 
 export const notesAfterSign = (doc, sessionId) => {
   const session = doc.sessions.find((one) => one.id === sessionId);
@@ -25,6 +26,8 @@ export const signGate = (root, action) => {
     root,
     (doc, at) => {
       const session = sessionOf(doc, action.session ?? null);
+      // 锁里再问一次：签收差的条件（议题、期审、未结项）在这段时间里可能变了。
+      recheck(doc, (one) => gatesOf(one, one.config).sign, null);
       return {
         k: "sign",
         s: session.id,

@@ -13,6 +13,7 @@ import { renderBoard } from "../board/render/index.mjs";
 import { when } from "../board/render/parts.mjs";
 import { shouldRetire, start } from "../board/serve.mjs";
 import { applyGate } from "../board/gates.mjs";
+import { judgementGate } from "../board/gate/judgement.mjs";
 import { recheck } from "../board/gate/shared.mjs";
 import { buildNow } from "../lib/panel.mjs";
 import { workspace } from "./support/lib.mjs";
@@ -926,4 +927,23 @@ test("a period that has been judged closes the period gate as well", () => {
   append(cwd, { k: "review.log", scope: "session", verdict: "pass", by: "agent", at: new Date().toISOString(), brief: handed.brief, why: "这一期做成的样子对得上", v: 39 });
   const after = fold(readEvents(cwd));
   assert.equal(gatesOf(after, after.config).periodReview.open, false, "判过的期审不该还有一格能按");
+});
+
+// 事务外判完到落笔之间还有一段时间：另一路把活交进这一段，那份结论就过期了。
+// 锁里要有第二问——不然判决会落在没人审过的内容上，把交付全判成 accepted。
+test("a judgement that went stale between the check and the write is refused inside the lock", () => {
+  const cwd = workspace("judge-recheck");
+  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  addTask(cwd, "做一", "跑得通");
+  fs.writeFileSync(path.join(cwd, "a.txt"), "改动\n");
+  deliverTask(cwd, "T1", "跑：跑得通", { file: "a.txt" });
+  assert.equal(startReview(cwd, "S01.1").status, 0);
+  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
+  // 绕过 applyGate 那次事先判断，直接调写的那一格；先让这一段动一下（改标题是合法事件）。
+  append(cwd, { k: "task.title", id: "T1", title: "改了标题", at: new Date().toISOString(), by: "agent", v: EVENT_VERSION });
+  assert.throws(
+    () => judgementGate(cwd, { action: "judgement", segment: "S01.1" }),
+    /没有等你判决的段|已经过期/u,
+    "锁里要再问一次：结论过期了就不许落",
+  );
 });
