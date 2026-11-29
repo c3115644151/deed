@@ -19,6 +19,10 @@ node_modules/
 # 审查者的临时区：清单发出去时建、结论落地时删；里面的东西不属于工作区。
 .deed/tmp/
 
+# 观测：每条命令一行，只给判断「这条机制有没有用」的人看。它不是工作区的事实，
+# 也不该进版本库——进过一次就会有人拿它当历史对账（本仓正是这样漂过一次）。
+.deed/debug/
+
 # Archify diagram working directory and its run receipts (the spec and the HTML are the deliverables).
 .archify/
 /docs/deed-architecture.delivery.json

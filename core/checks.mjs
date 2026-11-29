@@ -16,6 +16,7 @@ import { check as free_names } from "./checks/free-names.mjs";
 import { check as duplicates } from "./checks/duplicates.mjs";
 import { check as state_owners } from "./checks/state-owners.mjs";
 import { check as trash } from "./checks/trash.mjs";
+import { check as ignored } from "./checks/ignored.mjs";
 import { check as tree } from "./checks/tree.mjs";
 
 export { PARADIGM } from "./checks/shared.mjs";
@@ -32,6 +33,7 @@ export const CHECKS = [
   duplicates,
   state_owners,
   trash,
+  ignored,
   tree,
 ];
 
