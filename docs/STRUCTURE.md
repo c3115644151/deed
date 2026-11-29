@@ -163,6 +163,7 @@
 | `core/policy/review/weight.mjs` | policy/review/weight |
 | `core/policy/segment.mjs` | policy/segment——哪一段收活、还收不收新条目 |
 | `core/policy/stage.mjs` | policy/stage——这一段此刻是什么样（卡片、状态屏、清单上那句「还没轮到」） |
+| `core/policy/review/wanted.mjs` | 审查这一侧要这一段交什么——免审等封存、要审等清单、有活却一条没交等封存 |
 | `core/policy/session.mjs` | policy/session |
 | `core/policy/sign/blockers.mjs` | policy/sign/blockers |
 | `core/policy/sign/debt.mjs` | policy/sign/debt |

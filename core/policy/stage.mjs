@@ -5,7 +5,7 @@
 import { awaitingJudgement, awaitingVerdict } from "../facts/review.mjs";
 import { landingOf } from "../facts/segment.mjs";
 import { verdictStands } from "./review/stands.mjs";
-import { emptySegment, needsReview, reviewable } from "./review/gate.mjs";
+import { wanted } from "./review/wanted.mjs";
 
 export const STAGE = {
   closed: "已关闭",
@@ -18,15 +18,6 @@ export const STAGE = {
   queued: "等前面",
   sealed: "免审",
   taking: "收活",
-};
-
-// 「不用审」与「要审」是审查设置给的两格：前者等 --skip 封存，后者等出清单。都是人按的那一下。
-const afterReview = (session, segment, config) => {
-  if (!needsReview(config, session, segment)) return "exempt";
-  if (reviewable(session, segment)) return "review";
-  // 要审、有活可一条交付都没有：没有可判的东西，等的是封存，不是一份清单。
-  // 刚开的段（还没有条目）走这里也不是 empty——它在收活。
-  return emptySegment(session, segment) ? "empty" : null;
 };
 
 // 手上有一份清单、或者结论已经交回给人判：这两句说的是「此刻在等谁」，不在这一格以外判。
@@ -46,6 +37,6 @@ const landingStage = (session, segment) => {
 
 export const stageOf = (session, segment, config) => {
   if (segment.closedAt !== null) return "closed";
-  const asked = waitingOn(session, segment) ?? (segment.verdict === "exempt" ? "sealed" : afterReview(session, segment, config));
+  const asked = waitingOn(session, segment) ?? (segment.verdict === "exempt" ? "sealed" : wanted(session, segment, config));
   return asked ?? landingStage(session, segment);
 };
