@@ -13,6 +13,7 @@
 | `board/render/directive.mjs` | directive |
 | `board/render/discuss.mjs` | discuss |
 | `board/render/feeds.mjs` | 讨论屏那两条长列表（时间线与要点）——最近若干条在外，更早的折起 |
+| `board/render/groups.mjs` | 一段里那四组条目怎么摆——已了结的两组折成一行，号仍列在那一行里 |
 | `board/render/exec.mjs` | exec |
 | `board/render/findings.mjs` | findings |
 | `board/render/index.mjs` | render |

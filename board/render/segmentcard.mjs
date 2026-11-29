@@ -12,27 +12,12 @@ import { byOrder, countIn } from "../../core/policy/task.mjs";
 import { STAMP, esc, tag, when } from "./parts.mjs";
 import { findingList } from "./findings.mjs";
 import { taskRow } from "./taskcard.mjs";
+import { groupBlock } from "./groups.mjs";
 
 export function pathsOf(session, segment) {
   const files = session.tasks.filter((task) => task.segment === segment.id).flatMap((task) => [...(task.files ?? []), ...(task.changed ?? [])]);
   return [...new Set(files)].sort();
 }
-
-// 已经了结的两组只报数：一段走过几十条之后，把「已完成」逐条铺开只是把要做的那一条推远。
-// 要翻的时候点开——号仍在，只是不在第一眼。
-const settledNames = new Set(["settled", "closed"]);
-
-const groupBlock = (group, zone, anchors, session) => {
-  const head = '<p class="tgroup" data-group="' + group.key + '">' + group.label + " · " + group.tasks.length + " 条</p>";
-  if (group.tasks.length === 0) return "";
-  const rows = group.tasks.map((task) => taskRow(task, zone, anchors, session)).join("");
-  if (!settledNames.has(group.key)) return head + rows;
-  const ids = group.tasks.map((task) => task.id).join(" ");
-  return (
-    '<details class="tfold" data-group="' + group.key + '"><summary class="tgroup">' + group.label + " · " +
-    group.tasks.length + " 条 · " + ids + "</summary>" + rows + "</details>"
-  );
-};
 
 export function segmentBlock(session, segment, index, config, zone, anchors, gates = null) {
   const count = countIn(session, segment);
