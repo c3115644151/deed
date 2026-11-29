@@ -1,12 +1,36 @@
-// lib/tree.mjs 的 treeOf 是体检层唯一的眼睛：11 条检查里有 7 条只看它的输出。
-// 它一次也没被真目录测过——用例全是喂合成 tree，于是「扫描器坏了」与「结构没问题」看起来一样。
-// 这里用一个真目录把它的每一样产出逐条记下来；改坏 walk/import 解析/地图读法，这里先红。
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { workspace } from "./support/lib.mjs";
 import { cyclesOf, treeOf } from "../lib/tree.mjs";
+import { TRASH, scratchRoot } from "../lib/tmp.mjs";
+
+// 拿一个「能写的根」，就得真的能写：Linux 上没有 TEMP（系统的那个叫 TMPDIR），
+// 只认前两个就等于每次都退回 .tmp/——而那个目录没人建，第一条要写它的命令就 ENOENT
+// （CI 上九条面板用例一起红，本机一次也没红过，因为 Windows 有 TEMP）。
+test("the scratch root exists on a machine whose temp variables come by another name", () => {
+  const keep = { TEMP: process.env.TEMP, TMP: process.env.TMP, TMPDIR: process.env.TMPDIR };
+  try {
+    delete process.env.TEMP;
+    delete process.env.TMP;
+    delete process.env.TMPDIR;
+    const root = scratchRoot("build");
+    assert.equal(root, path.join(TRASH, "build"), "没有可用的系统临时目录：退回垃圾箱，绝不在仓库根上造路径");
+    assert.ok(fs.existsSync(root), "退回去的那个目录必须真的存在，否则第一条写它的命令就 ENOENT");
+
+    process.env.TMPDIR = keep.TMPDIR ?? path.dirname(root === path.join(TRASH, "build") ? root : os.tmpdir());
+    const byTmpdir = scratchRoot("test");
+    assert.ok(fs.existsSync(byTmpdir));
+  } finally {
+    for (const [key, value] of Object.entries(keep)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
 
 const put = (root, rel, text) => {
   const full = path.join(root, rel);
