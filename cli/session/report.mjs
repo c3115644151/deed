@@ -57,7 +57,7 @@ export const guard = (fn) => {
     // 少了这一步，只有手写的 fail() 会被数到，重放那道闸等于隐形。
     if (err instanceof Refusal) {
       reject(err.message);
-      refused(err.message, err.code);
+      refused(err.message, err.code, err.site ?? null);
       return undefined;
     }
     reject(err?.message ?? String(err));

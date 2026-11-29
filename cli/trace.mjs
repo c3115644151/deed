@@ -31,8 +31,10 @@ export const trace = (root, entry) => {
 // 被拒的那一句由 fail() 放到这里，dispatcher 走完再取走：一次调用只写一行。
 let lastRefusal = null;
 // 一句话 + 一个码：话给人看，码给本文件末尾的统计看（哪道闸最常咬人）。
-export const refused = (why, code = "said") => {
-  lastRefusal = { text: String(why).split("\n")[0].slice(0, 240), code };
+// site：这条规矩住在哪个文件（core/.../*.mjs:行）。类别不是位置——同一个 not-now
+// 可能来自冻结、排队、已关闭三道闸，只有位置能分开它们。
+export const refused = (why, code = "said", site = null) => {
+  lastRefusal = { text: String(why).split("\n")[0].slice(0, 240), code, site };
 };
 export const takeRefusal = () => {
   const one = lastRefusal;
@@ -158,3 +160,15 @@ export function byVerb(rows) {
   }
   return out.sort((a, b) => b.calls - a.calls || a.verb.localeCompare(b.verb));
 }
+
+// 按位置数一遍：哪一条规矩最常咬人。位置是「哪个文件哪一行」，不是类别——
+// 同一个 not-now 可能来自三道闸，答「冻结还是排队」得看位置。
+export const siteCounts = (rows) => {
+  const seen = new Map();
+  for (const row of rows) {
+    const site = row.refusal?.site;
+    if (!site) continue;
+    seen.set(site, (seen.get(site) ?? 0) + 1);
+  }
+  return [...seen.entries()].sort((a, b) => b[1] - a[1]);
+};

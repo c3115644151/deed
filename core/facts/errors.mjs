@@ -12,11 +12,29 @@ export const CODES = [
   "too-early", // 顺序不对（先判决再审查、先封存再交付）
 ];
 
+// 这条规矩住在哪个文件：从调用栈里取第一帧不在本文件里的位置。
+// 「哪道闸在咬人」原来只有类别（not-now…），类别不是位置——同一个 not-now 可能来自
+// 冻结、排队、已关闭三种闸。位置是稳定的（mjs 路径 + 行号），改文案它不变。
+const SITE = /([^\s()]+\.mjs):(\d+):\d+/u;
+const siteOf = (stack) => {
+  for (const line of String(stack ?? "").split("\n").slice(1)) {
+    const hit = SITE.exec(line);
+    if (!hit) continue;
+    const file = hit[1].replace(/\\/gu, "/");
+    if (file.endsWith("core/facts/errors.mjs")) continue;
+    const cut = /((?:core|lib|cli|board|adapters)\/(?:[^/]+\/)*[^/]+\.mjs)$/u.exec(file);
+    return (cut ? cut[1] : file) + ":" + hit[2];
+  }
+  return null;
+};
+
 export class Refusal extends Error {
-  constructor(code, message) {
+  constructor(code, message, site = null) {
     super(message);
     this.name = "Refusal";
     this.code = CODES.includes(code) ? code : "not-now";
+    // 规矩在哪儿：观测层拿它答「哪道闸在咬人」，屏幕上的话只给人看。
+    this.site = site ?? siteOf(new Error().stack);
   }
 }
 

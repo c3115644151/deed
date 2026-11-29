@@ -242,3 +242,5 @@
 | `core/checks/state-owners.mjs` | 一片状态只有一个写者 |
 | `core/checks/trash.mjs` | 临时件只有一个根 |
 | `core/checks/tree.mjs` | 地图与文件一一对上 |
+| `cli/debug/refusals.mjs` | 被拒的两张表：按类别、按位置 |
+| `test/trace.test.mjs` | 观测层：拒绝那一行记的量（含位置） |

@@ -973,3 +973,5 @@
 {"at":"2026-11-29T04:27:53.721Z","verb":"check","code":0,"ms":426,"switches":[],"refusal":null,"v":"0.35.0"}
 {"at":"2026-11-29T04:44:21.540Z","verb":"check","code":0,"ms":418,"switches":[],"refusal":null,"v":"0.35.0"}
 {"at":"2026-11-29T06:47:08.889Z","verb":"check","code":0,"ms":466,"switches":[],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T07:06:24.817Z","verb":"check","code":0,"ms":470,"switches":[],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T07:06:38.437Z","verb":"check","code":0,"ms":13126,"switches":["--ledger"],"refusal":null,"v":"0.35.0"}

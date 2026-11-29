@@ -1,5 +1,6 @@
 import { parse, ROOT, guard } from "../session.mjs";
 import { checkHistoryLines, readCheckHistory } from "../debug/checks.mjs";
+import { refusalLines } from "../debug/refusals.mjs";
 import { groupOf, ms, secs, summarize } from "../debug/summary.mjs";
 import { dayLines, versionLines } from "../debug/axes.mjs";
 export default function debug(argv) {
@@ -7,7 +8,7 @@ export default function debug(argv) {
   guard(() => {
     const days = Number(flags.days ?? 30);
     const window = Number.isFinite(days) && days > 0 ? days : 30;
-    const { rows, verbs, absent, switches, refusals, codes, days: byDayRows, versions, first, last } = summarize(ROOT, window);
+    const { rows, verbs, absent, switches, refusals, codes, sites, days: byDayRows, versions, first, last } = summarize(ROOT, window);
 
     if (flags.json) {
       console.log(
@@ -30,6 +31,7 @@ export default function debug(argv) {
             absentSwitches: switches,
             refusals: refusals.map(([why, n]) => ({ why, n })),
             refusalCodes: codes.map(([code, n]) => ({ code, n })),
+            refusalSites: sites.map(([site, n]) => ({ site, n })),
             days: byDayRows,
             versions,
           },
@@ -74,10 +76,6 @@ export default function debug(argv) {
       for (const [code, n] of codes) console.log("  " + String(n).padStart(4) + " × " + code);
     }
 
-    if (refusals.length > 0) {
-      console.log("");
-      console.log("程序自己打出的那句话（非零退出时），按出现的次数");
-      for (const [why, n] of refusals) console.log("  " + String(n).padStart(4) + " × " + why);
-    }
+    for (const line of refusalLines(codes, sites, refusals)) console.log(line);
   });
 }
