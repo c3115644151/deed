@@ -980,3 +980,17 @@
 {"at":"2026-11-29T08:20:17.249Z","verb":"check","code":0,"ms":458,"switches":[],"refusal":null,"v":"0.35.0"}
 {"at":"2026-11-29T08:40:15.593Z","verb":"check","code":0,"ms":473,"switches":[],"refusal":null,"v":"0.35.0"}
 {"at":"2026-11-29T09:04:16.816Z","verb":"check","code":0,"ms":515,"switches":[],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T09:04:50.718Z","verb":"point","code":0,"ms":182,"switches":[],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T09:05:00.678Z","verb":"review","code":0,"ms":70,"switches":["--due"],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T09:06:21.928Z","verb":"reply","code":0,"ms":118,"switches":["--from"],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T09:06:23.188Z","verb":"review","code":0,"ms":93,"switches":["--due"],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T09:06:26.867Z","verb":"review","code":0,"ms":42,"switches":["--due"],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T09:09:38.195Z","verb":"check","code":0,"ms":518,"switches":[],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T09:09:59.783Z","verb":"check","code":0,"ms":505,"switches":[],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T09:10:29.604Z","verb":"check","code":0,"ms":557,"switches":[],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T09:11:27.879Z","verb":"check","code":0,"ms":518,"switches":[],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T09:11:55.870Z","verb":"check","code":0,"ms":616,"switches":[],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T09:14:23.082Z","verb":"check","code":0,"ms":480,"switches":[],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T09:18:24.187Z","verb":"say","code":0,"ms":141,"switches":["--from"],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T09:18:30.087Z","verb":"review","code":0,"ms":202,"switches":["--due"],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T09:21:13.629Z","verb":"review","code":0,"ms":82,"switches":["--due"],"refusal":null,"v":"0.35.0"}

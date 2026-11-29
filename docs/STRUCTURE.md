@@ -244,3 +244,10 @@
 | `cli/debug/refusals.mjs` | 被拒的两张表：按类别、按位置 |
 | `test/trace.test.mjs` | 观测层：拒绝那一行记的量（含位置） |
 | `adapters/dsh/index.js` | DSH 适配器：原文、惯例、该审时起一个审查者；任何异常都吞掉 |
+| `core/policy/gates.mjs` | 人该在哪儿出手：哪一格开着、为什么关着 |
+| `core/policy/gates/shared.mjs` | 这一层共用的两件小事：哪一期、这一期叫什么 |
+| `core/policy/gates/sign.mjs` | 签收这一格：该结的都结了才轮到人说那句话 |
+| `core/policy/gates/judgement.mjs` | 判决这一格：审查通过后交回给人判过不过 |
+| `core/policy/gates/review.mjs` | 开始审查这一格：收活的那一段有新改动、没人在判 |
+| `core/policy/gates/period.mjs` | 期审这一格：各段都关了才谈这一期做成的样子 |
+| `core/policy/gates/topics.mjs` | 讨论域两下：议题确认成立 / 确认出口 |

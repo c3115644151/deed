@@ -8,7 +8,7 @@
 // 指令、三屏、档案，按顺序拼成一页；每一块的字面都在它自己那个文件里。
 
 import { nextAction } from "../../core/policy/step.mjs";
-import { gatesOf } from "../gates.mjs";
+import { gatesOf } from "../../core/policy/gates.mjs";
 import { currentSession, reading } from "../../core/policy/session.mjs";
 import { openSegment } from "../../core/policy/segment.mjs";
 import { signBlockers } from "../../core/policy/sign/blockers.mjs";

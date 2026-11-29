@@ -10,7 +10,8 @@ import { readEvents } from "../lib/store.mjs";
 import { fold } from "../core/fold.mjs";
 import { EVENT_VERSION, validateEvent } from "../core/events/index.mjs";
 import { panelRecord, buildNow, watchedFiles, readPanel } from "../lib/panel.mjs";
-import { applyGate, gatesOf } from "../board/gates.mjs";
+import { applyGate } from "../board/gates.mjs";
+import { gatesOf } from "../core/policy/gates.mjs";
 import {
   CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof,
   writeLines, planFile, writePlan, readPlan,

@@ -10,7 +10,8 @@ import { readEvents } from "../../lib/store.mjs";
 import { fold } from "../../core/fold.mjs";
 import { EVENT_VERSION, validateEvent } from "../../core/events/index.mjs";
 import { panelRecord, buildNow, watchedFiles } from "../../lib/panel.mjs";
-import { applyGate, gatesOf } from "../../board/gates.mjs";
+import { applyGate } from "../../board/gates.mjs";
+import { gatesOf } from "../../core/policy/gates.mjs";
 
 export const CLI = path.join(import.meta.dirname, "..", "..", "cli", "deed.mjs");
 // 面板默认关掉：每条命令都去拉一个后台服务，测试就成了端口和进程的集合。
