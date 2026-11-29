@@ -5,7 +5,7 @@ import { cmd, esc } from "./parts.mjs";
 
 // 这一步要人按的那一下，就长在这一块里：一句「下一步 · user」不够，
 // 人还得知道去哪一屏找那个按钮，找见了才能按。
-// 只需一句话就能落账的（议题成立、确认出口）给按钮；要填字的（判决、签收）
+// 只需一句话就能记账的（议题成立、确认出口）给按钮；要填字的（判决、签收）
 // 给一条跳到那张卡的链接——那两处的按钮旁边有它要的输入，不在这里另起一份。
 const PRESS = {
   "topic-establish": "确认议题成立",
@@ -19,7 +19,7 @@ function askLine(kind, topic, segment, screen) {
     return (
       '<form class="gate small" data-gate="' + esc(kind) + '" data-topic="' + esc(topic ?? "") + '">' +
       '<button class="gpress" type="submit">' + esc(press) + "</button>" +
-      '<span class="gask">按下去只写一行账：谁、什么时候、按了哪一下。</span></form>'
+      '<span class="gask">按下去只记一行账：谁、什么时候、按了哪一下。</span></form>'
     );
   }
   const jump = JUMP[kind];

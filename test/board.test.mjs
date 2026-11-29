@@ -1020,7 +1020,7 @@ test("the page answers to a few keys and says so", () => {
 });
 
 // 「下一步 · user」那句话原来只说了该谁动，人还得自己去别的屏找那个按钮。
-// 一句话就能落账的（议题成立/出口）给按钮，要填字的（判决/签收）给一条跳过去的链接。
+// 一句话就能记账的（议题成立/出口）给按钮，要填字的（判决/签收）给一条跳过去的链接。
 test("the directive carries the button a person is being asked to press", () => {
   const step = { who: "user", kind: "topic-establish", text: "确认议题成立：议题 I2 已经有正文", command: "deed panel", topic: { id: "I2" } };
   const html = directive(step, null, { topic: "I2", segment: "", screen: "discuss" });
