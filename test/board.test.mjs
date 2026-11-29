@@ -663,6 +663,7 @@ test("starts a review only when a person presses it, and says so in the ledger",
   assert.equal(line.by, "user");
   assert.equal(line.via, "panel", "账本上读得出这一行是从面板来的");
   assert.deepEqual(line.tasks, ["T1"]);
+});
 
 // 面板闸只问一处：页面画的是闸表，按下去也必须过同一张表。
 // 从前 board/gate/* 各自 demand 一遍，于是同一个状态有两份答案——页面说「这一段不用审」，
@@ -702,8 +703,6 @@ test("a queued segment cannot be sent for review from the panel either", () => {
   assert.match(said, /S01\.2 还没轮到/u, "排队的段按不动");
   const doc = fold(readEvents(cwd));
   assert.equal(doc.sessions[0].briefs.length, 0, "账本上不多一份清单");
-});
-
 });
 
 // 「统合成正文」是一句话的成立条件，三处都得问同一句（判断层 hasBody）。
