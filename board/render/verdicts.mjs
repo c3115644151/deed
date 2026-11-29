@@ -39,7 +39,7 @@ export function verdictCard(session, segment, config, zone, gates = null) {
       : segment.verdict === "exempt" ? "免审" : STAMP[state] ?? "要审";
   const kind = queued ? "quiet" : waiting ? "grit" : review ? (review.verdict === "pass" ? "pass" : "fail") : segment.verdict === "exempt" ? "quiet" : "grit";
   return (
-    '<article class="vcard" data-kind="' + kind + '">' +
+    '<article class="vcard" id="' + esc(segment.id) + '" data-kind="' + kind + '">' +
     '<div class="vhead"><span class="vid">' + esc(segment.id) + "</span>" +
     '<span class="vword">' + esc(word) + "</span>" +
     '<span class="vmeta">' +

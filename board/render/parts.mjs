@@ -72,12 +72,13 @@ export function cmd(text, extra) {
 // "找议题"不该等于往下翻几十屏。
 export function screenNav(items, label) {
   const live = (items ?? []).filter(Boolean);
-  if (live.length === 0) return "";
+  // 目录可以空（这一屏只有一两个段），但「找」这一格不该跟着消失。
   return (
     '<nav class="snips" aria-label="' + esc(label ?? "这一屏有什么") + '">' +
-    '<span class="snlabel">' + esc(label ?? "跳到") + "</span>" +
-    live.map((one) => '<a class="snip" href="#' + esc(one.id) + '" data-screen="' + esc(one.screen ?? "") + '">' + esc(one.id) +
-      (one.note ? '<i>' + esc(one.note) + "</i>" : "") + "</a>").join("") +
+    (live.length === 0 ? "" : '<span class="snlabel">' + esc(label ?? "跳到") + "</span>" + live.map((one) => '<a class="snip" href="#' + esc(one.id) + '" data-screen="' + esc(one.screen ?? "") + '">' + esc(one.id) +
+      (one.note ? '<i>' + esc(one.note) + "</i>" : "") + "</a>").join("")) +
+    // 找东西：按号或标题过滤这一屏。数据再多一档，也不必先滚一遍。
+    '<input class="find" type="search" placeholder="找 · 号或标题" aria-label="找号或标题" data-find>' +
     "</nav>"
   );
 }

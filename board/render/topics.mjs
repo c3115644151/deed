@@ -40,7 +40,7 @@ export function topicCard(t, points, size, gates) {
       : t.state === "established" && release?.open && release.topic === t.id ? "topic-release"
         : null;
   return (
-    '<li class="qa" id="' + esc(t.id) + '" data-state="' + esc(t.state) + '">' +
+    '<li class="qa" id="' + esc(t.id) + '" data-state="' + esc(t.state) + '" data-q="' + esc((t.id + " " + t.title).toLowerCase()) + '">' +
     '<div class="qhead"><span class="aid">' + esc(t.id) + "</span>" +
     '<span class="qstate">' + WORD[t.state] + "</span>" +
     '<span class="qmeta">' + t.points.length + " 条要点</span></div>" +

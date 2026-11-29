@@ -33,7 +33,7 @@ export function taskRow(task, zone, anchors, session) {
   const batched = Boolean(last && last.batch);
   const judged = judgementOf(session, task);
   return (
-    '<details class="task" data-status="' + task.status + '">' +
+    '<details class="task" data-status="' + task.status + '" data-q="' + esc((task.id + " " + task.title).toLowerCase()) + '">' +
     "<summary>" +
     '<span class="led ' + (LED[task.status] ?? "") + '"></span>' +
     '<span class="tid">' + esc(task.id) + "</span>" +

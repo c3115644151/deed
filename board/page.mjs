@@ -141,6 +141,20 @@ html[data-theme="light"] body {
 }
 .snip:hover { border-color: var(--signal); color: var(--signal); }
 .snip i { font-style: normal; font-size: 10px; color: var(--dim); }
+.snip[hidden] { display: none; }
+.find {
+  position: sticky; right: 0; margin-left: auto; flex: 0 0 auto; width: 200px; padding: 4px 9px;
+  background: var(--sunk); color: var(--ink);
+  border: 1px solid var(--line2); font-family: var(--mono); font-size: 11px; letter-spacing: .04em;
+}
+.find::placeholder { color: var(--dim); }
+.find:focus { border-color: var(--signal); outline: none; }
+[hidden] { display: none !important; }
+/* 已了结的两组：只留一行号，点开才逐条 */
+details.tfold > summary.tgroup { cursor: pointer; list-style: none; margin: 8px 13px 4px; }
+details.tfold > summary.tgroup::-webkit-details-marker { display: none; }
+details.tfold > summary.tgroup:hover { color: var(--ink); }
+details.tfold[open] > summary.tgroup { color: var(--dim); }
 /* 讨论屏把议题与要点放在前面：找议题不该等于翻时间线 */
 .cols.topics-first { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(320px, 460px); gap: 26px; }
 /* 议题正文折起时那一行：与卡片正文同样的字号，不抢标题 */
@@ -248,7 +262,8 @@ details.more > summary::before { content: "▸ "; }
 details.more[open] > summary::before { content: "▾ "; }
 details.more > summary:hover { color: var(--ink); border-color: var(--dim); }
 /* 锚点跳转要落在屏幕上，不被顶栏压住 */
-[id] { scroll-margin-top: 96px; }
+[id] { scroll-margin-top: 84px; }
+.screen { scroll-margin-top: 40px; }
 h1, h2, h3 { scroll-margin-top: 96px; }
 :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 /* 窄屏：三屏标签横排（不换行），议题栏排到时间线上面，屏头竖排。
@@ -475,9 +490,13 @@ body.only-debt .task[data-status="accepted"], body.only-debt .task[data-status="
 </style>`;
 
 export const SCRIPT = `<script>
+// 顶栏那个 STATE 要跟着屏走：网页里切了屏，头部还写「执行」就是两份说法。
+const WORDS = { discuss: "讨论", execute: "执行", accept: "验收" };
 const goto = (name, id) => {
   const tab = document.querySelector('.tab[data-screen="' + name + '"]');
   if (tab) tab.click();
+  const word = document.querySelector("[data-state]");
+  if (word && WORDS[name]) { word.textContent = WORDS[name]; word.setAttribute("data-state", name); }
   const target = id ? document.getElementById(id) : null;
   if (target) setTimeout(() => target.scrollIntoView({ block: "start" }), 0);
 };
@@ -531,6 +550,40 @@ document.addEventListener("click", (event) => {
     tool.textContent = dark ? "暗" : "明";
     tool.setAttribute("aria-pressed", dark ? "true" : "false");
   }
+});
+// 在目录条那个框里打字：把这一屏里不匹配的段、条目、议题收起来。
+// 匹配的是「号 + 标题」那段小写文本（data-q），不是整页 HTML——别让边框颜色之类的字参与。
+const findIn = (screen, word) => {
+  const q = String(word ?? "").trim().toLowerCase();
+  const scope = screen || document;
+  scope.querySelectorAll("[data-q]").forEach((node) => {
+    const hit = q === "" || node.getAttribute("data-q").includes(q);
+    node.toggleAttribute("hidden", !hit);
+  });
+  // 段是骨架，不参与过滤：段号仍是路标，只是里面的条目少了。收着的段里命中一条就替人展开，
+  // 不然筛完看着像「这一段空了」。
+  scope.querySelectorAll(".seg").forEach((seg) => {
+    if (q === "") return;
+    if (seg.querySelector("[data-q]:not([hidden])")) seg.setAttribute("open", "");
+  });
+  scope.querySelectorAll(".snip").forEach((snip) => {
+    const id = String(snip.getAttribute("href") ?? "").slice(1).toLowerCase();
+    snip.toggleAttribute("hidden", q !== "" && !id.includes(q));
+  });
+};
+// 地址里带一句也行：#screen-execute?find=S02.9（与在框里打字走同一段）。
+const findFromHash = () => {
+  const raw = String(location.hash ?? "");
+  const at = raw.indexOf("?find=");
+  if (at < 0) return;
+  const word = decodeURIComponent(raw.slice(at + 6));
+  const box = document.querySelector("[data-find]");
+  if (box) { box.value = word; findIn(box.closest(".screen"), word); }
+};
+document.addEventListener("input", (event) => {
+  const box = event.target.closest("[data-find]");
+  if (!box) return;
+  findIn(box.closest(".screen"), box.value);
 });
 document.addEventListener("submit", (event) => {
   const form = event.target.closest("[data-gate]");
@@ -602,13 +655,21 @@ if (window.EventSource) {
 } else {
   say("离线快照");
 }
-// 带着 #screen-execute 或 #S02.20 这样的地址进来，直接落在那一屏、那一段。
+// 带着 #screen-execute 或 #S02.20 这样的地址进来，直接落在那一屏、那一段；
+// 后面接 ?find=S02.9 就是顺手把这一屏筛一遍（筛在切屏之后，筛的是要落的那一屏）。
 if (location.hash) {
-  const raw = String(location.hash).slice(1);
+  const whole = String(location.hash).slice(1);
+  const cut = whole.indexOf("?");
+  const raw = cut < 0 ? whole : whole.slice(0, cut);
+  const word = cut < 0 ? "" : new URLSearchParams(whole.slice(cut + 1)).get("find") ?? "";
   const named = document.getElementById(raw);
   const asked = /^screen-/.test(raw)
     ? raw.slice(7)
     : named && named.closest(".screen") ? named.closest(".screen").getAttribute("data-screen") : null;
-  if (asked) goto(asked, /^screen-/.test(raw) ? null : raw);
+  if (asked) {
+    goto(asked, /^screen-/.test(raw) ? null : raw);
+    const box = document.querySelector('.screen[data-screen="' + asked + '"] [data-find]');
+    if (box && word) { box.value = word; findIn(box.closest(".screen"), word); }
+  }
 }
 </script>`;

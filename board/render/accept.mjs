@@ -2,7 +2,7 @@
 // 判决卡与期审卡的字面在 verdicts.mjs；这里管怎么摆、什么时候给按钮。
 
 import { goalOf } from "../../core/policy/session.mjs";
-import { check, esc, screenHead, when } from "./parts.mjs";
+import { check, esc, screenHead, screenNav, when } from "./parts.mjs";
 import { periodVerdictCard, verdictCard } from "./verdicts.mjs";
 
 export function acceptScreen(doc, session, config, zone, on, gates) {
@@ -34,6 +34,11 @@ export function acceptScreen(doc, session, config, zone, on, gates) {
   return (
     '<section class="screen' + (on ? " on" : "") + '" data-screen="accept" id="screen-accept">' +
     screenHead("03", "验收", "判过什么、谁判的、还差谁一句话", sealed.length + " 段判过") +
+    // 十九段各带一份结论，这一屏最长的就是这里：目录先给，点一下跳到那一段。
+    screenNav(
+      [...segments].reverse().map((one) => ({ id: one.id, screen: "accept", note: one.verdict ?? "等判决" })),
+      "结论",
+    ) +
     (goal ? '<p class="goal"><span class="k">这一期要做成什么</span>' + esc(goal) + "</p>" : "") +
     '<div class="cols">' +
     '<div class="col">' +

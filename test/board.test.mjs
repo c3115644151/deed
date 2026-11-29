@@ -995,3 +995,17 @@ test("the screen opened for a user step is the one its button lives on", () => {
   assert.ok(html.includes('data-gate="topic-release"'), "按钮要画在某一屏上");
   assert.match(html, /<section class="screen on" data-screen="discuss"/u, "等着按的那一屏是讨论屏，不是执行屏");
 });
+
+// 一屏的目录条旁边要有「找」：翻到几十段之后，靠滚动找是行不通的。
+test("every screen carries a box to find a number by", () => {
+  const html = render();
+  assert.equal((html.match(/<input class="find"[^>]*data-find/g) ?? []).length, 3, "三屏各一个");
+  assert.match(html, /placeholder="找 · 号或标题"/);
+});
+
+// 一段走过几十条之后，「已完成」不该再把要做的那一条推远：折起来，号还在。
+test("a settled group folds its rows but keeps their numbers", () => {
+  const html = render();
+  assert.match(html, /<details class="tfold" data-group="settled"><summary class="tgroup">已完成 · \d+ 条/);
+  assert.match(html, /<details class="tfold" data-group="settled"><summary class="tgroup">已完成 · \d+ 条 · T\d+/);
+});
