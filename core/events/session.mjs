@@ -1,5 +1,5 @@
 // events/session: 一期怎么开、怎么结束；项目声明与审查设置的改动也在这里。
-import { need, MEANING, WHO, contextShape, meaningOf } from "./shape.mjs";
+import { need, MEANING, meaningOf } from "./shape.mjs";
 
 export const KINDS = ["config.change","sign","shelve","goal.set"];
 

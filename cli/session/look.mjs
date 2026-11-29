@@ -1,7 +1,9 @@
 // cli/session/look.mjs：命令层要的几个小查询——这一期是谁、下一个号是什么、一句话怎么拆、命令面长什么样。
 // 它们都是纯函数，凭什么也不改账本。
 import { currentSession, sessionById } from "../../core/policy/session.mjs";
-import { SPEC, ORDER } from "../spec.mjs";
+
+import { SPEC } from "../spec.mjs";
+
 import { fail } from "./report.mjs";
 
 export const session = (doc) => {

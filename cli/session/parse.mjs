@@ -1,29 +1,29 @@
-import fs from "node:fs";
-import path from "node:path";
-import { spawnSync } from "node:child_process";
-import { digest } from "../../core/digest.mjs";
-import { fold } from "../../core/fold.mjs";
-import { onTheSheet } from "../../core/facts/sheet.mjs";
-import { findStaleTasks } from "../../core/stale.mjs";
-import { refused } from "../trace.mjs";
-import { EVENT_VERSION, UnknownKindError, validateEvent } from "../../core/events/index.mjs";
-import { currentVersion, unknownKindNotice } from "../../lib/version.mjs";
-import { projectState } from "../../core/checks.mjs";
-import { treeOf } from "../../lib/tree.mjs";
-import { countIn, tasksIn } from "../../core/policy/task.mjs";
-import { currentSession, goalOf, pressure, reading, sessionById } from "../../core/policy/session.mjs";
-import { debt } from "../../core/policy/sign/debt.mjs";
-import { signBlockers } from "../../core/policy/sign/blockers.mjs";
-import { nextAction } from "../../core/policy/step.mjs";
-import { openSegment } from "../../core/policy/segment.mjs";
-import { reviewOf } from "../../core/policy/review/verdict.mjs";
-import { configDrift } from "../../core/policy/review/drift.mjs";
-import { reviewState } from "../../core/policy/review/state.mjs";
-import { userTurns } from "../../core/facts/turns.mjs";
-import { append, appendMany, paths, readConfigFile, readEvents, withLock } from "../../lib/store.mjs";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import { SPEC, closest } from "../spec.mjs";
-import { stamp0 } from "../../lib/format.mjs";
-import { reject } from "./base.mjs";
+
+
 
 // cli/session/parse.mjs：把命令行那一行认成开关表（SPEC 是唯一的开关来源）。
 // 认不出的开关直接拒，并猜最接近的那一个——拼错的开关被静默吞掉是这里要防的事。

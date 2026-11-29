@@ -4,25 +4,45 @@
 // 一个动作的顺序在动词里：先重放，再落盘。会被拒的动作一个字也不进账本，
 // 所以一次手滑（交付两遍、判一个已封的段）不会把工作区写死。
 import { currentVersion } from "../lib/version.mjs";
+
 import { ensurePanel, panelOff } from "./panel.mjs";
+
 import { ROOT, guard, reject } from "./session.mjs";
+
 import { trace, takeRefusal, refused } from "./trace.mjs";
-import { GROUPS, HEAD, ORDER, SPEC } from "./spec.mjs";
+
+import { GROUPS, HEAD, SPEC } from "./spec.mjs";
+
 import init from "./verbs/init.mjs";
+
 import say from "./verbs/say.mjs";
+
 import reply from "./verbs/reply.mjs";
+
 import point from "./verbs/point.mjs";
+
 import topic from "./verbs/topic.mjs";
+
 import project from "./verbs/project.mjs";
+
 import concepts from "./verbs/concepts.mjs";
+
 import plan from "./verbs/plan.mjs";
+
 import submit from "./verbs/submit.mjs";
+
 import review from "./verbs/review.mjs";
+
 import sign from "./verbs/sign.mjs";
+
 import state from "./verbs/state.mjs";
+
 import check from "./verbs/check.mjs";
+
 import debug from "./verbs/debug.mjs";
+
 import serve from "./verbs/serve.mjs";
+
 import panel from "./verbs/panel.mjs";
 
 // 帮助按三种状态分组：讨论、执行、验收，后面是管理面。组是 SPEC 里的一处数据，

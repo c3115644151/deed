@@ -2,16 +2,22 @@
 // 纯重放：doc 与 ev 进，改 doc；不读盘、不看时钟。
 // 一个 kind 一个函数——加一类事实就是加一个函数，不改别人的分支。
 import { voidIt } from "../../facts/review-state.mjs";
+
 import { pass, plan, reopen, seal } from "../../facts/segment-state.mjs";
+
 import { acceptIn, backToTodo } from "../../facts/task-state.mjs";
-import { meaningOf, MEANING } from "../../events/index.mjs";
+
+
 import { noway } from "../../facts/errors.mjs";
-import { sessionOf, taken } from "../../facts/session.mjs";
-import { segmentById, segmentOf, nextSegment, nextOpen, settle, sealed, editable } from "../../facts/segment.mjs";
-import { awaitingVerdict } from "../../facts/review.mjs";
-import { taskOf, rederive, lastResultOf, settledSince } from "../../facts/task.mjs";
-import { onTheSheet } from "../../facts/sheet.mjs";
-import { awaitingJudgement } from "../../facts/review.mjs";
+
+import { sessionOf } from "../../facts/session.mjs";
+
+import { segmentById, nextSegment, sealed } from "../../facts/segment.mjs";
+
+
+import { taskOf, rederive } from "../../facts/task.mjs";
+
+
 
 export const HANDLERS = {
   "segment.plan": (doc, ev) => {        const session = sessionOf(doc, ev);

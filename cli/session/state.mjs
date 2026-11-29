@@ -1,31 +1,48 @@
 import fs from "node:fs";
+
 import path from "node:path";
-import { spawnSync } from "node:child_process";
-import { digest } from "../../core/digest.mjs";
+
+
+
 import { fold } from "../../core/fold.mjs";
-import { onTheSheet } from "../../core/facts/sheet.mjs";
-import { findStaleTasks } from "../../core/stale.mjs";
-import { refused } from "../trace.mjs";
-import { EVENT_VERSION, UnknownKindError, validateEvent } from "../../core/events/index.mjs";
-import { currentVersion, unknownKindNotice } from "../../lib/version.mjs";
+
+
+
+
+
+
 import { projectState } from "../../core/checks.mjs";
+
 import { treeOf } from "../../lib/tree.mjs";
-import { countIn, tasksIn } from "../../core/policy/task.mjs";
-import { currentSession, goalOf, pressure, reading, sessionById } from "../../core/policy/session.mjs";
+
+import { countIn } from "../../core/policy/task.mjs";
+
+import { currentSession, goalOf, pressure, reading } from "../../core/policy/session.mjs";
+
 import { debt } from "../../core/policy/sign/debt.mjs";
+
 import { signBlockers } from "../../core/policy/sign/blockers.mjs";
+
 import { nextAction } from "../../core/policy/step.mjs";
+
 import { openSegment } from "../../core/policy/segment.mjs";
-import { reviewOf } from "../../core/policy/review/verdict.mjs";
+
+
 import { configDrift } from "../../core/policy/review/drift.mjs";
-import { reviewState } from "../../core/policy/review/state.mjs";
+
+
 import { userTurns } from "../../core/facts/turns.mjs";
-import { append, appendMany, paths, readConfigFile, readEvents, withLock } from "../../lib/store.mjs";
-import { SPEC, closest } from "../spec.mjs";
+
+import { paths, readConfigFile } from "../../lib/store.mjs";
+
+
 import { stamp0 } from "../../lib/format.mjs";
+
 import { ROOT } from "./base.mjs";
+
 import { showSegments } from "./segments.mjs";
-import { commandSurface, show, split } from "../session.mjs";
+
+import { show } from "../session.mjs";
 
 // cli/session/state.mjs：deed state 印出来的那几屏字——这一期、下一步、段与条目、欠着什么。
 // 它只印，不算：该谁动由 core/policy/step.mjs 说，这里照抄。

@@ -1,5 +1,5 @@
 // events/topic: 议题的三种行——创建、确认成立、确认出口。
-import { need, MEANING, WHO, contextShape, meaningOf } from "./shape.mjs";
+import { need, MEANING, meaningOf } from "./shape.mjs";
 
 export const KINDS = ["topic.create","topic.establish","topic.release"];
 

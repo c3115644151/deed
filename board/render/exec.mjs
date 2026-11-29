@@ -2,8 +2,11 @@
 // 屏本身只管「有没有段、现在开着哪段」；段里的条目与审查在 segmentcard.mjs。
 
 import { openSegment } from "../../core/policy/segment.mjs";
+
 import { turnNumbers } from "../../core/facts/turns.mjs";
-import { esc, screenHead } from "./parts.mjs";
+
+import { screenHead } from "./parts.mjs";
+
 import { segmentBlock } from "./segmentcard.mjs";
 
 // 讨论屏里哪些锚点是真的：活着的要点、全部议题、每一轮人话。

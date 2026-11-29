@@ -1,14 +1,21 @@
 // replay/work/carry: 把没做完的条目改到下一段——以及把它拿回来。
 import { roster } from "../../facts/session-state.mjs";
+
 import { moveTo } from "../../facts/task-state.mjs";
+
 import { meaningOf, MEANING } from "../../events/index.mjs";
+
 import { noway } from "../../facts/errors.mjs";
-import { sessionOf, taken } from "../../facts/session.mjs";
-import { segmentById, segmentOf, nextSegment, nextOpen, settle, sealed, editable } from "../../facts/segment.mjs";
+
+import { sessionOf } from "../../facts/session.mjs";
+
+import { nextSegment, settle, editable } from "../../facts/segment.mjs";
+
 import { awaitingVerdict } from "../../facts/review.mjs";
-import { taskOf, rederive, lastResultOf, settledSince } from "../../facts/task.mjs";
-import { onTheSheet } from "../../facts/sheet.mjs";
-import { awaitingJudgement } from "../../facts/review.mjs";
+
+import { taskOf } from "../../facts/task.mjs";
+
+
 
 // 只在「这一段已经关了、下段还没开」的时候挪：挪进一个已经出过清单的段，那份清单当场过期。
 

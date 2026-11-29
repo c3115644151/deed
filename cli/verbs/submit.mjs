@@ -1,16 +1,28 @@
 import fs from "node:fs";
-import { spawnSync } from "node:child_process";
+
+
 import path from "node:path";
+
 import { nextAction } from "../../core/policy/step.mjs";
+
 import { sessionById } from "../../core/policy/session.mjs";
+
 import { changedPaths, rel, workspaceFingerprint, writeSnapshot } from "../../lib/store.mjs";
+
 import { prints, weigh } from "../pins.mjs";
+
 import { draft as planDraft, parse as parsePlan } from "../plan.mjs";
+
 import { checkLanded } from "../../lib/landed.mjs";
+
 import { ROOT, parse, load, transactMany, targetSession, nextId, fail, guard, undoesOf, commandSurface } from "../session.mjs";
+
 import { numbersRefusal, planEvents } from "../submit-body.mjs";
+
 import { cachedRun, runExpectations, runOnce, reusedRun, writeRunCache } from "../submit/run.mjs";
+
 import { echoEach } from "../submit/echo.mjs";
+
 import { runGate } from "../submit/gate.mjs";
 
 // 这个 verb 只做记账：读盘、真跑 --run 与 期望、称字节、写账本、重画清单、印话。

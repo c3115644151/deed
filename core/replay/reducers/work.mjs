@@ -2,17 +2,23 @@
 // 第二件事（交付、撤回、延后、放弃）在 delivery.mjs——那是状态的转向，不是记账。
 // 纯重放：doc 与 ev 进，改 doc；不读盘、不看时钟。
 import { bumpCriteria, setCriteria, setOrder, setSource, setTitle } from "../../facts/task-state.mjs";
+
 import { exportTo } from "../../facts/topic-state.mjs";
-import { meaningOf, MEANING } from "../../events/index.mjs";
+
+
 import { noway } from "../../facts/errors.mjs";
+
 import { sessionOf, taken } from "../../facts/session.mjs";
-import { segmentById, segmentOf, nextSegment, nextOpen, settle, sealed, editable } from "../../facts/segment.mjs";
-import { awaitingVerdict } from "../../facts/review.mjs";
-import { taskOf, rederive, lastResultOf, settledSince } from "../../facts/task.mjs";
-import { onTheSheet } from "../../facts/sheet.mjs";
-import { awaitingJudgement } from "../../facts/review.mjs";
+
+import { segmentOf, editable } from "../../facts/segment.mjs";
+
+
+import { taskOf } from "../../facts/task.mjs";
+
+
 
 import { CARRY_HANDLERS } from "./work-carry.mjs";
+
 export const HANDLERS = {
   ...CARRY_HANDLERS,
   "task.add": (doc, ev) => {        const session = sessionOf(doc, ev);

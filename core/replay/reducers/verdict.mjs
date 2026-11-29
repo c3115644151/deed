@@ -1,19 +1,28 @@
 // review 域（二）：结论落下与被推翻。清单的发出与撤回在 brief.mjs。
 // 纯重放：doc 与 ev 进，改 doc；不读盘、不看时钟。
 import { judged } from "../../facts/segment-state.mjs";
+
 import { reopenOnly, unsettle } from "../../facts/segment-state.mjs";
+
 import { overturnedBy, superseded } from "../../facts/review-state.mjs";
+
 import { acceptIn, reopenIn } from "../../facts/task-state.mjs";
-import { meaningOf, MEANING } from "../../events/index.mjs";
+
+import { meaningOf } from "../../events/index.mjs";
+
 import { noway } from "../../facts/errors.mjs";
+
 import { applyVerdict } from "../verdict/apply.mjs";
+
 import { checkVerdict } from "../verdict/check.mjs";
-import { sessionOf, taken } from "../../facts/session.mjs";
-import { segmentById, segmentOf, nextSegment, nextOpen, settle, sealed, editable } from "../../facts/segment.mjs";
-import { awaitingVerdict } from "../../facts/review.mjs";
-import { taskOf, rederive, lastResultOf, settledSince } from "../../facts/task.mjs";
-import { onTheSheet } from "../../facts/sheet.mjs";
-import { awaitingJudgement } from "../../facts/review.mjs";
+
+import { sessionOf } from "../../facts/session.mjs";
+
+import { segmentById } from "../../facts/segment.mjs";
+
+
+
+
 
 export const HANDLERS = {
   "review.log": (doc, ev) => {        const session = sessionOf(doc, ev);

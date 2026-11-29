@@ -1,5 +1,5 @@
 // events/legacy: 只读。旧账本里还有这几种行，命令面已经不再产生它们。
-import { need, MEANING, WHO, contextShape, meaningOf } from "./shape.mjs";
+import { need, MEANING, meaningOf } from "./shape.mjs";
 
 export const KINDS = ["ask.raise","ask.resolve","ask.withdraw"];
 

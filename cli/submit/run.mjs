@@ -1,12 +1,18 @@
 // cli/submit/run.mjs：真跑一条命令，并把它的数读出来（--run 与「期望：」都走这里）。
 // 它动的是真的工作区——这是 io 那一侧的东西，所以留在 cli 层，不进 core。
 import { spawnSync } from "node:child_process";
+
 import fs from "node:fs";
+
 import path from "node:path";
-import { rel, workspaceFingerprint } from "../../lib/store.mjs";
-import { prints } from "../pins.mjs";
+
+import { workspaceFingerprint } from "../../lib/store.mjs";
+
+
 import { ROOT, fail } from "../session.mjs";
+
 import { expectLines } from "../submit-body.mjs";
+
 export const summary = (text) => {
   const num = (name) => {
     const hit = new RegExp("(?:^# " + name + " |\u2139 " + name + " )(\\d+)", "mu").exec(text);

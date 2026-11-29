@@ -1,7 +1,10 @@
 import fs from "node:fs";
+
 import path from "node:path";
+
 import { randomUUID } from "node:crypto";
-import { detailOutcome, sayOutcome } from "../../core/policy/phrase/outcome.mjs";
+
+import { detailOutcome } from "../../core/policy/phrase/outcome.mjs";
 
 // 审查者落完结论，得有人把作者叫回来。账本里出现"结论"这一行就是那一刻：
 // 适配器盯着它，出现了就开一轮，把结论说成一句人话。不猜、不转述——只说账本上有的事实。

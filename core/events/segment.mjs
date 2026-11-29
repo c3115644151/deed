@@ -1,5 +1,5 @@
 // events/segment: 段的开与关，以及旧账本里 judge.* 那两种结局。
-import { need, MEANING, WHO, contextShape, meaningOf } from "./shape.mjs";
+import { need, MEANING, meaningOf } from "./shape.mjs";
 
 export const KINDS = ["segment.plan","segment.seal","judge.pass","judge.rework"];
 

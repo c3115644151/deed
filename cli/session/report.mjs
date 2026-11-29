@@ -1,29 +1,33 @@
-import fs from "node:fs";
-import path from "node:path";
-import { spawnSync } from "node:child_process";
-import { digest } from "../../core/digest.mjs";
-import { fold } from "../../core/fold.mjs";
-import { onTheSheet } from "../../core/facts/sheet.mjs";
-import { findStaleTasks } from "../../core/stale.mjs";
+
+
+
+
+
+
+
 import { refused } from "../trace.mjs";
-import { EVENT_VERSION, UnknownKindError, validateEvent } from "../../core/events/index.mjs";
+
+import { UnknownKindError } from "../../core/events/index.mjs";
+
 import { currentVersion, unknownKindNotice } from "../../lib/version.mjs";
-import { projectState } from "../../core/checks.mjs";
-import { treeOf } from "../../lib/tree.mjs";
-import { countIn, tasksIn } from "../../core/policy/task.mjs";
-import { currentSession, goalOf, pressure, reading, sessionById } from "../../core/policy/session.mjs";
-import { debt } from "../../core/policy/sign/debt.mjs";
-import { signBlockers } from "../../core/policy/sign/blockers.mjs";
-import { nextAction } from "../../core/policy/step.mjs";
-import { openSegment } from "../../core/policy/segment.mjs";
-import { reviewOf } from "../../core/policy/review/verdict.mjs";
-import { configDrift } from "../../core/policy/review/drift.mjs";
-import { reviewState } from "../../core/policy/review/state.mjs";
-import { userTurns } from "../../core/facts/turns.mjs";
-import { append, appendMany, paths, readConfigFile, readEvents, withLock } from "../../lib/store.mjs";
-import { SPEC, closest } from "../spec.mjs";
-import { stamp0 } from "../../lib/format.mjs";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import { Refusal } from "../../core/facts/errors.mjs";
+
 import { Refused, reject } from "./base.mjs";
 
 // cli/session/report.mjs：命令被拒时怎么说话——一句给屏幕、一句给观察层、一句给调用方。

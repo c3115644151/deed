@@ -1,30 +1,40 @@
 import fs from "node:fs";
+
 import path from "node:path";
-import { spawnSync } from "node:child_process";
-import { digest } from "../../core/digest.mjs";
+
+
+
 import { fold } from "../../core/fold.mjs";
+
 import { onTheSheet } from "../../core/facts/sheet.mjs";
-import { findStaleTasks } from "../../core/stale.mjs";
+
+
 import { refused } from "../trace.mjs";
-import { EVENT_VERSION, UnknownKindError, validateEvent } from "../../core/events/index.mjs";
-import { currentVersion, unknownKindNotice } from "../../lib/version.mjs";
-import { projectState } from "../../core/checks.mjs";
-import { treeOf } from "../../lib/tree.mjs";
-import { countIn, tasksIn } from "../../core/policy/task.mjs";
-import { currentSession, goalOf, pressure, reading, sessionById } from "../../core/policy/session.mjs";
-import { debt } from "../../core/policy/sign/debt.mjs";
-import { signBlockers } from "../../core/policy/sign/blockers.mjs";
-import { nextAction } from "../../core/policy/step.mjs";
-import { openSegment } from "../../core/policy/segment.mjs";
-import { reviewOf } from "../../core/policy/review/verdict.mjs";
-import { configDrift } from "../../core/policy/review/drift.mjs";
-import { reviewState } from "../../core/policy/review/state.mjs";
-import { userTurns } from "../../core/facts/turns.mjs";
-import { append, appendMany, paths, readConfigFile, readEvents, withLock } from "../../lib/store.mjs";
-import { SPEC, closest } from "../spec.mjs";
-import { stamp0 } from "../../lib/format.mjs";
-import { ROOT, reject, stamp } from "./base.mjs";
-import { fail, guard } from "./report.mjs";
+
+import { EVENT_VERSION, validateEvent } from "../../core/events/index.mjs";
+
+import { currentVersion } from "../../lib/version.mjs";
+
+
+
+
+import { currentSession, sessionById } from "../../core/policy/session.mjs";
+
+
+
+
+
+
+
+
+
+import { append, appendMany, readEvents, withLock } from "../../lib/store.mjs";
+
+
+
+import { ROOT, stamp } from "./base.mjs";
+
+import { fail } from "./report.mjs";
 
 // cli/session/write.mjs：记账这条路——先拦住会被重放拒掉的行，再落盘。
 // 冻结的段、绑定的工作区、同一条命令跑两次：三种拒绝都发生在这里，账本从不先写后判。

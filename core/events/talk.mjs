@@ -1,5 +1,5 @@
 // events/talk: 谁说了什么。turn 是人开口的那一轮，reply 是我这一侧的原话，point 是从原文里挑出来的要点。
-import { need, MEANING, WHO, contextShape, meaningOf } from "./shape.mjs";
+import { need, MEANING, WHO, meaningOf } from "./shape.mjs";
 
 export const KINDS = ["reply","turn","point.add"];
 
