@@ -17,17 +17,11 @@ import { needsPeriodReview, lastPeriodBrief } from "../core/policy/period.mjs";
 // 与命令行同一个实现，但**不经过命令行**——账本里 by/via 记的是「人在面板上按的」，
 // 这一点只有在面板进程自己写的时候才是事实。
 import { fold } from "../core/fold.mjs";
+import { reviewStart } from "./gate/review-start.mjs";
+import { startSheet } from "./gate/shared.mjs";
+import { periodReview } from "./gate/period-review.mjs";
 import { readEvents } from "../lib/store.mjs";
 const foldEvents = (root) => fold(readEvents(root));
-
-// 出一份清单并把这一行记进账本：规划与命令行动词的同一份实现（lib/brief）。
-const startSheet = (root, build, made) => {
-  const brief = rel(root, made.file);
-  const guide = rel(root, made.guideFile);
-  const written = record(root, (doc, at) => build(doc, at, brief, guide), { at: made.at });
-  writeBrief(made, brief);
-  return written;
-};
 
 // 手里那一份交出去、还没人回答：这一段此刻在判，按钮不该亮。
 const handOut = (session, segmentId) => awaitingVerdict(session, segmentById(session, segmentId));
@@ -118,80 +112,8 @@ const notesAfterSign = (doc, sessionId) => {
 
 export function applyGate(root, action = {}) {
   const kind = String(action.action ?? "");
-  if (kind === "review-start") {
-    // 面板上那一格本来就长在收活的那一段上：不写段号就是它。
-    const asked = String(action.segment ?? "").trim();
-    const doc0 = foldEvents(root);
-    const id = asked || (openSegment(sessionOf(doc0, action.session ?? null))?.id ?? "");
-    if (!id) demand("现在没有正在做的段：没有可审的东西");
-    const { doc } = { doc: foldEvents(root) };
-    const session = sessionOf(doc, action.session ?? null);
-    if (!session) demand("还没有在推进的一期");
-    const seg = session.segments.find((one) => one.id === id);
-    if (!seg) demand("账本里没有段 " + id);
-    if (seg.closedAt !== null) demand(id + " 已经判过了");
-    // 清单预排的段只在队列里：前面那段判过、关闭之后它才接过活。轮到它之前，
-    // 面板这一格也不该能按——判的是一个还不收活的段，等于拿一份清单问一个还没成形的问题。
-    if (queuedSegments(session).some((one) => one.id === id))
-      demand(id + " 还没轮到（现在收活的是 " + (openSegment(session)?.id ?? "（没有）") + "）：清单预排的那一段只记条目");
-    // 已经有一份在手上：按第二次只是把路径再报一遍，不是再写一份。
-    if (handOut(session, id))
-      // 没有新的一行可报：按第二次只是把手上那份的路径再说一遍。回执不带 ev，免得
-      // 屏上写成「又记了一条」。
-      return { ok: true, said: id + " 已经出过清单，正在判：" + String(lastBrief(session, id).brief), ev: null };
-    if (!needsReview(doc.config, session, seg)) demand(id + " 没有新改动要审");
-    const at = action.at ?? new Date().toISOString();
-    const made = planBrief(root, session, seg, at);
-    const written = startSheet(
-      root,
-      () => ({
-        k: "review.brief",
-        s: session.id,
-        segment: id,
-        brief: rel(root, made.file),
-        guide: rel(root, made.guideFile),
-        tasks: made.todo,
-        by: "user",
-        via: "panel",
-      }),
-      made,
-    );
-    const nth = session.briefs.filter((b) => (b.segment ?? null) === id).length + 1;
-    const prior = lastBrief(session, id);
-    const lines = [
-      ...noticeOf(action.notice ?? "none", prior?.brief ?? ""),
-      "审查清单 · " + rel(root, made.file) + "（审什么）· " + id + " 的第 " + nth + " 份",
-      "  角色包 · " + rel(root, made.guideFile) + "（怎么审）· 两份一起交给审查者",
-      ...hintOf(nth),
-    ];
-    return { ...written, ok: true, said: lines.join("\n") };
-  }
-  if (kind === "period-review") {
-    const { doc } = { doc: foldEvents(root) };
-    const session = sessionOf(doc, action.session ?? null);
-    if (!session) demand("还没有在推进的一期");
-    if (!needsPeriodReview(session)) demand("这一期还不到期审的时候");
-    const handed = lastPeriodBrief(session);
-    if (handed && handed.answeredBy === null && handed.withdrawnAt === undefined)
-      return { ok: true, said: "期审清单已经出过，正在判：" + String(handed.brief), ev: null };
-    const at = action.at ?? new Date().toISOString();
-    const made = planWhole(root, session, at);
-    const written = startSheet(
-      root,
-      () => ({
-        k: "review.brief",
-        s: session.id,
-        scope: "session",
-        goal: session.goal?.text ?? "这一期没有写下目的",
-        brief: rel(root, made.file),
-        guide: rel(root, made.guideFile),
-        by: "user",
-        via: "panel",
-      }),
-      made,
-    );
-    return { ...written, ok: true, said: "期审清单 · " + rel(root, made.file) + "（审什么）· " + session.id + " 的第 " + (session.briefs.filter((b) => b.scope === "session").length + 1) + " 份" };
-  }
+  if (kind === "review-start") return reviewStart(root, action);
+  if (kind === "period-review") return periodReview(root, action);
   if (kind === "sign") {
     if (!String(action.words ?? "").trim()) demand("签收要写一句原话：这就是你为这一期签下的那句话");
     const written = record(

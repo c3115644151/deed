@@ -216,3 +216,6 @@
 | `core/policy/gate/queued.mjs` | 排在队里的段只记条目，交付等轮到 |
 | `adapters/dsh/prompt.mjs` | 交给审查者的那几行字：第一份与复审 |
 | `adapters/dsh/spawn.mjs` | 起一个审查者：三种 API 按能力挑 |
+| `board/gate/shared.mjs` | 六个闸共用的四件小事 |
+| `board/gate/review-start.mjs` | 面板上「开始审查」：出一份段审清单 |
+| `board/gate/period-review.mjs` | 面板上「整期审」：出一份期审清单 |
