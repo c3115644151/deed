@@ -107,6 +107,11 @@ export const SPEC = {
       "deed check --gates [名字…]   按账本里的 gates 顺序跑门，没过就退出码 1",
     ],
   },
+  concepts: {
+    flags: ["write"],
+    booleans: ["write"],
+    usage: ["deed concepts            一个概念落在哪些文件（写者 + 读到它的地方）", "deed concepts --write     把这份索引写进 docs/CONCEPTS.md"],
+  },
   project: {
     flags: ["shape", "background", "layers", "parts", "extras", "why"],
     usage: [
@@ -135,7 +140,7 @@ export const GROUPS = [
   { title: "讨论 · 把讨论说清", verbs: ["say", "reply", "point", "topic"] },
   { title: "执行 · 把说清的做出来", verbs: ["plan", "submit"] },
   { title: "验收 · 判它过没过", verbs: ["review", "sign"] },
-  { title: "管理 · 装它、看它、声明它", verbs: ["init", "project", "state", "check", "debug", "serve", "panel"] },
+  { title: "管理 · 装它、看它、声明它", verbs: ["init", "project", "concepts", "state", "check", "debug", "serve", "panel"] },
 ];
 
 export const ORDER = GROUPS.flatMap((one) => one.verbs);

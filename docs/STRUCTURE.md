@@ -77,6 +77,7 @@
 | `cli/topic/show.mjs` | cli/topic/show.mjs |
 | `cli/trace.mjs` | trace |
 | `cli/verbs/check.mjs` | 体检 |
+| `cli/verbs/concepts.mjs` | 一个概念的改动半径 |
 | `cli/verbs/debug.mjs` | （还没写：补一句它回答什么） |
 | `cli/verbs/init.mjs` | Printing the block is the only way deed helps  |
 | `cli/verbs/panel.mjs` | 一条命令只说一件事 |
