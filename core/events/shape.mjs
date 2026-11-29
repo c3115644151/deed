@@ -5,6 +5,9 @@ export const EVENT_VERSION = 38;
 export const WHO = ["user"];
 
 export const MEANING = {
+  // 出清单一律在面板上按，通道记号只收 panel（"auto" 那一版 agent 能自己出清单）。
+  // 第 40 版之前的行里还有 auto，那些行按当时的写法读。
+  viaPanelOnly: 40,
   // 不合格必须点名要重做的条目；pass 当场关闭这一段（打回不再是另一条命令）。
   namedFail: 3,
   // 签收核对打回时点名的是段号，不是段里的条目。
