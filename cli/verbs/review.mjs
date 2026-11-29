@@ -2,17 +2,15 @@
 // 这个 verb 只做外壳：读盘、记账、印话，按 plan.mode 一步步执行。
 // 「这一次该做什么、立不立得住」全在 cli/review/：route 分路，其余每个文件问一个问题。
 //
-// 对外行为与从前一样：--due 的一行 JSON、--skip 的封存、
-// 两份清单的路径与下一步话术、账本事件形状，都没有动。
+// 对外行为：「--due 的一行 JSON、--skip 的封存、结论怎么落、账本事件形状」都在这里执行；
+// 出两份清单（段审与期审）不在这里——那件事只在面板上按（cli/review/*-sheet.mjs 第一句就拒）。
 
 import fs from "node:fs";
 
 import path from "node:path";
 
 
-import { rel } from "../../lib/store.mjs";
-
-import { hintOf, noticeOf, planBrief, planWhole, removeScratch, writeBrief } from "../../lib/brief.mjs";
+import { removeScratch } from "../../lib/brief.mjs";
 
 import { draft as planDraft } from "../plan.mjs";
 
@@ -20,7 +18,7 @@ import { nextLine } from "../command.mjs";
 
 import { reviewPlan } from "../review/route.mjs";
 
-import { ROOT, stamp, parse, load, split, list, transact, targetSession, fail, guard } from "../session.mjs";
+import { ROOT, parse, load, split, list, transact, targetSession, fail, guard } from "../session.mjs";
 
 
 // 结论一落，这一段的样子就变了：清单是账本画出来的，文件里还勾着的那几条会让

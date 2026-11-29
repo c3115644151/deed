@@ -62,8 +62,6 @@ export function nextSegment(session, at, carried = false) {
 // 这一段手上那份清单还没人回答：它就是等结论的样子。清单里写新条目时也要问同一句
 // ——新条目落不落进这一段，只由这里说得算。
 
-export const nextOpen = (session) => session.segments.filter((one) => one.closedAt === null).at(-1) ?? null;
-
 // 空着的"下一段"不是一个段：它是某次改段开出来又没接住活的格子，留着会让下一条新活
 // 落进一个谁也没打算做的段。
 

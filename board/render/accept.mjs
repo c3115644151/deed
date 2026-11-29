@@ -1,7 +1,6 @@
 // accept: 验收屏——每段的结论卡、期审、以及签收要做的那几条。
 // 判决卡与期审卡的字面在 verdicts.mjs；这里管怎么摆、什么时候给按钮。
 
-import { lastPeriodBrief, needsPeriodReview, periodFresh } from "../../core/policy/period.mjs";
 import { goalOf } from "../../core/policy/session.mjs";
 import { takingSegment } from "../../core/policy/segment.mjs";
 import { check, esc, screenHead, when } from "./parts.mjs";
