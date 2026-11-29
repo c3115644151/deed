@@ -1,5 +1,5 @@
 // 账本只有一个入口：lib/record 的 record / recordMany，闸在 core/policy/gate/write。
-// 这里钉住的是「门本身」——命令面与面板都从这条路过，任何一边少了闸，这两条用例会红。
+// 这里看住的是「门本身」——命令面与面板都从这条路过，任何一边少了闸，这两条用例会红。
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

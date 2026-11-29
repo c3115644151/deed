@@ -105,6 +105,8 @@ test("the panel draws exactly the open confirmation, and absorbed points leave t
 
 test("the two panel gates write panel-signed lines and refuse to be pressed twice", () => {
   const root = workspace("discussion-gates");
+  // 先落审查设置：账本有设置才谈得上往里写（面板与命令行走同一扇门）。
+  append(root, { v: 1, at: T(1), k: "config.change", s: null, key: "review", from: null, to: { required: [], exempt: [] }, why: "基线", by: "agent" });
   for (const ev of [turn(1, "聊"), point(2, "P1", "一句"), point(3, "P2", "两句"),
     create(4, "I1", "三层", ["P1", "P2"], "正文")]) append(root, ev);
   const before = fold(readEvents(root));
