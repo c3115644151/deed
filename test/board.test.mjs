@@ -1,7 +1,8 @@
 import { gatesOf } from "../core/policy/gates.mjs";
 import { nextAction as stepOf } from "../core/policy/step.mjs";
 import { dueSegment } from "../core/policy/review/due-segment.mjs";
-import { queuedSegments, stageOf, takingSegment } from "../core/policy/segment.mjs";
+import { queuedSegments, takingSegment } from "../core/policy/segment.mjs";
+import { stageOf } from "../core/policy/stage.mjs";
 import { EVENT_VERSION } from "../core/events/index.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";

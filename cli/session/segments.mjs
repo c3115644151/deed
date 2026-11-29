@@ -3,19 +3,14 @@
 import { countIn } from "../../core/policy/task.mjs";
 import { frontOf } from "../../core/policy/session.mjs";
 import { reviewOf } from "../../core/policy/review/verdict.mjs";
-import { reviewState } from "../../core/policy/review/state.mjs";
+import { stageOf, STAGE } from "../../core/policy/stage.mjs";
 import { findStaleTasks } from "../../core/stale.mjs";
 import { stamp0 } from "../../lib/format.mjs";
 import { commandSurface } from "./look.mjs";
 
-export const REVIEW_LABEL = {
-  exempt: "免审（全部落在 exempt）",
-  missing: "要审 · 结论还没记下来",
-  pass: "审查通过",
-  fail: "不合格 · 退回",
-  rework: "退回重做",
-  stale: "结论旧了（之后又交过活）",
-};
+// 「这一段此刻是什么样」只问 stageOf：面板卡片与这一屏说的是同一个词。
+// 从前这一屏走 reviewState（"要审 · 结论还没记下来"），而卡片走 stageOf（"在判"），
+// 同一段在两处说两句话。
 
 const MARK = { todo: "○", done: "●", accepted: "✓", deferred: "…", dropped: "×" };
 
@@ -45,7 +40,7 @@ export function showSegments(config, open, shown) {
   console.log(
     "  段 " + shown.id + " · 开于 " + stamp0(shown.openedAt) + " · " + count.total + " 条（未做 " + count.todo + " · 已交付 " + (count.done + count.accepted) + "）· " + (shown.closedAt
       ? (shown.verdict === "exempt" ? "免审 · " : "判过 · ") + stamp0(shown.closedAt)
-      : REVIEW_LABEL[reviewState(config, open, shown)]),
+      : STAGE[stageOf(open, shown, config)]),
   );
   const front = frontOf(open, shown);
   const unmetOf = (task) => front.unmet.find((one) => one.task.id === task.id) ?? null;

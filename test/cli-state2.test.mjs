@@ -210,7 +210,7 @@ test("removing a file nobody can weigh is not a small change", () => {
   fs.writeFileSync(path.join(cwd, "docs", "big.md"), "x".repeat(15000));
   addTask(cwd, "写一份一万五的文档", "它在");
   assert.equal(deliverTask(cwd, "T1", "写了 docs/big.md", { file: "docs/big.md" }).status, 0);
-  assert.match(deed(cwd, "state").stdout, /免审（全部落在 exempt）/u, "一万五千字节落在免审路径上，本来不用审");
+  assert.match(deed(cwd, "state").stdout, /免审/u, "一万五千字节落在免审路径上，本来不用审");
 
   addTask(cwd, "再把它删掉", "它不在了");
   fs.rmSync(path.join(cwd, "docs", "big.md"));

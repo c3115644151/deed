@@ -25,7 +25,8 @@ import { signBlockers } from "../../core/policy/sign/blockers.mjs";
 
 import { nextAction } from "../../core/policy/step.mjs";
 
-import { openSegment, stageOf, takingSegment } from "../../core/policy/segment.mjs";
+import { openSegment, takingSegment } from "../../core/policy/segment.mjs";
+import { stageOf } from "../../core/policy/stage.mjs";
 
 
 import { configDrift } from "../../core/policy/review/drift.mjs";

@@ -7,7 +7,7 @@ import { groupsOf } from "../../core/policy/session.mjs";
 import { reviewOf } from "../../core/policy/review/verdict.mjs";
 import { reviewState } from "../../core/policy/review/state.mjs";
 
-import { STAGE, stageOf } from "../../core/policy/segment.mjs";
+import { STAGE, stageOf } from "../../core/policy/stage.mjs";
 import { byOrder, countIn } from "../../core/policy/task.mjs";
 import { STAMP, esc, tag, when } from "./parts.mjs";
 import { findingList } from "./findings.mjs";

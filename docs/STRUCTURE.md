@@ -158,7 +158,8 @@
 | `core/policy/review/task-needs.mjs` | policy/review/task-needs |
 | `core/policy/review/verdict.mjs` | policy/review/verdict |
 | `core/policy/review/weight.mjs` | policy/review/weight |
-| `core/policy/segment.mjs` | policy/segment |
+| `core/policy/segment.mjs` | policy/segment——哪一段收活、还收不收新条目 |
+| `core/policy/stage.mjs` | policy/stage——这一段此刻是什么样（卡片、状态屏、清单上那句「还没轮到」） |
 | `core/policy/session.mjs` | policy/session |
 | `core/policy/sign/blockers.mjs` | policy/sign/blockers |
 | `core/policy/sign/debt.mjs` | policy/sign/debt |

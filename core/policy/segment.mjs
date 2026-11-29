@@ -3,6 +3,7 @@ import { tasksIn } from "./task.mjs";
 import { awaitingJudgement, awaitingVerdict } from "../facts/review.mjs";
 import { landingOf } from "../facts/segment.mjs";
 import { verdictStands } from "./review/stands.mjs";
+import { needsReview, reviewable } from "./review/gate.mjs";
 
 
 export const openSegment = (session) => session?.segments.find((one) => one.closedAt === null) ?? null;
@@ -28,34 +29,6 @@ export const queuedSegments = (session) => {
   const take = takingSegment(session);
   return (session?.segments ?? []).filter((one) => one !== take && one.closedAt === null && one.plannedAt !== null);
 };
-
-// 这一段此刻是什么样：面板上的格、状态屏的标签、清单上那句"还没轮到"，都从这里取。
-// 一处定义，五处只印——同一个段在卡片上叫"在判"、在状态屏叫"清单发出去、等结论"，
-// 读的人以为说的是两件事。
-export const STAGE = {
-  closed: "已关闭",
-  judging: "在判",
-  waiting: "等判决",
-  stale: "要重审",
-  queued: "等前面",
-  sealed: "免审",
-  taking: "收活",
-};
-
-export const stageOf = (session, segment, config) => {
-  if (!segment) return "taking";
-  if (segment.closedAt !== null) return "closed";
-  if (awaitingVerdict(session, segment)) return "judging";
-  if (awaitingJudgement(session, segment)) return verdictStands(session, segment) ? "waiting" : "stale";
-  if (segment.verdict === "pass" && !verdictStands(session, segment)) return "stale";
-  if (segment.verdict === "exempt") return "sealed";
-  // 收活的那一段是「新活会落进去的那一节」，与 facts 的落点同一个判断：
-  // takingSegment 回答的是清单排版用的老问题，两者在"手上那批停着"时不是同一段。
-  const land = landingOf(session);
-  if (land && land.id === segment.id) return "taking";
-  return "queued";
-};
-
 
 // 一段最多放这么多条——说的只是**第一次**：最初担心的是第一份清单就被塞进几十条，
 // 审查者一次读不完，判就成了走过场。所以这个数只在"这一段还没进过审查"时算数；
