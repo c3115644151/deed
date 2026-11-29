@@ -6,6 +6,7 @@
 // editing the plan is not a change to the workspace, it is a change to say what
 // the work was.
 
+import { judgingNote } from "../core/policy/phrase/segment.mjs";
 import { awaitingJudgement } from "../core/facts/review.mjs";
 import { awaitingVerdict } from "../core/facts/review.mjs";
 import { groupsOf } from "../core/policy/session.mjs";
@@ -220,6 +221,6 @@ export function draft(session) {
   else if (awaitingVerdict(session, last))
     out.push("## （" + last.id + " 在等结论，它不再收新条目：写在这里的 ? 落到下一段，submit 时才领号）", "");
   else if (awaitingJudgement(session, last))
-    out.push("## （" + last.id + " 审查通过了、等你判决，它不再收新条目：写在这里的 ? 落到下一段，submit 时才领号）", "");
+    out.push("## （" + judgingNote(last.id) + "，它不再收新条目：写在这里的 ? 落到下一段，submit 时才领号）", "");
   return out.join("\n");
 }

@@ -1,4 +1,21 @@
 // policy/phrase/segment: 段上那几句人话——判决、签收、交付、补文件、免审封存。
+//
+// 拒绝也有话：同一条规矩在两处判（写侧的门、提交时的重交），说的是同一句话——
+// 所以它只写在这里一次。panel 那句「判决在面板上按」是给人看的，不是给程序读的。
+// 审查通过、还没判：这一段先冻着，谁也不许往里交。写侧的门与重交那条路都念这一句。
+// 简称那一半：清单草稿里排版要用它，句子其余部分由排版自己接。
+export const judgingNote = (segment) => segment + " 审查通过了、等你判决";
+
+export const frozenUntilJudgement = (segment) =>
+  segment + " 审查通过了、等你判决：这一段先冻着，判过之后才收新的交付（判决在面板上按）";
+
+// 清单发出去了、还没人回答：改之前先把清单撤回，否则换掉的是审查者手上的字节。
+export const underReview = (segment) =>
+  segment + " 的清单已经发出去、还没人回答：这一段在审，不能交付（要改先把清单撤回：deed review --segment " + segment + ' --withdraw --why "…"）';
+
+// 在审的时候撤回一条交付：换掉的正是审查者手上那两份文件，所以只能等结论或先撤回清单。
+export const underReviewKeep = (segment) => segment + " 在审：撤回交付会换掉审查者手上那两份文件，等结论或先撤回清单";
+
 export const judge = (seat) => ({
   who: "user",
   what: "判决",

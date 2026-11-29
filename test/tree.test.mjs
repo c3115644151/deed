@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { workspace } from "./support/lib.mjs";
-import { treeOf } from "../lib/tree.mjs";
+import { cyclesOf, treeOf } from "../lib/tree.mjs";
 
 const put = (root, rel, text) => {
   const full = path.join(root, rel);
@@ -48,4 +48,17 @@ test("a file that imports nothing relative contributes no edge, and a broken pat
   put(root, "core/a.mjs", "import fs from \"node:fs\";\nexport const a = 1;\n");
   const tree = treeOf(root);
   assert.deepEqual(tree.imports, [], "外部包不是这个项目里的边");
+});
+
+// 环不报错，但它是「门面成了第二入口」的形状：谁先被加载决定谁拿到 undefined。
+// 这里用最小的两张纸条测那条规矩（真实的环扫描在 test/architecture.test.mjs… 若没有，就把这里当唯一一处）。
+test("a module graph with a cycle is red", () => {
+  const root = workspace("tree-cycle");
+  put(root, "a.mjs", "import { b } from \"./b.mjs\";\nexport const a = () => b();\n");
+  put(root, "b.mjs", "import { a } from \"./a.mjs\";\nexport const b = () => a();\n");
+  const tree = treeOf(root);
+  const cycles = cyclesOf(tree);
+  assert.equal(cycles.length, 1, "互相引用的两张纸条算一个环");
+  assert.match(cycles[0], /a\.mjs/u);
+  assert.match(cycles[0], /b\.mjs/u);
 });

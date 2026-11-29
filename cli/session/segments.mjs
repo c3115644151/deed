@@ -5,7 +5,7 @@ import { reviewOf } from "../../core/policy/review/verdict.mjs";
 import { reviewState } from "../../core/policy/review/state.mjs";
 import { findStaleTasks } from "../../core/stale.mjs";
 import { stamp0 } from "../../lib/format.mjs";
-import { commandSurface } from "../session.mjs";
+import { commandSurface } from "./look.mjs";
 
 export const REVIEW_LABEL = {
   exempt: "免审（全部落在 exempt）",

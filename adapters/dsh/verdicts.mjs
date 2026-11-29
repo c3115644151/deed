@@ -14,6 +14,9 @@ import { detailOutcome } from "../../core/policy/phrase/outcome.mjs";
 // 叫人只认"事情有了结果"：结论、判决、推翻、签收、封存。清单出门（review.brief）不叫——
 // 它只是"有人在读"，屏上看得见；把它也当成叫醒，就会变成"出清单 → 叫作者 → 作者动手 →
 // 又出清单"的轮子，一轮一轮把自己转起来。
+// 哪些行会「叫醒作者」。它和 core/policy/review/settled.mjs 的 SETTLING_KINDS 不是同一件事，
+// 虽然只差一行：那张表回答「这份清单还有人在读吗」（撤回也算有结局），
+// 这张表回答「哪件事值得开一轮」（撤回不叫人——作者自己撤的，再叫他一遍只是打转）。
 const KINDS = new Set(["review.log", "verdict.pass", "review.overturn", "sign", "segment.seal"]);
 
 // 账本最后几百行里，比 after 新的那些结论（按月文件走，月底跨文件也能接上）。

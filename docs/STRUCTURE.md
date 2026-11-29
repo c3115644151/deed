@@ -212,3 +212,5 @@
 | `lib/words.mjs` | words |
 | `cli/debug/axes.mjs` | 窗口的两条轴：按天、按版本 |
 | `core/policy/review/settled-result.mjs` | 上一次判定还算不算数（被动过就要重判） |
+| `core/policy/gate/frozen.mjs` | 审查期间哪些行不许落（冻结、排队、撤回交付） |
+| `core/policy/gate/queued.mjs` | 排在队里的段只记条目，交付等轮到 |

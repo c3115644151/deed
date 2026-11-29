@@ -42,7 +42,8 @@ import { ROOT } from "./base.mjs";
 
 import { showSegments } from "./segments.mjs";
 
-import { show } from "../session.mjs";
+// 不从门面（cli/session.mjs）反向引：门面 re-export 本文件，那样就成了一个环。
+import { show } from "./look.mjs";
 
 // cli/session/state.mjs：deed state 印出来的那几屏字——这一期、下一步、段与条目、欠着什么。
 // 它只印，不算：该谁动由 core/policy/step.mjs 说，这里照抄。
