@@ -5,6 +5,9 @@
 // 宿主插件靠它判「谁在判」，所以它只回答事实，不回答"该不该再审"。
 export const settledSheet = (brief) => brief.answeredBy !== null || brief.withdrawnAt !== undefined;
 
+// 「还没结局」只写这一处：谁要问反面，问这句，不要自己拼两个 === null。
+export const unsettledSheet = (brief) => !settledSheet(brief);
+
 export const settledSheets = (session) => (session?.briefs ?? []).filter(settledSheet).map((one) => one.brief);
 
 export const awaitingVerdict = (session, segment) => {
@@ -13,7 +16,7 @@ export const awaitingVerdict = (session, segment) => {
   const last = (session.briefs ?? [])
     .filter((one) => one.scope === "segment" && one.segment === segment.id)
     .at(-1);
-  return Boolean(last) && last.answeredBy === null && last.withdrawnAt === undefined;
+  return Boolean(last) && unsettledSheet(last);
 };
 
 // 含义第 23 版起，审查通过只是把这一段交回给人：判别的是用户，段在手那一刻还没关闭。

@@ -1,6 +1,7 @@
 // policy/period: 期审——这一期做成的样子该不该判、判过之后还成不成立。
 import { MEANING } from "../events/index.mjs";
 import { sealed } from "../facts/segment.mjs";
+import { unsettledSheet } from "../facts/review.mjs";
 
 
 
@@ -57,5 +58,5 @@ export function periodState(session) {
 // 期审清单发出去了、还没人回答。
 export const periodFresh = (session) => {
   const brief = lastPeriodBrief(session);
-  return Boolean(brief) && brief.answeredBy === null && brief.withdrawnAt === undefined;
+  return Boolean(brief) && unsettledSheet(brief);
 };
