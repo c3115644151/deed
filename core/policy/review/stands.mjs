@@ -2,7 +2,7 @@
 // 三处（下一步、该谁审、签收）各自判一遍"pass 还成不成立"，就会各说各话：
 // 本该重审的段，一处说等判决、一处说没 due。所以只在这里判一次。
 import { tasksIn } from "../task.mjs";
-import { settledSince } from "../../facts/task.mjs";
+import { settledSince } from "./settled-result.mjs";
 import { lastSegmentChange } from "../segment.mjs";
 import { reviewOf } from "./verdict.mjs";
 

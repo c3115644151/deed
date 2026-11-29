@@ -211,3 +211,4 @@
 | `lib/version.mjs` | 版本 |
 | `lib/words.mjs` | words |
 | `cli/debug/axes.mjs` | 窗口的两条轴：按天、按版本 |
+| `core/policy/review/settled-result.mjs` | 上一次判定还算不算数（被动过就要重判） |

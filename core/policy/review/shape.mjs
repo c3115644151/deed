@@ -5,7 +5,7 @@
 // 另一处说「清单里判定沿用那一节可以不写」，用户看到的是同一条规则的两张脸。
 //
 // 只读事实、不印字：话由调用方说（重放 noway、命令 refuse）。
-import { settledSince } from "../../facts/task.mjs";
+import { settledSince } from "./settled-result.mjs";
 
 const open = (one) => one.status !== "dropped" && one.status !== "deferred";
 

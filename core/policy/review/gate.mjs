@@ -1,6 +1,6 @@
 // policy/review/gate: 这一段该不该审、此刻有没有可判的东西。审查能不能开始只有这里说得算。
 import { tasksIn } from "../task.mjs";
-import { settledSince } from "../../facts/task.mjs";
+import { settledSince } from "./settled-result.mjs";
 import { reviewOf } from "./verdict.mjs";
 import { limitsOf } from "./scale.mjs";
 import { taskNeedsReview } from "./task-needs.mjs";

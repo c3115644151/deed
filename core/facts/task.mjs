@@ -30,13 +30,3 @@ export const lastResultOf = (session, id) => {
   return hits.at(-1) ?? null;
 };
 
-// 这条自上次判定以来动过吗：交付、撤回、放弃、改到下一段、改标题、改标准
-// 都会把 touchedAt 推到后面。动过就要重判；没动过的，判定照旧算数。
-
-export const settledSince = (session, task) => {
-  const last = lastResultOf(session, task.id);
-  if (!last) return null;
-  if (task.status !== "done" && task.status !== "accepted" && task.status !== "dropped") return null;
-  if (task.touchedAt && task.touchedAt > last.at) return null;
-  return last;
-};

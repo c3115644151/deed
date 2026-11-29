@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fold } from "../core/fold.mjs";
-import { settledSince } from "../core/facts/task.mjs";
+import { settledSince } from "../core/policy/review/settled-result.mjs";
 import { onTheSheet } from "../core/facts/sheet.mjs";
 import { awaitingJudgement } from "../core/facts/review.mjs";
 import { byOrder, pointsAtNothing, unpinned } from "../core/policy/task.mjs";
