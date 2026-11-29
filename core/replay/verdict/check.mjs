@@ -51,7 +51,7 @@ export function checkVerdict(session, ev, meaning) {
                 .map((task) => task.id);
           if (named.length === 0)
             noway(
-              `${subject} 在案的结论是不合格（${latest.by}）：它没点名要重做的条目，没有可结清的东西——这一期到此为止，要补的开新一期`,
+              `${subject} 在案的结论是不合格（${latest.by}）：它没点名要重做的条目，没有可结清的东西——没有可结清的东西：这一期不能再往下走`,
             );
           if (stuck.length > 0)
             noway(

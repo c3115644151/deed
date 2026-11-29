@@ -15,9 +15,9 @@ export const VALIDATE = {
       if (!["pass", "fail"].includes(ev.verdict))
         throw new Error(`审查结论只能是 pass 或 fail：${ev.verdict}`);
       need(ev, "brief");
-      // The brief is outside the ledger, so the only way a verdict can be held
-      // to the words the reviewer read is its sha256. A line without one is a
-      // conclusion nobody can check.
+      // 清单在账本外面，判决只对着「发出去的那一份」成立（review.brief 记了它的路径与 sha256）。
+      // 结论行不再自带指纹：指纹那套已经删掉（DESIGN 133），这里也不装作它还在——
+      // 一份没有指纹的结论照样可查：账本上 review.brief 那一行说得出它当时回答的是哪一份。
       // 不合格必须点名：一条结论要么放行，要么说清哪几条要重做。
       // 只说"不合格"而不点名，接到这条记录的人还得回来猜。
       // 第 3 版才并进来（打回不再是另一条命令），所以只查从这一版起写的行：

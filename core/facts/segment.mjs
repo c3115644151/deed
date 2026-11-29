@@ -81,7 +81,7 @@ export const sealed = (segment) => segment.closedAt !== null;
 export function editable(session, task) {
   const segment = segmentById(session, task.segment);
   if (sealed(segment))
-    noway(`任务 ${task.id} 在已封存的段 ${segment.id} 里：审查者点名退回（--verdict fail --rework）或者人推翻那份结论，才能再改`);
+    noway(`任务 ${task.id} 在已封存的段 ${segment.id} 里：只有审查者点名退回（deed review --segment ${segment.id} --verdict fail --rework ${task.id} --why "…"）才能再改`);
   return segment;
 }
 

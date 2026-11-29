@@ -28,5 +28,5 @@ export const periodSheetPlan = ({ flags, session, probe }) =>
       if (probe.exists(handed.brief))
         return { mode: "period-reuse", brief: handed.brief };
     }
-    return { mode: "period-sheet", extra: flags.auto ? { via: "auto" } : {} };
+    return { mode: "period-sheet", extra: {} };
   });

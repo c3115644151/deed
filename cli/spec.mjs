@@ -59,9 +59,9 @@ export const SPEC = {
     ],
   },
   review: {
-    flags: ["segment", "verdict", "finding", "result", "result-all", "rework", "why", "withdraw", "session", "all", "skip", "due", "auto"],
+    flags: ["segment", "verdict", "finding", "result", "result-all", "rework", "why", "withdraw", "session", "all", "skip", "due"],
     repeat: ["finding", "result"],
-    booleans: ["withdraw", "all", "skip", "due", "auto"],
+    booleans: ["withdraw", "all", "skip", "due"],
     usage: [
       "deed review [--segment S01.1]          发审查清单与角色包（记一条 review.brief），打印两份路径",
       'deed review --segment S01.1 --skip --why "…"   封一个免审段（没人审过，落款留着）',

@@ -25,7 +25,8 @@ export const segmentSheetPlan = ({ flags, session, config, seg, probe }) =>
     const pending = tasksIn(session, seg).filter((task) => task.status === "todo");
     if (pending.length > 0)
       refuse("段 " + seg.id + " 还有没交付的（" + pending.map((task) => task.id).join("、") + "）：清单等交付完再出");
-    const extra = flags.auto ? { via: "auto" } : {};
+    // 出清单只在面板上按（人同意过才开审）：命令行这条路不再有「不是人敲的」这种说法。
+  const extra = {};
     const handed = lastBrief(session, seg.id);
     const answered = handed && session.reviews.some((rv) => rv.brief === handed.brief);
     if (handed && !answered) {
