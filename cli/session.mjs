@@ -45,7 +45,7 @@ export { reject } from "./session/base.mjs";
 // 接过的目录：审查设置落过盘（.deed/config.json）。只看这一个文件，不猜。
 export { load, transact, transactMany } from "./session/write.mjs";
 
-export { session, targetSession, nextId, period, undoesOf, split, list, show, commandSurface } from "./session/look.mjs";
+export { session, targetSession, nextId, undoesOf, split, list, show, commandSurface } from "./session/look.mjs";
 
 export { printState, optionalBlock } from "./session/state.mjs";
 

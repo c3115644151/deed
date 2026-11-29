@@ -41,8 +41,6 @@ export const nextId = (doc, prefix) => {
 // Reporting a refusal is separate from raising one: a catch block that raised
 // again would escape the very guard that was supposed to swallow it.
 
-export const period = (doc) => "第 " + doc.sessions.length + " 期";
-
 // 撤的是哪份字节，撤的那一刻就写下：重放再去推，等于让后来的形状改口。
 // 撤回只有一条路：清单里把勾去掉再 submit。这里只负责把那件事记下来。
 export const undoesOf = (task) => {

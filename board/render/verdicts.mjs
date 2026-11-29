@@ -8,6 +8,7 @@ import { reviewOf } from "../../core/policy/review/verdict.mjs";
 import { reviewState } from "../../core/policy/review/state.mjs";
 import { queuedSegments } from "../../core/policy/segment.mjs";
 import { verdictStands } from "../../core/policy/review/stands.mjs";
+import { judgeReady } from "../../core/policy/gates/judgement.mjs";
 import { STAMP, esc, when } from "./parts.mjs";
 import { findingList } from "./findings.mjs";
 import { verdictHistory } from "./verdict-history.mjs";
@@ -25,7 +26,7 @@ export function verdictCard(session, segment, taking, config, zone, gates = null
   const queued = queuedSegments(session).some((one) => one.id === segment.id);
   // 判决按钮只画在"那份结论判的还是现在这份内容"的段上：结论过期了，
   // 该做的是重审，不是让人去判一份已经不对的内容。
-  const waiting = verdictStands(session, segment) && segment.closedAt === null;
+  const waiting = judgeReady(session, segment);
   const outgrown = segment.verdict === "pass" && !verdictStands(session, segment) && segment.closedAt === null;
   const word = queued
     ? "等前面"
