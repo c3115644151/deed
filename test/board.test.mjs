@@ -639,7 +639,7 @@ test("a segment that wants review shows the button that starts it", () => {
 });
 
 // 出清单只在面板上按：命令行那条路一律关着（--panel 已经不在命令面上），
-// 而面板自己写那一行——账本上 by:user / via:panel 才是「这一行是人按的」的证据。
+// 而面板自己写那一行——账本上 by:user / via:panel 才说明这一行是人按的。
 test("starts a review only when a person presses it, and says so in the ledger", () => {
   const cwd = workspace("panel-review-start");
   deed(cwd, "init", "--said", "开始");
