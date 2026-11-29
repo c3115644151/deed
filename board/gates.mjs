@@ -7,18 +7,13 @@
 import { fold } from "../core/fold.mjs";
 import { gatesOf } from "../core/policy/gates.mjs";
 import { queuedSegments } from "../core/policy/segment.mjs";
+import { demand } from "./gate/shared.mjs";
 import { judgementGate } from "./gate/judgement.mjs";
 import { periodReview } from "./gate/period-review.mjs";
 import { reviewStart } from "./gate/review-start.mjs";
 import { signGate } from "./gate/sign.mjs";
 import { topicEstablish, topicRelease } from "./gate/topics.mjs";
 import { readEvents } from "../lib/store.mjs";
-
-const demand = (text) => {
-  const error = new Error(text);
-  error.isGateRefusal = true;
-  throw error;
-};
 
 // 按的是哪一格 → 闸表里那一个名字写在哪。data-gate 的名字与闸表的键不同，只在页面那侧看得到，
 // 这里把两者对上，别处不再另排。

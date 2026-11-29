@@ -1,6 +1,7 @@
 // cli/session/look.mjs：命令层要的几个小查询——这一期是谁、下一个号是什么、一句话怎么拆、命令面长什么样。
 // 它们都是纯函数，凭什么也不改账本。
 import { currentSession, sessionById } from "../../core/policy/session.mjs";
+import { proofsOf } from "../../core/facts/task.mjs";
 
 import { SPEC } from "../spec.mjs";
 
@@ -46,8 +47,8 @@ export const period = (doc) => "第 " + doc.sessions.length + " 期";
 // 撤回只有一条路：清单里把勾去掉再 submit。这里只负责把那件事记下来。
 export const undoesOf = (task) => {
   const last = task.evidence[task.evidence.length - 1];
-  if (!last) return null;
-  return last.files ?? (last.digest && last.path ? [{ path: last.path, digest: last.digest }] : []);
+  // 记了哪些字节只有一处答案：core/facts/task.mjs 的 proofsOf。
+  return last ? proofsOf(last) : null;
 };
 
 export function split(value) {

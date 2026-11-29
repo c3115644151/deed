@@ -1,6 +1,7 @@
 // parts: 一页 HTML 里那些不带判断的小件——转义、时区、标记、命令按钮、屏头、
 // 依据里的直链、签收清单的一行，以及各屏共用的几个词表。
 // 它们只把值拼成字符串，回答的是「这一小段 HTML 长什么样」。
+import { proofsOf } from "../../core/facts/task.mjs";
 
 export const esc = (value) =>
   String(value ?? "")
@@ -48,10 +49,8 @@ export const STAMP = { exempt: "免审", missing: "要审", pass: "审过", fail
 export const tag = (kind, text) => '<span class="tag ' + kind + '">' + esc(text) + "</span>";
 const cut = (text) => String(text ?? "");
 
-export function pinsOf(proof) {
-  if (proof.files) return proof.files;
-  return proof.digest && proof.path ? [{ path: proof.path, digest: proof.digest }] : [];
-}
+// 同一条交付记了哪些字节：答案在 core/facts/task.mjs 的 proofsOf。
+export const pinsOf = proofsOf;
 
 export function chip(digest, className) {
   if (!digest) return "";

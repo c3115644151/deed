@@ -12,11 +12,10 @@ export const foldEvents = (root) => fold(readEvents(root));
 export const sessionOf = (doc, id) =>
   id ? doc.sessions.find((one) => one.id === id) ?? null : (doc.sessions.at(-1) ?? null);
 
-// 拒人：消息就是面板上那句话。它带一个记号，好让调用方知道这是「条件不成立」而不是程序出错。
+// 拒人：消息就是面板上那句话。路由那边一律把它当 400——这些句子都是"这一次不成立"，
+// 没有一种是程序出错，所以不再留一个没人读的记号。
 export const demand = (text) => {
-  const error = new Error(text);
-  error.isGateRefusal = true;
-  throw error;
+  throw new Error(text);
 };
 
 // 出一份清单并把这一行记进账本：规划与写盘和命令行是同一个实现（lib/brief），

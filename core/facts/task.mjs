@@ -30,3 +30,7 @@ export const lastResultOf = (session, id) => {
   return hits.at(-1) ?? null;
 };
 
+// 一条交付记了哪些字节：新的形状是 files（一批文件），早的是 digest+path（一个文件）。
+// 印卡片与记撤回都要同一份答案，所以只在这里写一次。
+export const proofsOf = (one) =>
+  one?.files ?? (one?.digest && one?.path ? [{ path: one.path, digest: one.digest }] : []);
