@@ -128,6 +128,7 @@
 | `core/facts/topic-state.mjs` | facts/topic-state.mjs |
 | `core/facts/turns.mjs` | facts/turns |
 | `core/fold.mjs` | fold |
+| `core/policy/gate/write.mjs` | policy/gate/write |
 | `core/policy/period.mjs` | policy/period |
 | `core/policy/phrase/fail.mjs` | policy/phrase/fail |
 | `core/policy/phrase/index.mjs` | policy/phrase |
