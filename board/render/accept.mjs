@@ -2,7 +2,6 @@
 // 判决卡与期审卡的字面在 verdicts.mjs；这里管怎么摆、什么时候给按钮。
 
 import { goalOf } from "../../core/policy/session.mjs";
-import { takingSegment } from "../../core/policy/segment.mjs";
 import { check, esc, screenHead, when } from "./parts.mjs";
 import { periodVerdictCard, verdictCard } from "./verdicts.mjs";
 
@@ -14,13 +13,12 @@ export function acceptScreen(doc, session, config, zone, on, gates) {
   // 不是收活的那一段），于是同一屏上的两句判断各有一份。
   const signOpen = Boolean(gates?.sign?.open);
   const blocks = gates?.sign?.blockers ?? [];
-  const taking = takingSegment(session);
   const unreviewed = segments.filter((segment) => segment.verdict === "exempt");
   const sealed = segments.filter((segment) => segment.closedAt !== null);
   const todo = tasks.filter((task) => task.status === "todo").length;
   const cards = [...segments]
     .reverse()
-    .map((segment) => verdictCard(session, segment, taking, config, zone, gates))
+    .map((segment) => verdictCard(session, segment, config, zone, gates))
     .join("");
   const periodCard = periodVerdictCard(session, zone);
   // 期审也一样由人按下才开始：按钮只在该期审、又没人在判的时候亮。

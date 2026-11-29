@@ -16,7 +16,7 @@ import { applyGate } from "../board/gates.mjs";
 import { recheck } from "../board/gate/shared.mjs";
 import { buildNow } from "../lib/panel.mjs";
 import { workspace } from "./support/lib.mjs";
-import { addTask, deed, deliverTask, startReview } from "./support/cli.mjs";
+import { addTask, deed, deliverTask, startReview, judgeAll, startPeriodReview } from "./support/cli.mjs";
 import { spawnSync } from "node:child_process";
 import { readEvents } from "../lib/store.mjs";
 
@@ -904,4 +904,26 @@ test("the gate and the duty ask one question about handing out a sheet", () => {
   assert.equal(gate.open, false, "闸不开");
   assert.match(gate.why, /没有交付|没交付|不用审/u, "理由说清是哪一条");
   assert.equal(dueSegment(session, doc.config), null, "谁该起审查者那边也不该有活");
+});
+
+// 期审判过之后这一格要关：due 与下一步早就说"没有期审"，只有闸表还说"可以按"。
+// 按下去的后果是一份没人会被叫来判的期审清单（duePeriod 仍给 null）。
+test("a period that has been judged closes the period gate as well", () => {
+  const cwd = workspace("gate-period-judged");
+  const started = deed(cwd, "init", "--said", "开始");
+  assert.equal(started.status, 0, started.stderr);
+
+  addTask(cwd, "写文档", "读完能上手");
+  deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" });
+  assert.equal(startReview(cwd, "S01.1").status, 0);
+  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
+  judgeAll(cwd);
+  const before = fold(readEvents(cwd));
+  assert.equal(gatesOf(before, before.config).periodReview.open, true, "段都关了、没有结论时这一格开着");
+  assert.equal(startPeriodReview(cwd).status, 0);
+  // 期审清单交出去、有人回答（判过）之后：
+  const handed = fold(readEvents(cwd)).sessions[0].briefs.filter((one) => one.scope === "session").at(-1);
+  append(cwd, { k: "review.log", scope: "session", verdict: "pass", by: "agent", at: new Date().toISOString(), brief: handed.brief, why: "这一期做成的样子对得上", v: 39 });
+  const after = fold(readEvents(cwd));
+  assert.equal(gatesOf(after, after.config).periodReview.open, false, "判过的期审不该还有一格能按");
 });

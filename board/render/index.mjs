@@ -10,7 +10,7 @@
 import { nextAction } from "../../core/policy/step.mjs";
 import { gatesOf } from "../../core/policy/gates.mjs";
 import { currentSession, reading } from "../../core/policy/session.mjs";
-import { openSegment } from "../../core/policy/segment.mjs";
+
 import { signBlockers } from "../../core/policy/sign/blockers.mjs";
 import { userTurns } from "../../core/facts/turns.mjs";
 import { SCRIPT, STYLE } from "../page.mjs";

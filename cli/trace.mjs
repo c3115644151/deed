@@ -81,8 +81,6 @@ export const refusalCounts = (rows) => {
   return [...out.entries()].sort((a, b) => b[1] - a[1]);
 };
 
-const monthOf = (at) => at.slice(0, 7);
-
 // 窗口内的调用，按时间排。读不动的文件跳过：一行坏账不该让统计整页空着。
 export function readTraces(root, days = 30) {
   const dir = path.join(root, DEED, DIR);

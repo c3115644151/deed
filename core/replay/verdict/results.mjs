@@ -10,7 +10,7 @@ export function checkResults({ session, ev, segment, meaning, inScope, sheet, re
   const gate =
     meaning >= MEANING.resultsOnFail
       ? { worth: true }
-      : { worth: 1 && meaning >= MEANING.perItem && ev.verdict === "pass" };
+      : { worth: meaning >= MEANING.perItem && ev.verdict === "pass" };
   if (!gate.worth) return;
   const shaped = resultsShape({ session, verdict: ev.verdict, results, inScope, sheet, rework: ev.rework ?? [] });
   if (!shaped.ok) noway(shaped.why, shaped.code);

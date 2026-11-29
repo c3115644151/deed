@@ -1,13 +1,13 @@
 // segmentcard: 一段收了多少活、走到哪一步——条数、进度、审查结论、段里的条目。
 // 一段自己的路径清单也从这里出（审查要说的就是「碰了哪几条」）。
 
-import { awaitingVerdict } from "../../core/facts/review.mjs";
+
 import { groupsOf } from "../../core/policy/session.mjs";
-import { needsReview, reviewable } from "../../core/policy/review/gate.mjs";
+
 import { reviewOf } from "../../core/policy/review/verdict.mjs";
 import { reviewState } from "../../core/policy/review/state.mjs";
-import { verdictStands } from "../../core/policy/review/stands.mjs";
-import { STAGE, stageOf, takingSegment, queuedSegments } from "../../core/policy/segment.mjs";
+
+import { STAGE, stageOf } from "../../core/policy/segment.mjs";
 import { byOrder, countIn } from "../../core/policy/task.mjs";
 import { STAMP, esc, tag, when } from "./parts.mjs";
 import { findingList } from "./findings.mjs";

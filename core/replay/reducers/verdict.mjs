@@ -64,7 +64,7 @@ judged(home, ev.at, ev.by);
           return;
         }
         const segment = segmentById(session, review.segment);
-        unsettle(segment, true);
+        unsettle(segment);
         // 含义第 23 版起"审查通过"与"段落已关闭"分开了：旧行被推翻时两样都要撤回，
         // 否则重放出来的段既是"判过"又是"要审"，下一步与签收差各说一套。
         if (segment.closedAt !== null || segment.verdict === "pass") {

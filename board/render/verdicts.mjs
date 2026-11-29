@@ -13,7 +13,7 @@ import { STAMP, esc, when } from "./parts.mjs";
 import { findingList } from "./findings.mjs";
 import { verdictHistory } from "./verdict-history.mjs";
 
-export function verdictCard(session, segment, taking, config, zone, gates = null) {
+export function verdictCard(session, segment, config, zone, gates = null) {
   const review = reviewOf(session, segment);
   const state = reviewState(config, session, segment);
   const count = countIn(session, segment);

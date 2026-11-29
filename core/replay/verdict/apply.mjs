@@ -22,7 +22,7 @@ export function applyVerdict({ session, ev, segment, scope, meaning, id, rework,
         } else if (segment && meaning >= MEANING.judgement) {
           // 不合格把这一段交回执行：它不再"等你判决"。少了这一步，先判 pass 再判 fail，
           // 段头上会一直挂着 pass——冻结、判决按钮、签收差三处全说错话。
-          if (segment) unsettle(segment, true);
+          if (segment) unsettle(segment);
         } else if (ev.verdict === "pass" && meaning >= 3) {
           const shut = segment ? [segment] : session.segments.filter((one) => one.closedAt === null);
           for (const one of shut) {

@@ -81,10 +81,12 @@ export function parse(argv, verb) {
   for (const [key, values] of given) {
     if (values.length === 1) flags[key] = values[0];
     else if (repeat.has(key)) flags[key] = values;
-    else
+    else {
+      refused("--" + key + " 只收一个值", "malformed");
       throw new Error(
         "--" + key + " 只收一个值，这条命令里写了 " + values.length + " 遍：把要一起说的写成一条（--" + key + '="…"）',
       );
+    }
   }
   return { flags, words };
 }

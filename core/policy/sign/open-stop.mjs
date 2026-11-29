@@ -2,7 +2,6 @@
 import { openSegment } from "../segment.mjs";
 import { judgeReady } from "../gates/judgement.mjs";
 import { needsReview, reviewable } from "../review/gate.mjs";
-import { verdictStands } from "../review/stands.mjs";
 
 
 export const openStop = (config, session) => {
