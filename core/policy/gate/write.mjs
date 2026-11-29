@@ -45,7 +45,7 @@ const frozenRefusal = (doc, evs) => {
 
 // 没接过的目录在拿锁之前就拦住：withLock 会顺手把 .deed/ 建出来，
 // 而被拒的动作不该在别人的目录里留下任何痕迹（连一个空目录都不该）。
-// 这一句和 writable 里那句是同一句，只是它判得更早——判据仍是「有没有审查设置」。
+// 这一句和 writable 里那句是同一句，只是它判得更早——它问的仍是「有没有审查设置」。
 export const bindable = (hasDir, { mayBind = false } = {}) => {
   if (!mayBind && !hasDir) noway(BOUND, "not-here");
 };
