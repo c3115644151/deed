@@ -1,6 +1,7 @@
 // topics: 议题卡——一条议题现在在哪一步、来自哪几轮的要点、下一步按哪个按钮。
 // 讨论屏的侧栏与它里面的「第 N 轮」直链都从这里来。
 
+import { hasBody } from "../../core/policy/step/topics.mjs";
 import { esc } from "./parts.mjs";
 
 // 议题卡上的「第 N 轮」指向讨论屏那一条原文（#turn-N）。N 是记要点时
@@ -22,7 +23,8 @@ export function pointLinks(topic, points, size) {
 // 讨论屏那个文件里；参数就是它当时看见的那三个值。
 export function topicCard(t, points, size) {
   const WORD = { draft: "确认成立", established: "确认出口", released: "已锁定" };
-  const gate = t.state === "draft" ? "topic-establish" : t.state === "established" ? "topic-release" : null;
+  // 草稿没有正文时这一下按不动（面板闸会拒）：不画按钮，改说清还差什么。
+  const gate = t.state === "draft" ? (hasBody(t) ? "topic-establish" : null) : t.state === "established" ? "topic-release" : null;
   return (
     '<li class="qa" id="' + esc(t.id) + '" data-state="' + esc(t.state) + '">' +
     '<div class="qhead"><span class="aid">' + esc(t.id) + "</span>" +
@@ -31,7 +33,9 @@ export function topicCard(t, points, size) {
     '<p class="atext">' + esc(t.title) + "</p>" +
     (t.body ? '<p class="qdone">' + esc(t.body) + "</p>" : '<p class="quiet">还没有正文</p>') +
     pointLinks(t, points, size) +
-    (gate
+    (t.state === "draft" && !hasBody(t)
+      ? '<p class="quiet">还没有正文：deed topic ' + esc(t.id) + ' --body "把要点统合成的一段话"</p>'
+      : gate
       ? '<form class="gate small" data-gate="' + gate + '" data-topic="' + esc(t.id) + '">' +
         '<button class="gpress" type="submit">' + WORD[t.state] + " " + esc(t.id) + "</button></form>"
       : '<p class="qdone quiet">' +

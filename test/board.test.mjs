@@ -78,6 +78,9 @@ test("a conclusion older than the last delivery says so on the page", () => {
   const html = renderBoard(fold(stale), config, { zone, events: stale.length });
   assert.match(html, /要重审/, "结论早于最后一次交付：页面上不能仍说审过");
   assert.match(html, /结论早于最后一次交付/);
+  // 结论旧了也得有按下去的地方：这一段只有「要重审」一句话，人找不到按钮、
+  // agent 又被「出清单只在面板上按」挡着，这一段谁也推不动（实测过）。
+  assert.match(html, /data-gate="review-start"[^>]*data-segment="S01\.1"/u, "要重审的段上要有「开始审查」");
   assert.doesNotMatch(html, /undefined/);
 });
 
@@ -679,4 +682,22 @@ test("a queued segment cannot be sent for review from the panel either", () => {
   assert.equal(doc.sessions[0].briefs.length, 0, "账本上不多一份清单");
 });
 
+});
+
+// 「统合成正文」是一句话的成立条件，三处都得问同一句（判断层 hasBody）。
+// 原来 create 拒空、body 更新不校验、渲染只看 state——于是 `--body " "` 造出按钮画着、按下必拒的草稿。
+test("a topic without a body has no button to press, and a blank body cannot be written", () => {
+  const cwd = workspace("topic-body");
+  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  const pointed = deed(cwd, "point", "出口要一次说清");
+  assert.equal(pointed.status, 0, pointed.stderr);
+  const opened = deed(cwd, "topic", "先想清楚出口", "--points", "P1", "--body", " ");
+  assert.equal(opened.status, 1, "空白正文要被拒");
+  assert.match(opened.stderr, /统合成正文/u);
+  assert.equal(deed(cwd, "topic", "先想清楚出口", "--points", "P1", "--body", "把要点合成一段").status, 0);
+  const doc = fold(readEvents(cwd));
+  const topic = doc.sessions[0].topics.at(-1);
+  const html = renderBoard(doc, doc.config, { zone, events: readEvents(cwd).length });
+  assert.match(html, /data-gate="topic-establish"/u, "有正文的草稿按得下去");
+  assert.equal(deed(cwd, "topic", topic.id, "--body", "  ").status, 1, "改成空白也拒");
 });
