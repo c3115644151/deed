@@ -29,6 +29,8 @@ export const openBatch = (input) => {
     // 同一批里新开的段也要占号：doc0 还没被这一批改过，只看它会开出两个同号的段。
     topNumber: one.segments.reduce((top, seg) => Math.max(top, Number(seg.id.split(".").pop()) || 0), 0),
     seq: firstNumber,
+    // 这一批逐条判下来落不下去的那几条：收齐了一次报全，别一条一条试。
+    problems: [],
     usedOrders: new Set(),
     planOf: new Map(),
   };

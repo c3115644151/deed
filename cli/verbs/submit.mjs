@@ -33,6 +33,18 @@ import { runGate } from "../submit/gate.mjs";
 // 命令不报条数时留 null——「没有数」与「数对不上」是两件事。
 // 先后、段号、每一条落什么、拒在哪一句：都在 cli/submit-body.mjs 的 planEvents 里。
 
+// 被拒的那几条一次印全：整批一个字都没落，改完再敲一次，不必一条一条试。
+// 位置有就印位置（清单第几行、哪一条），没有的是整批级的（清单本身不成立）。
+const sayRefusals = (refusals) => {
+  const lines = refusals.map(
+    (one, at) => "  " + (at + 1) + ". " + (one.where === null ? "" : one.where + "：") + one.why,
+  );
+  fail(
+    "清单有 " + refusals.length + " 处落不下去，账本一个字都没动：\n" + lines.join("\n") +
+      "\n  一次报全了：改完直接再 submit，不用一条一条试",
+  );
+};
+
 export default function submit(argv) {
     const { flags } = parse(argv, "submit");
     guard(() => {
@@ -44,6 +56,35 @@ export default function submit(argv) {
       // 先跑，再量：--run 与期望都会动工作区（测试会写临时文件），
       // 记下的字节要以跑完之后磁盘上的为准。
       const command = flags.run === undefined ? null : String(flags.run);
+      // --check：只看清单这一面落不落得下去，不记账、不真跑命令。
+      // 它替掉的是「改一条、再来一条」：清单有 7 处说不通时，从前要 submit 七次才知道。
+      const dry = flags.check === true;
+      if (dry && command !== null) fail("--check 只看清单这一面，不真跑：去掉 --run；真记账时它才跑");
+
+      if (dry) {
+        const { doc } = load();
+        const one = targetSession(doc, flags);
+        if (one.closeKind)
+          fail("这一期已经" + (one.closeKind === "signed" ? "签收" : "搁下") + "：账本不往回改；要接着做就记一轮，会话自己开新一期");
+        const scanned = changedPaths(ROOT);
+        const outcome = planEvents({
+          plan,
+          session: one,
+          firstNumber: Number(nextId(doc, "T").slice(1)),
+          surface: commandSurface(),
+          undoOf: undoesOf,
+          observed: null,
+          earlierRun: null,
+          changed: scanned.changed,
+          bytes: weigh(ROOT, scanned.changed),
+          sha: prints(ROOT, scanned.changed),
+          expectsOf: new Map(),
+        });
+        if (outcome.refusals.length > 0) sayRefusals(outcome.refusals);
+        console.log("清单这一面没有落不下去的地方 · 这一次会落 " + outcome.events.length + " 条事件（--check 不记账、不跑命令）");
+        for (const ev of outcome.events) console.log("  " + ev.k + (ev.id ? " · " + ev.id : ""));
+        return;
+      }
       // 先问账本：同一条命令、同一份字节，上一次跑出来的结果还算数。
       const { events: past } = load();
       const stamp = command === null ? null : workspaceFingerprint(ROOT);
@@ -98,7 +139,7 @@ export default function submit(argv) {
             sha: shas,
             expectsOf,
           });
-          if (outcome.refusals.length > 0) fail(outcome.refusals[0]);
+          if (outcome.refusals.length > 0) sayRefusals(outcome.refusals);
           return outcome.events;
         },
         (stamped) => {

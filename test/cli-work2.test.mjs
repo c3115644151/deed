@@ -43,6 +43,73 @@ test("a plan with a line nobody can read lands nothing, and a task cannot vanish
 });
 
 
+// 交付那一刻就说清这条能不能被复核：等下一位审查者挑出来，代价是一整轮。
+test("a delivery says whether anything can check it, at the moment it lands", () => {
+  const cwd = workspace("says-what-can-check-it");
+  deed(cwd, "init", "--said", "开始");
+  deed(cwd, "say", "两样都没有与带一行的");
+  fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
+  fs.writeFileSync(path.join(cwd, "docs", "a.md"), "a", "utf8");
+  writePlan(cwd, ["# 这一期要做成什么", "- ? 写 a", "  标准：docs/a.md 有一句话"].join("\n"));
+  assert.equal(deed(cwd, "submit").status, 0);
+  // 交付过的条目在清单上是重印事实：勾着、那句话与账本一模一样，照旧跳过。
+  const kept = ["- [x] T1 写 a", "  标准：docs/a.md 有一句话", '  交付：这次说的是真的；期望：node -e "console.log(7)" => 7'];
+  writePlan(cwd, ["# 这一期要做成什么", ...kept].join("\n"));
+  const said = deed(cwd, "submit");
+  assert.equal(said.status, 0);
+  assert.match(said.stdout, /交付 · T1 · 这次说的是真的；期望：node -e "console\.log\(7\)" => 7 · 可复核/u,
+    "带一条当场能跑的现象就算可复核");
+
+  fs.writeFileSync(path.join(cwd, "docs", "b.md"), "b", "utf8");
+  writePlan(cwd, ["# 这一期要做成什么", ...kept, "", "- ? 写 b", "  标准：docs/b.md 有一句话"].join("\n"));
+  assert.equal(deed(cwd, "submit").status, 0);
+  writePlan(
+    cwd,
+    ["# 这一期要做成什么", ...kept, "", "- [x] T2 写 b", "  标准：docs/b.md 有一句话", "  交付：什么也没带"].join("\n"),
+  );
+  const bare = deed(cwd, "submit");
+  assert.equal(bare.status, 0);
+  assert.match(bare.stdout, /交付 · T2 · 什么也没带 · 只是说法/u, "只有一句话就说它只是说法");
+});
+
+// 一份清单里三处各自说不通：从前要 submit 三次才知道（改一条、再来一条，实测最长连败 7 次）。
+// 现在一次报全，账本仍然一个字都不落；--check 是同一面镜子，不记账也不跑命令。
+test("a plan with three bad lines says all three at once, and --check is the same mirror", () => {
+  const cwd = workspace("plan-all-at-once");
+  deed(cwd, "init", "--said", "开始");
+  deed(cwd, "say", "三处一起错");
+  const bad = [
+    "# 这一期要做成什么",
+    "- ? 没有标准的一条",
+    "",
+    "- [x] T999 账本里没有的一条",
+    "",
+    "- ? 来自没立过的议题",
+    "  标准：有",
+    "  来自：I9",
+  ].join("\n");
+  writePlan(cwd, bad);
+  const before = kinds(cwd).length;
+  const once = deed(cwd, "submit", "--check");
+  assert.equal(once.status, 1);
+  assert.match(once.stderr, /清单有 3 处落不下去，账本一个字都没动/);
+  assert.match(once.stderr, /1\. 第 2 行：第 2 行是新条目，但没有写一行 标准：/);
+  assert.match(once.stderr, /2\. 第 4 行 · T999/);
+  assert.match(once.stderr, /3\. 第 6 行：第 6 行写的是来自：I9/);
+  assert.equal(kinds(cwd).length, before, "--check 只看不落");
+  const real = deed(cwd, "submit");
+  assert.equal(real.status, 1);
+  assert.match(real.stderr, /清单有 3 处落不下去/);
+  assert.equal(kinds(cwd).length, before, "整批原子：三处说不通，一个字都不落");
+
+  writePlan(cwd, ["# 这一期要做成什么", "- ? 一条", "  标准：有"].join("\n"));
+  const clean = deed(cwd, "submit", "--check");
+  assert.equal(clean.status, 0);
+  assert.match(clean.stdout, /没有落不下去的地方 · 这一次会落 2 条事件/);
+  assert.match(clean.stdout, /  segment\.plan\n  task\.add · T1/);
+  assert.equal(kinds(cwd).length, before, "--check 不记账");
+});
+
 // 一批 submit 只量了一次工作区差：账本得说清"这几条共用一份差"，
 // 而不是让三条一字不差的记录看起来各自记下了各自的东西。
 

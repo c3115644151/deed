@@ -994,3 +994,10 @@
 {"at":"2026-11-29T09:18:24.187Z","verb":"say","code":0,"ms":141,"switches":["--from"],"refusal":null,"v":"0.35.0"}
 {"at":"2026-11-29T09:18:30.087Z","verb":"review","code":0,"ms":202,"switches":["--due"],"refusal":null,"v":"0.35.0"}
 {"at":"2026-11-29T09:21:13.629Z","verb":"review","code":0,"ms":82,"switches":["--due"],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T09:39:40.203Z","verb":"submit","code":0,"ms":207,"switches":["--check"],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T09:57:29.149Z","verb":"check","code":0,"ms":534,"switches":[],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T10:09:20.743Z","verb":"check","code":0,"ms":715,"switches":[],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T10:10:18.957Z","verb":"point","code":0,"ms":295,"switches":[],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T10:10:25.857Z","verb":"review","code":0,"ms":210,"switches":["--due"],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T10:11:56.738Z","verb":"point","code":0,"ms":136,"switches":[],"refusal":null,"v":"0.35.0"}
+{"at":"2026-11-29T10:11:59.492Z","verb":"review","code":0,"ms":185,"switches":["--due"],"refusal":null,"v":"0.35.0"}

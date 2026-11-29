@@ -52,10 +52,12 @@ export const SPEC = {
     ],
   },
   submit: {
-    flags: ["session", "run"],
+    flags: ["session", "run", "check"],
+    booleans: ["check"],
     usage: [
       'deed submit  [--run "<命令>"]   把清单上的改动一次记账（勾上=交付，取消勾=撤回，~~=不做）',
       '                                            --run 先真跑一遍，把条数记进账本；记录里对不上就整批拒',
+      '          --check            只看清单这一面落不落得下去：一处说不通就把那几条一次印全，不记账、不跑命令',
     ],
   },
   review: {

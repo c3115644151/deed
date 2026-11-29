@@ -32,6 +32,12 @@ export const lastDelivery = (session, segment) => {
 };
 
 
+// 一条交付能不能被复核：它要么带着当场跑过的命令与那次数，要么带着当场能跑出来的现象
+// （期望：<命令> => <要看到的话>，submit 记账前真跑过）。两样都没有时，那句话可以是真话，
+// 但账本里没有东西能核它——清单上标 †，交付那一刻也说出来。这个判断只在这里写一遍。
+export const reproducible = (proof) =>
+  Boolean(proof) && (Boolean(proof.run) || (proof.expects ?? []).length > 0);
+
 // 一条交付什么也没指着，有两种样子：既没记下文件，也没动过任何路径。
 // 删掉一个文件也算动了——路径走了，没有字节可记，那不是"没指着"，是它指的那条路径本来就没有字节。
 // 这个判断只在这里写一遍：签收、下一步、verify 报的空交付都从它出。
@@ -41,7 +47,7 @@ export const pointsAtNothing = (proof) =>
     !proof.path &&
     (proof.changed ?? []).length === 0 &&
     // 交付也可以指着一条当场跑得出来的现象（submit 收的就是这个）：那不是"没指着"。
-    (proof.expects ?? []).length === 0);
+    !reproducible(proof));
 
 
 // 复核得靠内容：要审的段里，每条现行交付都得指着点什么。
