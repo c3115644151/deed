@@ -239,9 +239,10 @@ test("the next step names one actor and one action", () => {
   assert.equal(nextAction(todo, config).who, "agent");
   assert.match(nextAction(todo, config).text, /T1/);
   const unreviewed = fold([turn(1), add(2, "T1", ["core/x.mjs"]), done(3, "T1")]);
-  assert.equal(nextAction(unreviewed, config).who, "user");
-  assert.match(nextAction(unreviewed, config).text, /开始审查/, "下一步是人在面板上开审，不是替人出清单");
-  assert.match(nextAction(unreviewed, config).command, /deed panel/);
+  // 第 42 版起出清单是 agent 自己判断的事：条件满足就出，拿不准再问人。
+  assert.equal(nextAction(unreviewed, config).who, "agent");
+  assert.equal(nextAction(unreviewed, config).what, "开始审查");
+  assert.match(nextAction(unreviewed, config).command, /deed review --segment /);
   const judged = fold([turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1"), pass(4)]);
   assert.equal(nextAction(judged, config).what, "开始期审", "段判过了，下一步是这一期做成的样子（面板上按）");
   assert.match(nextAction(judged, config).command, /deed panel/u);

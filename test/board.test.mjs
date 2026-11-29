@@ -402,9 +402,8 @@ test("the one write the panel accepts is a gate, and signing happens there", asy
   fs.writeFileSync(path.join(root, "core", "a.mjs"), "a\n");
   assert.equal(deliverTask(root, "T1", "写完了", { file: "core/a.mjs" }).status, 0, "勾上就是交付");
   // 审查通过只把这一段交回来：判决那一按才是它的结局。
-  assert.equal(run("review", "--segment", "S01.1").status, 1, "出清单只在面板上按：命令行这条被拒");
-  // 面板那一按走的是同一个 /gate：这里直接经 applyGate 按下，跟页面按下去是同一条路。
-  applyGate(root, { action: "review-start", segment: "S01.1" });
+  assert.equal(run("review", "--segment", "S01.1").status, 0, "命令面自己就能出清单（第 42 版起）");
+  assert.equal(readEvents(root).filter((one) => one.k === "review.brief").length, 1, "账本上只有一份");
   assert.equal(run("review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
 
   const server = start(root, 0);
@@ -654,22 +653,26 @@ test("a segment that wants review shows the button that starts it", () => {
 
 // 出清单只在面板上按：命令行那条路一律关着（--panel 已经不在命令面上），
 // 而面板自己写那一行——账本上 by:user / via:panel 才说明这一行是人按的。
-test("starts a review only when a person presses it, and says so in the ledger", () => {
+test("a sheet says in the ledger which channel handed it out", () => {
   const cwd = workspace("panel-review-start");
   deed(cwd, "init", "--said", "开始");
   addTask(cwd, "做一", "跑得通");
   deliverTask(cwd, "T1", "跑了：跑得通", { file: "a.md" });
 
   const cli = deed(cwd, "review", "--segment", "S01.1");
-  assert.equal(cli.status, 1, "命令开不了审查");
-  assert.match(cli.stderr, /只在面板上按/u);
-  assert.equal(readEvents(cwd).filter((ev) => ev.k === "review.brief").length, 0, "一句话都没进账本");
+  assert.equal(cli.status, 0, "命令面自己出清单");
+  const made = readEvents(cwd).filter((ev) => ev.k === "review.brief");
+  assert.equal(made.length, 1, "只落一行");
+  assert.equal(made[0].by, "agent", "名字由通道决定：命令写的记 agent");
+  assert.equal(made[0].via, "cmd", "账本上读得出这一行是从命令来的");
 
+  // 撤回之后再走面板那一按：同一条账，落款换成 user/panel。
+  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--withdraw", "--why", "换个通道再出一份").status, 0);
   const pressed = applyGate(cwd, { action: "review-start", segment: "S01.1" });
   assert.equal(pressed.ev.k, "review.brief");
   assert.equal(pressed.ev.by, "user", "名字由通道决定：面板按的记 user");
   assert.equal(pressed.ev.via, "panel");
-  const line = fold(readEvents(cwd)).sessions[0].briefs[0];
+  const line = fold(readEvents(cwd)).sessions[0].briefs.at(-1);
   assert.equal(line.by, "user");
   assert.equal(line.via, "panel", "账本上读得出这一行是从面板来的");
   assert.deepEqual(line.tasks, ["T1"]);
