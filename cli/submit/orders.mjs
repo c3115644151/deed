@@ -12,6 +12,7 @@
 // 这个账本的 1563 条 task.order 对 71 条任务，平均每条被发了 22 次，就是这么来的。
 // 空隙用完（相邻两条的号只差 1）时整段按 STEP 放大一次：一次性代价，之后又能只挪一条。
 export const STEP = 1024;
+import { spread } from "./spread.mjs";
 
 // 新条目要的号：落在清单里前一条与后一条的号之间。两处用同一个数字只会让读的人
 // 以为「这两条一样先」；真的先手由写下的次序定，不靠并列。
@@ -64,43 +65,8 @@ export const orderPlan = (items, tasks, secIndex, segment) => {
     for (const one of live) if (Number.isInteger(one.order)) assigned.set(one.id, one.order);
     return { assigned, changed, renumber: null };
   }
-  // 次序变了：先保住尽可能多的号——清单顺序与号顺序之间的最长递增子序列。
-  // 只比"上一条大"不够：一条号大的条目会被保下来，结果它仍排在后面，次序没修好。
-  const olds = known.map((id) => oldOf(id));
-  const best = new Array(known.length).fill(1);
-  const from = new Array(known.length).fill(-1);
-  for (let i = 0; i < olds.length; i += 1) {
-    if (!Number.isInteger(olds[i])) continue;
-    for (let j = 0; j < i; j += 1) {
-      if (Number.isInteger(olds[j]) && olds[j] < olds[i] && best[j] + 1 > best[i]) { best[i] = best[j] + 1; from[i] = j; }
-    }
-  }
-  let end = -1;
-  for (let i = 0; i < best.length; i += 1) if (end < 0 || best[i] > best[end]) end = i;
-  const keep = new Set();
-  for (let i = end; i >= 0; i = from[i]) { keep.add(i); if (from[i] < 0) break; }
-  let last = 0;
-  const stuck = [];
-  known.forEach((id, at) => {
-    if (keep.has(at)) { last = olds[at]; assigned.set(id, last); return; }
-    let next = null;
-    for (let k = at + 1; k < known.length; k += 1) if (keep.has(k)) { next = olds[k]; break; }
-    const want = between(last, next);
-    if (want === null) { stuck.push(id); assigned.set(id, last + 1); last += 1; return; }
-    last = want;
-    assigned.set(id, want);
-    changed.set(id, want);
-  });
-  if (stuck.length > 0) {
-    // 空隙用完了：整段按 STEP 放大一次。这是唯一的"整批"代价，之后又能只挪一条。
-    assigned.clear(); changed.clear();
-    known.forEach((id, at) => {
-      const want = (at + 1) * STEP;
-      assigned.set(id, want);
-      if (want !== oldOf(id)) changed.set(id, want);
-    });
-  }
-  return { assigned, changed, renumber: null };
+  const got = spread(known, oldOf);
+  return { ...got, renumber: null };
 };
 
 // 先后按段算：同一段里谁在谁前面是段内的事，跨段不互相影响（已关闭的段不再改）。
