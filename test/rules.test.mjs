@@ -262,8 +262,9 @@ test("the next step names one actor and one action", () => {
   assert.equal(nextAction(unreviewed, config).what, "开始审查");
   assert.match(nextAction(unreviewed, config).command, /deed review --segment /);
   const judged = fold([turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1"), pass(4)]);
-  assert.equal(nextAction(judged, config).what, "开始期审", "段判过了，下一步是这一期做成的样子（面板上按）");
-  assert.match(nextAction(judged, config).command, /deed panel/u);
+  assert.equal(nextAction(judged, config).what, "开始期审", "段判过了，下一步是这一期做成的样子");
+  assert.equal(nextAction(judged, config).who, "agent", "出期审清单也是 agent 的判断（第 43 版）");
+  assert.match(nextAction(judged, config).command, /deed review --all/u);
   const afterPeriod = fold([turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1"), pass(4), ...periodPass(6)]);
   assert.equal(nextAction(afterPeriod, config).what, "签收");
 });

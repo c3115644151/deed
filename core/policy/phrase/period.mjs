@@ -8,24 +8,26 @@ export const periodVerdict = (seat) => ({
 
 
 export const periodRestart = (seat) => ({
-  who: "user",
+  who: "agent",
   what: "重新开始期审",
-  text: seat.session.id + " 的期审结论早于之后的段变动：那一次判的不是这一期现在的样子；面板上「开始期审」按下去才出清单",
-  command: "deed panel",
+  text: seat.session.id + " 的期审结论早于之后的段变动：那一次判的不是这一期现在的样子；另出一份期审清单（拿不准就先问人）",
+  command: "deed review --all",
 });
 
 
 export const periodFail = (seat) => ({
   who: "agent",
-  what: "结清期审点名的那几段",
-  text: seat.session.id + " 的期审不合格还在案：点名的段判过才能签收；判不了就开新一期把要补的记进去",
-  command: `deed state`,
+  what: "再判一次这一期",
+  text:
+    seat.session.id + " 的期审不合格还在案：点名的段判过之后，要的是再判一次这一期做成的样子" +
+    "（同一份期审结论不会自己变成 pass）；判不了就开新一期把要补的记进去",
+  command: "deed review --all",
 });
 
 
 export const periodStart = (seat) => ({
-  who: "user",
+  who: "agent",
   what: "开始期审",
-  text: seat.session.id + " 的各段都关了（" + seat.session.segments.length + " 段）：面板上「开始期审」按下去，才出一份期审清单",
-  command: "deed panel",
+  text: seat.session.id + " 的各段都关了（" + seat.session.segments.length + " 段）：出一份期审清单（拿不准就先问人）",
+  command: "deed review --all",
 });

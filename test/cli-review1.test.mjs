@@ -69,7 +69,7 @@ test("the last segment closed is not the end: the period judgement comes before 
   assert.equal(deed(cwd, "review", "--segment", "S01.2", "--verdict", "pass", "--result-all", "met").status, 0);
   assert.equal(judgeHere(cwd, "S01.2").status, 0);
   const state2 = deed(cwd, "state");
-  assert.match(state2.stdout, /下一步 · user · 开始期审/, "两段都判过了，轮到这一期做成的样子");
+  assert.match(state2.stdout, /下一步 · agent · 开始期审/, "两段都判过了，轮到这一期做成的样子（agent 自己出清单）");
   assert.match(signHere(cwd, "可以").stderr, /期审/, "期审没判过，签收挡着");
   assert.equal(startPeriodReview(cwd).status, 0, "期审也要人按");
   assert.equal(judged(cwd, "review", "--all", "--verdict", "pass").status, 0);

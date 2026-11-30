@@ -3,14 +3,14 @@
 // 「这一次该做什么、立不立得住」全在 cli/review/：route 分路，其余每个文件问一个问题。
 //
 // 对外行为：「--due 的一行 JSON、--skip 的封存、结论怎么落、账本事件形状」都在这里执行；
-// 出两份清单（段审与期审）不在这里——那件事只在面板上按（cli/review/*-sheet.mjs 第一句就拒）。
+// 出两份清单（段审与期审）都走这里：两个 *-sheet.mjs 问同一张闸表，命令行与面板同一个答案。
 
 import fs from "node:fs";
 
 import path from "node:path";
 
 
-import { hintOf, noticeOf, planBrief, removeScratch, writeBrief } from "../../lib/brief.mjs";
+import { hintOf, noticeOf, planBrief, planWhole, removeScratch, writeBrief } from "../../lib/brief.mjs";
 import { rel } from "../../lib/store.mjs";
 
 import { draft as planDraft } from "../plan.mjs";
@@ -58,6 +58,30 @@ const RUN = {
     console.log("  这一段从此冻住：还没交付的条目要等下一段（" + plan.segment + " 的清单已发出去）");
     nextLine(after);
   },
+  // 出一份期审清单：与面板上按「开始期审」是同一套（lib/brief 的 planWhole 与写盘）。
+  // 命令行这一路 by:"agent" via:"cmd"——第 43 版起期审也不再等人点头。
+  "period-sheet": (plan, ctx) => {
+    const at = new Date().toISOString();
+    const made = planWhole(ROOT, ctx.session, at);
+    const brief = rel(ROOT, made.file);
+    const guide = rel(ROOT, made.guideFile);
+    const after = transact(ctx.flags, () => ({
+      k: "review.brief",
+      s: ctx.session.id,
+      scope: "session",
+      goal: ctx.session.goal?.text ?? "这一期没有写下目的",
+      brief,
+      guide,
+      by: "agent",
+      via: "cmd",
+    })).doc;
+    writeBrief(made, brief);
+    const nth = ctx.session.briefs.filter((one) => (one.scope ?? "segment") === "session").length + 1;
+    console.log("期审清单 · " + brief + "（审什么）· " + ctx.session.id + " 的第 " + nth + " 份");
+    console.log("  角色包 · " + guide + "（怎么审）· 两份一起交给审查者");
+    nextLine(after);
+  },
+
   // 宿主插件问这一句：只读，一行 JSON。没有活时印 {"kind":null}。
   due: (plan) => {
     console.log(JSON.stringify(plan.answer));

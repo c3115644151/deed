@@ -66,7 +66,7 @@ test("a period with one segment still owes the period judgement, and that judgem
   assert.equal(state.status, 0);
   assert.match(state.stdout, /下一步 · user · 判决/, "审查通过之后轮到你判这一段");
   assert.equal(judgeHere(cwd, "S01.1").status, 0);
-  assert.match(deed(cwd, "state").stdout, /下一步 · user · 开始期审/, "判过之后轮到这一期做成的样子");
+  assert.match(deed(cwd, "state").stdout, /下一步 · agent · 开始期审/, "判过之后轮到这一期做成的样子（agent 自己出清单）");
   assert.match(deed(cwd, "state").stdout, /deed review --all/u, "期审有它自己的命令");
   assert.equal(startPeriodReview(cwd).status, 0);
   const sheet = briefs(cwd)

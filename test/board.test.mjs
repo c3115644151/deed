@@ -445,9 +445,11 @@ test("the one write the panel accepts is a gate, and signing happens there", asy
     assert.equal(closed.judgedBy, "user");
     const again2 = await post({ action: "judgement", segment: "S01.1" });
     assert.equal(again2.status, 400, "判过的段不再判");
-    assert.equal(run("review", "--all").status, 1, "期审清单也只在面板上按");
-    const periodPressed = await post({ action: "period-review" });
-    assert.equal(periodPressed.status, 200, JSON.stringify(periodPressed.body));
+    // 期审清单第 43 版起两条路都通：命令行出（by:agent via:cmd）与面板按（by:user via:panel）
+    // 问的是同一张闸表。这里走命令行那一路，面板那一格仍然在（同一个闸）。
+    const periodSheet = run("review", "--all");
+    assert.equal(periodSheet.status, 0, periodSheet.stderr);
+    assert.match(periodSheet.stdout, /期审清单/u);
     assert.equal(run("review", "--all", "--verdict", "pass").status, 0);
 
     const open = await get(port, "/");

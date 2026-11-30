@@ -304,7 +304,7 @@ test("a period whose segments all sat out review signs without anything else", (
   deliverTask(cwd, "T2", "改好 docs/b.md", { file: "docs/b.md" });
   assert.equal(deed(cwd, "review", "--skip", "--segment", "S01.2", "--why", "只改文档").status, 0);
   // 两段都免审也得有人判这一期：段没人看过，不等于这一期做成的样子不用人看。
-  assert.match(deed(cwd, "state").stdout, /下一步 · user · 开始期审/);
+  assert.match(deed(cwd, "state").stdout, /下一步 · agent · 开始期审/);
   assert.equal(startPeriodReview(cwd).status, 0);
   assert.equal(judged(cwd, "review", "--all", "--verdict", "pass").status, 0);
   assert.match(deed(cwd, "state").stdout, /下一步 · user · 签收/);
