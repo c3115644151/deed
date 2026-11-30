@@ -185,9 +185,9 @@ export function apply(ctx, config = {}) {
     if (process.env.DEED_NO_PANEL === "1") return;
     rememberRoot(root);
     const now = Date.now();
-    // 六十秒一次就够：面板起来之后这条命令立即返回（它只问一句在不在），
-    // 而每一轮都起一次会让日志里全是这一行。
-    if (now - panelAskAt < 60_000) return;
+    // 五分钟一次就够了：面板自己在没人看时 30 分钟才退场；它真要是不在了，最晚五分钟回来。
+    // 每次问都要起一个 node（~100ms），一分钟一次只是在给自己的日志刷屏。
+    if (now - panelAskAt < 300_000) return;
     panelAskAt = now;
     try {
       const { command, prefix } = deedInvocation(root, config);
@@ -201,7 +201,6 @@ export function apply(ctx, config = {}) {
       });
       child.on("error", (error) => note(root, "起面板失败 · " + clip(error?.message ?? error, 160)));
       child.unref();
-      note(root, "面板 · 由宿主进程问了一句（pid " + child.pid + "）");
     } catch (err) {
       note(root, "起面板失败 · " + clip(err?.message ?? err, 160));
     }
@@ -415,7 +414,11 @@ export function apply(ctx, config = {}) {
   };
 
   const deliverOnce = async (root, due, key, { subagents, agent }) => {
-    const known = due.kind === "period" ? null : hands.get(key);
+    // 期审原来在这里一律 known = null（"期审每次新开一个审查者"），于是连"这一份还在他手上"
+    // 也一起扔了：同一份期审清单在 6 秒里被交给五个审查者，最后撞上 subagent 上限。
+    // 期审要的是「新的一份清单换一双手」，不是「同一份清单发五遍」——防重照旧，只是不走增量那条路。
+    const known = hands.get(key);
+    const incremental = due.kind !== "period";
     // 这一段已经出过几份清单：第二份起只发增量（角色包不再重发）。
     // 数盘上的清单文件（S02.20-<时刻>.md），不新造一条命令去问账本。
     const which = countBriefs(due);
@@ -429,7 +432,7 @@ export function apply(ctx, config = {}) {
       note(root, "这一份还在他手上 · " + (due.segment ?? "整期"));
       return;
     }
-    if (known && typeof subagents.sendMessage === "function") {
+    if (incremental && known && typeof subagents.sendMessage === "function") {
       // 同一个人接着判新的一份：只发增量（角色包不再重发），并把这一份记在他名下。
       try {
         await subagents.sendMessage(agent, known.childId, prompt, { signal });
@@ -492,9 +495,10 @@ export function apply(ctx, config = {}) {
       if (!due || due.kind === null) return;
       due.session = session.id;
       if (due.needs === "brief") {
-        // 出清单只在面板上按：审查必须经过人同意，钩子不代按（用户定下的规矩）。
-        // 这里说出来就够——面板那一格亮着，人按下去账本才动。
-        note(root, "等你按「开始审查」 · " + String(due.segment ?? due.kind));
+        // 第 42 版起出清单是 agent 的判断（人按不再是唯一入口）：钩子只说出来，
+        // 由这一步的 agent 自己敲 deed review --segment；拿不准时它会来问人。
+        note(root, "该出清单了 · " + String(due.segment ?? due.kind) + " · deed review " +
+          (due.kind === "period" ? "--all" : "--segment " + String(due.segment)));
         return;
       }
       await deliver(root, due);
