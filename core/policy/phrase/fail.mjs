@@ -36,19 +36,19 @@ export const failNewPeriod = (seat) => ({
 
 
 export const failDropped = (seat) => ({
-  who: "user",
-  what: "开始审查",
+  who: "agent",
+  what: "重新开始审查",
   text:
     `${seat.segment.id} 的不合格（${seat.review.by}）点名了 ${seat.gave.map((one) => one.id).join("、")}，它们改主意不做了：` +
-    "要一份新清单去判放弃算不算结清——面板上「开始审查」按下去才出",
-  command: "deed panel",
+    "要一份新清单去判放弃算不算结清（拿不准就先问人）",
+  command: `deed review --segment ${seat.segment.id}`,
 });
 
 
 export const failRestart = (seat) => ({
-  who: "user",
-  what: "开始审查",
+  who: "agent",
+  what: "重新开始审查",
   text: `${seat.segment.id} 的不合格（${seat.review.by}）还在案，被点名的已经重新交付或放弃：` +
-    "旧清单已作废，要一份新的去判——面板上「开始审查」按下去才出",
-  command: "deed panel",
+    "旧清单已作废，要一份新的去判（拿不准就先问人）",
+  command: `deed review --segment ${seat.segment.id}`,
 });

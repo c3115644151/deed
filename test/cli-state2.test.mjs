@@ -343,7 +343,8 @@ test("a broken ledger turns the first check red and says where to look", () => {
 });
 
 // 不合格点名的条目全被放弃之后：没有活可重交，但也没有清单可以判——
-// 下一步是先出一份新清单（由人在面板上按），不是直接落 pass。
+// 下一步是先出一份新清单，不是直接落 pass。这一步归 agent（第 42 版起的口径），
+// 所以给的是命令，不是"去面板按"：条件满足它自己出，拿不准才问人。
 test("a fail whose named work was given up asks for a new brief, not a verdict", () => {
   const cwd = workspace("fail-all-dropped");
   deed(cwd, "init", "--said", "开始", "--review", "core/**");
@@ -359,6 +360,7 @@ test("a fail whose named work was given up asks for a new brief, not a verdict",
   dropTask(cwd, "T1", "改主意了");
   dropTask(cwd, "T2", "改主意了");
   const out = deed(cwd, "state").stdout;
-  assert.match(out, /下一步 · user · 开始审查/u, "先出一份新清单（面板上按）：" + out.split("下一步")[1]?.slice(0, 120));
-  assert.match(out, /deed panel/u);
+  assert.match(out, /下一步 · agent · 重新开始审查/u, "先出一份新清单（agent 自己出）：" + out.split("下一步")[1]?.slice(0, 120));
+  assert.match(out, /deed review --segment S01\.1/u);
+  assert.doesNotMatch(out, /deed panel/u, "不再指到面板：那是可选通道，不是唯一入口");
 });

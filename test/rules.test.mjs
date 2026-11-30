@@ -233,6 +233,20 @@ test("the period judgement asks a different question, not a second pass over the
   assert.equal(nextAction(doc, config).what, "签收");
 });
 
+// 段审的启动权归 agent：条件满足就自己出清单，拿不准才问人。这句规矩在 fail 之后
+// 重开时曾经漏着——座位写着 user、命令写着 deed panel，于是"下一步"看起来像在等人按。
+test("a failed segment hands its next sheet to the agent, not to the panel", () => {
+  const sheet = (n, extra = {}) => ({
+    v: 43, at: T(n), k: "review.log", s: null, segment: "S01.1", by: "s1-r1", via: "reviewer",
+    verdict: "fail", rework: ["T1"], why: "没做到", findings: [],
+    results: [{ id: "T1", verdict: "unmet", note: "没做到" }], ...extra,
+  });
+  // 点名的条目重新交付之后，这一步才叫「重开清单」；还没重交时是先交付（另一条用例管那个）。
+  const doc = fold([turn(1), goal(2), add(3, "T1", ["core/a.mjs"]), done(4, "T1"), sheet(7), done(8, "T1")]);
+  const step = nextAction(doc, config);
+  assert.equal(step.who, "agent", "重开清单是 agent 的活：它自己判断");
+  assert.match(String(step.command), /deed review --segment S01\.1/u, "给的是命令，不是「去面板按」");
+});
 test("the next step names one actor and one action", () => {
   assert.equal(nextAction(fold([]), config).who, "agent");
   // 有一轮原文、还没写主线：先把这一轮定下来的说成一格（四格是讨论的产物）。
