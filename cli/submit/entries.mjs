@@ -4,7 +4,7 @@
 //
 // 纯的：号与段表都在 ctx 上，不读盘。
 import { refuse } from "./refusal.mjs";
-import { freeSlot, placeOf } from "./orders.mjs";
+import { slotFor } from "./orders.mjs";
 import { sectionTarget } from "./numbers.mjs";
 
 export const addNew = (ctx, item) => {
@@ -28,7 +28,7 @@ export const addNew = (ctx, item) => {
     source: item.source ?? null,
     ...(item.topic === undefined ? {} : { topic: item.topic }),
     segment: sectionTarget(ctx, item),
-    order: freeSlot(placeOf(plan.items, item), ctx.usedOrders),
+    order: slotFor(ctx, item),
   });
   ctx.mentioned.add(id);
   return true;
