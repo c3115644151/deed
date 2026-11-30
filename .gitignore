@@ -31,3 +31,6 @@ node_modules/
 /docs/deed-architecture.browser-check.json
 # 临时拼装文件（压缩摘要的中间稿），不是仓库内容
 /_c.txt
+
+# gh CLI 的本地状态（auth 的 device id）：不是仓库内容，也不该跟着 commit 走
+.local/
