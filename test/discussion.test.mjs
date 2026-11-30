@@ -1,4 +1,5 @@
-// 讨论域三层：原文（turn）→ 要点（point）→ 议题（topic），两次面板确认。
+// 讨论域：原文（turn）与议题（topic）。要点那一层撤掉了（它是习惯，不是门）；
+// 旧账本里的 point.add 仍按当时那版读，所以 reducer 与校验都留着。
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fold } from "../core/fold.mjs";
@@ -88,18 +89,15 @@ test("an unconfirmed topic blocks signing and drives the next step; a released o
   assert.equal(nextAction(released, null).what, "出口议题");
 });
 
-test("the panel draws exactly the open confirmation, and absorbed points leave the live list", () => {
-  const head = [turn(1, "聊"), point(2, "P1", "原文归系统"), point(3, "P2", "要点无状态"),
-    create(4, "I1", "三层", ["P1", "P2"], "正文")];
+test("the panel draws exactly the open confirmation, and nothing else can be pressed", () => {
+  const head = [turn(1, "聊"), create(4, "I1", "三层", [], "正文")];
   const render = (doc) => renderBoard(doc, null, { zone: "Asia/Shanghai", events: 10 });
   const draft = render(fold(head));
   assert.match(draft, /data-gate="topic-establish" data-topic="I1"/);
   assert.doesNotMatch(draft, /data-gate="topic-release"/);
-  assert.match(draft, /原文归系统/, "没成立前两条要点还在活跃清单");
   const established = render(fold([...head, establish(5, "I1")]));
   assert.match(established, /data-gate="topic-release" data-topic="I1"/);
   assert.doesNotMatch(established, /data-gate="topic-establish"/);
-  assert.doesNotMatch(established, /原文归系统/, "成立后要点退出活跃清单");
   const released = render(fold([...head, establish(5, "I1"), release(6, "I1")]));
   assert.doesNotMatch(released, /data-gate="topic-establish"/);
   assert.doesNotMatch(released, /data-gate="topic-release"/);
@@ -218,8 +216,7 @@ test("the CLI refuses a 来自 line for an unopened topic, and lands one after t
 test("an agent settles its own topic, and only a held one waits for a person", () => {
   const cwd = workspace("topic-self");
   assert.equal(deed(cwd, "init", "--said", "起点").status, 0);
-  assert.equal(deed(cwd, "point", "第一句想法").status, 0);
-  assert.equal(deed(cwd, "topic", "第一件事", "--points", "P1", "--body", "统合成一句").status, 0);
+  assert.equal(deed(cwd, "topic", "第一件事", "--body", "统合成一句").status, 0);
   const up = deed(cwd, "topic", "I1", "--establish");
   assert.equal(up.status, 0, up.stderr);
   const out = deed(cwd, "topic", "I1", "--release");
@@ -228,8 +225,7 @@ test("an agent settles its own topic, and only a held one waits for a person", (
   assert.equal(one.state, "released", "自己锁的出口");
   assert.equal(one.releasedBy, "agent", "落款是 agent：账本按通道记");
 
-  assert.equal(deed(cwd, "point", "第二句想法").status, 0);
-  assert.equal(deed(cwd, "topic", "第二件事", "--points", "P2", "--body", "又一句", "--hold").status, 0);
+  assert.equal(deed(cwd, "topic", "第二件事", "--body", "又一句", "--hold").status, 0);
   assert.equal(deed(cwd, "topic", "I2", "--establish").status, 0);
   const held = deed(cwd, "topic", "I2", "--release");
   assert.equal(held.status, 1, "标了等你确认的，命令面不代替人");

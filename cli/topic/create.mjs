@@ -1,5 +1,6 @@
-// cli/topic/create.mjs：把一个还没成立的议题写进账本——标题、统合后的正文、它统合了哪几条要点。
-// 要点在被统合前必须是「没被别处收编」的：同一句想法不该同时属于两个议题。
+// cli/topic/create.mjs：把一个还没成立的议题写进账本——标题，和它要定下来的那句正文。
+// 从前议题靠"统合要点"成立；要点那一层撤掉了（讨论层的重构留到后面），
+// 所以议题现在只认正文：它本身就是那句话，不再从一堆碎片里拼出来。
 import { fail, nextId, transact } from "../session.mjs";
 
 const SWITCHES = new Set(["release", "establish"]);
@@ -8,10 +9,9 @@ export function createTopic(flags, head, words) {
   // 这两个词是开关，不是标题：写成标题会悄悄建出一个叫 release 的议题。
   if (SWITCHES.has(head)) fail("deed topic " + head + " 后面要跟议题号：deed topic I1 --" + head + "；新建议题写标题");
   const title = flags.title ?? (head && !/^I\d+$/u.test(head) ? head : words.join(" ").trim());
-  if (!title) fail("议题要有标题：deed topic 标题 --points P1,P2 --body 统合后的正文");
-  if (!flags.body) fail("议题要把要点统合成正文：--body …");
-  const points = String(flags.points ?? "").split(/[，,]/u).map((one) => one.trim()).filter(Boolean);
-  if (points.length === 0) fail("议题要写清统合了哪几条要点：--points P1,P2；散着的想法先 deed point 记下来");
+  if (!title) fail("议题要有标题：deed topic 标题 --body 这一条要定下来的那句话");
+  if (!flags.body) fail("议题要写清它要定下来的是什么：--body …");
+  const points = [];
   const { ev } = transact(flags, (doc0) => {
     const session = doc0.sessions.at(-1);
     if (!session) fail("这个工作区还没有会话：先 deed say 记一轮");
@@ -28,6 +28,6 @@ export function createTopic(flags, head, words) {
       ...(flags.hold ? { hold: true } : {}),
     };
   });
-  console.log("议题草稿 · " + ev.id + " · " + ev.title + " · 统合 " + points.length + " 条要点");
+  console.log("议题草稿 · " + ev.id + " · " + ev.title);
   console.log(flags.hold ? "  等你确认之后才谈出口：deed panel" : "  下一步 · deed topic " + ev.id + " --establish");
 }

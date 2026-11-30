@@ -3,7 +3,7 @@
 
 import { turnNumbers } from "../../core/facts/turns.mjs";
 import { esc, screenHead, screenNav, when } from "./parts.mjs";
-import { pointBlock, turnLine, turnsBlock } from "./feeds.mjs";
+import { turnLine, turnsBlock } from "./feeds.mjs";
 import { topicCard } from "./topics.mjs";
 
 // 目录条上那一排议题：一项一个号，后面跟着它到哪一步了。
@@ -15,11 +15,9 @@ export function discussScreen(session, zone, on, gates) {
   // 原文是两半：人说的（轮次）与我说的话（回复）。以前只画了前一半，
   // 于是屏幕上看着像"只有用户在说话"——账本里两半都在，界面得把它们并到一条时间线上。
   const replies = session ? (session.replies ?? []) : [];
-  const points = session ? (session.points ?? []) : [];
   const topics = session ? (session.topics ?? []) : [];
-  const livePoints = points.filter((one) => !one.absorbedBy);
   const numbers = turnNumbers(session ?? { turns: [] });
-  const topicRows = [...topics].reverse().map((t) => topicCard(t, points, numbers.size, gates)).join("");
+  const topicRows = [...topics].reverse().map((t) => topicCard(t, numbers.size, gates)).join("");
   const timeline = [
     ...turns.map((one) => ({ at: one.at, who: one.who === "user" ? "user" : "agent", text: one.said,
       anchor: one.who === "user" ? "turn-" + numbers.get(one.at) : null })),
@@ -32,7 +30,7 @@ export function discussScreen(session, zone, on, gates) {
   const live = topics.filter((one) => one.state !== "released").length;
   return (
     '<section class="screen' + (on ? " on" : "") + '" data-screen="discuss" id="screen-discuss">' +
-    screenHead("01", "讨论", "你说的每一句、留下的要点、长出来的议题", turns.filter((one) => one.who === "user").length + " 轮 · " + livePoints.length + " 条要点 · " + live + " 个议题") +
+    screenHead("01", "讨论", "你说的每一句、长出来的议题", turns.filter((one) => one.who === "user").length + " 轮 · " + live + " 个议题") +
     screenNav(topicNips(topics), "议题") +
     '<div class="cols topics-first">' +
     '<div class="col logs">' +
@@ -43,7 +41,6 @@ export function discussScreen(session, zone, on, gates) {
     '<h3 class="colh">核心议题</h3>' +
     (topicRows ? '<ol class="qlist">' + topicRows + "</ol>" : '<p class="quiet">还没有议题</p>') +
     '<h3 class="colh">灵感清单 · 要点</h3>' +
-    pointBlock(livePoints, clueRow, 8) +
     "</aside>" +
     "</div></section>"
   );

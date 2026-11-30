@@ -12,7 +12,7 @@
 | `board/render/archive.mjs` | archive |
 | `board/render/directive.mjs` | directive |
 | `board/render/discuss.mjs` | discuss |
-| `board/render/feeds.mjs` | 讨论屏那两条长列表（时间线与要点）——最近若干条在外，更早的折起 |
+| `board/render/feeds.mjs` | 讨论屏那条长列表（时间线）——最近若干条在外，更早的折起，每一轮只露一行 |
 | `board/render/groups.mjs` | 一段里那四组条目怎么摆——已了结的两组折成一行，号仍列在那一行里 |
 | `board/render/exec.mjs` | exec |
 | `board/render/findings.mjs` | findings |
@@ -32,8 +32,6 @@
 | `cli/panel.mjs` | 面板跟着命令走，不跟着开机走 |
 | `cli/pins.mjs` | 一条交付记下的两样东西 |
 | `cli/plan.mjs` | plan |
-| `cli/point/check.mjs` | cli/point/check.mjs |
-| `cli/point/target.mjs` | cli/point/target.mjs |
 | `cli/review/period-answer.mjs` | cli/review/period-answer.mjs |
 | `cli/review/period-sheet.mjs` | cli/review/period-sheet.mjs |
 | `cli/review/period.mjs` | cli/review/period.mjs |
@@ -89,7 +87,6 @@
 | `cli/verbs/init.mjs` | Printing the block is the only way deed helps  |
 | `cli/verbs/panel.mjs` | 一条命令只说一件事 |
 | `cli/verbs/plan.mjs` | 清单 |
-| `cli/verbs/point.mjs` | deed point |
 | `cli/verbs/project.mjs` | "core=core |
 | `cli/verbs/reply.mjs` | 我这一侧说的话也是原文 |
 | `cli/verbs/review.mjs` | cli/verbs/review.mjs |

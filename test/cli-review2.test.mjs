@@ -158,9 +158,8 @@ test("a frozen segment refuses work until the brief is withdrawn, and the withdr
     assert.equal(refused.status, 1, what + "在冻结的段里不该被收下");
     assert.match(refused.stderr, /在审/, what + "要说出冻结这件事");
   }
-  // 冻结挡的是文件改动：记录层面的交互照旧——记轮次、记要点、放弃一条。
+  // 冻结挡的是文件改动：记录层面的交互照旧——记轮次、放弃一条。
   assert.equal(deed(cwd, "say", "再看看").status, 0, "记轮次不受冻结影响");
-  assert.equal(deed(cwd, "point", "换一种做法，先记着").status, 0, "记要点不受冻结影响");
   // 新活不进冻结的段：清单里另开空标题的一节，submit 时领下一段的号。
   freshPlan(cwd);
   const frozenLines = readPlan(cwd).replace(/\s*$/u, "").split("\n");

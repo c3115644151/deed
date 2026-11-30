@@ -33,15 +33,3 @@ export function turnsBlock(timeline, row, recent) {
       : "")
   );
 }
-
-export function pointBlock(livePoints, clueRow, recent) {
-  if (livePoints.length === 0) return '<p class="quiet">没有还散着的要点</p>';
-  const older = [...livePoints].slice(recent);
-  return (
-    '<ul class="qlist">' + [...livePoints].slice(0, recent).map(clueRow).join("") + "</ul>" +
-    (older.length
-      ? '<details class="more"><summary>更早的 ' + older.length + " 条要点</summary>" +
-        '<ul class="qlist">' + older.map(clueRow).join("") + "</ul></details>"
-      : "")
-  );
-}

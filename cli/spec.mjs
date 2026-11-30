@@ -27,20 +27,11 @@ export const SPEC = {
       '                 我自己的进展写进交付记录或结论，不记成轮次',
     ],
   },
-  point: {
-    flags: ["id", "topic", "session"],
-    usage: [
-      'deed point "这一轮留下的一句话" [--topic I1]   记一条要点：没有状态，写下来就在；可挂议题，也可散着',
-      'deed point P1 "改过的话"               同一个 id 再记一条就是更新：旧行留账本，界面只显示最新那句',
-      "                 原文由系统记（现在是 say，将来宿主 hook 注入）；这里只写值得留下的判断",
-    ],
-  },
   topic: {
-    flags: ["id", "title", "body", "points", "establish", "release", "hold"],
+    flags: ["id", "title", "body", "establish", "release", "hold"],
     booleans: ["establish", "release", "hold"],
     usage: [
-      'deed topic "标题" --points P1,P2 --body "统合后的正文"   建议题：要点由它统合',
-      'deed topic I1 --body "统合后的正文" --points P1,P2   给草稿补正文（成立就收编这些要点）',
+      'deed topic "标题" --body "这一条说清什么"   建议题：正文就是它要定下来的那句话',
       "deed topic I1 --establish                     把它定下来（不必等人点头）",
       "deed topic I1 --release                       锁出口：之后它能出口成任务",
       "                 加 --hold 表示这一条要等你确认：出口只看等你按的那一下",
@@ -140,7 +131,7 @@ export const SPEC = {
 // 命令按三种状态分组：讨论把不确定说清，执行把说清的做出来，验收判它过没过。
 // 管理面是与状态无关的手（装、看、声明、起面板）。帮助与 ORDER 都从这一处出。
 export const GROUPS = [
-  { title: "讨论 · 把讨论说清", verbs: ["say", "reply", "point", "topic"] },
+  { title: "讨论 · 把讨论说清", verbs: ["say", "reply", "topic"] },
   { title: "执行 · 把说清的做出来", verbs: ["plan", "submit"] },
   { title: "验收 · 判它过没过", verbs: ["review", "sign"] },
   { title: "管理 · 装它、看它、声明它", verbs: ["init", "project", "concepts", "state", "check", "debug", "serve", "panel"] },

@@ -474,15 +474,15 @@ test("the one write the panel accepts is a gate, and signing happens there", asy
 });
 
 
-// T88：议题卡把收编要点显示的轮号链回讨论屏原文（#turn-N）。
-test("topic cards link their point rounds back to the original turns", () => {
+// 要点那一层撤掉之后，议题卡只认正文；它不再从碎片里拼，所以也没有"要点轮号"可链。
+// 留下的这一条守的是：议题卡与讨论屏的锚点仍然对得上。
+test("a topic card sits on the discuss screen with its own anchor", () => {
   const doc = fold([
     { v: 1, at: T(1), k: "turn", s: null, who: "user", said: "先说的那句" },
-    { v: 30, at: T(2), k: "point.add", s: null, id: "P1", text: "一句判断" },
-    { v: 30, at: T(3), k: "topic.create", s: null, id: "I1", title: "一个议题", body: "正文", points: ["P1"], by: "agent" },
+    { v: 41, at: T(3), k: "topic.create", s: null, id: "I1", title: "一个议题", body: "正文", points: [], by: "agent" },
   ]);
-  const html = renderBoard(doc, config, { zone, events: 4 });
-  assert.match(html, /<a class="tlink" href="#turn-1">第 1 轮<\/a>/u, "议题卡有指向第一轮的锚点");
+  const html = renderBoard(doc, config, { zone, events: 3 });
+  assert.match(html, /<li class="qa" id="I1"[^>]*>/u, "议题卡有自己的锚点");
   assert.match(html, /<li class="turn user" id="turn-1"/u, "讨论屏那一条原文有对应的锚点");
 });
 
@@ -491,18 +491,15 @@ test("topic cards link their point rounds back to the original turns", () => {
 test("a task's source references link straight to the discuss screen", () => {
   const doc = fold([
     { v: 1, at: T(1), k: "turn", s: null, who: "user", said: "讨论的第一轮" },
-    { v: 28, at: T(2), k: "point.add", s: null, id: "P14", text: "一条判断" },
     { v: 30, at: T(3), k: "topic.create", s: null, id: "I1", title: "一个议题", body: "正文", points: [], by: "agent" },
     { v: 32, at: T(4), k: "task.add", s: null, id: "T1", title: "一件事", criteria: "c",
-      source: "来自 P14、I1 与第 1 轮；P99 还没记" },
+      source: "来自 I1 与第 1 轮；P99 还没记" },
   ]);
   const html = renderBoard(doc, config, { zone, events: 4 });
-  assert.match(html, /<a class="xref" href="#P14" data-screen="discuss">P14<\/a>/u, "要点可链");
   assert.match(html, /<a class="xref" href="#I1" data-screen="discuss">I1<\/a>/u, "议题可链");
   assert.match(html, /<a class="xref" href="#turn-1" data-screen="discuss">第 1 轮<\/a>/u, "轮次可链");
-  assert.match(html, /<li class="clue" id="P14"/u, "讨论屏要点有锚点");
   assert.match(html, /<li class="qa" id="I1"/u, "讨论屏议题有锚点");
-  assert.ok(!html.includes('href="#P99"'), "没记的要点不造死链");
+  assert.ok(!html.includes('href="#P99"'), "没记的号不造死链");
 });
 
 
@@ -723,12 +720,10 @@ test("a queued segment cannot be sent for review from the panel either", () => {
 test("a topic without a body has no button to press, and a blank body cannot be written", () => {
   const cwd = workspace("topic-body");
   assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
-  const pointed = deed(cwd, "point", "出口要一次说清");
-  assert.equal(pointed.status, 0, pointed.stderr);
-  const opened = deed(cwd, "topic", "先想清楚出口", "--points", "P1", "--body", " ");
+  const opened = deed(cwd, "topic", "先想清楚出口", "--body", " ");
   assert.equal(opened.status, 1, "空白正文要被拒");
-  assert.match(opened.stderr, /统合成正文/u);
-  assert.equal(deed(cwd, "topic", "先想清楚出口", "--points", "P1", "--body", "把要点合成一段").status, 0);
+  assert.match(opened.stderr, /定下来的是什么|正文/u);
+  assert.equal(deed(cwd, "topic", "先想清楚出口", "--body", "一次说清出口").status, 0);
   const doc = fold(readEvents(cwd));
   const topic = doc.sessions[0].topics.at(-1);
   const html = renderBoard(doc, doc.config, { zone, events: readEvents(cwd).length });
@@ -790,11 +785,10 @@ test("every gate the rules say is open is a button on the page, and no other", (
   agree("review");
   agree("judgement");
   // 议题：没有正文时按不动，有正文时才有那一格。
-  assert.equal(deed(cwd, "point", "出口要一次说清").status, 0);
-  const blank = deed(cwd, "topic", "先把出口想清楚", "--points", "P1", "--body", " ");
+  const blank = deed(cwd, "topic", "先把出口想清楚", "--body", " ");
   assert.equal(blank.status, 1, "空白正文要被拒（门里那一句）");
-  assert.match(blank.stderr, /统合成正文/u);
-  const opened = deed(cwd, "topic", "先把出口想清楚", "--points", "P1", "--body", "一次说清");
+  assert.match(blank.stderr, /正文/u);
+  const opened = deed(cwd, "topic", "先把出口想清楚", "--body", "一次说清");
   assert.equal(opened.status, 0, opened.stderr || opened.stdout);
   agree("topicEstablish");
 });
@@ -983,8 +977,7 @@ test("the badge on a task asks the same question the rules ask", () => {
 test("the screen opened for a user step is the one its button lives on", () => {
   const cwd = workspace("screen-for-step");
   assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
-  assert.equal(deed(cwd, "point", "出口要一次说清").status, 0);
-  const opened = deed(cwd, "topic", "先把出口想清楚", "--points", "P1", "--body", "一次说清");
+  const opened = deed(cwd, "topic", "先把出口想清楚", "--body", "一次说清");
   assert.equal(opened.status, 0, opened.stderr || opened.stdout);
   assert.equal(applyGate(cwd, { action: "topic-establish", topic: "I1" }).ok ?? true, true);
   // 成立之后，下一步是「确认议题出口」：这一屏上要有那个按钮。

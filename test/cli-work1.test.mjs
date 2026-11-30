@@ -332,9 +332,8 @@ test("the plan puts a blank line between the groups", () => {
 test("a bare release or establish is a switch, not a topic title", () => {
   const cwd = workspace("topics-are-panel-only");
   deed(cwd, "init", "--said", "开始");
-  deed(cwd, "point", "第一句");
   for (const one of ["release", "establish"]) {
-    const run = deed(cwd, "topic", one, "I1", "--body", "正文", "--points", "P1");
+    const run = deed(cwd, "topic", one, "I1", "--body", "正文");
     assert.notEqual(run.status, 0, one + " 不是标题");
     assert.match(run.stderr, /议题|放号|I\d/u);
   }

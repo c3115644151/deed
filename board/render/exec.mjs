@@ -13,7 +13,6 @@ import { segmentBlock } from "./segmentcard.mjs";
 // 被收编的要点不在活跃清单上，不给它造死链。
 export function anchorSet(session) {
   const ids = new Set();
-  for (const p of session?.points ?? []) if (!p.absorbedBy) ids.add(p.id);
   for (const t of session?.topics ?? []) ids.add(t.id);
   return { ids, turns: turnNumbers(session ?? { turns: [] }) };
 }
