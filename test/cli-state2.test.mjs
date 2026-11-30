@@ -314,7 +314,10 @@ test("the merged verbs point at their new home instead of doing nothing", () => 
   assert.match(seal.stderr, /deed review --segment S\d+\.\d+ --skip/u);
   const shelve = deed(cwd, "shelve", "--why", "换方向");
   assert.equal(shelve.status, 1);
-  assert.match(shelve.stderr, /deed sign --shelve/u);
+  assert.match(shelve.stderr, /没有这个动作：shelve/u, "那条侧门撤了：它连动词都不是了");
+  const forced = deed(cwd, "sign", "--shelve", "--why", "换方向");
+  assert.equal(forced.status, 1, "开关也没了");
+  assert.match(forced.stderr, /不认 --shelve|deed panel/u);
   const goal = deed(cwd, "goal", "把文档写完");
   assert.equal(goal.status, 1);
   assert.match(goal.stderr, /清单第一行/u);

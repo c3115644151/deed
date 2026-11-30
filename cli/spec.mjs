@@ -73,11 +73,9 @@ export const SPEC = {
     ],
   },
   sign: {
-    flags: ["words", "title", "session", "shelve", "why"],
-    booleans: ["shelve"],
+    flags: ["words", "title", "session"],
     usage: [
       "deed sign     只说一句：签收在面板上按（命令行不再提供）",
-      'deed sign --shelve --why "…"   强制归档这一期（未结清也结束，理由留在账本上）',
     ],
   },
   state: { flags: [], usage: ["deed state"] },

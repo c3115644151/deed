@@ -99,7 +99,6 @@ const MOVED = {
   tick: 'deed say "…"',
   goal: '把目的写在清单第一行（# 这一期要做成什么 下面那一句），deed submit 记账',
   seal: 'deed review --segment S01.1 --skip --why "…"',
-  shelve: 'deed sign --shelve --why "…"',
   doctor: 'deed check --ledger',
   // 推翻结论是人的动作，只在面板上按（与判决、签收、议题出口同一类）。
   judge: "推翻结论在面板上按（判决、签收、议题出口也都只在面板上）；命令行没有这条路",
