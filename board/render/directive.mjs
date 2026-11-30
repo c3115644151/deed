@@ -4,28 +4,23 @@
 import { cmd, esc } from "./parts.mjs";
 
 // 这一步要人按的那一下，就长在这一块里：一句「下一步 · user」不够，
-// 人还得知道去哪一屏找那个按钮，找见了才能按。
-// 只需一句话就能记账的（议题成立、确认出口）给按钮；要填字的（判决、签收）
-// 给一条跳到那张卡的链接——那两处的按钮旁边有它要的输入，不在这里另起一份。
-const PRESS = {
-  "topic-establish": "确认议题成立",
-  "topic-release": "确认议题出口",
-};
-const JUMP = { judge: { screen: "accept", word: "跳到结论卡" }, "sign-clear": { screen: "accept", word: "去签收" } };
+// 人还得知道去哪一屏找那个按钮，找见了才能按——而找按钮这件事本身就是多余的。
+// 一句话就能记账的（判决）给按钮：它只要一个段号，不必回到那一屏去按。
+// 要填字的（签收要写一句原话）给一条跳到那张卡的链接——那里的输入不能在这里另起一份。
+const JUMP = { "sign-clear": { screen: "accept", word: "去签收，写下你要的那一句" } };
 
-function askLine(kind, topic, segment, screen) {
-  const press = PRESS[kind];
-  if (press) {
+function askLine(step, where) {
+  const seg = where?.segment ?? "";
+  if (step.kind === "judge" && seg) {
     return (
-      '<form class="gate small" data-gate="' + esc(kind) + '" data-topic="' + esc(topic ?? "") + '">' +
-      '<button class="gpress" type="submit">' + esc(press) + "</button>" +
-      '<span class="gask">按下去只记一行账：谁、什么时候、按了哪一下。</span></form>'
+      '<form class="gate small" data-gate="judgement" data-segment="' + esc(seg) + '">' +
+      '<button class="gpress" type="submit">判决通过 ' + esc(seg) + "</button>" +
+      '<span class="gask">按下去这一段就关：账本记下谁、什么时候、判的是哪一份清单。</span></form>'
     );
   }
-  const jump = JUMP[kind];
+  const jump = JUMP[step.kind];
   if (!jump) return "";
-  const anchor = segment ? "#" + esc(segment) : "#screen-" + jump.screen;
-  return '<p class="djump"><a href="' + anchor + '">' + esc(jump.word) + " ↗</a></p>";
+  return '<p class="djump"><a href="#screen-' + jump.screen + '">' + esc(jump.word) + " ↗</a></p>";
 }
 
 export function directive(step, open, where) {
@@ -44,7 +39,7 @@ export function directive(step, open, where) {
     '<p class="dwhat">' + esc(step.what) + (subject ? " · " + esc(subject) : "") + "</p>" +
     (note ? '<p class="dnote">' + esc(note) + "</p>" : "") +
     '<div class="dline">' + cmd(step.command) + "</div>" +
-    (where && step.who === "user" ? askLine(step.kind, where.topic, where.segment, where.screen) : "") +
+    (where && step.who === "user" ? askLine(step, where) : "") +
     "</section>"
   );
 }

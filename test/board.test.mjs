@@ -986,21 +986,21 @@ test("the page answers to a few keys and says so", () => {
   assert.match(html, /<span class="keys"><b>\/<\/b> 找/);
 });
 
-// 「下一步 · user」那句话原来只说了该谁动，人还得自己去别的屏找那个按钮。
-// 一句话就能记账的（议题成立/出口）给按钮，要填字的（判决/签收）给一条跳过去的链接。
+// 「下一步 · user」那句话原来只说了该谁动，人还得自己去别的屏找那个按钮——
+// 找按钮这件事本身就是多余的：判决只差一个段号，按钮就该长在这一块里。
 test("the directive carries the button a person is being asked to press", () => {
-  const step = { who: "user", kind: "topic-establish", text: "确认议题成立：议题 I2 已经有正文", command: "deed panel", topic: { id: "I2" } };
-  const html = directive(step, null, { topic: "I2", segment: "", screen: "discuss" });
-  assert.match(html, /<form class="gate small" data-gate="topic-establish" data-topic="I2">/);
-  assert.match(html, /<button class="gpress" type="submit">确认议题成立<\/button>/);
-
-  const judged = directive({ who: "user", kind: "judge", text: "判这一段", command: "deed panel", segment: { id: "S02.20" } }, null, {
-    topic: "",
+  const judged = directive({ who: "user", kind: "judge", text: "判这一段：S02.20 的审查通过了", command: "deed panel", segment: { id: "S02.20" } }, null, {
     segment: "S02.20",
     screen: "accept",
   });
-  assert.match(judged, /<a href="#S02\.20">跳到结论卡 ↗<\/a>/, "判决要在那张卡上按，这里给路");
+  assert.match(judged, /<form class="gate small" data-gate="judgement" data-segment="S02\.20">/, "判决的按钮长在「下一步」这一块里");
+  assert.match(judged, /<button class="gpress" type="submit">判决通过 S02\.20<\/button>/);
+  assert.doesNotMatch(judged, /跳到结论卡/, "不必再指一条要人自己去找的路");
 
-  const agentStep = directive({ who: "agent", kind: "deliver", text: "接着做", command: "deed plan" }, null, { topic: "", segment: "", screen: "execute" });
+  // 签收要写一句原话：那一处的输入不能在这里另起一份，只能给路。
+  const signed = directive({ who: "user", kind: "sign-clear", text: "签收：各段与期审都过了", command: "deed panel" }, null, { segment: "", screen: "accept" });
+  assert.match(signed, /去签收，写下你要的那一句 ↗/);
+
+  const agentStep = directive({ who: "agent", kind: "deliver", text: "接着做", command: "deed plan" }, null, { segment: "", screen: "execute" });
   assert.doesNotMatch(agentStep, /gpress|djump/, "agent 的那一步不给按钮");
 });

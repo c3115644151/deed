@@ -428,6 +428,9 @@ h1, h2, h3 { scroll-margin-top: 96px; }
 .gpress:hover { background: var(--signal); color: var(--bg); }
 .gpress:disabled { opacity: .5; cursor: default; }
 .djump { margin: 0; padding: 0 18px 12px; }
+/* 按钮长在 directive 里：它下面那句解释在窄屏上要能折行，不能撑出一条横滚 */
+.directive .gate { margin-top: 10px; flex-wrap: wrap; }
+.directive .gask { white-space: normal; flex: 1 1 auto; min-width: 0; }
 .djump a { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; color: var(--signal); text-decoration: none;
   border-bottom: 1px solid color-mix(in srgb, var(--signal) 40%, transparent); }
 .djump a:hover { border-bottom-color: var(--signal); }
