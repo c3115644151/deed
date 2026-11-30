@@ -5,7 +5,7 @@
 | 做什么 | 怎么记 | 账本里读得到什么 |
 |---|---|---|
 | 原文（两边） | 人说的：`user/message` 且 `source.kind === "user"` → `deed say --from dsh:<会话>:<消息号>`；我说的：`assistant/message` 的文本块 → `deed reply --from …`（文本都走 stdin） | `turn` 与 `reply` 各记 `via:"hook"`，同一个消息号只记一次；子代理会话两边都不记 |
-| 惯例 | `turn/start` 时置位，第一个模型步的 `agent/pre-step` 注入一次 `<system-reminder>`（`source.kind:"deed-reminder"`）：这一轮留下什么判断就记成要点 | 账本上不写一行——它是环境规则，不是人说的话；子代理收不到 |
+| 惯例 | `turn/start` 时置位，第一个模型步的 `agent/pre-step` 注入一次 `<system-reminder>`（`source.kind:"deed-reminder"`）：这一轮定下来的东西记成四格里的一格（`deed decide`） | 账本上不写一行——它是环境规则，不是人说的话；子代理收不到 |
 | 审查 | `task.done`／`turn/start` 时问 `deed review --due`，只**说一句**「该出清单了」：出清单是人按的那一下（`deed panel`），钩子不再自己发 | `review.brief` 由面板写（`via:"panel"`）；结论由审查者自己敲 `deed review --verdict` 记账 |
 
 ## 边界（在代码里，不在文档里）
