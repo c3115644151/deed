@@ -157,6 +157,41 @@ export function apply(ctx, config = {}) {
 
   // 同一个命令的异步版：due 那一问在每个节拍上都会发生，同步跑会把宿主的事件循环
   // 挡上几十毫秒；钩子不该让用户等它。
+  // 面板：从宿主进程起，不从一条命令的作业里起。
+  //
+  // 为什么这一步必须在这里：面板是 detached 的，但它原来是某条 deed 命令顺手拉起来的，
+  // 而那条命令跑在某一轮的执行作业里——作业一收，面板跟着收。DSH 一重启，页面就断，
+  // 而且不会自己回来（要等你下一条命令）。从这里起，它的父是宿主进程；DSH 重启之后
+  // 第一个钩子事件会再问一句「面板在不在」，不在就把它拉回来。
+  //
+  // 为什么不做成进程内监听：deed 的板面是一个独立进程，不是账本里的一件事（lib/panel.mjs
+  // 第一句）。塞进宿主进程要付三样代价：ROOT 只能靠显式传入（process.cwd() 这时是宿主目录）、
+  // 宿主一崩面板同崩、HMR 重载时还要自己保证 listen 幂等。而共享进程换来的只是「早几秒」。
+  let panelAskAt = 0;
+  const ensurePanelSoon = (root) => {
+    if (process.env.DEED_NO_PANEL === "1") return;
+    const now = Date.now();
+    // 六十秒一次就够：面板起来之后这条命令立即返回（它只问一句在不在），
+    // 而每一轮都起一次会让日志里全是这一行。
+    if (now - panelAskAt < 60_000) return;
+    panelAskAt = now;
+    try {
+      const { command, prefix } = deedInvocation(root, config);
+      // DEED_NO_PANEL 要摘掉：这条命令的整个意思就是「把面板拉起来」。
+      const child = spawn(command, [...prefix, "panel"], {
+        cwd: root,
+        detached: true,
+        stdio: "ignore",
+        windowsHide: true,
+        env: { ...process.env, DEED_NO_PANEL: "" },
+      });
+      child.on("error", (error) => note(root, "起面板失败 · " + clip(error?.message ?? error, 160)));
+      child.unref();
+    } catch (err) {
+      note(root, "起面板失败 · " + clip(err?.message ?? err, 160));
+    }
+  };
+
   const runDeedAsync = (root, args, input) =>
     new Promise((resolve) => {
       const { command, prefix } = deedInvocation(root, config);
@@ -186,6 +221,7 @@ export function apply(ctx, config = {}) {
     try {
       const root = session?.header?.cwd;
       if (!root || !boundRoot(root)) return;
+      ensurePanelSoon(root);
       if (!session?.header?.parentSession && session?.header?.origin !== "subagent") watch(session);
       // 子代理（审查者）的会话不是这一场对话：它的开场提示词不是人说的，
       // 它的答复也不进账本，惯例也不往它那里塞。
