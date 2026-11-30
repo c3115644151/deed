@@ -2,7 +2,6 @@
 import { tasksIn } from "../task.mjs";
 import { settledSince } from "./settled-result.mjs";
 import { reviewOf } from "./verdict.mjs";
-import { limitsOf } from "./scale.mjs";
 import { taskNeedsReview } from "./task-needs.mjs";
 
 
@@ -46,7 +45,6 @@ export function needsReview(config, session, segment) {
   const policies = {
     required: config?.review?.required ?? [],
     exempt: config?.review?.exempt ?? [],
-    limits: limitsOf(config),
   };
   return fresh.some((task) => taskNeedsReview(task, policies));
 }

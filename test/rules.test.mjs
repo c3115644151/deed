@@ -266,9 +266,10 @@ test("a period whose segments all sat out review signs without anything else", (
   assert.deepEqual(signBlockers(doc, session, config), [PERIOD_OWED], "免审的段也一样要有人判这一期");
   assert.equal(nextAction(doc, config).what, "开始期审");
 });
-// 规模由数得出来的事实说话：几个文件、多少字节、跨了几个顶层目录。
-// 免审是给"看起来很小"的改动留的口子，不是给"说自己很小"的。
-test("a small change may sit out review; one that is not small may not", () => {
+// 免审只看路径：全落在免审路径上才免，有一条不在就要审。
+// 这里原来还有三把规模尺（文件数 > 5、字节 > 20000、跨 > 2 个顶层目录）：这个账本里
+// 一次也没命中过（所有免审都是 docs/** 与 *.md 给的）。阈值撤掉了，要按规模审就写 review.required。
+test("a change sits out review only when every path is on the exempt list", () => {
   const of = (changed, bytes = {}) => {
     const session = fold([
       turn(1), add(2, "T1"),
@@ -277,11 +278,10 @@ test("a small change may sit out review; one that is not small may not", () => {
     ]).sessions[0];
     return needsReview(config, session, session.segments[0]);
   };
-  assert.equal(of(["docs/a.md", "docs/b.md"], { "docs/a.md": 100, "docs/b.md": 120 }), false, "两份小文档照旧免审");
-  assert.equal(of(["docs/a.md", "docs/b.md", "docs/c.md", "docs/d.md", "docs/e.md", "docs/f.md"]), true, "六个文件不算小");
-  assert.equal(of(["docs/a.md"], { "docs/a.md": 30000 }), true, "一份 30KB 的文档不算小");
-  assert.equal(of(["docs/a.md", "notes/b.md", "drafts/c.md"]), true, "跨了三个顶层目录不算小");
-  assert.equal(of(["docs/a.md", "notes/b.md"], { "docs/a.md": 100, "notes/b.md": 100 }), false, "两个顶层目录还在范围内");
+  assert.equal(of(["docs/a.md", "docs/b.md"], { "docs/a.md": 100, "docs/b.md": 120 }), false, "全在免审路径上");
+  assert.equal(of(["docs/a.md", "notes/b.md"]), true, "有一条不在免审路径上就要审");
+  // 大小不再是理由：一份 30KB 的文档照样免审，免审由路径决定。
+  assert.equal(of(["docs/a.md"], { "docs/a.md": 30000 }), false, "规模不再是免审/送审的依据");
 });
 
 // 没称过不等于小：说不清多大的改动，审查设置按要审处理。交付那一刻会替它称（工作区差里的、
@@ -298,7 +298,7 @@ test("a delivery that never weighed its files is not treated as a small one", ()
 // 而签收清单里同时写着「没经过审查」——两句话互相打脸。
 test("a segment sealed before the gate got stricter is not pulled back into review", () => {
   const seal = (n, segment) => ({ v: 5, at: T(n), k: "segment.seal", s: null, segment, why: "只动了文档", by: "agent" });
-  // 第一条交付称出来 92160 字节（超过默认的 20000）：没有那道守卫，它就该被审——
+  // 收紧之后 docs/a.md 不在免审名单上：没有那道守卫，它就该被审——
   // 这样这条用例守的是守卫本身，不是「没称过字节一律要审」那条路。
   const weighed = (n, id, path, size) => ({ v: 1, at: T(n), k: "task.done", s: null, id, evidence: "ran", by: "agent",
     digest: "a".repeat(64), digestPath: path, changed: [path], bytes: { [path]: size } });
@@ -313,11 +313,13 @@ test("a segment sealed before the gate got stricter is not pulled back into revi
   ]);
   const session = doc.sessions[0];
   const [first, second] = session.segments;
-  // 审查设置只把 1000 字节当「大」：用例自己说多大的改动算大，不用内核默认的 20000，
-  // 否则哪天默认值调大，这条用例就无声地不再为守卫作证。
-  const tight = { ...config, review: { ...config.review, size: { bytes: 1000 } } };
+  // 「收紧」用一个不会过时的装置：把 docs/** 加进必审名单。
+  // 从前这里写的是 size: {bytes: 1000}；规模阈值撤掉之后，那个装置会无声地失效。
+  const tight = { ...config, review: { ...config.review, required: [...config.review.required, "docs/**"] } };
   assert.equal(needsReview(tight, session, first), false, "封过就不重算：账本上那句「不用审」还算数");
   assert.equal(needsReview(tight, session, second), false);
+  // 反向确认装置成立：同样一份交付，不封的话今天就要审。
+  assert.equal(needsReview(tight, session, { ...first, closedAt: undefined, sealedBy: null }), true, "不封就要审");
   assert.equal(reviewState(tight, session, first), "exempt");
   // 守卫读的是「真写下过一次封存」，所以两个字段都要当着：sealedBy 有名字、
   // closedAt 是那一刻。少了 closedAt 就不算封过——而且这个形状不是手改账本才有的：
@@ -337,8 +339,10 @@ test("a segment a reviewer passed is still weighed, so the exemption is only for
   const session = fold([turn(1), goal(2), add(3, "T1", ["docs/a.md"]), heavy(4, "T1", "docs/a.md"), sealed(5, "S01.1")]).sessions[0];
   const first = session.segments[0];
   assert.equal(first.sealedBy, null, "关闭这一段的是结论，不是 deed review --skip");
-  assert.equal(needsReview(config, session, first), true, "这一份 92160 字节，今天的审查设置会把它送去审");
-  assert.equal(reviewState(config, session, first), "pass", "可它已经有人看过：结局不因此改变");
+  // 装置：把 docs/** 从免审名单里拿掉——此时这一份会送去审，而它已经有人看过。
+  const tight = { ...config, review: { ...config.review, exempt: [] } };
+  assert.equal(needsReview(tight, session, first), true, "今天的审查设置会把它送去审");
+  assert.equal(reviewState(tight, session, first), "pass", "可它已经有人看过：结局不因此改变");
   assert.equal(first.sealedBy, null, "半封存不在这条上");
 });
 
