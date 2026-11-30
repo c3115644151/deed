@@ -320,7 +320,7 @@ test("a reviewer that cannot start leaves no hand behind, and the next ask still
 
 // 期审同一份清单只发一次：adapters 里 deliverOnce 原来写着 due.kind === "period" ? null，
 // 于是「这一份还在他手上」对期审永不生效——同一份清单在 6 秒里被交给五个审查者，
-// 最后撞上 subagent 上限。这条用例读源码钉住那句判断（adapters 不在 deed 的重放范围内）。
+// 最后撞上 subagent 上限。这条用例读源码记下那句判断（adapters 不在 deed 的重放范围内）。
 test("a period sheet handed out once is not handed out again", async () => {
   const source = fs.readFileSync(new URL("../adapters/dsh/index.js", import.meta.url), "utf8");
   assert.doesNotMatch(source, /due\.kind === "period" \? null/u, "期审的防重不能整条扔掉");
