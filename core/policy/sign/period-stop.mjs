@@ -14,7 +14,9 @@ export const periodStop = (session) => {
   if (state === "fail")
     out.push(
       session.id + " 的期审不合格还在案（" + (live?.by ?? "谁") + "）：" +
-        ((live?.rework ?? []).length > 0 ? (live.rework).join("、") + " 得先重新判过" : "要改就开新一期把要补的记进去"),
+        ((live?.rework ?? []).length > 0
+          ? "点名的 " + (live.rework).join("、") + " 判过之后，要的是再判一次这一期做成的样子（deed review --all）"
+          : "要改就开新一期把要补的记进去"),
     );
   return out;
 };
