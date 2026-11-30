@@ -621,29 +621,27 @@ test("a verdict redraws the draft so a reworked entry is no longer ticked", () =
   assert.match(readPlan(cwd), /- \[ \] T1 /u, "打回之后文件里也回到未做");
 });
 
-// 一段放 20 条就到顶：审查的单位是段，大到一次读不完，清单就没人真读。
-test("a segment takes twenty entries and then asks for a new one", () => {
+// 一段放多少条由写清单的人定：那道 20 条的上限撤了（这个账本里它一次也没生效过——
+// 段最大到 79 条）。仍要能「另起一节」开新的一段，那是清单排版，不是闸。
+test("a segment takes as many entries as the plan puts in it", () => {
   const cwd = workspace("segment-cap");
   deed(cwd, "init", "--said", "开始");
   const body = ["# x", "", "## 段"];
   for (let n = 1; n <= 20; n += 1) body.push("- ? 第 " + n + " 条", "  标准：跑得通");
   fs.writeFileSync(path.join(cwd, ".deed", "plan.md"), body.join("\n") + "\n", "utf8");
   assert.equal(deed(cwd, "submit").status, 0, "二十条一次写进去");
-  // 第二十一条还写在那一节里：submit 该拒。
+
   const withOver = fs.readFileSync(path.join(cwd, ".deed", "plan.md"), "utf8").replace(/\s*$/u, "") +
     "\n- ? 第二十一条\n  标准：跑得通\n";
   fs.writeFileSync(path.join(cwd, ".deed", "plan.md"), withOver, "utf8");
-  const capped = deed(cwd, "submit");
-  assert.equal(capped.status, 1, "满了就不收");
-  assert.match(capped.stderr, /一段最多 20 条/u);
+  assert.equal(deed(cwd, "submit").status, 0, "第二十一条照样收在同一段");
 
-  // 把那一条从满的那一节里挪出来，放到新的一节：这一段就收得下了。
-  const more = withOver.replace(/\n- \? 第二十一条\n  标准：跑得通/u, "").replace(/\s*$/u, "") +
-    "\n\n## 段\n- ? 第二十一条\n  标准：跑得通\n";
+  const more = fs.readFileSync(path.join(cwd, ".deed", "plan.md"), "utf8").replace(/\s*$/u, "") +
+    "\n\n## 段\n- ? 另起一节的这一条\n  标准：跑得通\n";
   fs.writeFileSync(path.join(cwd, ".deed", "plan.md"), more, "utf8");
-  assert.equal(deed(cwd, "submit").status, 0, "另起一节就收得下");
+  assert.equal(deed(cwd, "submit").status, 0, "另起一节就开新的一段");
   const doc = fold(readEvents(cwd));
-  assert.equal(doc.sessions[0].segments.length, 2, "第二十一条开了新的一段");
+  assert.equal(doc.sessions[0].segments.length, 2, "第二节开了第二段");
 });
 
 // 交付记下的路径在记账那一刻就是 0 字节的空壳：说出来，并且不以 0 退出。
@@ -738,8 +736,8 @@ test("the twenty-item cap is about the first brief of a segment, not every entry
   assert.equal(here.length, 21, "21 条都在这一段里：出过清单的段不再按条数挡");
 });
 
-// 还没出过清单的段照旧封顶：第一份清单就该短。
-test("a segment that has never been briefed still stops at twenty", () => {
+// 清单读得完读不完，靠它自己折起，不靠条数闸：还没出过清单的段也一样。
+test("a segment that has never been briefed still takes the next entry", () => {
   const cwd = workspace("segment-cap-first");
   deed(cwd, "init", "--said", "开始");
   const plan = path.join(cwd, ".deed", "plan.md");
@@ -748,9 +746,9 @@ test("a segment that has never been briefed still stops at twenty", () => {
   fs.writeFileSync(plan, lines.join("\n") + "\n", "utf8");
   assert.equal(deed(cwd, "submit").status, 0);
   fs.writeFileSync(plan, fs.readFileSync(plan, "utf8").replace(/\s*$/u, "") + "\n- ? 第 21 条\n  标准：跑得通\n", "utf8");
-  const refused = deed(cwd, "submit");
-  assert.equal(refused.status, 1);
-  assert.match(refused.stderr, /20 条/u);
+  assert.equal(deed(cwd, "submit").status, 0, "第二十一条收下");
+  const doc = fold(readEvents(cwd));
+  assert.equal(doc.sessions[0].tasks.filter((one) => one.segment === "S01.1").length, 21);
 });
 
 // 清单被手改坏了（解析不了、或者已交付条目的 交付： 行被删掉）之后，得有一条命令按账本重画。

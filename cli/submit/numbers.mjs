@@ -2,7 +2,6 @@
 // 清单上的这一节归哪一段、新的一段领什么号。这份文件只回答这一个问题。
 //
 // 纯的：段表与号都在传进来的 ctx 上，不读盘。
-import { SEGMENT_MAX, segmentRoom } from "../../core/policy/segment.mjs";
 import { refuse } from "./refusal.mjs";
 
 // 清单的每一节是一个段：写了段号的落那一段，空着节的当场领一个新号（预备段）。
@@ -32,15 +31,10 @@ export const sectionTarget = (ctx, item) => {
     id = one.id + "." + ctx.topNumber;
     ctx.specs.push({ k: "segment.plan", s: one.id, segment: id });
   }
-  // 一段装不下太多：段是被一起审的那一批，大到一次读不完，清单就没人真读。
-  // 到了上限，新的一条另起一节（空标题的 ## 段），submit 时自己开下一段。
-  const already = one.tasks.filter((task) => task.segment === id && task.status !== "dropped").length;
-  const home = one.segments.find((seg) => seg.id === id);
-  if (home && segmentRoom(one, home) && already >= SEGMENT_MAX)
-    refuse(
-      id + " 已经有 " + already + " 条（一段最多 " + SEGMENT_MAX + " 条）：这一条写在这一节之后另起一个空标题的 ## 段，submit 时直接开下一段；" +
-        "段是审查的单位，大到一次读不完，清单就没人真读了",
-    );
+  // 一段放多少条，由写清单的人决定，不由一个数字拦。
+  // 这里曾经有一道 20 条的上限（"大到一次读不完"）：这个账本里它一次也没生效过——
+  // 段最大到 79 条，拦的时机（还没出过清单）早就过了。一扇从没拦过人的门，
+  // 只是让人多写一节 ##（要点 P87）。清单读得完读不完，靠它自己折起，不靠这道闸。
   ctx.bySection.set(item.section, id);
   return id;
 };

@@ -30,13 +30,6 @@ export const queuedSegments = (session) => {
   return (session?.segments ?? []).filter((one) => one !== take && one.closedAt === null && one.plannedAt !== null);
 };
 
-// 一段最多放这么多条——说的只是**第一次**：最初担心的是第一份清单就被塞进几十条，
-// 审查者一次读不完，判就成了走过场。所以这个数只在"这一段还没进过审查"时算数；
-// 一旦出过清单，后来的活照收不误（它们进的是下一份清单，而下一份只展开要重判的）。
-export const SEGMENT_MAX = 20;
-
-export const segmentRoom = (session, segment) =>
-  !(session.briefs ?? []).some((one) => one.scope === "segment" && one.segment === segment.id);
 
 
 // 这一段最后一次被改动是什么时候。加一条任务也算——清单写的是一份清单，
