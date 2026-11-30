@@ -97,6 +97,13 @@ test("a stray temp directory in the repo root is red, because deleting it would 
   assert.match(one.detail, /undefined/u, "要点名是哪一个");
   const clean = checkAll(doc(software()), tree(["core/a.mjs"], [], true, { freeNames: {} })).find((x) => x.id === "trash");
   assert.equal(clean.verdict, "pass", "只有一个根时通过");
+  // 同一个问题两处判会走散：shape 认 extras，这条也必须认——「我认下的顶层目录」不是临时根。
+  const claimed = { ...software(), extras: ["notes"] };
+  const declared = checkAll(doc(claimed), tree(["core/a.mjs", "notes/x.txt"], [], true, { freeNames: {} })).find((x) => x.id === "trash");
+  assert.equal(declared.verdict, "pass", "写进 extras 的顶层目录不算临时根");
+  // 反向：extras 里的目录还是要在盘上（认下的是「不参与结构」，不是「可以不存在」）。
+  const notYet = checkAll(doc(claimed), tree(["core/a.mjs"], [], true, { freeNames: {} })).find((x) => x.id === "trash");
+  assert.equal(notYet.verdict, "pass", "另一个方向由 shape 检查管，这条不替它判");
 });
 
 // 规矩不是名单：顶层目录要么有被 git 跟踪的文件，要么是这套东西自己的系统目录。

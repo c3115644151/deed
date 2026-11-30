@@ -11,7 +11,7 @@ export const check = {
     // 临时件散在仓库各处时，"删掉不影响项目"这句话就不成立了：
     // 谁也不知道哪一份 .shots/.deed-test/.archify 是别人还要用的。
     only: "self",
-    judge: ({ tree }) => {
+    judge: ({ project, tree }) => {
       if (!tree) return { verdict: "na", detail: "这次没带目录快照" };
       // 这条量的是 deed 自己的仓库：用户项目的临时件不归这条管。
       if (!tree.self) return { verdict: "na", detail: "这个工作区不是 deed 自己" };
@@ -19,7 +19,9 @@ export const check = {
       // 要么是这套东西自己的两个系统目录（.git 与 .deed/.tmp）。别的都是临时根——
       // 名字叫什么不重要，%SystemDrive%、.shots、.deed-test 都是同一类事。
       const tops = [...new Set([...(tree.topDirs ?? []), ...(tree.files ?? []).map((one) => one.split("/")[0])])];
-      const system = new Set([".git", ".deed", ".tmp", "node_modules"]);
+      // extras 是「这些顶层目录我认下了、不参与结构」（deed project --extras）。
+      // 同一个问题不该两处各判一遍：shape 检查用它判归属，这里就该用它判临时根。
+      const system = new Set([".git", ".deed", ".tmp", "node_modules", ...((project?.extras ?? []).map(String))]);
       if (Array.isArray(tree.trackedTops)) {
         const kept = new Set(tree.trackedTops);
         const found = tops.filter((one) => !kept.has(one) && !system.has(one));

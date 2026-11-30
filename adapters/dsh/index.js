@@ -17,9 +17,10 @@
  *   - 卸载即无残留：只写工作区自己的 .deed/。
  */
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
+// deed 自己的临时根：系统 TEMP 不可用时它退到仓库里的 .tmp/，绝不在 cwd 下造 undefined/temp。
+import { scratchRoot } from "../../lib/tmp.mjs";
 import { pollVerdicts } from "./verdicts.mjs";
 import { countBriefs, handKey, promptFor, redoIds } from "./prompt.mjs";
 import { spawnChild } from "./spawn.mjs";
@@ -171,7 +172,7 @@ export function apply(ctx, config = {}) {
   let panelAskAt = 0;
   // 宿主重启时手上一个工作区都不知道：事件还没来。所以把上一次见过的 root 记在系统临时目录
   // 里（按机器分，不按工作区分），启动那一刻据此问一句「面板在不在」——不必等你说第一句话。
-  const lastRootFile = path.join(os.tmpdir(), "deed-build", "deed-last-root.txt");
+  const lastRootFile = path.join(scratchRoot("build"), "deed-last-root.txt");
   const rememberRoot = (root) => {
     try {
       fs.mkdirSync(path.dirname(lastRootFile), { recursive: true });
