@@ -17,6 +17,7 @@
  *   - 卸载即无残留：只写工作区自己的 .deed/。
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { pollVerdicts } from "./verdicts.mjs";
@@ -168,8 +169,20 @@ export function apply(ctx, config = {}) {
   // 第一句）。塞进宿主进程要付三样代价：ROOT 只能靠显式传入（process.cwd() 这时是宿主目录）、
   // 宿主一崩面板同崩、HMR 重载时还要自己保证 listen 幂等。而共享进程换来的只是「早几秒」。
   let panelAskAt = 0;
+  // 宿主重启时手上一个工作区都不知道：事件还没来。所以把上一次见过的 root 记在系统临时目录
+  // 里（按机器分，不按工作区分），启动那一刻据此问一句「面板在不在」——不必等你说第一句话。
+  const lastRootFile = path.join(os.tmpdir(), "deed-build", "deed-last-root.txt");
+  const rememberRoot = (root) => {
+    try {
+      fs.mkdirSync(path.dirname(lastRootFile), { recursive: true });
+      fs.writeFileSync(lastRootFile, root, "utf8");
+    } catch {
+      // 记不住就算了：下一次事件会把它补上。
+    }
+  };
   const ensurePanelSoon = (root) => {
     if (process.env.DEED_NO_PANEL === "1") return;
+    rememberRoot(root);
     const now = Date.now();
     // 六十秒一次就够：面板起来之后这条命令立即返回（它只问一句在不在），
     // 而每一轮都起一次会让日志里全是这一行。
@@ -187,6 +200,7 @@ export function apply(ctx, config = {}) {
       });
       child.on("error", (error) => note(root, "起面板失败 · " + clip(error?.message ?? error, 160)));
       child.unref();
+      note(root, "面板 · 由宿主进程问了一句（pid " + child.pid + "）");
     } catch (err) {
       note(root, "起面板失败 · " + clip(err?.message ?? err, 160));
     }
@@ -214,6 +228,16 @@ export function apply(ctx, config = {}) {
       });
       if (input !== undefined) child.stdin.end(input);
     });
+
+  // 宿主刚起来：事件还没来，先把上一次那个工作区的面板问一句。
+  // 面板自己活着就立刻返回（它只问「在不在」），不活就起一个——DSH 重启之后页面自己回来，
+  // 不必等谁先开口。
+  try {
+    const remembered = fs.readFileSync(lastRootFile, "utf8").trim();
+    if (remembered && boundRoot(remembered)) ensurePanelSoon(remembered);
+  } catch {
+    // 第一次装：还没有记下来的 root。
+  }
 
   // ---- 1. 原文 ------------------------------------------------------------------
   // 人说的话由钩子交来：话仍是人说的，只是通道写着 hook。同一个消息号交过就不再交。
