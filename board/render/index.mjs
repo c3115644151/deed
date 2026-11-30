@@ -93,7 +93,7 @@ export function renderBoard(doc, config, options = {}) {
   // 这一步的按钮长在哪一屏：按「等你按的那一下」列，不按状态猜。
   // topic-export 的 who 是 agent（它要人去改清单），列在这里曾是个恒假分支；
   // 真正等人按的是 topic-release（确认出口），漏了它，人就落在没有按钮的一屏。
-  const ASK = { judge: "accept", "sign-clear": "accept", "topic-establish": "discuss", "topic-release": "discuss" };
+  const ASK = { judge: "accept", "sign-clear": "accept" };
   const here = (step.who === "user" ? ASK[step.kind] : null) ?? stateKey;
   return (
     '<!doctype html>\n<html lang="zh-CN" data-theme="dark">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>deed · ' +
@@ -103,12 +103,12 @@ export function renderBoard(doc, config, options = {}) {
     (options.notice ? '<p class="notice">' + esc(options.notice) + "</p>" : "") +
     stateTabs(doc, session, here) +
     directive(step, session, {
-      topic: step.topic?.id ?? "",
+
       segment: step.segment?.id ?? "",
       screen: (step.who === "user" ? ASK[step.kind] : null) ?? here,
     }) +
     '<main class="screens">' +
-    discussScreen(session, zone, here === "discuss", gates) +
+    discussScreen(session, zone, here === "discuss") +
     executeScreen(session, config, zone, here === "execute", gates) +
     acceptScreen(doc, session, config, zone, here === "accept", gates) +
     "</main>" +

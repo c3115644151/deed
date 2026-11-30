@@ -8,17 +8,13 @@ import { periodGate } from "./gates/period.mjs";
 import { reviewGate } from "./gates/review.mjs";
 import { signGate } from "./gates/sign.mjs";
 import { sessionOf } from "./gates/shared.mjs";
-import { topicGates } from "./gates/topics.mjs";
 
 export function gatesOf(doc, config = doc.config) {
   const session = sessionOf(doc, null);
-  const topics = topicGates(session);
   return {
     review: reviewGate(doc, session),
     periodReview: periodGate(doc, session),
     sign: signGate(doc, session, config),
     judgement: judgementGate(session),
-    topicEstablish: topics.establish,
-    topicRelease: topics.release,
   };
 }

@@ -26,6 +26,8 @@ export const nextId = (doc, prefix) => {
   const used = doc.sessions.flatMap((one) => [
     ...one.tasks.map((t) => t.id), ...one.asks.map((a) => a.id),
     ...(one.topics ?? []).map((t) => t.id),
+    // 讨论四格的号也走这一处：D 是已定、O 是未定、R 是已否。不扫它们，第二条已定会领到 D1。
+    ...(one.decided ?? []).map((t) => t.id), ...(one.opens ?? []).map((t) => t.id), ...(one.rejects ?? []).map((t) => t.id),
   ]);
   const numbers = used
     .filter((id) => id.startsWith(prefix))

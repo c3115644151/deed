@@ -4,7 +4,7 @@
 import { currentSession } from "./session.mjs";
 import { openSegment } from "./segment.mjs";
 import { phrase } from "./phrase/index.mjs";
-import { topicSeat } from "./step/topics.mjs";
+import { briefSeat } from "./step/brief.mjs";
 import { openingSeat } from "./step/opening.mjs";
 import { periodSeat } from "./step/period.mjs";
 import { judgeSeat } from "./step/judgement.mjs";
@@ -18,7 +18,7 @@ export function nextAction(doc, config) {
   if (!session) return phrase({ kind: "begin" });
   const segment = openSegment(session) ?? session.segments[session.segments.length - 1];
   const seat =
-    topicSeat(session) ??
+    briefSeat(session) ??
     openingSeat(session) ??
     periodSeat(session, segment) ??
     judgeSeat(session, segment) ??

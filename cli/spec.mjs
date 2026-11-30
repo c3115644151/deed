@@ -27,15 +27,30 @@ export const SPEC = {
       '                 我自己的进展写进交付记录或结论，不记成轮次',
     ],
   },
+  decide: {
+    flags: ["why", "counter", "stuck", "revive", "main", "open", "reject", "overturn", "close", "session"],
+    booleans: ["main", "open", "reject"],
+    usage: [
+      'deed decide "已经定下来的一句" --why "凭什么" --counter "什么情况下这条不成立"',
+      "                 落进「已定」：凭什么与反例都要写，写空了的已定和未定没区别",
+      'deed decide "这件事要定成什么" --main   改写主线（一句话；每次改写都留在账本上）',
+      'deed decide "还没答案的问题" --open --stuck "卡在哪"   落进「未定」',
+      'deed decide "试过的方案" --reject --why "为什么否" --revive "什么条件下可以重新提"',
+      'deed decide --overturn D1 --why "…"     推翻一条已定（理由留在账本上）',
+      "deed decide --close O1                  结掉一条未定（它不再是「还开着」）",
+    ],
+  },
+  brief: {
+    flags: ["session"],
+    usage: [
+      "deed brief [--session S01]   讨论定到哪了：主线、已定（凭什么/反例）、未定（卡在哪）、已否",
+      "                 每轮开头读它，不读原文——四格几十行，原文在账本里按轮取",
+    ],
+  },
   topic: {
     flags: ["id", "title", "body", "establish", "release", "hold"],
-    booleans: ["establish", "release", "hold"],
     usage: [
-      'deed topic "标题" --body "这一条说清什么"   建议题：正文就是它要定下来的那句话',
-      "deed topic I1 --establish                     把它定下来（不必等人点头）",
-      "deed topic I1 --release                       锁出口：之后它能出口成任务",
-      "                 加 --hold 表示这一条要等你确认：出口只看等你按的那一下",
-      "deed topic I1                                  看它长到哪：几条要点、正文、等哪一下确认",
+      "deed topic …   这一层撤了：讨论的产物是四格，用 deed decide 与 deed brief",
     ],
   },
   plan: {
@@ -129,7 +144,7 @@ export const SPEC = {
 // 命令按三种状态分组：讨论把不确定说清，执行把说清的做出来，验收判它过没过。
 // 管理面是与状态无关的手（装、看、声明、起面板）。帮助与 ORDER 都从这一处出。
 export const GROUPS = [
-  { title: "讨论 · 把讨论说清", verbs: ["say", "reply", "topic"] },
+  { title: "讨论 · 把讨论说清", verbs: ["say", "reply", "brief", "decide"] },
   { title: "执行 · 把说清的做出来", verbs: ["plan", "submit"] },
   { title: "验收 · 判它过没过", verbs: ["review", "sign"] },
   { title: "管理 · 装它、看它、声明它", verbs: ["init", "project", "concepts", "state", "check", "debug", "serve", "panel"] },

@@ -216,6 +216,16 @@ details.tsaid[open] > summary { color: var(--dim); }
 .areading { margin: 6px 0 0; font-size: 11.5px; color: var(--dim); }
 .areading .k { display: inline; margin: 0 8px 0 0; letter-spacing: .2em; }
 // 讨论屏：主轴是轮次，题在右边。题是还没发出去的档案，只在自己的窗口里攒你说的话。
+.mainline{border:1px solid var(--line2);padding:14px 16px;margin-bottom:18px}
+.mlabel{font-size:10px;letter-spacing:.14em;color:var(--dim)}
+.mtext{font-size:19px;line-height:1.5;margin:6px 0 4px}
+.mmeta{font-size:11px;color:var(--dim)}
+.boxes{display:grid;gap:18px}
+.drow{border-left:2px solid var(--line2);padding:6px 0 6px 12px;margin-bottom:10px}
+.dtext{margin:0;font-size:14px}
+.dwhy,.dcounter{margin:2px 0 0;font-size:11.5px;color:var(--dim)}
+.dcounter{color:var(--warn,var(--dim))}
+.quiet{color:var(--dim);font-size:12px}
 .qlist { list-style: none; margin: 0; padding: 0; }
 .clues { list-style: none; margin: 8px 0 0; padding: 7px 0 0; border-top: 1px dashed var(--line2); }
 .clue { display: grid; grid-template-columns: 46px minmax(0,1fr); gap: 8px; font-size: 11.5px; color: var(--dim); margin: 0 0 4px; overflow-wrap: anywhere; }

@@ -30,10 +30,21 @@ export const HANDLERS = {
         if (ev.segment !== undefined && !planned) noway(`账本里没有段 ${ev.segment}：条目不能落在没声明过的段上`, "not-here");
         if (planned && planned.closedAt !== null) noway(`段 ${planned.id} 已经关闭：新条目进不去`, "not-now");
         const segment = planned ?? segmentOf(session, ev.at, ev.v ?? 1);
-        // 从议题里拆出来的条目：账本记下议题号，议题那头记下出口了哪几条。
-        // 出口不是新事件，是「有一条条目来自它」这件事本身——事实只有一个主人。
-        const home = ev.topic === undefined || ev.topic === null ? null : session.topics.find((one) => one.id === ev.topic) ?? null;
-        if (ev.topic !== undefined && ev.topic !== null && !home) noway(`账本里没有议题 ${ev.topic}：条目不能来自没立过的议题`, "not-here");
+        // 条目从哪来：四格里的一格（D 已定 / O 未定 / R 已否）或「第 N 轮」。
+        // 旧账本里的议题号（I1）照读，但议题那一层撤了，不再产生新的出口。
+        // 号必须真在账本里：否则「从哪来」成了一句随手指的话，那条链的第一环就断了。
+        const from = ev.topic === undefined || ev.topic === null ? null : String(ev.topic);
+        const known = from === null || /^第\s*\d+\s*轮$/u.test(from) ||
+          session.decided.some((one) => one.id === from) ||
+          session.opens.some((one) => one.id === from) ||
+          session.rejects.some((one) => one.id === from) ||
+          session.topics.some((one) => one.id === from);
+        if (from !== null && !known) noway(`账本里没有 ${from}：条目不能来自没记下来过的东西（先 deed decide 落一格，或者写 第 N 轮）`, "not-here");
+        if (from !== null && /^D\d+$/u.test(from)) {
+          const one = session.decided.find((it) => it.id === from);
+          if (one.overturnedAt !== null) noway(`${one.id} 已经被推翻过：它不能当来源`);
+        }
+        const home = from === null ? null : session.topics.find((one) => one.id === from) ?? null;
         if (home) {
           if (home.state !== "released") noway(`议题 ${home.id} 还没锁定出口：它还不能拆成任务`);
         exportTo(home, ev.id, ev.at);
@@ -44,7 +55,7 @@ export const HANDLERS = {
           criteria: ev.criteria,
           // 任务自带依据：能点回原文的锚点。标题自己说清要解决什么现象。
           source: ev.source ?? null,
-          topic: home ? home.id : null,
+          topic: from,
           files: ev.files ?? [],
           segment: segment.id,
           createdAt: ev.at,

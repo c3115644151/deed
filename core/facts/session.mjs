@@ -21,9 +21,14 @@ export function newSession(doc, at) {
     goals: [],
     tasks: [],
     asks: [],
-    // 讨论域的三层：原文在 turns，要点是 agent 记下的句子，议题由要点统合而来。
+    // 讨论域：原文在 turns / replies；产物是四格（主线、已定、未定、已否）。
+    // points 与 topics 是旧账本的读法，不再产生新的（要点那一层撤了，议题的入口也撤了）。
     points: [],
     topics: [],
+    main: null,
+    decided: [],
+    opens: [],
+    rejects: [],
     briefs: [],
     reviews: [],
     segments: [],

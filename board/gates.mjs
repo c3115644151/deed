@@ -12,7 +12,7 @@ import { judgementGate } from "./gate/judgement.mjs";
 import { periodReview } from "./gate/period-review.mjs";
 import { reviewStart } from "./gate/review-start.mjs";
 import { signGate } from "./gate/sign.mjs";
-import { topicEstablish, topicRelease } from "./gate/topics.mjs";
+
 import { readEvents } from "../lib/store.mjs";
 
 // 按的是哪一格 → 闸表里那一个名字写在哪。data-gate 的名字与闸表的键不同，只在页面那侧看得到，
@@ -22,8 +22,6 @@ const GATE = {
   "period-review": "periodReview",
   sign: "sign",
   judgement: "judgement",
-  "topic-establish": "topicEstablish",
-  "topic-release": "topicRelease",
 };
 
 const WRITE = {
@@ -31,8 +29,6 @@ const WRITE = {
   "period-review": periodReview,
   sign: signGate,
   judgement: judgementGate,
-  "topic-establish": topicEstablish,
-  "topic-release": topicRelease,
 };
 
 export function applyGate(root, action = {}) {

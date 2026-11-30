@@ -35,6 +35,11 @@ export const OWNERS = {
   words: ["facts/session-state.mjs"],
   title: ["facts/session-state.mjs", "facts/task-state.mjs"],
   points: ["facts/session-state.mjs", "facts/topic-state.mjs"],
+  // 讨论的四格：只有这一个写者（reducers/decide.mjs 经 facts/decide-state.mjs 写）。
+  main: ["facts/decide-state.mjs"],
+  decided: ["facts/decide-state.mjs"],
+  opens: ["facts/decide-state.mjs"],
+  rejects: ["facts/decide-state.mjs"],
   topics: ["facts/session-state.mjs"],
   segments: ["facts/session-state.mjs"],
   // 审查与议题

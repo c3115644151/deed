@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fold } from "../core/fold.mjs";
-import { EVENT_VERSION } from "../core/events/index.mjs";
+import { EVENT_VERSION, validateEvent } from "../core/events/index.mjs";
 import { signBlockers } from "../core/policy/sign/blockers.mjs";
 import { nextAction } from "../core/policy/step.mjs";
 import { applyGate } from "../board/gates.mjs";
@@ -76,57 +76,45 @@ test("要点同 id 再记一条是更新；已收编的不能改", () => {
   );
 });
 
-test("an unconfirmed topic blocks signing and drives the next step; a released one can be exported", () => {
-  const head = [turn(1, "聊"), point(2, "P1", "一句"), create(3, "I1", "题", ["P1"], "正文")];
-  const draft = fold(head).sessions[0];
-  assert.ok(signBlockers(null, draft, null).some((b) => b.includes("议题")), "没成立的议题挡签收");
-  assert.equal(nextAction(fold(head), null).what, "确认议题成立");
-  const established = fold([...head, establish(4, "I1")]);
-  assert.ok(signBlockers(null, established.sessions[0], null).some((b) => b.includes("议题")), "没出口的议题也挡签收");
-  assert.equal(nextAction(established, null).what, "确认议题出口");
-  const released = fold([...head, establish(4, "I1"), release(5, "I1")]);
-  assert.ok(!signBlockers(null, released.sessions[0], null).some((b) => b.includes("议题")), "锁定后不再挡签收");
-  assert.equal(nextAction(released, null).what, "出口议题");
+test("a round nobody wrote down drives the next step; the boxes never block signing", () => {
+  const head = [turn(1, "聊")];
+  const fresh = fold(head).sessions[0];
+  assert.equal(nextAction(fold(head), null).what, "把这一轮定下来的说成一格", "有一轮还没成格，下一步就是写它");
+  assert.ok(!signBlockers(null, fresh, null).some((b) => b.includes("格")), "四格不挡签收：它回答定到哪了，不是门");
+  const wrote = fold([...head, { v: 43, at: T(2), k: "decision", s: null, target: "main", text: "要定的事", by: "agent" },
+    { v: 43, at: T(3), k: "decision", s: null, target: "decided", id: "D1", text: "定了", why: "因为", counter: "除非", by: "agent" }]);
+  assert.notEqual(nextAction(wrote, null).what, "把这一轮定下来的说成一格", "写过主线之后不再催");
+  assert.equal(wrote.sessions[0].decided.length, 1);
 });
 
-test("the panel draws exactly the open confirmation, and nothing else can be pressed", () => {
-  const head = [turn(1, "聊"), create(4, "I1", "三层", [], "正文")];
-  const render = (doc) => renderBoard(doc, null, { zone: "Asia/Shanghai", events: 10 });
-  const draft = render(fold(head));
-  assert.match(draft, /data-gate="topic-establish" data-topic="I1"/);
-  assert.doesNotMatch(draft, /data-gate="topic-release"/);
-  const established = render(fold([...head, establish(5, "I1")]));
-  assert.match(established, /data-gate="topic-release" data-topic="I1"/);
-  assert.doesNotMatch(established, /data-gate="topic-establish"/);
-  const released = render(fold([...head, establish(5, "I1"), release(6, "I1")]));
-  assert.doesNotMatch(released, /data-gate="topic-establish"/);
-  assert.doesNotMatch(released, /data-gate="topic-release"/);
+// 讨论屏只画四格与原文：人在这里不按任何按钮（四格由 agent 写，签收在验收屏）。
+test("the discussion screen draws the four boxes and no topic buttons", () => {
+  const doc = fold([
+    turn(1, "聊"),
+    { v: 43, at: T(2), k: "decision", s: null, target: "main", text: "要定下来的那一件事", by: "agent" },
+    { v: 43, at: T(3), k: "decision", s: null, target: "decided", id: "D1", text: "定下来了", why: "因为", counter: "除非", by: "agent" },
+  ]);
+  const html = renderBoard(doc, null, { zone: "Asia/Shanghai", events: 10 });
+  assert.match(html, /要定下来的那一件事/u);
+  assert.match(html, /定下来了/u);
+  assert.doesNotMatch(html, /data-gate="topic-establish"/);
+  assert.doesNotMatch(html, /data-gate="topic-release"/);
 });
 
-test("the two panel gates write panel-signed lines and refuse to be pressed twice", () => {
-  const root = workspace("discussion-gates");
-  // 先落审查设置：账本有设置才谈得上往里写（面板与命令行走同一扇门）。
+// 四格里「已定」与「已否」缺字段时，事件校验会拒——面板与命令行走同一条。
+test("the ledger refuses a decided row without its reason or its counter", () => {
+  const root = workspace("discussion-boxes");
   append(root, { v: 1, at: T(1), k: "config.change", s: null, key: "review", from: null, to: { required: [], exempt: [] }, why: "基线", by: "agent" });
-  for (const ev of [turn(1, "聊"), point(2, "P1", "一句"), point(3, "P2", "两句"),
-    create(4, "I1", "三层", ["P1", "P2"], "正文")]) append(root, ev);
-  const before = fold(readEvents(root));
-  assert.equal(gatesOf(before, null).topicEstablish.open, true);
-  const a = applyGate(root, { action: "topic-establish", topic: "I1", by: "user", at: T(5) });
-  assert.equal(a.ev.k, "topic.establish");
-  assert.equal(a.ev.via, "panel");
-  assert.deepEqual(a.ev.points, ["P1", "P2"]);
-  const mid = fold(readEvents(root));
-  assert.equal(gatesOf(mid, null).topicRelease.open, true);
-  const b = applyGate(root, { action: "topic-release", topic: "I1", by: "user", at: T(6) });
-  assert.equal(b.ev.k, "topic.release");
-  assert.equal(b.ev.via, "panel");
-  assert.equal(fold(readEvents(root)).sessions[0].topics[0].state, "released");
-  assert.throws(() => applyGate(root, { action: "topic-establish", topic: "I1", by: "user", at: T(7) }), /已经锁定/);
-  assert.throws(() => applyGate(root, { action: "topic-release", topic: "I1", by: "user", at: T(8) }), /还没成立|已经锁定/);
+  append(root, turn(1, "聊"));
+  const bad = (ev) => assert.throws(() => validateEvent({ ...ev, v: 43 }, T(ev.at)));
+  bad({ v: 43, at: T(2), k: "decision", s: null, target: "decided", id: "D1", text: "没有理由", by: "agent" });
+  bad({ v: 43, at: T(3), k: "decision", s: null, target: "decided", id: "D1", text: "没有反例", why: "因为", by: "agent" });
+  bad({ v: 43, at: T(4), k: "decision", s: null, target: "rejected", id: "R1", text: "没有复活条件", why: "不行", by: "agent" });
+  bad({ v: 43, at: T(5), k: "decision", s: null, target: "open", id: "O1", text: "没有卡点", by: "agent" });
+  append(root, { v: 43, at: T(6), k: "decision", s: null, target: "decided", id: "D1", text: "写全了", why: "因为", counter: "除非", by: "agent" });
+  const doc = fold(readEvents(root));
+  assert.equal(doc.sessions[0].decided.length, 1);
 });
-
-
-// 原文是两半：讨论屏不能只画人说的那一半，否则看起来像"只有用户在说话"。
 test("the discussion screen shows both halves of the raw text, in one timeline", () => {
   const events = [
     turn(1, "你这一句"),
@@ -158,7 +146,7 @@ test("只认锁定出口的议题：没出口的写不进清单，拆过之后�
   // 折：没有的议题也不能挂。
   assert.throws(
     () => fold([...head, { v: V, at: T(4), k: "task.add", s: null, id: "T1", title: "一条", criteria: "c", topic: "I9" }]),
-    /没有议题 I9/,
+    /没有 I9/,
   );
   // 清单能读懂 来自： 这一行，并且不再把它当成看不懂的那一行。
   const text = "# 这一期\n\n## 段 S01.1\n- [?] 从议题拆出来的一条\n  来自：I1\n  标准：能跑\n";
@@ -181,53 +169,44 @@ test("出口之后条目带着议题号，议题那头记下它出口了谁", ()
   assert.notEqual(next.what, "出口议题");
 });
 
-// CLI 一路：清单里写 来自：I1，没出口的议题整批拒并点名第几行；出口之后落进账本。
-// 时间是"此刻往后"：init 自己会记一轮（就在现在），比它早的行会被排到它前面去。
-test("the CLI refuses a 来自 line for an unopened topic, and lands one after the gate", async () => {
+// CLI 一路：清单里写 来自：D1，四格里没有这个号整批拒并点名第几行；有了就落进账本。
+test("the CLI refuses a 来自 line for a decision the ledger does not have", async () => {
   const { workspace } = await import("./support/lib.mjs");
   const { append, readEvents } = await import("../lib/store.mjs");
-  const { deed, writePlan, readPlan } = await import("./support/cli.mjs");
+  const { deed, writePlan } = await import("./support/cli.mjs");
   const soon = (n) => new Date(Date.now() + 60000 * n).toISOString();
-  const root = workspace("topic-export-cli");
+  const root = workspace("decision-source-cli");
   const init = deed(root, "init", "--said", "开一期", "--review", "core/**");
   assert.equal(init.status, 0, init.stderr);
-  append(root, { v: V, at: soon(1), k: "point.add", s: null, id: "P1", text: "一句" });
-  append(root, { v: V, at: soon(2), k: "topic.create", s: null, id: "I1", title: "题", points: ["P1"], body: "正文", by: "agent" });
-  // 还没成立、没出口：整批拒，点名行号，账本零新增。
   const before = readEvents(root).length;
-  writePlan(root, "# 这一期\n\n## 段\n- [?] 从议题来的一条\n  来自：I1\n  标准：能跑\n");
+  writePlan(root, "# 这一期\n\n## 段\n- [?] 从已定来的一条\n  来自：D1\n  标准：能跑\n");
   const refused = deed(root, "submit");
   assert.equal(refused.status, 1);
-  assert.match(refused.stderr, /第 4 行/);
-  assert.match(refused.stderr, /没成立|没锁定出口/);
+  assert.match(refused.stderr, /D1|已定/u);
   assert.equal(readEvents(root).length, before, "拒了就是一个字都不落");
-  // 出口之后再交：条目带议题号落进账本。
-  append(root, { v: V, at: soon(3), k: "topic.establish", s: null, id: "I1", body: "成文", points: ["P1"], by: "user", via: "panel" });
-  append(root, { v: V, at: soon(4), k: "topic.release", s: null, id: "I1", by: "user", via: "panel" });
+  // 账本里有了 D1 之后再交：条目带「来自」落进账本。
+  append(root, { v: 43, at: soon(3), k: "decision", s: null, target: "decided", id: "D1", text: "定下来了", why: "因为", counter: "除非", by: "agent" });
   const ok = deed(root, "submit");
   assert.equal(ok.status, 0, ok.stderr);
   const landed = readEvents(root).filter((one) => one.k === "task.add");
   assert.equal(landed.length, 1);
-  assert.equal(landed[0].topic, "I1", "账本记下它来自哪个议题");
+  assert.equal(landed[0].topic, "D1", "账本记下它来自哪一条已定");
 });
-
-// 议题不再是人的闸：agent 自己把话统合成正文、自己定下来、自己锁出口；标了 --hold 的那一条
-// 才停在命令面等人按。以前两条都只能 via:"panel"，于是"建议题"等于"请人点两下"。
-test("an agent settles its own topic, and only a held one waits for a person", () => {
-  const cwd = workspace("topic-self");
+// 四格由 agent 自己写：定下来、否掉、开一条未定，都不必等谁点头；
+// 只有签收那一下是人的。这是议题那一层撤掉之后的分工。
+test("an agent writes its own boxes, and only signing waits for a person", () => {
+  const cwd = workspace("decide-self");
   assert.equal(deed(cwd, "init", "--said", "起点").status, 0);
-  assert.equal(deed(cwd, "topic", "第一件事", "--body", "统合成一句").status, 0);
-  const up = deed(cwd, "topic", "I1", "--establish");
-  assert.equal(up.status, 0, up.stderr);
-  const out = deed(cwd, "topic", "I1", "--release");
-  assert.equal(out.status, 0, out.stderr);
-  const one = fold(readEvents(cwd)).sessions[0].topics.find((t) => t.id === "I1");
-  assert.equal(one.state, "released", "自己锁的出口");
-  assert.equal(one.releasedBy, "agent", "落款是 agent：账本按通道记");
-
-  assert.equal(deed(cwd, "topic", "第二件事", "--body", "又一句", "--hold").status, 0);
-  assert.equal(deed(cwd, "topic", "I2", "--establish").status, 0);
-  const held = deed(cwd, "topic", "I2", "--release");
-  assert.equal(held.status, 1, "标了等你确认的，命令面不代替人");
-  assert.match(held.stderr, /等你确认/u);
+  assert.equal(deed(cwd, "decide", "第一件事定下来了", "--why", "量过", "--counter", "除非量错").status, 0);
+  assert.equal(deed(cwd, "decide", "第二件还没答案", "--open", "--stuck", "缺一个决定").status, 0);
+  assert.equal(deed(cwd, "decide", "试过的方案", "--reject", "--why", "不行", "--revive", "若条件变").status, 0);
+  const one = fold(readEvents(cwd)).sessions[0];
+  assert.equal(one.decided.length, 1);
+  assert.equal(one.decided[0].by, "agent", "落款是 agent：账本按通道记");
+  assert.equal(one.opens.length, 1);
+  assert.equal(one.rejects.length, 1);
+  // 签收仍然只在面板上按：命令行那条路只指路。
+  const signed = deed(cwd, "sign", "可以");
+  assert.equal(signed.status, 1);
+  assert.match(signed.stderr, /面板/u);
 });

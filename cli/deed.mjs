@@ -19,6 +19,10 @@ import say from "./verbs/say.mjs";
 
 import reply from "./verbs/reply.mjs";
 
+import decide from "./verbs/decide.mjs";
+
+import brief from "./verbs/brief.mjs";
+
 
 import topic from "./verbs/topic.mjs";
 
@@ -54,7 +58,7 @@ const HELP = [
   "所有写操作都先重放后落盘：会被拒的动作一个字也不会进账本。",
 ].join("\n");
 
-const commands = { init, say, reply, topic, project, concepts, check, debug, plan, submit, review, sign, state, serve, panel };
+const commands = { init, say, reply, decide, brief, topic, project, concepts, check, debug, plan, submit, review, sign, state, serve, panel };
 const began = performance.now();
 const [verb, ...rest] = process.argv.slice(2);
 // HELP 里有的动词不带参数（state、doctor），那一行没有尾空格；

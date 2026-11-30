@@ -12,6 +12,7 @@
 | `board/render/archive.mjs` | archive |
 | `board/render/directive.mjs` | directive |
 | `board/render/discuss.mjs` | discuss |
+| `board/render/decide.mjs` | 讨论的四格 |
 | `board/render/feeds.mjs` | 讨论屏那条长列表（时间线）——最近若干条在外，更早的折起，每一轮只露一行 |
 | `board/render/groups.mjs` | 一段里那四组条目怎么摆——已了结的两组折成一行，号仍列在那一行里 |
 | `board/render/exec.mjs` | exec |
@@ -21,7 +22,6 @@
 | `board/render/parts.mjs` | parts |
 | `board/render/segmentcard.mjs` | segmentcard |
 | `board/render/taskcard.mjs` | taskcard |
-| `board/render/topics.mjs` | topics |
 | `board/render/verdict-history.mjs` | verdict-history |
 | `board/render/verdicts.mjs` | verdicts |
 | `board/serve.mjs` | serve |
@@ -63,6 +63,8 @@
 | `cli/submit/gate.mjs` | cli/submit/gate.mjs |
 | `cli/submit/numbers.mjs` | cli/submit/numbers.mjs |
 | `cli/submit/orders.mjs` | cli/submit/orders.mjs |
+| `cli/decide/rows.mjs` | decide/rows |
+| `cli/decide/write.mjs` | decide/write |
 | `cli/submit/spread.mjs` | 次序变了之后怎么发号——保住尽量多的旧号，只给真挪了的那几条取中点 |
 | `cli/submit/prologue.mjs` | cli/submit/prologue.mjs |
 | `cli/submit/redelivery.mjs` | cli/submit/redelivery.mjs |
@@ -75,14 +77,11 @@
 | `cli/submit/standards.mjs` | cli/submit/standards.mjs |
 | `cli/submit/subject.mjs` | cli/submit/subject.mjs |
 | `cli/submit/withdrawal.mjs` | cli/submit/withdrawal.mjs |
-| `cli/topic/body.mjs` | cli/topic/body.mjs |
-| `cli/topic/settle.mjs` | 把议题定下来（成立／锁出口）——标了「等你确认」的只人在面板上按 |
-| `cli/topic/create.mjs` | cli/topic/create.mjs |
-| `cli/topic/look.mjs` | cli/topic/look.mjs |
-| `cli/topic/show.mjs` | cli/topic/show.mjs |
 | `cli/trace.mjs` | trace |
 | `cli/verbs/check.mjs` | 体检 |
 | `cli/verbs/concepts.mjs` | 一个概念的改动半径 |
+| `cli/verbs/decide.mjs` | verbs/decide |
+| `cli/verbs/brief.mjs` | verbs/brief |
 | `cli/verbs/debug.mjs` | （还没写：补一句它回答什么） |
 | `cli/verbs/init.mjs` | Printing the block is the only way deed helps  |
 | `cli/verbs/panel.mjs` | 一条命令只说一件事 |
@@ -109,6 +108,7 @@
 | `core/events/session.mjs` | events/session |
 | `core/events/shape.mjs` | events/shape |
 | `core/events/talk.mjs` | events/talk |
+| `core/events/decide.mjs` | events/decide |
 | `core/events/topic.mjs` | events/topic |
 | `core/events/work-bytes.mjs` | events/work-bytes |
 | `core/events/work-done.mjs` | events/work-done |
@@ -126,6 +126,7 @@
 | `core/facts/segment.mjs` | facts/segment |
 | `core/facts/session-state.mjs` | facts/session-state.mjs |
 | `core/facts/session.mjs` | facts/session |
+| `core/facts/decide-state.mjs` | facts/decide-state |
 | `core/facts/sheet.mjs` | facts/sheet |
 | `core/facts/task-state.mjs` | facts/task-state.mjs |
 | `core/facts/task.mjs` | facts/task |
@@ -136,13 +137,13 @@
 | `core/policy/period.mjs` | policy/period |
 | `core/policy/phrase/fail.mjs` | policy/phrase/fail |
 | `core/policy/phrase/index.mjs` | policy/phrase |
+| `core/policy/phrase/brief.mjs` | phrase/brief |
 | `core/policy/phrase/outcome-review.mjs` | policy/phrase/outcome-review |
 | `core/policy/phrase/outcome.mjs` | policy/phrase/outcome |
 | `core/policy/phrase/period.mjs` | policy/phrase/period |
 | `core/policy/phrase/review.mjs` | policy/phrase/review |
 | `core/policy/phrase/segment.mjs` | policy/phrase/segment |
 | `core/policy/phrase/start.mjs` | policy/phrase/start |
-| `core/policy/phrase/topics.mjs` | policy/phrase/topics |
 | `core/policy/review/brief.mjs` | policy/review/brief |
 | `core/policy/review/drift.mjs` | policy/review/drift |
 | `core/policy/review/due-period.mjs` | policy/review/due-period |
@@ -185,13 +186,14 @@
 | `core/policy/step/period.mjs` | policy/step/period |
 | `core/policy/step/pin.mjs` | policy/step/pin |
 | `core/policy/step/review.mjs` | policy/step/review |
+| `core/policy/step/brief.mjs` | step/brief |
 | `core/policy/step/sign.mjs` | policy/step/sign |
 | `core/policy/step/stale.mjs` | policy/step/stale |
-| `core/policy/step/topics.mjs` | policy/step/topics |
 | `core/policy/task.mjs` | policy/task |
 | `core/replay/index.mjs` | replay |
 | `core/replay/owners.mjs` | core/replay/owners.mjs |
 | `core/replay/reducers/brief.mjs` | review 域（一） |
+| `core/replay/reducers/decide.mjs` | decide 域 |
 | `core/replay/reducers/delivery.mjs` | work 域（二） |
 | `core/replay/reducers/legacy.mjs` | legacy 域 |
 | `core/replay/reducers/segment.mjs` | segment 域 |
@@ -228,7 +230,6 @@
 | `board/gate/period-review.mjs` | 面板上「整期审」：出一份期审清单 |
 | `board/gate/sign.mjs` | 面板上签收：一个人为一整期签下的那句话 |
 | `board/gate/judgement.mjs` | 面板上判决：审查通过之后由人按 |
-| `board/gate/topics.mjs` | 面板上议题的两下：成立与锁定 |
 | `board/routes/shared.mjs` | 几条路由共用：重放、读不动的说法、时区与指纹 |
 | `board/routes/page.mjs` | GET / 整页 |
 | `board/routes/state.mjs` | GET /state 机器可读版 |
@@ -259,4 +260,3 @@
 | `core/policy/gates/judgement.mjs` | 判决这一格：审查通过后交回给人判过不过 |
 | `core/policy/gates/review.mjs` | 开始审查这一格：收活的那一段有新改动、没人在判 |
 | `core/policy/gates/period.mjs` | 期审这一格：各段都关了才谈这一期做成的样子 |
-| `core/policy/gates/topics.mjs` | 讨论域两下：议题确认成立 / 确认出口 |

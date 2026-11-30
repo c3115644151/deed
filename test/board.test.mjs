@@ -474,53 +474,38 @@ test("the one write the panel accepts is a gate, and signing happens there", asy
 });
 
 
-// 要点那一层撤掉之后，议题卡只认正文；它不再从碎片里拼，所以也没有"要点轮号"可链。
-// 留下的这一条守的是：议题卡与讨论屏的锚点仍然对得上。
-test("a topic card sits on the discuss screen with its own anchor", () => {
+// 讨论屏上是四格：主线、已定（凭什么 + 反例）、未定（卡在哪）、已否（可再提）各在屏上。
+test("the four boxes sit on the discuss screen, each with its own anchor", () => {
   const doc = fold([
     { v: 1, at: T(1), k: "turn", s: null, who: "user", said: "先说的那句" },
-    { v: 41, at: T(3), k: "topic.create", s: null, id: "I1", title: "一个议题", body: "正文", points: [], by: "agent" },
+    { v: 43, at: T(2), k: "decision", s: null, target: "main", text: "讨论要能重载", by: "agent" },
+    { v: 43, at: T(3), k: "decision", s: null, target: "decided", id: "D1", text: "四格比要点好", why: "要点没法用", counter: "写空了同样失效", by: "agent" },
+    { v: 43, at: T(4), k: "decision", s: null, target: "open", id: "O1", text: "议题要不要留", stuck: "缺一个决定", by: "agent" },
+    { v: 43, at: T(5), k: "decision", s: null, target: "rejected", id: "R1", text: "沿用要点", why: "越积越多", revive: "若能按状态收", by: "agent" },
   ]);
-  const html = renderBoard(doc, config, { zone, events: 3 });
-  assert.match(html, /<li class="qa" id="I1"[^>]*>/u, "议题卡有自己的锚点");
-  assert.match(html, /<li class="turn user" id="turn-1"/u, "讨论屏那一条原文有对应的锚点");
+  const html = renderBoard(doc, config, { zone, events: 5 });
+  assert.match(html, /id="mainline"/u, "主线在屏上");
+  assert.match(html, /讨论要能重载/u);
+  assert.match(html, /凭什么 · 要点没法用/u, "已定带着凭什么");
+  assert.match(html, /反例 · 写空了同样失效/u, "已定带着反例");
+  assert.match(html, /卡在 · 缺一个决定/u, "未定带着卡在哪");
+  assert.match(html, /可再提 · 若能按状态收/u, "已否带着复活条件");
+  assert.match(html, /<li class="turn user" id="turn-1"/u, "原文那条也有锚点");
 });
-
-
-// 执行屏任务卡的「依据」引用 P/I/轮次要能直链到讨论屏；不存在的号不造死链。
-test("a task's source references link straight to the discuss screen", () => {
+// 依据里的轮次要能直链到讨论屏；没记的号不造死链。
+test("a task's source reference links straight to the discuss screen", () => {
   const doc = fold([
     { v: 1, at: T(1), k: "turn", s: null, who: "user", said: "讨论的第一轮" },
-    { v: 30, at: T(3), k: "topic.create", s: null, id: "I1", title: "一个议题", body: "正文", points: [], by: "agent" },
     { v: 32, at: T(4), k: "task.add", s: null, id: "T1", title: "一件事", criteria: "c",
-      source: "来自 I1 与第 1 轮；P99 还没记" },
+      source: "来自第 1 轮；I99 还没记" },
   ]);
   const html = renderBoard(doc, config, { zone, events: 4 });
-  assert.match(html, /<a class="xref" href="#I1" data-screen="discuss">I1<\/a>/u, "议题可链");
   assert.match(html, /<a class="xref" href="#turn-1" data-screen="discuss">第 1 轮<\/a>/u, "轮次可链");
-  assert.match(html, /<li class="qa" id="I1"/u, "讨论屏议题有锚点");
-  assert.ok(!html.includes('href="#P99"'), "没记的号不造死链");
+  assert.ok(!html.includes('href="#I99"'), "没记的号不造死链");
 });
+// 议题撤掉之后，条目不再有「来自议题」那一段：出口只靠清单里的 来自： 指向四格里的号。
+// （这条用例原先守的是议题卡上的「已经出口：T1」；那一段随议题一起撤了，不再有可守的东西。）
 
-
-// 出口的条目在任务卡上写明它来自哪个议题，并且点得到那张议题卡。
-test("a task exported from a topic says so, and the topic is one click away", () => {
-  const doc = fold([
-    { v: 1, at: T(1), k: "turn", s: null, who: "user", said: "聊" },
-    { v: 33, at: T(2), k: "point.add", s: null, id: "P1", text: "一句" },
-    { v: 33, at: T(3), k: "topic.create", s: null, id: "I1", title: "一个议题", body: "正文", points: ["P1"], by: "agent" },
-    { v: 33, at: T(4), k: "topic.establish", s: null, id: "I1", body: "正文", points: ["P1"], by: "user", via: "panel" },
-    { v: 33, at: T(5), k: "topic.release", s: null, id: "I1", by: "user", via: "panel" },
-    { v: 33, at: T(6), k: "task.add", s: null, id: "T1", title: "出口的活", criteria: "c", topic: "I1" },
-  ]);
-  const html = renderBoard(doc, config, { zone, events: 7 });
-  assert.match(html, /<p class="k">来自议题<\/p>/u);
-  assert.match(html, /<a class="xref" href="#I1" data-screen="discuss">I1<\/a>/u, "议题号是直链");
-  assert.match(html, /已经出口：T1/u, "议题卡说出出口了哪几条");
-});
-
-// 「在判」这一格只认最后那一份清单：第一份没人回答、第二份被判过的段，不该永远显示「在判」。
-// 这条回归修过一次又在显示层写回来过一次，所以它得有一条会红的用例。
 test(
   "a superseded sheet stops saying the segment is still under review",
   () => {
@@ -715,26 +700,28 @@ test("a queued segment cannot be sent for review from the panel either", () => {
   assert.equal(doc.sessions[0].briefs.length, 0, "账本上不多一份清单");
 });
 
-// 「统合成正文」是一句话的成立条件，三处都得问同一句（判断层 hasBody）。
-// 原来 create 拒空、body 更新不校验、渲染只看 state——于是 `--body " "` 造出按钮画着、按下必拒的草稿。
-test("a topic without a body has no button to press, and a blank body cannot be written", () => {
-  const cwd = workspace("topic-body");
+// 四格里最容易写空的两格（已定、已否），命令行与事件校验要各拒一次：
+// 写空了的「已定」过一周和「未定」没区别，写空了的「已否」等于没否。
+test("the two expensive boxes refuse to be written empty", () => {
+  const cwd = workspace("decide-empty");
   assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
-  const opened = deed(cwd, "topic", "先想清楚出口", "--body", " ");
-  assert.equal(opened.status, 1, "空白正文要被拒");
-  assert.match(opened.stderr, /定下来的是什么|正文/u);
-  assert.equal(deed(cwd, "topic", "先想清楚出口", "--body", "一次说清出口").status, 0);
+  const noWhy = deed(cwd, "decide", "没有凭什么");
+  assert.equal(noWhy.status, 1);
+  assert.match(noWhy.stderr, /凭什么/u);
+  const noCounter = deed(cwd, "decide", "只有凭什么", "--why", "因为 A");
+  assert.equal(noCounter.status, 1);
+  assert.match(noCounter.stderr, /反例/u);
+  const noRevive = deed(cwd, "decide", "否掉一个方案", "--reject", "--why", "不行");
+  assert.equal(noRevive.status, 1);
+  assert.match(noRevive.stderr, /重新提/u);
+  const noStuck = deed(cwd, "decide", "一个问题", "--open");
+  assert.equal(noStuck.status, 1);
+  assert.match(noStuck.stderr, /卡在哪/u);
+  // 四样都写全了就落进去
+  assert.equal(deed(cwd, "decide", "四格成立", "--why", "量过", "--counter", "写空了会失效").status, 0);
   const doc = fold(readEvents(cwd));
-  const topic = doc.sessions[0].topics.at(-1);
-  const html = renderBoard(doc, doc.config, { zone, events: readEvents(cwd).length });
-  assert.match(html, /data-gate="topic-establish"/u, "有正文的草稿按得下去");
-  assert.equal(deed(cwd, "topic", topic.id, "--body", "  ").status, 1, "改成空白也拒");
+  assert.equal(doc.sessions[0].decided.length, 1);
 });
-
-// 读的时候不造事实：渲染前后 session.segments 必须一样多。
-// 这条量的是一个真问题：补段原来可以在读的路上发生（segmentOf → nextSegment 直接 push），
-// 于是同一份 doc 被渲染读过之后段数变多，规则（gatesOf）与页面各看不同的一段——
-// 规则说「可以审」，页面上没有按钮。修好之前它红，就是那条用例存在的意义。
 test("rendering does not allocate a segment", () => {
   const cwd = workspace("render-pure");
   assert.equal(deed(cwd, "init", "--said", "开始", "--review", "core/**").status, 0);
@@ -749,7 +736,7 @@ test("rendering does not allocate a segment", () => {
 });
 
 // 页面与规则共用一份闸表（renderBoard 算一次 gatesOf，三屏与卡片都问它）。
-// 这条用例是那句话的守门人：谁把某一格改回自己算，它就会红——议题没正文那次就是这么走散的。
+// 这条用例是那句话的守门人：谁把某一格改回自己算，它就会红。
 test("every gate the rules say is open is a button on the page, and no other", () => {
   const cwd = workspace("gate-agreement");
   assert.equal(deed(cwd, "init", "--said", "开始", "--review", "core/**").status, 0);
@@ -764,8 +751,7 @@ test("every gate the rules say is open is a button on the page, and no other", (
   const ATTR = {
     review: "review-start",
     periodReview: "period-review",
-    topicEstablish: "topic-establish",
-    topicRelease: "topic-release",
+    sign: "sign-clear",
   };
   const agree = (key) => {
     const { gates, html } = pair();
@@ -784,19 +770,7 @@ test("every gate the rules say is open is a button on the page, and no other", (
   assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
   agree("review");
   agree("judgement");
-  // 议题：没有正文时按不动，有正文时才有那一格。
-  const blank = deed(cwd, "topic", "先把出口想清楚", "--body", " ");
-  assert.equal(blank.status, 1, "空白正文要被拒（门里那一句）");
-  assert.match(blank.stderr, /正文/u);
-  const opened = deed(cwd, "topic", "先把出口想清楚", "--body", "一次说清");
-  assert.equal(opened.status, 0, opened.stderr || opened.stdout);
-  agree("topicEstablish");
 });
-
-// 审查通过之后、人判之前，这一段又动过（改标题也算动）：那份结论判的是旧内容，判决不该落。
-// 少问这一句的后果是实打实的——屏上同时写着「要重审」和「判决通过」，按下去就在没人审过的
-// 内容上关掉这一段、把交付全判成 accepted。step/judgement 与 sign/open-stop 一直在问两句，
-// 闸表这一处漏了；这条用例看住它。
 test("a conclusion that stopped matching the content cannot be judged", () => {
   const cwd = workspace("judge-stale-gate");
   deed(cwd, "init", "--said", "开始");
@@ -972,28 +946,23 @@ test("the badge on a task asks the same question the rules ask", () => {
   assert.equal(judgementOf(after, back).outgrown, true, "徽章与判断层同一句话");
 });
 
-// 「等你按的那一下」要开在按钮所在的那一屏：议题确认出口（topic-release）曾漏在这张表外，
-// 人照提示开面板，落在没有按钮的那一屏。这条用例看住 kind → 屏 的这张表。
+// 「等你按的那一下」要开在按钮所在的那一屏：签收的口令长在验收屏上。
+// 这条用例守的是 kind → 屏 的那张表（ASK），它曾经漏过一格，人照提示开面板却落在没有按钮的屏。
 test("the screen opened for a user step is the one its button lives on", () => {
   const cwd = workspace("screen-for-step");
   assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
-  const opened = deed(cwd, "topic", "先把出口想清楚", "--body", "一次说清");
-  assert.equal(opened.status, 0, opened.stderr || opened.stdout);
-  assert.equal(applyGate(cwd, { action: "topic-establish", topic: "I1" }).ok ?? true, true);
-  // 成立之后，下一步是「确认议题出口」：这一屏上要有那个按钮。
-  // 让这一段先动起来：此刻的状态屏是「执行」，正是那次漏表时人的落点。
   addTask(cwd, "做一", "跑得通");
-  fs.writeFileSync(path.join(cwd, "a.txt"), "改动\n");
+  fs.writeFileSync(path.join(cwd, "a.txt"), "改动\\n");
   deliverTask(cwd, "T1", "跑：跑得通", { file: "a.txt" });
   const doc = fold(readEvents(cwd));
   const html = renderBoard(doc, doc.config, { zone: "UTC", events: readEvents(cwd).length });
   const kind = stepOf(doc, doc.config);
-  assert.equal(kind.kind, "topic-release", "此刻等的是确认出口");
-  assert.ok(html.includes('data-gate="topic-release"'), "按钮要画在某一屏上");
-  assert.match(html, /<section class="screen on" data-screen="discuss"/u, "等着按的那一屏是讨论屏，不是执行屏");
+  assert.ok(!String(kind.kind).startsWith("topic"), "议题的座位撤了");
+  // 这一步是 agent 的：它不该把人拉到某一屏上按。
+  if (kind.who === "user") {
+    assert.match(html, /<section class="screen on" data-screen="accept"/u, "等人按的那一屏是验收屏");
+  }
 });
-
-// 一屏的目录条旁边要有「找」：翻到几十段之后，靠滚动找是行不通的。
 test("every screen carries a box to find a number by", () => {
   const html = render();
   assert.equal((html.match(/<input class="find"[^>]*data-find/g) ?? []).length, 3, "三屏各一个");

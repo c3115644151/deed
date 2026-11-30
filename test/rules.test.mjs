@@ -235,7 +235,10 @@ test("the period judgement asks a different question, not a second pass over the
 
 test("the next step names one actor and one action", () => {
   assert.equal(nextAction(fold([]), config).who, "agent");
-  assert.equal(nextAction(fold([turn(1)]), config).what, "开段");
+  // 有一轮原文、还没写主线：先把这一轮定下来的说成一格（四格是讨论的产物）。
+  assert.equal(nextAction(fold([turn(1)]), config).what, "把这一轮定下来的说成一格");
+  const briefed = fold([turn(1), { v: 43, at: T(2), k: "decision", s: null, target: "main", text: "这一轮要定的事", by: "agent" }]);
+  assert.equal(nextAction(briefed, config).what, "开段", "主线写了就往下走");
   const todo = fold([turn(1), add(2, "T1", ["docs/a.md"])]);
   assert.equal(nextAction(todo, config).who, "agent");
   assert.match(nextAction(todo, config).text, /T1/);
