@@ -33,11 +33,6 @@ export function taskRow(task, zone, anchors, session) {
           : "未声明路径";
   const last = task.evidence[task.evidence.length - 1];
   const batched = Boolean(last && last.batch);
-  // 一行摘要：做了什么、看哪里。不点开也能读出这条活的结果——
-  // 只有标题的清单，读完还是不知道它到底做成了什么。
-  const gist = last
-    ? String(last.claim).replace(/^交付：/u, "").split(String.fromCharCode(10))[0].slice(0, 96)
-    : "";
   const judged = judgementOf(session, task);
   return (
     '<details class="task" data-status="' + task.status + '" data-q="' + esc((task.id + " " + task.title).toLowerCase()) + '">' +
@@ -59,7 +54,6 @@ export function taskRow(task, zone, anchors, session) {
       : "") +
     "</span>" +
     '<span class="tfiles">' + esc(files) + "</span>" +
-    (gist ? '<span class="tgist">' + esc(gist) + "</span>" : "") +
     "</summary>" +
     '<div class="tbody">' +
     (task.topic
