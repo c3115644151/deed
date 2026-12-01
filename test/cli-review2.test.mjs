@@ -165,7 +165,7 @@ test("a frozen segment refuses work until the brief is withdrawn, and the withdr
   freshPlan(cwd);
   const frozenLines = readPlan(cwd).replace(/\s*$/u, "").split("\n");
   const frozenAt = frozenLines.findIndex((one) => /^## （/u.test(one));
-  writePlan(cwd, [...frozenLines.slice(0, frozenAt), "", "## ", "", "- ? 又想起一条", "  标准：看：也行"].join("\n") + "\n");
+  writePlan(cwd, [...frozenLines.slice(0, frozenAt), "", "## ", "", "- ? 又想起一条", "  标准：看：跑得通"].join("\n") + "\n");
   assert.equal(deed(cwd, "submit").status, 0, "新活不进冻结的段");
   assert.equal(dropTask(cwd, "T2", "不做了").status, 0, "放弃是记录，不是换字节");
   assert.equal(fold(readEvents(cwd)).sessions[0].tasks.find((one) => one.id === "T2").segment, "S01.2");
