@@ -53,9 +53,28 @@ export function wakeMessage(rows, doc) {
   };
 }
 
+// 把一句话送到作者那里：正在跑就用 steer（发给下一步，不等这一轮结束——
+// 排成"下一轮才读"的用户消息等于让他白跑一轮，长回合里更是一条都收不到）；
+// 空着就用 followup 开一轮。
+const sayTo = (agent, message) => {
+  if (agent.status === "running" && typeof agent.steer === "function") {
+    agent.steer(message);
+    return "steered";
+  }
+  if (typeof agent.send === "function" && typeof message === "object" && agent.status === "running") {
+    agent.send(message, "next-step", true);
+    return "steered";
+  }
+  if (typeof agent.followup === "function") {
+    agent.followup(message);
+    return "woke";
+  }
+  return "nowhere";
+};
+
 // 一轮轮地问：第一次只记下水线（重载之后不重播旧结论），之后有新结论就把作者叫回来。
 export async function pollVerdicts({ root, agent, state, log }) {
-  const canWake = agent && (typeof agent.followup === "function" || typeof agent.send === "function");
+  const canWake = agent && (typeof agent.followup === "function" || typeof agent.send === "function" || typeof agent.steer === "function");
   if (!canWake) return [];
   const rows = newVerdicts(root, state.armed ? state.watermark : null, log);
   // 第一次只记水线（重载之后不把旧结论当新消息再讲一遍）；从第二次起才说话。
@@ -69,30 +88,14 @@ export async function pollVerdicts({ root, agent, state, log }) {
     const fresh = since ? rows.filter((one) => String(one.at) >= String(since)) : [];
     state.watermark = rows.at(-1)?.at ?? null;
     if (fresh.length === 0) return [];
-    const first = wakeMessage(fresh.slice(-1), null);
-    if (agent.status === "running" && typeof agent.send === "function") {
-      state.queued = true;
-      agent.send(first, "next-turn", true);
-    } else agent.followup(first);
+    sayTo(agent, wakeMessage(fresh.slice(-1), null));
     log?.("结论落到账本 · 叫作者回来 · " + fresh.map((one) => one.k).join("+"));
     return fresh;
   }
   if (rows.length === 0) return [];
   state.watermark = rows.at(-1).at;
-  // 正在跑的时候只排一条：排队的那条会在下一轮开头才被读，那时账本早走远了，
-  // 再往里塞第二条、第三条只是把"旧事"堆成一串，读的人还得逐条分辨。
-  if (agent.status === "running" && typeof agent.send === "function") {
-    if (state.queued) {
-      log?.("结论又落了，但已经有一条排着 · 合并进下一轮 · " + rows.at(-1).k);
-      return [];
-    }
-    state.queued = true;
-    agent.send(wakeMessage(rows.slice(-1), null), "next-turn", true);
-    log?.("结论落到账本 · 排到下一轮 · " + rows.at(-1).k);
-    return rows;
-  }
-  // 空闲：直接开一轮，把最新那一条说一遍（多条的，前几条已经没意义了）。
-  agent.followup(wakeMessage(rows.slice(-1), null));
+  // 只送最新那一条：多条的，前几条已经没意义了（账本走得更远时以 deed state 为准）。
+  sayTo(agent, wakeMessage(rows.slice(-1), null));
   log?.("结论落到账本 · 叫作者回来 · " + rows.at(-1).k);
   return rows;
 }

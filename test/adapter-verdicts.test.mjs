@@ -38,20 +38,22 @@ test("a verdict on the ledger is what wakes the author, once", async () => {
   assert.equal(said.length, 1, "同一条结论只叫一次");
 });
 
-test("while the author is running, the verdict waits for the next turn", async () => {
+// 作者正在跑的时候，结论要进他下一步的输入，不能排成"下一轮才读"的用户消息：
+// 长回合里那条队列一个字都送不到他手上（这一轮就是这么被卡住的）。
+test("while the author is running, the verdict goes into the next step", async () => {
   const cwd = workspace("adapter-verdicts-busy");
   deed(cwd, "init", "--said", "开始");
   addTask(cwd, "做一", "跑得通");
   deliverTask(cwd, "T1", "跑：跑得通", { file: "a.md" });
   assert.equal(startReview(cwd, "S01.1").status, 0);
-  const queued = [];
-  const agent = { status: "running", send: (message, target) => queued.push({ message, target }) };
+  const steered = [];
+  const agent = { status: "running", steer: (message) => steered.push(message) };
   const state = { watermark: null };
   await pollVerdicts({ root: cwd, agent, state });
   assert.equal(verdict(cwd).status, 0);
   await pollVerdicts({ root: cwd, agent, state });
-  assert.equal(queued.length, 1, "正在跑：排到下一轮，不打断");
-  assert.equal(queued[0].target, "next-turn");
+  assert.equal(steered.length, 1, "正在跑：送到下一步");
+  assert.match(steered[0].content.map((one) => one.text).join("\n"), /审查/u);
 });
 
 test("several rows landing together become one turn, and the message says what happened", () => {
@@ -159,27 +161,27 @@ test("every wake line says when it happened in the ledger", async () => {
 });
 
 // 正在跑的时候连落两条结论：只排一条。排三条旧事，下一轮开头读到的全是已经走过的东西。
-test("a running author gets one queued wake, not a stack of them", async () => {
+test("a sheet going out does not speak to the author; a verdict does", async () => {
   const cwd = workspace("adapter-verdicts-queue");
   deed(cwd, "init", "--said", "开始");
   addTask(cwd, "做一", "跑得通");
   deliverTask(cwd, "T1", "跑：跑得通", { file: "a.md" });
-  const queued = [];
-  const agent = { status: "running", send: (message, target) => queued.push({ message, target }) };
+  const spoke = [];
+  const agent = { status: "running", steer: (message) => spoke.push(message) };
   const state = { watermark: null };
   await pollVerdicts({ root: cwd, agent, state });
   assert.equal(startReview(cwd, "S01.1").status, 0, "清单出去");
   await pollVerdicts({ root: cwd, agent, state });
-  assert.equal(queued.length, 0, "清单出门不排队");
+  assert.equal(spoke.length, 0, "清单出门不说话");
   assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--rework", "T1", "--why", "没做到").status, 0);
   await pollVerdicts({ root: cwd, agent, state });
-  assert.equal(queued.length, 1, "一条结论排队");
-  // 同一轮里又落一条（另一份清单的结论）：已经有一条排着，不再往里塞。
+  assert.equal(spoke.length, 1, "一条结论送到下一步");
+  // 同一轮里又落一条（另一份清单的结论）：再送一条，各自带自己的时间，不合并成串。
   deliverTask(cwd, "T1", "跑：改了一版", { file: "a.md" });
   assert.equal(startReview(cwd, "S01.1").status, 0);
   assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
   await pollVerdicts({ root: cwd, agent, state });
-  assert.equal(queued.length, 1, "已经有一条排着，不再往里塞");
+  assert.equal(spoke.length, 2, "两条结论各送一次");
 });
 
 // 账本尾巴怎么读（月文件名、尾窗多大、坏行怎么算）归 lib/store 一处；
