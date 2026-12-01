@@ -64,7 +64,6 @@
 | `cli/submit/forfeit.mjs` | cli/submit/forfeit.mjs |
 | `cli/submit/gate.mjs` | cli/submit/gate.mjs |
 | `cli/submit/numbers.mjs` | cli/submit/numbers.mjs |
-| `cli/submit/path-of.mjs` | cli/submit/path-of.mjs |
 | `cli/submit/orders.mjs` | cli/submit/orders.mjs |
 | `cli/decide/rows.mjs` | decide/rows |
 | `cli/decide/write.mjs` | decide/write |

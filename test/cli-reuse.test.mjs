@@ -25,7 +25,7 @@ test("the same bytes are not run twice: a plan-only fix reuses the recorded run"
     const plan = fs.readFileSync(planFile(cwd), "utf8");
     fs.writeFileSync(
       planFile(cwd),
-      plan.replace("- [ ] T1 只做一条", "- [x] T1 只做一条").replace("  标准：跑得通 1/1", "  标准：跑得通 1/1\n  交付：跑：2/2"),
+      plan.replace("- [ ] T1 只做一条", "- [x] T1 只做一条").replace("  标准：看：跑得通 1/1", "  标准：看：跑得通 1/1\n  交付：跑：2/2"),
     );
     const refused = deed(cwd, "submit", "--run", command);
     assert.equal(refused.status, 1, "--run 跑过之后被拒");
@@ -56,14 +56,14 @@ test("bytes that moved make the recorded run stale: the command really runs agai
     addTask(cwd, "做二", "跑得通 1/1");
     fs.writeFileSync(path.join(cwd, "a.md"), "第一处改动\n");
     let plan = fs.readFileSync(planFile(cwd), "utf8").replace("- [ ] T1 做一", "- [x] T1 做一")
-      .replace("  标准：跑得通 1/1", "  标准：跑得通 1/1\n  交付：跑：1/1");
+      .replace("  标准：看：跑得通 1/1", "  标准：看：跑得通 1/1\n  交付：跑：1/1");
     fs.writeFileSync(planFile(cwd), plan);
     assert.equal(deed(cwd, "submit", "--run", command).status, 0);
     assert.equal(fs.readFileSync(counter, "utf8").length, 1);
     // 换了字节再交下一条：旧的跑不作数，真跑一次。
     fs.writeFileSync(path.join(cwd, "b.md"), "第二处改动\n");
     plan = fs.readFileSync(planFile(cwd), "utf8").replace("- [ ] T2 做二", "- [x] T2 做二")
-      .replace("  标准：跑得通 1/1", "  标准：跑得通 1/1\n  交付：跑：1/1");
+      .replace("  标准：看：跑得通 1/1", "  标准：看：跑得通 1/1\n  交付：跑：1/1");
     fs.writeFileSync(planFile(cwd), plan);
     const ok = deed(cwd, "submit", "--run", command);
     assert.equal(ok.status, 0, ok.stderr);

@@ -125,11 +125,9 @@ export const addTask = (cwd, title, criteria, opts = {}) => {
   const placeholder = lines.findIndex((one) => /^## （/u.test(one));
   if (placeholder >= 0) lines = lines.slice(0, placeholder);
   while (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
-  // 标准里点了文件又没写怎么核：夹具给它补上「看：」——那条规矩拦的是「拿实现当标准」，
-  // 夹具里的一句话本来就是看得出来的样子，不必让几百条用例都去改写法。
-  const PATHS = /[A-Za-z0-9_\-./]+\.(?:mjs|js|ts|json|md|yml|yaml|html|css)\b/u;
-  const wording =
-    PATHS.test(criteria) && !/^\s*(?:期望|看)\s*[：:]/u.test(criteria) ? "看：" + criteria : criteria;
+  // 标准只认「期望：」与「看：」两种写法：夹具给每一句补上前缀——用例里写的是"要看到什么"，
+  // 不必让几百条都去改写法。
+  const wording = /^\s*(?:期望|看)\s*[：:]/u.test(criteria) ? criteria : "看：" + criteria;
   lines.push("", "- ? " + title, "  标准：" + wording);
   writePlan(cwd, lines.join("\n") + "\n");
   return opts.session ? deed(cwd, "submit", "--session", opts.session) : deed(cwd, "submit");

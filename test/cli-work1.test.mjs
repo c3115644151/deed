@@ -116,7 +116,7 @@ test("a delivery that only removes a file still points at the change it made", (
   freshPlan(cwd);
   fs.writeFileSync(
     path.join(cwd, ".deed", "plan.md"),
-    ["# 这一期要做成什么", "把那份文件建出来，再删掉。", "", "- [x] T1 先把文件建出来", "  标准：它在", "  交付：建了 gone.md", "", "- [x] T2 再把它删掉", "  标准：它不在了", "  交付：gone.md 已删"].join("\n") + "\n",
+    ["# 这一期要做成什么", "把那份文件建出来，再删掉。", "", "- [x] T1 先把文件建出来", "  标准：看：它在", "  交付：建了 gone.md", "", "- [x] T2 再把它删掉", "  标准：看：它不在了", "  交付：gone.md 已删"].join("\n") + "\n",
   );
   const run = deed(cwd, "submit");
   assert.equal(run.status, 0, run.stderr);
@@ -139,7 +139,7 @@ test("taking a delivery back from the plan records the bytes too", () => {
   freshPlan(cwd);
   fs.writeFileSync(
     path.join(cwd, ".deed", "plan.md"),
-    ["# 这一期要做成什么", "先说一句要做的事。", "", "- [ ] T1 先说一句要做的事", "  标准：做完了", "  理由：这条交付是我手滑打进去的乱码"].join("\n") + "\n",
+    ["# 这一期要做成什么", "先说一句要做的事。", "", "- [ ] T1 先说一句要做的事", "  标准：看：做完了", "  理由：这条交付是我手滑打进去的乱码"].join("\n") + "\n",
   );
   const run = deed(cwd, "submit");
   assert.equal(run.status, 0, run.stderr);
@@ -300,7 +300,9 @@ test("a segment can be opened ahead, and only the taking one takes deliveries", 
   assert.match(refused.stdout + refused.stderr, /现在收活的是 S01\.1/u, "告诉你该往哪一段做");
 });
 
-test("a criterion that names a file without saying how to check it is refused", () => {
+// 标准只认两种写法。不点文件的断言也拒：它同样是关于实现的，实现被删就永远立不住
+// （这一期真吃过这个亏：三条规模尺被删，写着「规模三条进 needsReview」的标准当天就作废）。
+test("a criterion has to say what to run or what to look at", () => {
   const of = (criteria, fresh) => {
     const cwd = workspace("criterion-" + fresh);
     deed(cwd, "init", "--said", "开始");
@@ -309,11 +311,11 @@ test("a criterion that names a file without saying how to check it is refused", 
   };
   const bare = of("core/policy/review/scale.mjs 里有三条规模尺", "bare");
   assert.equal(bare.status, 1, "拿实现当标准：拒");
-  assert.match(bare.stdout + bare.stderr, /核不出来/u);
-  assert.match(bare.stdout + bare.stderr, /期望：|看：/u, "告诉它该写成什么");
+  assert.match(bare.stdout + bare.stderr, /只认两种写法/u);
+  assert.match(bare.stdout + bare.stderr, /期望：/u, "告诉它该写成什么");
+  assert.equal(of("跑得通", "plain").status, 1, "谁都说不清怎么看的话也拒");
   assert.equal(of("期望：node --test test/cli-work1.test.mjs => 全绿", "ran").status, 0, "跑得出来：过");
   assert.equal(of("看：这一屏上不再出现「要重审」", "seen").status, 0, "看得出来的样子：过");
-  assert.equal(of("跑得通", "plain").status, 0, "纯行为描述不拦：它没把自己钉在某个实现上");
 });
 
 test("an entry carries a line of background a stranger can read", () => {
@@ -321,7 +323,7 @@ test("an entry carries a line of background a stranger can read", () => {
   deed(cwd, "init", "--said", "开始");
   writePlan(cwd, [
     "# 这一期要做成什么", "做完这一条。", "",
-    "- ? 加一行背景", "  背景：没人读过前面几轮，靠这一句才敢动手", "  标准：清单上印得出来",
+    "- ? 加一行背景", "  背景：没人读过前面几轮，靠这一句才敢动手", "  标准：看：清单上印得出来",
   ].join("\n"));
   const out = deed(cwd, "submit");
   assert.equal(out.status, 0, out.stdout + out.stderr);

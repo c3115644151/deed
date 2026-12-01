@@ -149,7 +149,7 @@ test("只认锁定出口的议题：没出口的写不进清单，拆过之后�
     /没有 I9/,
   );
   // 清单能读懂 来自： 这一行，并且不再把它当成看不懂的那一行。
-  const text = "# 这一期\n\n## 段 S01.1\n- [?] 从议题拆出来的一条\n  来自：I1\n  标准：能跑\n";
+  const text = "# 这一期\n\n## 段 S01.1\n- [?] 从议题拆出来的一条\n  来自：I1\n  标准：看：能跑\n";
   const read = parse(text);
   assert.deepEqual(read.problems, []);
   assert.equal(read.items[0].topic, "I1");
@@ -179,7 +179,7 @@ test("the CLI refuses a 来自 line for a decision the ledger does not have", as
   const init = deed(root, "init", "--said", "开一期", "--review", "core/**");
   assert.equal(init.status, 0, init.stderr);
   const before = readEvents(root).length;
-  writePlan(root, "# 这一期\n\n## 段\n- [?] 从已定来的一条\n  来自：D1\n  标准：能跑\n");
+  writePlan(root, "# 这一期\n\n## 段\n- [?] 从已定来的一条\n  来自：D1\n  标准：看：能跑\n");
   const refused = deed(root, "submit");
   assert.equal(refused.status, 1);
   assert.match(refused.stderr, /D1|已定/u);

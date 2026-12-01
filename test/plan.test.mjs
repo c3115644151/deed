@@ -21,12 +21,12 @@ test("the plan reads the four things a line can say", () => {
       "",
       "## 段 S01.1",
       "- [x] T1 已经交付的条目",
-      "  标准：说得清",
+      "  标准：看：说得清",
       "  交付：npm test 129/129",
       "- [ ] T2 还没做的条目",
-      "  标准：写得出",
+      "  标准：看：写得出",
       "- ? 新条目",
-      "  标准：还没编号",
+      "  标准：看：还没编号",
       "~~ T3 不做了的条目",
       "  理由：想法变了",
     ]),
@@ -43,7 +43,7 @@ test("the plan reads the four things a line can say", () => {
     ],
   );
   assert.equal(plan.items[0].claim, "npm test 129/129");
-  assert.equal(plan.items[1].criteria, "写得出");
+  assert.equal(plan.items[1].criteria, "看：写得出");
   assert.equal(plan.items[3].why, "想法变了");
 });
 
@@ -55,7 +55,7 @@ test("a line nobody can read comes back with its number", () => {
 });
 
 test("a field written twice is a question, not the last word", () => {
-  const plan = parse(section(["- [ ] T1 一件事", "  标准：甲", "  标准：乙"]));
+  const plan = parse(section(["- [ ] T1 一件事", "  标准：看：甲", "  标准：看：乙"]));
   assert.equal(plan.problems.length, 1);
   assert.match(plan.problems[0], /写了不止一遍/);
 });
@@ -66,7 +66,7 @@ test("the same task twice in one file is refused", () => {
 });
 
 test("a field that belongs to nobody is a problem of its own line", () => {
-  const plan = parse(section(["  标准：悬空的一句"]));
+  const plan = parse(section(["  标准：看：悬空的一句"]));
   assert.match(plan.problems[0], /不属于任何条目/);
 });
 
@@ -136,11 +136,11 @@ test("a section says which segment it is, and an unnamed one asks for a number",
       "",
       "## 段 S01.1",
       "- ? 甲",
-      "  标准：x",
+      "  标准：看：x",
       "",
       "## 段",
       "- ? 乙",
-      "  标准：y",
+      "  标准：看：y",
     ]),
   );
   assert.equal(plan.problems.length, 0);
@@ -184,7 +184,7 @@ test("the legend is a comment, and reading it back yields no items", () => {
 
 // 旧写法照读：以前新条目写 "- ? 标题"、放弃写 "~~ T1 标题"。
 test("the two shapes the draft no longer prints are still read", () => {
-  const plan = parse(section(["- ? 新条目", "  标准：甲", "~~ T3 放弃的", "  理由：不做了"]));
+  const plan = parse(section(["- ? 新条目", "  标准：看：甲", "~~ T3 放弃的", "  理由：不做了"]));
   assert.deepEqual(plan.items.map((one) => [one.id, one.box]), [[null, "?"], ["T3", "~"]]);
   assert.equal(plan.problems.length, 0);
 });
@@ -222,7 +222,7 @@ test("a pre-arranged segment with no items is still shown, and takes the next on
 
   // 人在这一节里写一条新的，submit 之后它落在这个段里，而不是另开一段。
   const file = path.join(cwd, ".deed", "plan.md");
-  fs.writeFileSync(file, text + "\n- [?] T2 下一件事\n  标准：做成了\n", "utf8");
+  fs.writeFileSync(file, text + "\n- [?] T2 下一件事\n  标准：看：做成了\n", "utf8");
   const run = deed(cwd, "submit");
   assert.equal(run.status, 0, run.stderr);
   const after = fold(readEvents(cwd)).sessions.at(-1);
@@ -232,7 +232,7 @@ test("a pre-arranged segment with no items is still shown, and takes the next on
 
   // 手写一份没写段号的一节（## 段 后面空着）：那一条落进「现在收活的那一段」，
   // 不是另开一段。这里判的正是 prologue 的 take——它必须和 takingSegment 同一个答案。
-  const loose = "## 段\n\n- [ ] T2 下一件事\n  标准：做成了\n- [?] T3 空标题里的一条\n  标准：也能跑\n";
+  const loose = "## 段\n\n- [ ] T2 下一件事\n  标准：看：做成了\n- [?] T3 空标题里的一条\n  标准：看：也能跑\n";
   fs.writeFileSync(file, loose, "utf8");
   const second = deed(cwd, "submit");
   assert.equal(second.status, 0, second.stderr);

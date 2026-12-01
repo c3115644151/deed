@@ -104,7 +104,7 @@ test("the last segment closed is not the end: the period judgement comes before 
   freshPlan(cwd);
   const draftLines = readPlan(cwd).replace(/\s*$/u, "").split("\n");
   const placeholder = draftLines.findIndex((one) => /^## （/u.test(one));
-  writePlan(cwd, [...draftLines.slice(0, placeholder), "", "## ", "", "- ? 乙", "  标准：能跑"].join("\n") + "\n");
+  writePlan(cwd, [...draftLines.slice(0, placeholder), "", "## ", "", "- ? 乙", "  标准：看：能跑"].join("\n") + "\n");
   assert.equal(deed(cwd, "submit").status, 0);
   assert.equal(judgeHere(cwd, "S01.1").status, 0);
   deliverTask(cwd, "T2", "node --test", { file: "b.mjs" });
@@ -143,7 +143,7 @@ test("handing the brief out is a fact, and a verdict answers that document", () 
   assert.match(fs.readFileSync(path.join(cwd, ".deed", "review", pack), "utf8"), /不信交付记录，逐条复跑/);
 
   const text = fs.readFileSync(path.join(cwd, ".deed", "review", sheet), "utf8");
-  assert.match(text, /- 标准：能推事件/u);
+  assert.match(text, /- 标准：看：能推事件/u);
   assert.match(text, /- 交付†：curl 200/u, "没有可核的命令的交付带 †");
   assert.match(text, /deed review --segment S01\.1/, "清单自己说清怎么把结论写回来");
   // 没人回答的那份还在手上：再要一次只是把路径再报一遍，不是再写一份。
@@ -330,7 +330,7 @@ test("a pass seals the segment, so later work opens a new one instead of making 
   freshPlan(cwd);
   const laterLines = readPlan(cwd).replace(/\s*$/u, "").split("\n");
   const laterAt = laterLines.findIndex((one) => /^## （/u.test(one));
-  writePlan(cwd, [...laterLines.slice(0, laterAt), "", "## ", "", "- ? 再改一处", "  标准：还是一样"].join("\n") + "\n");
+  writePlan(cwd, [...laterLines.slice(0, laterAt), "", "## ", "", "- ? 再改一处", "  标准：看：还是一样"].join("\n") + "\n");
   assert.equal(deed(cwd, "submit").status, 0);
   assert.equal(deliverTask(cwd, "T2", "又跑一遍", { file: "core/fold.mjs" }).status, 0);
   const state = deed(cwd, "state");
@@ -485,7 +485,7 @@ test("a period can be force-signed with its mark, and then takes no more work", 
   const cwd = workspace("force-sign");
   deed(cwd, "init", "--said", "开始");
   assert.equal(deed(cwd, "plan").status, 0);
-  fs.writeFileSync(path.join(cwd, ".deed", "plan.md"), "# 这一期要做成什么\n\n## 段\n- ? 没做完的事\n  标准：跑得通\n", "utf8");
+  fs.writeFileSync(path.join(cwd, ".deed", "plan.md"), "# 这一期要做成什么\n\n## 段\n- ? 没做完的事\n  标准：看：跑得通\n", "utf8");
   assert.equal(deed(cwd, "submit").status, 0, "一条没做的条目开出了这一段");
 
   // 不写那句话就不收：账本上要留着当事人自己说的那一句。

@@ -19,14 +19,14 @@ test("a plan with a line nobody can read lands nothing, and a task cannot vanish
   const cwd = workspace("plan-bad");
   deed(cwd, "init", "--said", "开始");
   deed(cwd, "say", "写一条");
-  writePlan(cwd, ["# 这一期要做成什么", "- ? 一条", "  标准：有", "这不是任何格式"].join("\n"));
+  writePlan(cwd, ["# 这一期要做成什么", "- ? 一条", "  标准：看：有", "这不是任何格式"].join("\n"));
   const before = kinds(cwd).length;
   const bad = deed(cwd, "submit");
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /第 4 行看不懂/);
   assert.equal(kinds(cwd).length, before, "整批原子：一行不合格，一个字都不落");
 
-  writePlan(cwd, ["# 这一期要做成什么", "- ? 一条", "  标准：有"].join("\n"));
+  writePlan(cwd, ["# 这一期要做成什么", "- ? 一条", "  标准：看：有"].join("\n"));
   assert.equal(deed(cwd, "submit").status, 0);
   writePlan(
     cwd,
@@ -80,7 +80,7 @@ test("a plan with three bad lines says all three at once, and --check is the sam
     "- [x] T999 账本里没有的一条",
     "",
     "- ? 来自没立过的议题",
-    "  标准：有",
+    "  标准：看：有",
     "  来自：I9",
   ].join("\n");
   writePlan(cwd, bad);
@@ -97,7 +97,7 @@ test("a plan with three bad lines says all three at once, and --check is the sam
   assert.match(real.stderr, /清单有 3 处落不下去/);
   assert.equal(kinds(cwd).length, before, "整批原子：三处说不通，一个字都不落");
 
-  writePlan(cwd, ["# 这一期要做成什么", "- ? 一条", "  标准：有"].join("\n"));
+  writePlan(cwd, ["# 这一期要做成什么", "- ? 一条", "  标准：看：有"].join("\n"));
   const clean = deed(cwd, "submit", "--check");
   assert.equal(clean.status, 0);
   assert.match(clean.stdout, /没有落不下去的地方 · 这一次会落 2 条事件/);
@@ -202,14 +202,14 @@ test("removing a file in a submit counts as a change", () => {
   addTask(cwd, "写一份一万五的文档", "它在", "--files", "docs/big.md");
   const plan = path.join(cwd, ".deed", "plan.md");
   freshPlan(cwd);
-  fs.writeFileSync(plan, ["# 这一期要做成什么", "写一份，再删掉。", "", "- [x] T1 写一份一万五的文档", "  标准：它在", "  交付：写了 docs/big.md"].join("\n") + "\n");
+  fs.writeFileSync(plan, ["# 这一期要做成什么", "写一份，再删掉。", "", "- [x] T1 写一份一万五的文档", "  标准：看：它在", "  交付：写了 docs/big.md"].join("\n") + "\n");
   assert.equal(deed(cwd, "submit").status, 0);
   assert.match(deed(cwd, "state").stdout, /免审/u, "一万五千字节落在免审路径上，本来不用审");
 
   addTask(cwd, "再把它删掉", "它不在了", "--files", "docs/big.md");
   fs.rmSync(path.join(cwd, "docs", "big.md"));
   freshPlan(cwd);
-  fs.writeFileSync(plan, ["# 这一期要做成什么", "写一份，再删掉。", "", "- [x] T1 写一份一万五的文档", "  标准：它在", "  交付：写了 docs/big.md", "", "- [x] T2 再把它删掉", "  标准：它不在了", "  交付：docs/big.md 已删"].join("\n") + "\n");
+  fs.writeFileSync(plan, ["# 这一期要做成什么", "写一份，再删掉。", "", "- [x] T1 写一份一万五的文档", "  标准：看：它在", "  交付：写了 docs/big.md", "", "- [x] T2 再把它删掉", "  标准：看：它不在了", "  交付：docs/big.md 已删"].join("\n") + "\n");
   const run = deed(cwd, "submit");
   assert.equal(run.status, 0, run.stderr);
   const done = readEvents(cwd).filter((one) => one.k === "task.done" && one.id === "T2").at(-1);
@@ -230,8 +230,8 @@ test("an entry still to be done is carried to the next segment from the plan", (
   // 改到下一段要有落脚的地方：清单里那一段先排出来，条目才挪得过去。
   fs.writeFileSync(
     plan,
-    fs.readFileSync(plan, "utf8").replace(/  标准：也做完\n/u, "  标准：也做完\n  改到下一段：这一段已经送审，下一段接着做\n").trimEnd() +
-      "\n\n## 段\n- ? 下一段的一条\n  标准：也做完\n",
+    fs.readFileSync(plan, "utf8").replace(/  标准：看：也做完\n/u, "  标准：看：也做完\n  改到下一段：这一段已经送审，下一段接着做\n").trimEnd() +
+      "\n\n## 段\n- ? 下一段的一条\n  标准：看：也做完\n",
   );
   const run = deed(cwd, "submit");
   assert.equal(run.status, 0, run.stderr);
@@ -356,7 +356,7 @@ test("a delivery that says what it will show has to show it when the ledger is w
   // 说得出现象却跑不出来：记账前就拒
   // 这一段已经在审：新的一条开下一段（在审的段不收新条目），这与真实用法一致。
   freshPlan(cwd);
-  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/\s*$/u, "") + "\n\n## 段\n- ? 再写一句\n  标准：印 bye\n", "utf8");
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/\s*$/u, "") + "\n\n## 段\n- ? 再写一句\n  标准：看：印 bye\n", "utf8");
   assert.equal(deed(cwd, "submit").status, 0, "新的一条开到下一段");
   freshPlan(cwd);
   const next = fs
@@ -421,7 +421,7 @@ test("the order of the rows is the order the work happens in", () => {
   const cwd = workspace("plan-order");
   deed(cwd, "init", "--said", "开始");
   deed(cwd, "say", "排活");
-  const first = ["- ? 先做的事", "  标准：做第一件", "- ? 后做的事", "  标准：做第二件"];
+  const first = ["- ? 先做的事", "  标准：看：做第一件", "- ? 后做的事", "  标准：看：做第二件"];
   writePlan(cwd, ["# 这一期要做成什么", "排活。", "", ...first].join("\n"));
   const added = deed(cwd, "submit");
   assert.equal(added.status, 0, added.stderr);
@@ -480,11 +480,11 @@ test("the plan can line up several segments, and only the first takes work", () 
       "",
       "## 段",
       "- ? 先做这一条",
-      "  标准：在账本里",
+      "  标准：看：在账本里",
       "",
       "## 段",
       "- ? 下一段的一条",
-      "  标准：等轮到再做",
+      "  标准：看：等轮到再做",
       "",
     ].join("\n"),
   );
@@ -525,7 +525,7 @@ test("the draft's own next-section heading takes a new item", () => {
   const file = path.join(cwd, ".deed", "plan.md");
   const text = fs.readFileSync(file, "utf8");
   assert.match(text, /^## （/mu, "新工作区的草稿带着这一节");
-  fs.writeFileSync(file, text.replace(/\s*$/u, "") + "\n" + "- ? 照草稿写的第一条\n  标准：在账本里\n", "utf8");
+  fs.writeFileSync(file, text.replace(/\s*$/u, "") + "\n" + "- ? 照草稿写的第一条\n  标准：看：在账本里\n", "utf8");
   const out = deed(cwd, "submit");
   assert.equal(out.status, 0, out.stdout + out.stderr);
   const doc = fold(readEvents(cwd));
@@ -544,7 +544,7 @@ test("a segment waiting for its verdict still takes new entries", () => {
 
   const file = path.join(cwd, ".deed", "plan.md");
   const lines = fs.readFileSync(file, "utf8").replace(/\s*$/u, "").split("\n");
-  lines.push("", "- ? 在审时加的一条", "  标准：跑得通");
+  lines.push("", "- ? 在审时加的一条", "  标准：看：跑得通");
   fs.writeFileSync(file, lines.join("\n") + "\n", "utf8");
   const landed = deed(cwd, "submit");
   assert.equal(landed.status, 0, landed.stdout + landed.stderr);
@@ -561,7 +561,7 @@ test("a criteria that still names live commands is not rewritten through the pla
   addTask(cwd, "看一眼", "deed state 印得出下一步");
   const file = path.join(cwd, ".deed", "plan.md");
   // 手上的命令都还在：标准不能改。
-  const live = fs.readFileSync(file, "utf8").replace(/标准：.*\n/u, "标准：说成一句话就落一行\n  理由：想换个说法\n");
+  const live = fs.readFileSync(file, "utf8").replace(/标准：看：.*\n/u, "标准：看：说成一句话就落一行\n  理由：想换个说法\n");
   fs.writeFileSync(file, live, "utf8");
   const refused = deed(cwd, "submit");
   assert.equal(refused.status, 1, "命令都还在，标准不能改");
@@ -570,19 +570,19 @@ test("a criteria that still names live commands is not rewritten through the pla
   // 标准写的是已经删掉的命令：可以改正，但要说清为什么。
   addTask(cwd, "另一条", "deed ask answer A1 --decision 说定了");
   const staleFile = fs.readFileSync(file, "utf8")
-    .replace(/标准：deed ask[^\n]*\n/u, "标准：说成一句话就落一行\n")
-    .replace(/- \[ \] (T\d+) 另一条\n\s*标准：说成一句话就落一行\n/u, "- [ ] $1 另一条\n  标准：说成一句话就落一行\n");
+    .replace(/标准：看：deed ask[^\n]*\n/u, "标准：看：说成一句话就落一行\n")
+    .replace(/- \[ \] (T\d+) 另一条\n\s*标准：看：说成一句话就落一行\n/u, "- [ ] $1 另一条\n  标准：看：说成一句话就落一行\n");
   fs.writeFileSync(file, staleFile, "utf8");
   const noWhy = deed(cwd, "submit");
   assert.equal(noWhy.status, 1, "改了标准却没有理由");
   assert.match(noWhy.stderr, /理由/u);
 
-  fs.writeFileSync(file, staleFile.replace("标准：说成一句话就落一行\n", "标准：说成一句话就落一行\n  理由：ask 已经删了\n"), "utf8");
+  fs.writeFileSync(file, staleFile.replace("标准：看：说成一句话就落一行\n", "标准：看：说成一句话就落一行\n  理由：ask 已经删了\n"), "utf8");
   const accepted = deed(cwd, "submit");
   assert.equal(accepted.status, 0, accepted.stdout + accepted.stderr);
   assert.match(accepted.stdout, /改正标准 · T2/u);
   const doc = fold(readEvents(cwd));
-  assert.equal(doc.sessions[0].tasks.find((one) => one.id === "T2").criteria, "说成一句话就落一行");
+  assert.equal(doc.sessions[0].tasks.find((one) => one.id === "T2").criteria, "看：说成一句话就落一行");
 });
 
 // 能力已经在的条目（没有字节可改）不能只剩「放弃」一条路：一条当场跑得出来的期望，
@@ -628,17 +628,17 @@ test("a segment takes as many entries as the plan puts in it", () => {
   const cwd = workspace("segment-cap");
   deed(cwd, "init", "--said", "开始");
   const body = ["# x", "", "## 段"];
-  for (let n = 1; n <= 20; n += 1) body.push("- ? 第 " + n + " 条", "  标准：跑得通");
+  for (let n = 1; n <= 20; n += 1) body.push("- ? 第 " + n + " 条", "  标准：看：跑得通");
   fs.writeFileSync(path.join(cwd, ".deed", "plan.md"), body.join("\n") + "\n", "utf8");
   assert.equal(deed(cwd, "submit").status, 0, "二十条一次写进去");
 
   const withOver = fs.readFileSync(path.join(cwd, ".deed", "plan.md"), "utf8").replace(/\s*$/u, "") +
-    "\n- ? 第二十一条\n  标准：跑得通\n";
+    "\n- ? 第二十一条\n  标准：看：跑得通\n";
   fs.writeFileSync(path.join(cwd, ".deed", "plan.md"), withOver, "utf8");
   assert.equal(deed(cwd, "submit").status, 0, "第二十一条照样收在同一段");
 
   const more = fs.readFileSync(path.join(cwd, ".deed", "plan.md"), "utf8").replace(/\s*$/u, "") +
-    "\n\n## 段\n- ? 另起一节的这一条\n  标准：跑得通\n";
+    "\n\n## 段\n- ? 另起一节的这一条\n  标准：看：跑得通\n";
   fs.writeFileSync(path.join(cwd, ".deed", "plan.md"), more, "utf8");
   assert.equal(deed(cwd, "submit").status, 0, "另起一节就开新的一段");
   const doc = fold(readEvents(cwd));
@@ -649,7 +649,7 @@ test("a segment takes as many entries as the plan puts in it", () => {
 test("a delivery that points at an empty file lands but says so and exits nonzero", () => {
   const cwd = workspace("empty-delivery");
   deed(cwd, "init", "--said", "开始");
-  fs.writeFileSync(path.join(cwd, ".deed", "plan.md"), "# x\n\n## 段\n- ? 让它成立\n  标准：跑得通\n", "utf8");
+  fs.writeFileSync(path.join(cwd, ".deed", "plan.md"), "# x\n\n## 段\n- ? 让它成立\n  标准：看：跑得通\n", "utf8");
   assert.equal(deed(cwd, "submit").status, 0, "先落一条");
   const first = readEvents(cwd).length;
   fs.writeFileSync(path.join(cwd, "hollow.mjs"), "", "utf8");
@@ -692,7 +692,7 @@ test("the landed check reports a file that changed, emptied, or vanished", async
 test("a segment in review still takes new entries, but not new deliveries of listed ones", () => {
   const cwd = workspace("frozen-takes-entries");
   deed(cwd, "init", "--said", "开始");
-  fs.writeFileSync(path.join(cwd, ".deed", "plan.md"), "# x\n\n## 段\n- ? 做一\n  标准：跑得通\n", "utf8");
+  fs.writeFileSync(path.join(cwd, ".deed", "plan.md"), "# x\n\n## 段\n- ? 做一\n  标准：看：跑得通\n", "utf8");
   assert.equal(deed(cwd, "submit").status, 0);
   fs.writeFileSync(path.join(cwd, "a.md"), "x\n", "utf8");
   const plan = fs.readFileSync(path.join(cwd, ".deed", "plan.md"), "utf8").replace("- [ ] T1 做一", "- [x] T1 做一");
@@ -701,7 +701,7 @@ test("a segment in review still takes new entries, but not new deliveries of lis
   assert.equal(startReview(cwd, "S01.1").status, 0, "清单发出去，这一段冻结");
 
   // 冻结期间：新的一条照样收（它进下一份清单）。
-  const withNew = fs.readFileSync(path.join(cwd, ".deed", "plan.md"), "utf8") + "\n- ? 临时加一条\n  标准：也跑得通\n";
+  const withNew = fs.readFileSync(path.join(cwd, ".deed", "plan.md"), "utf8") + "\n- ? 临时加一条\n  标准：看：也跑得通\n";
   fs.writeFileSync(path.join(cwd, ".deed", "plan.md"), withNew, "utf8");
   const added = deed(cwd, "submit");
   assert.equal(added.status, 0, added.stderr);
@@ -728,7 +728,7 @@ test("the twenty-item cap is about the first brief of a segment, not every entry
 
   // 还没进过审查的段才有 20 条这条线；这一段已经出过清单，20 条以上照样收。
   const lines = fs.readFileSync(plan, "utf8").replace(/\s*$/u, "").split("\n");
-  for (let k = 1; k <= 20; k += 1) lines.push("- ? 后来的第 " + k + " 条", "  标准：跑得通");
+  for (let k = 1; k <= 20; k += 1) lines.push("- ? 后来的第 " + k + " 条", "  标准：看：跑得通");
   fs.writeFileSync(plan, lines.join("\n") + "\n", "utf8");
   const landed = deed(cwd, "submit");
   assert.equal(landed.status, 0, landed.stdout + landed.stderr);
@@ -743,10 +743,10 @@ test("a segment that has never been briefed still takes the next entry", () => {
   deed(cwd, "init", "--said", "开始");
   const plan = path.join(cwd, ".deed", "plan.md");
   const lines = ["# x", ""];
-  for (let k = 1; k <= 20; k += 1) lines.push("- ? 第 " + k + " 条", "  标准：跑得通");
+  for (let k = 1; k <= 20; k += 1) lines.push("- ? 第 " + k + " 条", "  标准：看：跑得通");
   fs.writeFileSync(plan, lines.join("\n") + "\n", "utf8");
   assert.equal(deed(cwd, "submit").status, 0);
-  fs.writeFileSync(plan, fs.readFileSync(plan, "utf8").replace(/\s*$/u, "") + "\n- ? 第 21 条\n  标准：跑得通\n", "utf8");
+  fs.writeFileSync(plan, fs.readFileSync(plan, "utf8").replace(/\s*$/u, "") + "\n- ? 第 21 条\n  标准：看：跑得通\n", "utf8");
   assert.equal(deed(cwd, "submit").status, 0, "第二十一条收下");
   const doc = fold(readEvents(cwd));
   assert.equal(doc.sessions[0].tasks.filter((one) => one.segment === "S01.1").length, 21);
@@ -794,7 +794,7 @@ test("a carry can be taken back, and the segment it left disappears", () => {
   const text = () => fs.readFileSync(plan, "utf8");
 
   // 先在空标题的一节里写一条新条目：submit 领出下一段。
-  fs.writeFileSync(plan, text().trimEnd() + "\n\n## \n\n- ? 做三\n  标准：三也跑得通\n", "utf8");
+  fs.writeFileSync(plan, text().trimEnd() + "\n\n## \n\n- ? 做三\n  标准：看：三也跑得通\n", "utf8");
   assert.equal(deed(cwd, "submit").status, 0, "领一个下一段");
   let doc = fold(readEvents(cwd));
   const next = doc.sessions[0].segments.at(-1);
@@ -818,7 +818,7 @@ test("a carry can be taken back, and the segment it left disappears", () => {
   };
   const lines = drop(text().split("\n"), "T2 做二");
   const head = lines.findIndex((line) => /^## 段 S01\.1/u.test(line));
-  lines.splice(head + 1, 0, "- [ ] T2 做二", "  标准：也跑得通", "  理由：这一轮就做，不必等", "");
+  lines.splice(head + 1, 0, "- [ ] T2 做二", "  标准：看：也跑得通", "  理由：这一轮就做，不必等", "");
   fs.writeFileSync(plan, lines.join("\n"), "utf8");
   const back = deed(cwd, "submit");
   assert.equal(back.status, 0, back.stdout + back.stderr);
@@ -828,7 +828,7 @@ test("a carry can be taken back, and the segment it left disappears", () => {
   // 把 T3 也拿回来：S01.2 只剩格子，跟着消失。
   const again = drop(text().split("\n"), "T3 做三");
   const at11 = again.findIndex((line) => /^## 段 S01\.1/u.test(line));
-  again.splice(at11 + 1, 0, "- [ ] T3 做三", "  标准：三也跑得通", "  理由：一起做");
+  again.splice(at11 + 1, 0, "- [ ] T3 做三", "  标准：看：三也跑得通", "  理由：一起做");
   fs.writeFileSync(plan, again.join("\n"), "utf8");
   assert.equal(deed(cwd, "submit").status, 0);
   doc = fold(readEvents(cwd));

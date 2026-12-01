@@ -239,7 +239,7 @@ test("a period says what it is for in the first line of the plan, and the senten
     lines[1] = text;
     writePlan(cwd, lines.join("\n"));
   };
-  writePlan(cwd, ["# 这一期要做成什么", "把面板做到一眼看懂", "", "- ? 把面板做完", "  标准：一眼能看懂"].join("\n"));
+  writePlan(cwd, ["# 这一期要做成什么", "把面板做到一眼看懂", "", "- ? 把面板做完", "  标准：看：一眼能看懂"].join("\n"));
   const first = deed(cwd, "submit");
   assert.equal(first.status, 0, first.stderr);
   assert.equal(kinds(cwd).filter((one) => one === "goal.set").length, 1, "第一行的目的随清单记账");
@@ -255,7 +255,7 @@ test("a period says what it is for in the first line of the plan, and the senten
 
   // 清空第一行抹不掉目的：账本只追加，要改就再写一句（清空只是清单上没写字）。
   aim("");
-  writePlan(cwd, readPlan(cwd).replace("  标准：一眼能看懂", "  标准：一眼能看懂\n\n- ? 再写一句\n  标准：说清"));
+  writePlan(cwd, readPlan(cwd).replace("  标准：看：一眼能看懂", "  标准：看：一眼能看懂\n\n- ? 再写一句\n  标准：看：说清"));
   assert.equal(deed(cwd, "submit").status, 0);
   assert.equal(fold(readEvents(cwd)).sessions[0].goal.text, "这一期只把面板做完");
 });
@@ -364,7 +364,7 @@ test("the goal line shows up as a ruler only when a period has more than one seg
   assert.match(single, /目的 · 只做一件事/u);
   assert.doesNotMatch(single, /整期审的尺子/u);
   // 多段：印成尺子。
-  const more = readPlan(cwd) + "\n## 段\n- [?] 下一段的活\n  标准：跑得通\n";
+  const more = readPlan(cwd) + "\n## 段\n- [?] 下一段的活\n  标准：看：跑得通\n";
   writePlan(cwd, more);
   assert.equal(deed(cwd, "submit").status, 0);
   const multi = deed(cwd, "state").stdout;
