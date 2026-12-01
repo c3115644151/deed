@@ -463,10 +463,15 @@ test("the sheet carries each entry's background and what the last verdict named"
   deliverTask(cwd, "T1", "改了两处：a.txt 与 b.txt 都在");
 
   assert.equal(startReview(cwd, "S01.1").status, 0, "被点名的那条重交之后另出一份");
-  const files = fs.readdirSync(path.join(cwd, ".deed", "review")).filter((one) => /\.md$/u.test(one) && !/reviewer/u.test(one));
-  assert.equal(files.length, 2, "这一段出了两份清单");
-  // 文件名里带 -2 的那份是第二份（按名字排不出先后：-2 排在 .md 前面）。
-  const second = fs.readFileSync(path.join(cwd, ".deed", "review", files.find((one) => /-2\.md$/u.test(one))), "utf8");
+  // 两份清单按写盘先后取：名字里的"-2"是撞了同一秒才加的，满载机器上第二份常落到下一秒，
+  // 按名字找 -2 会找不到（这套用例在并发里红过一次，正是这个原因）。
+  const sheets = fs
+    .readdirSync(path.join(cwd, ".deed", "review"))
+    .filter((one) => /\.md$/u.test(one) && !/reviewer/u.test(one))
+    .map((one) => ({ one, at: fs.statSync(path.join(cwd, ".deed", "review", one)).mtimeMs }))
+    .sort((a, b) => a.at - b.at);
+  assert.equal(sheets.length, 2, "这一段出了两份清单");
+  const second = fs.readFileSync(path.join(cwd, ".deed", "review", sheets.at(-1).one), "utf8");
   assert.match(second, /## 上一份结论点了哪几条/u, "抬头说清接的是哪一句");
   assert.match(second, /点名：T1/u);
   assert.match(second, /只改了左半边/u, "带着它当时说的那句话");
