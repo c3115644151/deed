@@ -88,9 +88,11 @@ export const SPEC = {
     ],
   },
   sign: {
-    flags: ["words", "title", "session"],
+    flags: ["words", "title", "session", "why", "shelve"],
+    booleans: ["shelve"],
     usage: [
       "deed sign     只说一句：签收在面板上按（命令行不再提供）",
+      'deed sign --shelve --why "为什么"      把这一期搁下：不签收，也不再往里加活，理由留在账本上',
     ],
   },
   state: { flags: [], usage: ["deed state"] },

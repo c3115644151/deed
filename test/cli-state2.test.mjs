@@ -302,7 +302,8 @@ test("the old round verb points at the new one instead of doing nothing", () => 
   assert.equal(deed(cwd, "say", "一句话").status, 0);
 });
 
-// 旧名字不静默消失：封免审段、归档、写目的这三条都被并进已有动词了。
+// 旧名字不静默消失：封免审段并进 review、写目的并进清单第一行；「把这一期搁下」回到 sign 了
+// （签收要求全部结清，做不到的那一期得有一条走得通的出口）。
 test("the merged verbs point at their new home instead of doing nothing", () => {
   const cwd = workspace("moved-again");
   deed(cwd, "init", "--said", "开始");
@@ -311,10 +312,11 @@ test("the merged verbs point at their new home instead of doing nothing", () => 
   assert.match(seal.stderr, /deed review --segment S\d+\.\d+ --skip/u);
   const shelve = deed(cwd, "shelve", "--why", "换方向");
   assert.equal(shelve.status, 1);
-  assert.match(shelve.stderr, /没有这个动作：shelve/u, "那条侧门撤了：它连动词都不是了");
-  const forced = deed(cwd, "sign", "--shelve", "--why", "换方向");
-  assert.equal(forced.status, 1, "开关也没了");
-  assert.match(forced.stderr, /不认 --shelve|deed panel/u);
+  assert.match(shelve.stderr, /没有这个动作：shelve/u, "动词不单独存在了");
+  // 「搁下这一期」回到 sign 上，且不许不写理由就放行——这一行不真搁下，后面的清单还要用这个工作区。
+  const forced = deed(cwd, "sign", "--shelve");
+  assert.equal(forced.status, 1, "不写理由不放行");
+  assert.match(forced.stderr, /为什么/u, "它认这个开关了，只是要理由");
   const goal = deed(cwd, "goal", "把文档写完");
   assert.equal(goal.status, 1);
   assert.match(goal.stderr, /清单第一行/u);

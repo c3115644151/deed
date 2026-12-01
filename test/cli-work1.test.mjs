@@ -249,6 +249,26 @@ test("a plan lands as one batch: a ? takes a number, a tick is a delivery", () =
 // 一次只加条目的 submit 不该刷新基线：否则它把工作区里等着被交付的改动吃掉，
 // 下一条交付看起来"什么都没动"——那是数据丢失，不是干净。
 
+// 签收要求全部结清；做不到的那一期要有一条走得通的出口——把这一期搁下：
+// 不签收，也不再往里加活，理由留在账本上。它与人按不按无关，命令面就该走。
+test("a period can be put down instead of signed", () => {
+  const cwd = workspace("shelve");
+  deed(cwd, "init", "--said", "开始");
+  addTask(cwd, "做一条", "在做");
+  const bare = deed(cwd, "sign", "--shelve");
+  assert.equal(bare.status, 1, "不写理由不放行");
+  assert.match(bare.stderr, /为什么/u);
+  const put = deed(cwd, "sign", "--shelve", "--why", "这一期先放下");
+  assert.equal(put.status, 0, put.stdout + put.stderr);
+  const session = fold(readEvents(cwd)).sessions[0];
+  assert.equal(session.closeKind, "shelved");
+  assert.notEqual(session.closedAt, null, "结束时刻落下了");
+  // 搁下之后这一期不再收活，但不挡下一轮：下一句自己开新一期（账本上多一段历史，不是续写）。
+  const after = deed(cwd, "say", "下一件事");
+  assert.equal(after.status, 0, after.stdout + after.stderr);
+  assert.equal(fold(readEvents(cwd)).sessions.length, 2, "另开了一期，没把话写回搁下那一期");
+});
+
 test("adding an entry does not swallow the paths waiting to be delivered", () => {
   const cwd = workspace("plan-baseline");
   deed(cwd, "init", "--said", "开始");
