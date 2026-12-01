@@ -188,7 +188,6 @@
 | `core/policy/step/review.mjs` | policy/step/review |
 | `core/policy/step/brief.mjs` | step/brief |
 | `core/policy/step/sign.mjs` | policy/step/sign |
-| `core/policy/step/stale.mjs` | policy/step/stale |
 | `core/policy/task.mjs` | policy/task |
 | `core/replay/index.mjs` | replay |
 | `core/replay/owners.mjs` | core/replay/owners.mjs |

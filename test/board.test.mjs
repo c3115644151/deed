@@ -12,6 +12,7 @@ import path from "node:path";
 import { fold } from "../core/fold.mjs";
 import { append } from "../lib/store.mjs";
 import { renderBoard } from "../board/render/index.mjs";
+import { verdictStands } from "../core/policy/review/stands.mjs";
 import { directive } from "../board/render/directive.mjs";
 import { when } from "../board/render/parts.mjs";
 import { shouldRetire, start } from "../board/serve.mjs";
@@ -77,24 +78,26 @@ test("the same ledger renders the same bytes, and no clock leaks in", () => {
   assert.notEqual(first, renderBoard(doc, config, { zone: "UTC", events: 6 }), "时区是显式参数，不是机器状态");
 });
 
-test("a conclusion older than the last delivery says so on the page", () => {
-  const stale = [
+// 结论落在它判的那份内容上，之后这一段又交付了新的一条——那句结论还是算数。
+// 文件一直在变，拿「判过之后又动过」当废掉结论的理由，等于每交一条就作废一次：
+// 审查者手上的活永远判不完（这一条原来断言的是相反的事）。
+test("a conclusion stays in force after the segment grew", () => {
+  const grown = [
     { v: 1, at: T(1), k: "turn", s: null, who: "user", said: "先做重放" },
     { v: 1, at: T(2), k: "task.add", s: null, id: "T1", title: "重放", criteria: "同账本同文档", files: ["core/fold.mjs"] },
-    { v: 1, at: T(3), k: "task.done", s: null, id: "T1", evidence: "node --test", by: "agent", digest: "a".repeat(64), digestPath: "core/fold.mjs", changed: ["core/fold.mjs"] },
-    { v: 1, at: T(4), k: "review.log", s: null, segment: "S01.1", by: "qa", verdict: "pass", brief: ".deed/review/S01.1-x.md", briefDigest: "b".repeat(64), findings: [] },
+    { v: 1, at: T(3), k: "task.done", s: null, id: "T1", evidence: "node --test", by: "agent" },
+    { v: 36, at: T(4), k: "review.brief", s: null, segment: "S01.1", by: "agent", brief: "S01.1-1.md", guide: "S01.1-1-r.md", tasks: ["T1"] },
+    { v: 35, at: T(5), k: "review.log", s: null, segment: "S01.1", by: "qa", verdict: "pass", brief: "S01.1-1.md", findings: [], results: [{ id: "T1", verdict: "met" }] },
     { v: 1, at: T(6), k: "task.add", s: null, id: "T2", title: "再改重放", criteria: "一样", files: ["core/fold.mjs"] },
-    { v: 1, at: T(7), k: "task.done", s: null, id: "T2", evidence: "又跑一遍", by: "agent", digest: "c".repeat(64), digestPath: "core/fold.mjs", changed: ["core/fold.mjs"] },
+    { v: 1, at: T(7), k: "task.done", s: null, id: "T2", evidence: "又跑一遍", by: "agent" },
   ];
-  const html = renderBoard(fold(stale), config, { zone, events: stale.length });
-  assert.match(html, /要重审/, "结论早于最后一次交付：页面上不能仍说审过");
-  assert.match(html, /结论早于最后一次交付/);
-  // 结论旧了也得有按下去的地方：这一段只有「要重审」一句话，人找不到按钮、
-  // agent 又被「出清单只在面板上按」挡着，这一段谁也推不动（实测过）。
-  assert.match(html, /data-gate="review-start"[^>]*data-segment="S01\.1"/u, "要重审的段上要有「开始审查」");
-  assert.doesNotMatch(html, /undefined/);
+  const doc = fold(grown);
+  const segment = doc.sessions[0].segments[0];
+  assert.equal(verdictStands(doc.sessions[0], segment), true, "结论仍算数：判过的那几条没有新活、新活不在那份清单上");
+  const html = renderBoard(doc, config, { zone, events: grown.length });
+  assert.doesNotMatch(html, /要重审/, "不再有「结论旧了」这一格");
+  assert.doesNotMatch(html, /结论早于最后一次交付/);
 });
-
 // 段里还有该做的事时，页面说的是那一步，不是别的。
 test("the page names the next actor instead of listing everything", () => {
   const html = render();
@@ -569,7 +572,8 @@ test("a segment shows how it got here: every sheet, every verdict, and what each
 // 清单交出去了、还没人回答：这一段此刻"在判"。屏上写成"要审"或"等判决"都说不清谁在动。
 // 结论过期、新的一份已经交出去：说「正在判」，不说「要重审一次」——后者会让人以为
 // 该他动手了，其实审查者在判。
-test("a segment that outgrew its verdict says the new sheet is being judged", () => {
+// 清单交出去了、还没人回答：这一段此刻"在判"。屏上写成"要审"或"等判决"都说不清谁在动。
+test("a segment waiting on its sheet is judged, not sent back for another one", () => {
   const ledger = [
     { v: 1, at: T(1), k: "turn", s: null, who: "user", said: "做重放" },
     { v: 1, at: T(2), k: "task.add", s: null, id: "T1", title: "重放", criteria: "同账本同文档", files: ["core/fold.mjs"] },
@@ -583,11 +587,8 @@ test("a segment that outgrew its verdict says the new sheet is being judged", ()
   const page = renderBoard(fold(ledger), config, { zone, events: ledger.length });
   const seg = page.slice(page.indexOf('id="S01.1"'));
   const head = seg.slice(0, 600);
-  assert.match(head, /tag[^>]*>在判/u, "印花说在判");
-  assert.match(head, /新的一份已经交出去了，正在判/u, "下面那行说清谁在动");
-  assert.doesNotMatch(head, /要重审一次/u, "不说「要重审一次」——那是让人去动手的话");
+  assert.match(head, /在判/, "手上那份清单还没人回答：此刻在判");
 });
-
 test("a segment whose sheet is out says it is being judged", () => {
   const ledger = [
     { v: 1, at: T(1), k: "turn", s: null, who: "user", said: "做重放" },
@@ -789,12 +790,12 @@ test("a conclusion that stopped matching the content cannot be judged", () => {
 
   const doc = fold(readEvents(cwd));
   const gate = gatesOf(doc, doc.config).judgement;
-  assert.equal(gate.open, false, "结论过期：判决那一格不该开");
-  assert.match(gate.why, /过期/u);
-  assert.throws(() => applyGate(cwd, { action: "judgement", segment: "S01.1" }), /过期/u);
+  // 改一条标题不改变结论算不算数：判过的是它那份清单上的字节，文件后来怎么变与它无关。
+  assert.equal(gate.open, true, "结论仍在案：判决那一格照样开着");
   const page = renderBoard(doc, doc.config, { zone: "UTC" });
-  assert.doesNotMatch(page, /data-gate="judgement"/, "页面不再给判决按钮");
-  assert.equal(fold(readEvents(cwd)).sessions[0].segments[0].closedAt, null, "账本里没有判决落下去");
+  assert.match(page, /data-gate="judgement"[^>]*data-segment="S01\.1"/, "页面照旧给判决按钮");
+  applyGate(cwd, { action: "judgement", segment: "S01.1" });
+  assert.notEqual(fold(readEvents(cwd)).sessions[0].segments[0].closedAt, null, "判决落了，这一段关闭");
   assert.equal(before.segments[0].closedAt, null);
 });
 
@@ -917,12 +918,13 @@ test("a judgement that went stale between the check and the write is refused ins
   deliverTask(cwd, "T1", "跑：跑得通", { file: "a.txt" });
   assert.equal(startReview(cwd, "S01.1").status, 0);
   assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
-  // 绕过 applyGate 那次事先判断，直接调写的那一格；先让这一段动一下（改标题是合法事件）。
-  append(cwd, { k: "task.title", id: "T1", title: "改了标题", at: new Date().toISOString(), by: "agent", v: EVENT_VERSION });
+  // 绕过 applyGate 那次事先判断，直接调写的那一格；先让这条结论作废（推翻是合法事件）。
+  const review = fold(readEvents(cwd)).sessions[0].reviews[0];
+  append(cwd, { k: "review.overturn", review: review.id, why: "判错了", at: new Date().toISOString(), by: "user", v: EVENT_VERSION });
   assert.throws(
     () => judgementGate(cwd, { action: "judgement", segment: "S01.1" }),
-    /没有等你判决的段|已经过期/u,
-    "锁里要再问一次：结论过期了就不许落",
+    /没有等你判决的段/u,
+    "锁里要再问一次：结论被推翻了就不许落",
   );
 });
 

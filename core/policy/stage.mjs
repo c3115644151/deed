@@ -4,7 +4,6 @@
 // 读的人以为说的是两件事。它只回答"此刻"，不回答"往里放活的那一节"（那是 takingSegment）。
 import { awaitingJudgement, awaitingVerdict } from "../facts/review.mjs";
 import { landingOf } from "../facts/segment.mjs";
-import { verdictStands } from "./review/stands.mjs";
 import { wanted } from "./review/wanted.mjs";
 
 export const STAGE = {
@@ -14,7 +13,6 @@ export const STAGE = {
   empty: "一条交付都没有 · 等封存",
   judging: "在判",
   waiting: "等判决",
-  stale: "要重审",
   queued: "等前面",
   sealed: "免审",
   taking: "收活",
@@ -24,7 +22,7 @@ export const STAGE = {
 const waitingOn = (session, segment) => {
   if (awaitingVerdict(session, segment)) return "judging";
   if (!awaitingJudgement(session, segment)) return null;
-  return verdictStands(session, segment) ? "waiting" : "stale";
+  return "waiting";
 };
 
 

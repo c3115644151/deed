@@ -104,7 +104,7 @@ export function renderBoard(doc, config, options = {}) {
     stateTabs(doc, session, here) +
     directive(step, session, {
 
-      segment: step.segment?.id ?? "",
+      segment: typeof step.segment === "string" ? step.segment : (step.segment?.id ?? ""),
       screen: (step.who === "user" ? ASK[step.kind] : null) ?? here,
     }) +
     '<main class="screens">' +

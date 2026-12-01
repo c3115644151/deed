@@ -620,17 +620,16 @@ test("an entry that is not on the sheet does not hold the verdict back", () => {
   assert.equal(pass.status, 0, pass.stdout + pass.stderr);
   assert.match(pass.stdout + pass.stderr, /审查通过/u);
 
-  // 再把卷子外那一条交掉：那份结论不覆盖它，要覆盖就另出一份，只判它一条。
+  // 再把卷子外那一条交掉：结论仍在案，这一段此刻是「等你判决」，不再出清单。
+  // 卷子外的新活不等于「结论过期」——它等下一份清单，或者等这一段判完之后的下一段。
   fs.writeFileSync(path.join(cwd, "core.mjs"), "x2\n");
   deliverTask(cwd, "T2", "跑：也行", { file: "core.mjs" });
   const next = startReview(cwd, "S01.1");
-  assert.equal(next.status, 0, next.stdout + next.stderr);
+  assert.equal(next.status, 1, next.stdout + next.stderr);
+  assert.match(next.stdout + next.stderr, /等你判决|不再出清单/u, "结论在案：这一段不出新清单");
   const doc = fold(readEvents(cwd));
   const one = doc.sessions[0];
-  const sheet = one.briefs.filter((b) => b.segment === "S01.1").at(-1);
-  assert.deepEqual(sheet.tasks, ["T2"], "第二份清单只展开卷子外新交的那一条");
-  const pass2 = deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result", "T2=met");
-  assert.equal(pass2.status, 0, pass2.stdout + pass2.stderr);
+  assert.equal(one.briefs.filter((b) => b.segment === "S01.1").length, 1, "还是一份清单");
 });
 
 // 不合格那一判同样只问卷子上的条目：清单外新交的一条不该把 fail 挡住。

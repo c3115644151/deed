@@ -204,7 +204,7 @@ test("a brief handed out after the last change is answered, not replaced", () =>
   const old = fold(base);
   // 签收核对把它那条结论作废了：这一段回到没人判过的样子，不是「结论旧了」。
   assert.equal(reviewState(config, old.sessions[0], old.sessions[0].segments[0]), "missing");
-  assert.equal(nextAction(old, config).what, "重新开始审查", "手上那份早于最后一次交付：等人在面板上另起一份");
+  assert.equal(nextAction(old, config).what, "落结论", "清单还在手上、没人回答：这一步是落结论，不是再发一份");
   const fresh = fold([...base,
     { v: 6, at: T(12), k: "review.brief", s: null, segment: "S01.1", brief: "S01.1-2.md", briefDigest: "d".repeat(64) },
   ]);
@@ -519,9 +519,10 @@ test("a new entry does not invalidate the sheet in the reviewer's hands", () => 
   const session = doc.sessions[0];
   assert.equal(sheetHolds(session, session.segments[0]), true, "卷子上的 T1 没动过，这份清单还算数");
   assert.equal(freshBrief(session, session.segments[0]).brief, "s1.md", "手上还是那一份，不另出一份");
-  // 但结论要是 pass，它不覆盖 T2——所以它不能算"这一段已经审过"。
+  // 结论回答的是它那份清单：T2 是清单发出之后才加进来的，不在这份判定里——
+  // 它既不把结论顶掉，也不被这份结论算作"已经审过"。它等下一份清单。
   const judged = fold([...ledger, { v: 35, at: T(8), k: "review.log", s: null, segment: "S01.1", by: "qa", verdict: "pass", brief: "s1.md", findings: [], results: [{ id: "T1", verdict: "met" }] }]);
-  assert.equal(verdictStands(judged.sessions[0], judged.sessions[0].segments[0]), false, "T2 没在这份结论里，pass 不算覆盖这一段");
+  assert.equal(verdictStands(judged.sessions[0], judged.sessions[0].segments[0]), true, "清单上的 T1 判过了，这份结论就立得住");
 });
 
 // 沿用只在有在案结论时成立：期审把这一段点名重开（它的 pass 被顶掉），

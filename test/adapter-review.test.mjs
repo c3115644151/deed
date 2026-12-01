@@ -213,7 +213,9 @@ test("a reviewer that already settled does not get the next brief", async () => 
 // 一段审查通过之后又交了活：结论过期，该重审。这时候一轮开头问 due 必须出清单、
 // 把审查者起起来——不然"该审"这件事只写在 nextAction 里，钩子那边什么都不做，
 // 作者只能在对话里说"我在等重审"。
-test("a segment that outgrew its pass gets a fresh sheet at the top of a turn", async () => {
+// 结论落在那份清单上，清单外新加的活不把结论顶掉：这一段此后是「等你判决」，
+// 钩子不该自作主张再起一个审查者（从前它会——于是同一份清单两个读者）。
+test("a segment that grew after its pass waits for the judgement, not a new sheet", async () => {
   const cwd = workspace("adapter-outgrown");
   assert.equal(deed(cwd, "init", "--said", "开始", "--review", "docs/**").status, 0, "每一条都碰要审的路径");
   addTask(cwd, "做一", "跑得通");
@@ -242,19 +244,17 @@ test("a segment that outgrew its pass gets a fresh sheet at the top of a turn", 
   const mod = await import("../adapters/dsh/index.js");
   mod.apply(ctx, {});
 
-  // 通过之后这一段又进了一条活并交掉：那份结论判的不是现在这份内容了。
+  // 通过之后这一段又进了一条活并交掉：它不在那份清单上，所以既不顶掉结论，也不在结论里。
   addTask(cwd, "做二", "跑得通");
   fs.writeFileSync(path.join(cwd, "b.md"), "二版\n");
   deliverTask(cwd, "T2", "跑：跑得通", { file: "b.md" });
 
-  // 过期 pass 之后，下一步是人在面板上说"再判一次"，不是钩子自己出清单。
   const state = deed(cwd, "state").stdout;
-  assert.match(state, /开始审查|重新开始审查/u, "过期 pass 的下一步是面板上那一下");
-  const pressed = startReview(cwd, "S01.1");
-  assert.equal(pressed.status, 0, pressed.stderr);
+  assert.match(state, /判决/u, "结论仍在案：下一步是等你判决");
+  assert.doesNotMatch(state, /开始审查|重新开始审查/u, "不再有「结论过期、另出清单」这一步");
   handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
-  assert.ok(await waitFor(() => started.length === 1), "过期 pass 之后，按下去就把审查者起起来");
-  assert.ok(await waitFor(() => readEvents(cwd).some((one) => one.k === "review.brief" && one.at > new Date(Date.now() - 60000).toISOString())), "新的一份清单进了账本");
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(started.length, 0, "钩子不自己起审查者：那一步不归它");
 });
 
 // 宿主不该自己解账本：「哪几份清单已经有结局」由 due 一并带出来（含撤回）。

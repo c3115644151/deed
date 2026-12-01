@@ -4,7 +4,7 @@ import { brief } from "./brief.mjs";
 
 import { periodFail, periodRestart, periodStart, periodVerdict } from "./period.mjs";
 import { deliver, judge, pinFiles, sealExempt, signBlocked, signClear } from "./segment.mjs";
-import { emptySegment, missingFresh, missingRetry, missingStart, staleFresh, staleRestart } from "./review.mjs";
+import { emptySegment, missingFresh, missingRetry, missingStart } from "./review.mjs";
 import { failDropped, failFresh, failNewPeriod, failRestart, failStuck, failStuckDeferred } from "./fail.mjs";
 
 const SAY = {
@@ -20,8 +20,6 @@ const SAY = {
   "sign-blocked": signBlocked,
   deliver,
   "pin-files": pinFiles,
-  "verdict-stale-fresh": staleFresh,
-  "verdict-stale-restart": staleRestart,
   "verdict-missing-fresh": missingFresh,
   "verdict-missing-start": missingStart,
   "verdict-missing-retry": missingRetry,
@@ -38,4 +36,5 @@ const SAY = {
 
 // kind 跟着一起交出去：调用方要「按下一步决定开哪一屏」时，比的是这一步是哪一件事，
 // 不是那句人话。从前板面拿中文名词当枚举（"判决"/"签收"）比，话术改一个字，屏就静悄悄开错。
-export const phrase = (seat) => ({ kind: seat.kind, ...SAY[seat.kind](seat) });
+// segment 也一起交：屏上要把按钮画在「哪一段」上，渲染层不该再从人话里把段号截出来。
+export const phrase = (seat) => ({ kind: seat.kind, segment: seat.segment ?? null, ...SAY[seat.kind](seat) });
