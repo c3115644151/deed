@@ -27,4 +27,13 @@ export const revise = (ctx, item, task) => {
   const context = {};
   if (item.source !== undefined && item.source !== (task.source ?? null)) context.source = item.source;
   if (Object.keys(context).length > 0) ctx.specs.push({ k: "task.context", s: one.id, id: item.id, ...context });
+  // 背景同样能补，而且不必像标准那样守着窄门：背景是「为什么是这件事」，
+  // 它是做下去才看得清的，写下来不改任何判定。补写要写理由（那是改一条已经写下的话）。
+  // 这一批刚新加的条目：它的背景已经随 task.add 落下了，不再走「补写」那条路
+  // （清单上它这会儿画的是 [x]，不是 ?，所以按勾判不出来）。
+  const brandNew = ctx.specs.some((one) => one.k === "task.add" && one.id === item.id);
+  if (!brandNew && item.background !== undefined && item.background !== (task.background ?? null)) {
+    if (!item.why) refuse(item.id + " 要补写背景，但没有写一行 理由：——补一句话也得说清为什么现在才看清");
+    ctx.specs.push({ k: "task.background", s: one.id, id: item.id, background: item.background, why: item.why });
+  }
 };

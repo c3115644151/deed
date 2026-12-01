@@ -1,7 +1,7 @@
 // events/work-entry: 一条活怎么写进来——加的什么、依据哪一句、标题与标准。
 import { need, contextShape } from "./shape.mjs";
 
-export const KINDS = ["task.add","task.context","task.title","task.criteria"];
+export const KINDS = ["task.add","task.context","task.title","task.criteria","task.background"];
 
 export const VALIDATE = {
   "task.add": (ev, meaning) => {
@@ -26,6 +26,15 @@ export const VALIDATE = {
   "task.title": (ev, meaning) => {
       need(ev, "id");
       need(ev, "title");
+      return;
+  },
+  // 后来补写背景：条目立的时候往往还看不清它属于哪盘账，做下去才知道。
+  // 它与 task.criteria 一样是「改一条已经写下的东西」，所以都要写理由。
+  "task.background": (ev, meaning) => {
+      need(ev, "id");
+      need(ev, "why");
+      if (typeof ev.background !== "string" || ev.background.trim() === "")
+        throw new Error("task.background 要把背景写成一句话：这条活为什么在这儿");
       return;
   },
   "task.criteria": (ev, meaning) => {

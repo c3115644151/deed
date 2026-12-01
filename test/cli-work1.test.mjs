@@ -269,6 +269,28 @@ test("a period can be put down instead of signed", () => {
   assert.equal(fold(readEvents(cwd)).sessions.length, 2, "另开了一期，没把话写回搁下那一期");
 });
 
+// 一条任务只有标题与标准，读的人不知道它为什么在这儿——陌生人接手时只能猜。
+// 背景是写给人理解用的那一行；它与标准分开放，判定不读它。
+test("an entry carries a line of background a stranger can read", () => {
+  const cwd = workspace("background");
+  deed(cwd, "init", "--said", "开始");
+  writePlan(cwd, [
+    "# 这一期要做成什么", "做完这一条。", "",
+    "- ? 加一行背景", "  背景：没人读过前面几轮，靠这一句才敢动手", "  标准：清单上印得出来",
+  ].join("\n"));
+  const out = deed(cwd, "submit");
+  assert.equal(out.status, 0, out.stdout + out.stderr);
+  const task = fold(readEvents(cwd)).sessions[0].tasks[0];
+  assert.equal(task.background, "没人读过前面几轮，靠这一句才敢动手");
+  // 画出来的清单把它带着：重画一次也还在（那一行是账本里的事实，不是手写的草稿）。
+  deed(cwd, "plan", "--redo");
+  assert.match(readPlan(cwd), /  背景：没人读过前面几轮，靠这一句才敢动手/u);
+  // 旧条目没有背景：不报错、不印空行。
+  const before = readPlan(cwd).replace("  背景：没人读过前面几轮，靠这一句才敢动手\n", "");
+  writePlan(cwd, before);
+  assert.equal(deed(cwd, "submit").status, 1, "没有改动：只删了背景那一行不算改");
+});
+
 test("adding an entry does not swallow the paths waiting to be delivered", () => {
   const cwd = workspace("plan-baseline");
   deed(cwd, "init", "--said", "开始");

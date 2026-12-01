@@ -30,6 +30,7 @@ export const addNew = (ctx, item) => {
   ctx.specs.push({
     k: "task.add", s: one.id, id, title: item.title, criteria: item.criteria, files: [],
     source: item.source ?? null,
+    ...(item.background === undefined ? {} : { background: item.background }),
     ...(item.topic === undefined ? {} : { topic: item.topic }),
     segment: sectionTarget(ctx, item),
     order: slotFor(ctx, item),

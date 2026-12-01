@@ -69,10 +69,18 @@ export const HANDLERS = {
           revived: [],
           // 同段里谁先做。它不进门也不进结论，只决定印出来的顺序。
           order: ev.order ?? null,
+          // 背景：为什么是这件事、它从哪来——让没读过前面几十轮的人也敢动手。
+          background: ev.background ?? null,
           changed: [],
           sizes: {},
           deferredWhy: null,
         });
+        return;
+  },
+  "task.background": (doc, ev) => {        const session = sessionOf(doc, ev);
+        const task = taskOf(session, ev.id);
+        editable(session, task);
+        task.background = String(ev.background);
         return;
   },
   "task.context": (doc, ev) => {        const session = sessionOf(doc, ev);
