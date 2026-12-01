@@ -294,7 +294,7 @@ test("a period whose segments all sat out review signs without anything else", (
   freshPlan(cwd);
   const exemptLines = readPlan(cwd).replace(/\s*$/u, "").split("\n");
   const exemptAt = exemptLines.findIndex((one) => /^## （/u.test(one));
-  writePlan(cwd, [...exemptLines.slice(0, exemptAt), "", "## ", "", "- ? 改 b", "  标准：docs/b.md 有一句话"].join("\n") + "\n");
+  writePlan(cwd, [...exemptLines.slice(0, exemptAt), "", "## ", "", "- ? 改 b", "  标准：看：docs/b.md 有一句话"].join("\n") + "\n");
   assert.equal(deed(cwd, "submit").status, 0);
   deliverTask(cwd, "T2", "改好 docs/b.md", { file: "docs/b.md" });
   assert.equal(deed(cwd, "review", "--skip", "--segment", "S01.2", "--why", "只改文档").status, 0);

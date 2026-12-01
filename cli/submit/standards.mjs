@@ -2,11 +2,14 @@
 // 标准和依据能不能改。这份文件只回答一个问题：清单上这一条写的标准与账本不一样时，
 // 这一次能不能改、凭什么改；依据（出处）怎么补。
 import { findStaleTasks } from "../../core/stale.mjs";
+import { badCriterion } from "./criterion.mjs";
 import { refuse } from "./refusal.mjs";
 
 export const revise = (ctx, item, task) => {
   const { one, surface } = ctx;
   if (item.criteria && item.criteria !== task.criteria) {
+    const why = badCriterion(item.criteria);
+    if (why) refuse(item.id + " 的新标准核不出来：" + why);
     // 标准能改的只有一种情形：它已经与今天的命令面对不上（写的是删掉的动词或开关）。
     // 那时照它敲只会撞上「不认这个开关」，还不知道该怀疑标准本身——改成今天说得通的
     // 那句话，并写清为什么。其余时候标准仍不改：做法变了就新开一条，把旧的说不做。

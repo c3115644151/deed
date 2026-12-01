@@ -202,7 +202,7 @@ test("a plan lands as one batch: a ? takes a number, a tick is a delivery", () =
   assert.match(readPlan(cwd), /# 这一期要做成什么/);
   writePlan(
     cwd,
-    ["# 这一期要做成什么", "把清单做成一个文件。", "", "- ? 写一份说明", "  标准：docs/a.md 有一句话", "", "- ? 写另一份说明", "  标准：docs/b.md 有一句话"].join("\n"),
+    ["# 这一期要做成什么", "把清单做成一个文件。", "", "- ? 写一份说明", "  标准：看：docs/a.md 有一句话", "", "- ? 写另一份说明", "  标准：看：docs/b.md 有一句话"].join("\n"),
   );
   const first = deed(cwd, "submit");
   assert.equal(first.status, 0, first.stderr);
@@ -217,7 +217,7 @@ test("a plan lands as one batch: a ? takes a number, a tick is a delivery", () =
     cwd,
     readPlan(cwd)
       .replace("- [ ] T1 写一份说明", "- [x] T1 写一份说明")
-      .replace("  标准：docs/a.md 有一句话", "  标准：docs/a.md 有一句话\n  交付：写了 docs/a.md"),
+      .replace("  标准：看：docs/a.md 有一句话", "  标准：看：docs/a.md 有一句话\n  交付：写了 docs/a.md"),
   );
   const second = deed(cwd, "submit");
   assert.equal(second.status, 0, second.stderr);
@@ -233,7 +233,7 @@ test("a plan lands as one batch: a ? takes a number, a tick is a delivery", () =
   assert.equal(undone.status, 0, undone.stderr);
   assert.match(undone.stdout, /撤回 · T1 · 这份说明写错了/);
 
-  writePlan(cwd, readPlan(cwd).replace("- [ ] T2 写另一份说明", "~~ T2 写另一份说明").replace("  标准：docs/b.md 有一句话", "  标准：docs/b.md 有一句话\n  理由：不需要了"));
+  writePlan(cwd, readPlan(cwd).replace("- [ ] T2 写另一份说明", "~~ T2 写另一份说明").replace("  标准：看：docs/b.md 有一句话", "  标准：看：docs/b.md 有一句话\n  理由：不需要了"));
   const dropped = deed(cwd, "submit");
   assert.equal(dropped.status, 0, dropped.stderr);
   assert.match(dropped.stdout, /放弃 · T2 · 不需要了/);
@@ -271,6 +271,24 @@ test("a period can be put down instead of signed", () => {
 
 // 一条任务只有标题与标准，读的人不知道它为什么在这儿——陌生人接手时只能猜。
 // 背景是写给人理解用的那一行；它与标准分开放，判定不读它。
+// 标准写的是「代码里有什么」时，它跟着实现走：实现被删，这句话就永远立不住。
+// 现象不这样过期——现象没了就是真没做到。所以点了文件的标准要被问一句怎么核。
+test("a criterion that names a file without saying how to check it is refused", () => {
+  const of = (criteria, fresh) => {
+    const cwd = workspace("criterion-" + fresh);
+    deed(cwd, "init", "--said", "开始");
+    writePlan(cwd, ["# 这一期要做成什么", "写一条。", "", "- ? 一条", "  标准：" + criteria].join("\n"));
+    return deed(cwd, "submit");
+  };
+  const bare = of("core/policy/review/scale.mjs 里有三条规模尺", "bare");
+  assert.equal(bare.status, 1, "拿实现当标准：拒");
+  assert.match(bare.stdout + bare.stderr, /核不出来/u);
+  assert.match(bare.stdout + bare.stderr, /期望：|看：/u, "告诉它该写成什么");
+  assert.equal(of("期望：node --test test/cli-work1.test.mjs => 全绿", "ran").status, 0, "跑得出来：过");
+  assert.equal(of("看：这一屏上不再出现「要重审」", "seen").status, 0, "看得出来的样子：过");
+  assert.equal(of("跑得通", "plain").status, 0, "纯行为描述不拦：它没把自己钉在某个实现上");
+});
+
 test("an entry carries a line of background a stranger can read", () => {
   const cwd = workspace("background");
   deed(cwd, "init", "--said", "开始");
@@ -297,13 +315,13 @@ test("adding an entry does not swallow the paths waiting to be delivered", () =>
   deed(cwd, "say", "写一份说明");
   fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "docs", "a.md"), "a", "utf8");
-  writePlan(cwd, ["# 这一期要做成什么", "- ? 写一份说明", "  标准：docs/a.md 有一句话"].join("\n"));
+  writePlan(cwd, ["# 这一期要做成什么", "- ? 写一份说明", "  标准：看：docs/a.md 有一句话"].join("\n"));
   assert.equal(deed(cwd, "submit").status, 0, "只加条目这一次不该失败");
   writePlan(
     cwd,
     readPlan(cwd)
       .replace("- [ ] T1 写一份说明", "- [x] T1 写一份说明")
-      .replace("  标准：docs/a.md 有一句话", "  标准：docs/a.md 有一句话\n  交付：写了 docs/a.md"),
+      .replace("  标准：看：docs/a.md 有一句话", "  标准：看：docs/a.md 有一句话\n  交付：写了 docs/a.md"),
   );
   assert.equal(deed(cwd, "submit").status, 0);
   const done = readEvents(cwd).find((one) => one.k === "task.done");

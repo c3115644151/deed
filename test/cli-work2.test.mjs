@@ -45,10 +45,10 @@ test("a delivery says whether anything can check it, at the moment it lands", ()
   deed(cwd, "say", "两样都没有与带一行的");
   fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "docs", "a.md"), "a", "utf8");
-  writePlan(cwd, ["# 这一期要做成什么", "- ? 写 a", "  标准：docs/a.md 有一句话"].join("\n"));
+  writePlan(cwd, ["# 这一期要做成什么", "- ? 写 a", "  标准：看：docs/a.md 有一句话"].join("\n"));
   assert.equal(deed(cwd, "submit").status, 0);
   // 交付过的条目在清单上是重印事实：勾着、那句话与账本一模一样，照旧跳过。
-  const kept = ["- [x] T1 写 a", "  标准：docs/a.md 有一句话", '  交付：这次说的是真的；期望：node -e "console.log(7)" => 7'];
+  const kept = ["- [x] T1 写 a", "  标准：看：docs/a.md 有一句话", '  交付：这次说的是真的；期望：node -e "console.log(7)" => 7'];
   writePlan(cwd, ["# 这一期要做成什么", ...kept].join("\n"));
   const said = deed(cwd, "submit");
   assert.equal(said.status, 0);
@@ -56,11 +56,11 @@ test("a delivery says whether anything can check it, at the moment it lands", ()
     "带一条当场能跑的现象就算可复核");
 
   fs.writeFileSync(path.join(cwd, "docs", "b.md"), "b", "utf8");
-  writePlan(cwd, ["# 这一期要做成什么", ...kept, "", "- ? 写 b", "  标准：docs/b.md 有一句话"].join("\n"));
+  writePlan(cwd, ["# 这一期要做成什么", ...kept, "", "- ? 写 b", "  标准：看：docs/b.md 有一句话"].join("\n"));
   assert.equal(deed(cwd, "submit").status, 0);
   writePlan(
     cwd,
-    ["# 这一期要做成什么", ...kept, "", "- [x] T2 写 b", "  标准：docs/b.md 有一句话", "  交付：什么也没带"].join("\n"),
+    ["# 这一期要做成什么", ...kept, "", "- [x] T2 写 b", "  标准：看：docs/b.md 有一句话", "  交付：什么也没带"].join("\n"),
   );
   const bare = deed(cwd, "submit");
   assert.equal(bare.status, 0);
@@ -117,7 +117,7 @@ test("one submit takes one delivery, not a batch", () => {
   fs.writeFileSync(path.join(cwd, "docs", "a.md"), "a", "utf8");
   writePlan(
     cwd,
-    ["# 这一期要做成什么", "把两份说明写完。", "", "- ? 写 a", "  标准：docs/a.md 有一句话", "", "- ? 写 b", "  标准：docs/b.md 有一句话"].join("\n"),
+    ["# 这一期要做成什么", "把两份说明写完。", "", "- ? 写 a", "  标准：看：docs/a.md 有一句话", "", "- ? 写 b", "  标准：看：docs/b.md 有一句话"].join("\n"),
   );
   assert.equal(deed(cwd, "submit").status, 0);
   fs.writeFileSync(path.join(cwd, "docs", "b.md"), "b", "utf8");
@@ -125,9 +125,9 @@ test("one submit takes one delivery, not a batch", () => {
     cwd,
     readPlan(cwd)
       .replace("- [ ] T1 写 a", "- [x] T1 写 a")
-      .replace("  标准：docs/a.md 有一句话", "  标准：docs/a.md 有一句话\n  交付：写下 docs/a.md")
+      .replace("  标准：看：docs/a.md 有一句话", "  标准：看：docs/a.md 有一句话\n  交付：写下 docs/a.md")
       .replace("- [ ] T2 写 b", "- [x] T2 写 b")
-      .replace("  标准：docs/b.md 有一句话", "  标准：docs/b.md 有一句话\n  交付：写下 docs/b.md"),
+      .replace("  标准：看：docs/b.md 有一句话", "  标准：看：docs/b.md 有一句话\n  交付：写下 docs/b.md"),
   );
   const before = readEvents(cwd).length;
   const refused = deed(cwd, "submit");
@@ -141,7 +141,7 @@ test("one submit takes one delivery, not a batch", () => {
     cwd,
     readPlan(cwd)
       .replace("- [x] T2 写 b", "- [ ] T2 写 b")
-      .replace("  标准：docs/b.md 有一句话\n  交付：写下 docs/b.md", "  标准：docs/b.md 有一句话"),
+      .replace("  标准：看：docs/b.md 有一句话\n  交付：写下 docs/b.md", "  标准：看：docs/b.md 有一句话"),
   );
   assert.equal(deed(cwd, "submit").status, 0);
   // 做下一条：又动了一次那份文件，再勾
@@ -150,7 +150,7 @@ test("one submit takes one delivery, not a batch", () => {
     cwd,
     readPlan(cwd)
       .replace("- [ ] T2 写 b", "- [x] T2 写 b")
-      .replace("  标准：docs/b.md 有一句话", "  标准：docs/b.md 有一句话\n  交付：写下 docs/b.md，改成了 b2"),
+      .replace("  标准：看：docs/b.md 有一句话", "  标准：看：docs/b.md 有一句话\n  交付：写下 docs/b.md，改成了 b2"),
   );
   assert.equal(deed(cwd, "submit").status, 0);
   const dones = readEvents(cwd).filter((one) => one.k === "task.done");
@@ -166,7 +166,7 @@ test("an entry that is new cannot be ticked in the same submit", () => {
   const cwd = workspace("plan-newtick");
   deed(cwd, "init", "--said", "开始");
   deed(cwd, "say", "写一条");
-  writePlan(cwd, ["# 这一期要做成什么", "写一句话。", "", "- [x] ? 写一句话", "  标准：docs/a.md 有一句话", "  交付：写了"].join("\n"));
+  writePlan(cwd, ["# 这一期要做成什么", "写一句话。", "", "- [x] ? 写一句话", "  标准：看：docs/a.md 有一句话", "  交付：写了"].join("\n"));
   const landed = deed(cwd, "submit");
   assert.equal(landed.status, 1);
   assert.match(landed.stderr, /一次 submit 不能既新增又交付/);
@@ -180,11 +180,11 @@ test("a submit with nothing to point at refuses to write the delivery", () => {
   const cwd = workspace("empty-delivery");
   deed(cwd, "init", "--said", "开始");
   deed(cwd, "say", "写一份说明");
-  writePlan(cwd, ["# 这一期要做成什么", "把说明写完。", "", "- ? 写一份说明", "  标准：docs/a.md 有一句话"].join("\n"));
+  writePlan(cwd, ["# 这一期要做成什么", "把说明写完。", "", "- ? 写一份说明", "  标准：看：docs/a.md 有一句话"].join("\n"));
   assert.equal(deed(cwd, "submit").status, 0, "新条目先记账");
   writePlan(
     cwd,
-    ["# 这一期要做成什么", "把说明写完。", "", "- [x] T1 写一份说明", "  标准：docs/a.md 有一句话", "  交付：写了（可工作区里什么都没动）"].join("\n"),
+    ["# 这一期要做成什么", "把说明写完。", "", "- [x] T1 写一份说明", "  标准：看：docs/a.md 有一句话", "  交付：写了（可工作区里什么都没动）"].join("\n"),
   );
   const before = readEvents(cwd).length;
   const refused = deed(cwd, "submit");
@@ -264,7 +264,7 @@ test("the counts in a delivery are taken by running the command, not copied", ()
     path.join(cwd, "x.test.mjs"),
     'import test from "node:test";\ntest("one", () => {});\ntest("two", () => {});\n',
   );
-  addTask(cwd, "写两条测试", "node --test x.test.mjs 报 2/2");
+  addTask(cwd, "写两条测试", "看：node --test x.test.mjs 报 2/2");
   deed(cwd, "plan");
   const file = path.join(cwd, ".deed", "plan.md");
   const first = fs.readFileSync(file, "utf8").replace(/- \[ \] T1 (.*)\n/, "- [x] T1 $1\n  交付：写了 x.test.mjs，报 2/2 通过\n");
@@ -302,7 +302,7 @@ test("a delivery whose numbers disagree with the run is refused before anything 
     path.join(cwd, "x.test.mjs"),
     'import test from "node:test";\ntest("one", () => {});\ntest("two", () => {});\n',
   );
-  addTask(cwd, "写两条测试", "node --test x.test.mjs 报 2/2");
+  addTask(cwd, "写两条测试", "看：node --test x.test.mjs 报 2/2");
   deed(cwd, "plan");
   const file = path.join(cwd, ".deed", "plan.md");
   const before = readEvents(cwd).length;
@@ -334,7 +334,7 @@ test("a delivery that says what it will show has to show it when the ledger is w
   const cwd = workspace("run-expect");
   deed(cwd, "init", "--said", "开始");
   fs.writeFileSync(path.join(cwd, "say.mjs"), 'console.log("hi");\n');
-  addTask(cwd, "写一句话", "node say.mjs 印 hi");
+  addTask(cwd, "写一句话", "看：node say.mjs 印 hi");
   deed(cwd, "plan");
   const file = path.join(cwd, ".deed", "plan.md");
   const base = fs.readFileSync(file, "utf8").replace(/- \[ \] T1 (.*)\n/, "- [x] T1 $1\n  交付：说 hi 就印 hi；期望：node say.mjs => hi\n");
@@ -377,10 +377,10 @@ test("a drop can be taken back in the plan, and then the entry can be delivered 
   deed(cwd, "say", "写一份说明");
   fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "docs", "a.md"), "a", "utf8");
-  writePlan(cwd, ["# 这一期要做成什么", "- ? 写一份说明", "  标准：docs/a.md 有一句话"].join("\n"));
+  writePlan(cwd, ["# 这一期要做成什么", "- ? 写一份说明", "  标准：看：docs/a.md 有一句话"].join("\n"));
   assert.equal(deed(cwd, "submit").status, 0);
 
-  writePlan(cwd, readPlan(cwd).replace("- [ ] T1 写一份说明", "- [~] T1 写一份说明").replace("  标准：docs/a.md 有一句话", "  标准：docs/a.md 有一句话\n  理由：过时的活"));
+  writePlan(cwd, readPlan(cwd).replace("- [ ] T1 写一份说明", "- [~] T1 写一份说明").replace("  标准：看：docs/a.md 有一句话", "  标准：看：docs/a.md 有一句话\n  理由：过时的活"));
   assert.equal(deed(cwd, "submit").status, 0);
 
   // 撤回来却没写理由：账本里会留下一条谁也读不出原因的事实，先拒。
@@ -402,7 +402,7 @@ test("a drop can be taken back in the plan, and then the entry can be delivered 
     cwd,
     readPlan(cwd)
       .replace(/^- \[ \] T1 .*$/mu, "- [x] T1 写一份说明")
-      .replace("  标准：docs/a.md 有一句话", "  标准：docs/a.md 有一句话\n  交付：写了 docs/a.md"),
+      .replace("  标准：看：docs/a.md 有一句话", "  标准：看：docs/a.md 有一句话\n  交付：写了 docs/a.md"),
   );
   const again = deed(cwd, "submit");
   assert.equal(again.status, 0, again.stderr);

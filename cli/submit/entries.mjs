@@ -3,6 +3,7 @@
 // 领什么号、进哪一段、排第几；来自：的那个号账本里有没有。
 //
 // 纯的：号与段表都在 ctx 上，不读盘。
+import { badCriterion } from "./criterion.mjs";
 import { refuse } from "./refusal.mjs";
 import { slotFor } from "./orders.mjs";
 import { sectionTarget } from "./numbers.mjs";
@@ -11,6 +12,8 @@ export const addNew = (ctx, item) => {
   if (item.box !== "?") return false;
   const { plan, one } = ctx;
   if (!item.criteria) refuse("第 " + item.at + " 行是新条目，但没有写一行 标准：——没有标准就不算一件事");
+  const why = badCriterion(item.criteria);
+  if (why) refuse("第 " + item.at + " 行的标准核不出来：" + why);
   // 来自：写的是四格里的一格——D（已定）、O（未定）、R（已否）或第 N 轮。
   // 账本里没有这个号就拒：否则"从哪来"成了一句随手指的话，那条链的第一环就断了。
   // 已定的号只认还在架上的（被推翻过的 D 号不能当来源：它已经不成立了）。
