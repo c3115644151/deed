@@ -690,7 +690,7 @@ test("a queued segment cannot be sent for review from the panel either", () => {
   assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
   const plan = path.join(cwd, ".deed", "plan.md");
   fs.mkdirSync(path.dirname(plan), { recursive: true });
-  fs.writeFileSync(plan, ["# 这一期要做成什么", "分批做。", "", "## 段", "- ? 先做这一条", "  标准：看：在账本里", "", "## 段", "- ? 下一段的一条", "  标准：看：等轮到再做（命令退出 0）", ""].join("\n"), "utf8");
+  fs.writeFileSync(plan, ["# 这一期要做成什么", "分批做。", "", "## 段", "- ? 先做这一条", "  标准：看：在账本里（命令退出 0）", "", "## 段", "- ? 下一段的一条", "  标准：看：等轮到再做（命令退出 0）", ""].join("\n"), "utf8");
   assert.equal(deed(cwd, "submit").status, 0, "两节都进了账本");
   let said = "";
   try {
@@ -848,7 +848,7 @@ test("a planned segment that is not the anchor is queued, not taking", () => {
   deed(cwd, "init", "--said", "开始");
   const plan = path.join(cwd, ".deed", "plan.md");
   fs.mkdirSync(path.dirname(plan), { recursive: true });
-  fs.writeFileSync(plan, ["## 段", "- ? 先做这一条", "  标准：看：在账本里", "", "## 段", "- ? 下一段的一条", "  标准：看：等轮到再做（命令退出 0）", ""].join("\n"), "utf8");
+  fs.writeFileSync(plan, ["## 段", "- ? 先做这一条", "  标准：看：在账本里（命令退出 0）", "", "## 段", "- ? 下一段的一条", "  标准：看：等轮到再做（命令退出 0）", ""].join("\n"), "utf8");
   assert.equal(deed(cwd, "submit").status, 0);
   const doc = fold(readEvents(cwd));
   const session = doc.sessions[0];

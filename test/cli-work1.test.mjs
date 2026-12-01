@@ -202,7 +202,7 @@ test("a plan lands as one batch: a ? takes a number, a tick is a delivery", () =
   assert.match(readPlan(cwd), /# 这一期要做成什么/);
   writePlan(
     cwd,
-    ["# 这一期要做成什么", "把清单做成一个文件。", "", "- ? 写一份说明", "  标准：看：docs/a.md 有一句话", "", "- ? 写另一份说明", "  标准：看：docs/b.md 有一句话"].join("\n"),
+    ["# 这一期要做成什么", "把清单做成一个文件。", "", "- ? 写一份说明", "  标准：看：docs/a.md 有一句话（命令退出 0）", "", "- ? 写另一份说明", "  标准：看：docs/b.md 有一句话（命令退出 0）"].join("\n"),
   );
   const first = deed(cwd, "submit");
   assert.equal(first.status, 0, first.stderr);
@@ -217,7 +217,7 @@ test("a plan lands as one batch: a ? takes a number, a tick is a delivery", () =
     cwd,
     readPlan(cwd)
       .replace("- [ ] T1 写一份说明", "- [x] T1 写一份说明")
-      .replace("  标准：看：docs/a.md 有一句话", "  标准：看：docs/a.md 有一句话\n  交付：写了 docs/a.md"),
+      .replace("  标准：看：docs/a.md 有一句话（命令退出 0）", "  标准：看：docs/a.md 有一句话（命令退出 0）\n  交付：写了 docs/a.md"),
   );
   const second = deed(cwd, "submit");
   assert.equal(second.status, 0, second.stderr);
@@ -233,7 +233,7 @@ test("a plan lands as one batch: a ? takes a number, a tick is a delivery", () =
   assert.equal(undone.status, 0, undone.stderr);
   assert.match(undone.stdout, /撤回 · T1 · 这份说明写错了/);
 
-  writePlan(cwd, readPlan(cwd).replace("- [ ] T2 写另一份说明", "~~ T2 写另一份说明").replace("  标准：看：docs/b.md 有一句话", "  标准：看：docs/b.md 有一句话\n  理由：不需要了"));
+  writePlan(cwd, readPlan(cwd).replace("- [ ] T2 写另一份说明", "~~ T2 写另一份说明").replace("  标准：看：docs/b.md 有一句话（命令退出 0）", "  标准：看：docs/b.md 有一句话（命令退出 0）\n  理由：不需要了"));
   const dropped = deed(cwd, "submit");
   assert.equal(dropped.status, 0, dropped.stderr);
   assert.match(dropped.stdout, /放弃 · T2 · 不需要了/);
@@ -282,8 +282,8 @@ test("a segment can be opened ahead, and only the taking one takes deliveries", 
   fs.writeFileSync(path.join(cwd, "b.txt"), "b\n");
   writePlan(cwd, [
     "# 这一期要做成什么", "预排一段。", "",
-    "## （一节）", "- ? 第一条", "  标准：看：a.txt 在", "",
-    "## （后面那一段）", "- ? 第二条", "  标准：看：b.txt 在",
+    "## （一节）", "- ? 第一条", "  标准：看：a.txt 在（命令退出 0）", "",
+    "## （后面那一段）", "- ? 第二条", "  标准：看：b.txt 在（命令退出 0）",
   ].join("\n"));
   const out = deed(cwd, "submit");
   assert.equal(out.status, 0, out.stdout + out.stderr);
@@ -292,7 +292,7 @@ test("a segment can be opened ahead, and only the taking one takes deliveries", 
   assert.equal(fold(readEvents(cwd)).sessions[0].tasks[1].segment, "S01.2", "条目落在它自己那一节");
   // 往后面那一段交付：拒，并指到当前收活的是哪一段。
   const planned = readPlan(cwd).replace("- [ ] T2 第二条", "- [x] T2 第二条")
-    .replace("  标准：看：b.txt 在", "  标准：看：b.txt 在\n  交付：写了 b.txt");
+    .replace("  标准：看：b.txt 在（命令退出 0）", "  标准：看：b.txt 在（命令退出 0）\n  交付：写了 b.txt");
   writePlan(cwd, planned);
   const refused = deed(cwd, "submit");
   assert.equal(refused.status, 1, "段外交付：拒");
@@ -322,7 +322,7 @@ test("a criterion has to say what to run or what to look at", () => {
   assert.equal(of("看：改好了", "judge").status, 1, "看后面只有一句判断也拒");
   assert.equal(of("看：跑得通", "judge2").status, 1, "「跑得通」正是拒绝话术自己举的例子");
   assert.equal(of("看：这一屏上不再出现「要重审」", "anchor").status, 0, "指得出屏上的字：过");
-  assert.equal(of("期望：node --test test/cli-work1.test.mjs => 全绿", "ran").status, 0, "跑得出来：过");
+  assert.equal(of("期望：node --test test/cli-work1.test.mjs => 129/129", "ran").status, 0, "跑得出来：过");
   assert.equal(of("看：这一屏上不再出现「要重审」", "seen").status, 0, "看得出来的样子：过");
 });
 
@@ -331,7 +331,7 @@ test("an entry carries a line of background a stranger can read", () => {
   deed(cwd, "init", "--said", "开始");
   writePlan(cwd, [
     "# 这一期要做成什么", "做完这一条。", "",
-    "- ? 加一行背景", "  背景：没人读过前面几轮，靠这一句才敢动手", "  标准：看：清单上印得出来",
+    "- ? 加一行背景", "  背景：没人读过前面几轮，靠这一句才敢动手", "  标准：看：清单上印出这一条的号 T1",
   ].join("\n"));
   const out = deed(cwd, "submit");
   assert.equal(out.status, 0, out.stdout + out.stderr);
@@ -352,13 +352,13 @@ test("adding an entry does not swallow the paths waiting to be delivered", () =>
   deed(cwd, "say", "写一份说明");
   fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "docs", "a.md"), "a", "utf8");
-  writePlan(cwd, ["# 这一期要做成什么", "- ? 写一份说明", "  标准：看：docs/a.md 有一句话"].join("\n"));
+  writePlan(cwd, ["# 这一期要做成什么", "- ? 写一份说明", "  标准：看：docs/a.md 有一句话（命令退出 0）"].join("\n"));
   assert.equal(deed(cwd, "submit").status, 0, "只加条目这一次不该失败");
   writePlan(
     cwd,
     readPlan(cwd)
       .replace("- [ ] T1 写一份说明", "- [x] T1 写一份说明")
-      .replace("  标准：看：docs/a.md 有一句话", "  标准：看：docs/a.md 有一句话\n  交付：写了 docs/a.md"),
+      .replace("  标准：看：docs/a.md 有一句话（命令退出 0）", "  标准：看：docs/a.md 有一句话（命令退出 0）\n  交付：写了 docs/a.md"),
   );
   assert.equal(deed(cwd, "submit").status, 0);
   const done = readEvents(cwd).find((one) => one.k === "task.done");

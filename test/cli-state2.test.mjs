@@ -149,7 +149,7 @@ test("a batch written into an old ledger still reads, and taking one back does n
   fs.writeFileSync(path.join(cwd, "docs", "b.md"), "b", "utf8");
   writePlan(
     cwd,
-    ["# 这一期要做成什么", "把两份说明写完。", "", "- ? 写 a", "  标准：看：docs/a.md 有一句话", "", "- ? 写 b", "  标准：看：docs/b.md 有一句话"].join("\n"),
+    ["# 这一期要做成什么", "把两份说明写完。", "", "- ? 写 a", "  标准：看：docs/a.md 有一句话（命令退出 0）", "", "- ? 写 b", "  标准：看：docs/b.md 有一句话（命令退出 0）"].join("\n"),
   );
   assert.equal(deed(cwd, "submit").status, 0);
   // 手写两条同一批的交付：那一版的账本允许，这一版不再产生，但读得出来。
@@ -183,11 +183,11 @@ test("the draft keeps judged entries ticked", () => {
   const cwd = workspace("plan-draft-accepted");
   deed(cwd, "init", "--said", "开始");
   deed(cwd, "say", "写一条");
-  writePlan(cwd, ["# 这一期要做成什么", "写一句话。", "", "- ? 写一句话", "  标准：看：docs/a.md 有一句话"].join("\n"));
+  writePlan(cwd, ["# 这一期要做成什么", "写一句话。", "", "- ? 写一句话", "  标准：看：docs/a.md 有一句话（命令退出 0）"].join("\n"));
   assert.equal(deed(cwd, "submit").status, 0);
   fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "docs", "a.md"), "a", "utf8");
-  writePlan(cwd, readPlan(cwd).replace("- [ ] T1 写一句话", "- [x] T1 写一句话").replace("  标准：看：docs/a.md 有一句话", "  标准：看：docs/a.md 有一句话\n  交付：写下 docs/a.md"));
+  writePlan(cwd, readPlan(cwd).replace("- [ ] T1 写一句话", "- [x] T1 写一句话").replace("  标准：看：docs/a.md 有一句话（命令退出 0）", "  标准：看：docs/a.md 有一句话（命令退出 0）\n  交付：写下 docs/a.md"));
   assert.equal(deed(cwd, "submit").status, 0);
   assert.equal(startReview(cwd, "S01.1").status, 0);
   assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);

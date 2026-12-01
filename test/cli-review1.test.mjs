@@ -36,13 +36,13 @@ test("a segment that grew after its pass waits for the new entries to be judged"
   fs.writeFileSync(path.join(cwd, "b.txt"), "b\n");
   const lines = readPlan(cwd).split("\n");
   const at = lines.findIndex((one) => one.startsWith("## 段 S01.1"));
-  lines.splice(at + 1, 0, "- ? 后来的一条", "  标准：看：b.txt 在");
+  lines.splice(at + 1, 0, "- ? 后来的一条", "  标准：看：b.txt 在（命令退出 0）");
   writePlan(cwd, lines.join("\n"));
   const added = deed(cwd, "submit");
   assert.equal(added.status, 0, "新条目落进本段");
   fs.writeFileSync(path.join(cwd, "b.txt"), "b2\n");
   const delivered = readPlan(cwd).replace("- [ ] T2 后来的一条", "- [x] T2 后来的一条")
-    .replace("  标准：看：b.txt 在", "  标准：看：b.txt 在\n  交付：写了 b.txt");
+    .replace("  标准：看：b.txt 在（命令退出 0）", "  标准：看：b.txt 在（命令退出 0）\n  交付：写了 b.txt");
   writePlan(cwd, delivered);
   const land = deed(cwd, "submit");
   assert.equal(land.status, 0, "这一段照收：谁也不冻了");
@@ -447,7 +447,7 @@ test("the sheet carries each entry's background and what the last verdict named"
   const lines = readPlan(cwd).replace(/\s*$/u, "").split("\n");
   const at = lines.findIndex((one) => /^## （/u.test(one));
   const head = at >= 0 ? lines.slice(0, at) : lines;
-  head.push("", "- ? 改一处判断", "  背景：这一处判断被两处调用，改动会连带另一条路", "  标准：看：a.txt 在");
+  head.push("", "- ? 改一处判断", "  背景：这一处判断被两处调用，改动会连带另一条路", "  标准：看：a.txt 在（命令退出 0）");
   writePlan(cwd, head.join("\n"));
   const added = deed(cwd, "submit");
   assert.equal(added.status, 0, "新条目落进这一段：" + added.stdout + added.stderr);
@@ -517,7 +517,7 @@ test("the one who did the work may answer a verdict, and the answer stays beside
   assert.equal(deed(cwd, "plan").status, 0);
   fs.writeFileSync(path.join(cwd, "a.txt"), "a\n");
   let plan = readPlan(cwd).replace(/## （[\s\S]*$/u, "");
-  plan += "- ? 做一\n  标准：看：a.txt 在\n";
+  plan += "- ? 做一\n  标准：看：a.txt 在（命令退出 0）\n";
   writePlan(cwd, plan);
   assert.equal(deed(cwd, "submit").status, 0);
   assert.equal(deliverTask(cwd, "T1", "写了 a.txt").status, 0);
