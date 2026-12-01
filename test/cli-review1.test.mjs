@@ -527,7 +527,7 @@ test("the one who did the work may answer a verdict, and the answer stays beside
   const before = fold(readEvents(cwd)).sessions[0].reviews.at(-1);
 
   // 说清自己的做法：它不改那条判定。
-  const spoke = deed(cwd, "review", "--segment", "S01.1", "--rebut", "R66", "--on", "T1", "--why", "被调的那半边本来就不该动");
+  const spoke = deed(cwd, "review", "--segment", "S01.1", "--rebut", "R1", "--on", "T1", "--why", "被调的那半边本来就不该动");
   assert.equal(spoke.status, 0, spoke.stdout + spoke.stderr);
   assert.match(spoke.stdout, /解释/u);
   const doc = fold(readEvents(cwd));
@@ -536,9 +536,16 @@ test("the one who did the work may answer a verdict, and the answer stays beside
   assert.equal(doc.sessions[0].rebuts[0].on, "T1");
 
   // 点错条目就收：解释要落在你真说过话的那一条下面。
-  const wrong = deed(cwd, "review", "--segment", "S01.1", "--rebut", "R66", "--on", "T9", "--why", "说错了");
+  const wrong = deed(cwd, "review", "--segment", "S01.1", "--rebut", "R1", "--on", "T9", "--why", "说错了");
   assert.equal(wrong.status, 1);
   assert.match(wrong.stderr, /T9/u);
+
+  // 对着一个账本上没有的判定说话也要收：清单会印「解释（对 R9）」，
+  // 读的人回头去找 R9，找不到（实测过一次：写着 R1，那一段一条结论都没有）。
+  const noSuch = deed(cwd, "review", "--segment", "S01.1", "--rebut", "R9", "--on", "T1", "--why", "根本没这条判定");
+  assert.equal(noSuch.status, 1, "没有这个 R 号就拒");
+  assert.match(noSuch.stderr, /没有 R9 这条判定/u);
+  assert.equal(fold(readEvents(cwd)).sessions[0].rebuts.length, 1, "账本上不多一条解释");
 
   // 重交出下一份：这句话印在被点名的那一条下面。
   fs.writeFileSync(path.join(cwd, "a.txt"), "a2\n");
@@ -552,5 +559,5 @@ test("the one who did the work may answer a verdict, and the answer stays beside
     .map((one) => ({ one, at: fs.statSync(path.join(cwd, ".deed", "review", one)).mtimeMs }))
     .sort((a, b) => a.at - b.at);
   const second = fs.readFileSync(path.join(cwd, ".deed", "review", files.at(-1).one), "utf8");
-  assert.match(second, /- 解释（对 R66）.*被调的那半边本来就不该动/u, "下一份清单带着这句话");
+  assert.match(second, /- 解释（对 R1）.*被调的那半边本来就不该动/u, "下一份清单带着这句话");
 });

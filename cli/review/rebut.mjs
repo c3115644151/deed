@@ -16,5 +16,15 @@ export const rebutPlan = ({ flags, session }) => {
   if (task.segment !== seg.id)
     return { refusal: flags.on + " 不在 " + seg.id + " 上（它在 " + task.segment + "）：解释要对着你们正在说的那一段写" };
   if (!flags.why) return { refusal: "解释要写清凭什么：--why \"…\"" };
+  // 解释是对着一条真判过的结论说的：账本上没有那个 R 号时，清单上会印出
+  // 「解释（对 R7）」——读的人回头去找 R7，找不到。写的时候就核。
+  const said = (session.reviews ?? []).find((one) => one.id === flags.rebut);
+  if (!said)
+    return {
+      refusal:
+        "账本上没有 " + flags.rebut + " 这条判定：解释要对着一条真判过的结论写——" +
+        ((session.reviews ?? []).length ? "这一段有 " + session.reviews.map((one) => one.id).join("、") : "这一段还没有结论"),
+    };
+  if (said.segment !== seg.id) return { refusal: flags.rebut + " 判的是 " + said.segment + "，不是 " + seg.id };
   return { mode: "rebut", segment: seg.id, on: flags.on, rebut: String(flags.rebut), why: String(flags.why) };
 };
