@@ -6,8 +6,6 @@
 // editing the plan is not a change to the workspace, it is a change to say what
 // the work was.
 
-import { judgingNote } from "../core/policy/phrase/segment.mjs";
-import { awaitingJudgement } from "../core/facts/review.mjs";
 import { awaitingVerdict } from "../core/facts/review.mjs";
 import { groupsOf } from "../core/policy/session.mjs";
 import { notYet } from "../core/policy/gate/queued.mjs";
@@ -240,12 +238,14 @@ if (task.source) out.push("  依据：" + task.source);
     }
     out.push("");
   }
-  // 新条目落在哪一段：正在等结论/等判决的段不再收新东西，那时 ? 落到下一段。
+  // 新条目落在哪一段，只说 core/facts/segment.mjs 的 segmentOf 那一种：
+  // 手上那份清单还没人回答（在审）时 ? 落到下一段；等判决时仍落在这一段
+  // （D11：通过之后追加的活要再走一次审查才轮得到判决）。
+  // 从前这里另写了一句「等判决的段不再收新条目」——与 segmentOf 相反，草稿说的落点
+  // 和活真正的落点不是同一段（期审 S03-period-12012333.md 第 2 条发现）。
   const last = open.at(-1) ?? null;
   if (!last) out.push("## （这一段的活都结束了：写在这里的 ? 会开下一段）", "");
   else if (awaitingVerdict(session, last))
     out.push("## （" + last.id + " 在等结论，它不再收新条目：写在这里的 ? 落到下一段，submit 时才领号）", "");
-  else if (awaitingJudgement(session, last))
-    out.push("## （" + judgingNote(last.id) + "，它不再收新条目：写在这里的 ? 落到下一段，submit 时才领号）", "");
   return out.join("\n");
 }

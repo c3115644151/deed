@@ -48,7 +48,9 @@ test("a turn must say what was said", () => {
 });
 
 
-// 一段的一期不审两遍：段放行就是这一期的结局，下一步直接是签收。
+// 只开过一段的期也要有期审：段审回答的是那一段的条目，期审回答的是「这一期做成的样子」。
+// （这两句曾经相反：注释写着「不审两遍」，用例名与断言写的是「还欠一次期审」——
+// 期审 S03-period-12012333.md 第 4 条发现点出了它。以用例为准，注释跟上。）
 test("a period with one segment still owes the period judgement, and that judgement is not a second pass over the items", () => {
   const cwd = workspace("single-whole");
   deed(cwd, "init", "--said", "开始");

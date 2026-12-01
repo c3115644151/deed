@@ -703,31 +703,9 @@ test("a queued segment cannot be sent for review from the panel either", () => {
   assert.equal(doc.sessions[0].briefs.length, 0, "账本上不多一份清单");
 });
 
-// 前一段审查通过、只在等人判决：排在后面的那一段可以先做——判决改不了前一段的字节，
-// 做出来的活不依赖那句判决。但判决一旦不通过，这个例外当场消失（verdict 不是 pass）。
-test("a segment behind a passed-and-waiting one may take work", () => {
-  const cwd = workspace("queued-behind-pass");
-  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
-  const plan = path.join(cwd, ".deed", "plan.md");
-  fs.mkdirSync(path.dirname(plan), { recursive: true });
-  fs.writeFileSync(plan, ["# 这一期要做成什么", "分批做。", "", "## 段", "- ? 先做这一条", "  标准：看：跑得通（命令退出 0）", "", "## 段", "- ? 下一段的一条", "  标准：看：等轮到再做（命令退出 0）", ""].join(String.fromCharCode(10)), "utf8");
-  assert.equal(deed(cwd, "submit").status, 0, "两节都进了账本");
-  fs.writeFileSync(path.join(cwd, "a.txt"), "a\n", "utf8");
-  const first = fs.readFileSync(plan, "utf8").replace("- [ ] T1 先做这一条", "- [x] T1 先做这一条").replace("  标准：看：跑得通（命令退出 0）\n", "  标准：看：跑得通（命令退出 0）\n  交付：写了 a.txt\n");
-  fs.writeFileSync(plan, first, "utf8");
-  assert.equal(deed(cwd, "submit").status, 0, "第一条交上去");
-  assert.equal(deed(cwd, "review", "--segment", "S01.1").status, 0, "清单出得去");
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0, "判过，等判决");
-
-  fs.writeFileSync(path.join(cwd, "b.txt"), "b\n", "utf8");
-  const second = fs.readFileSync(plan, "utf8").replace("- [ ] T2 下一段的一条", "- [x] T2 下一段的一条").replace("  标准：看：等轮到再做（命令退出 0）\n", "  标准：看：等轮到再做（命令退出 0）\n  交付：写了 b.txt\n");
-  fs.writeFileSync(plan, second, "utf8");
-  const took = deed(cwd, "submit");
-  assert.equal(took.status, 0, took.stdout + took.stderr);
-  const doc = fold(readEvents(cwd));
-  assert.equal(doc.sessions[0].tasks.find((one) => one.id === "T2").status, "done", "后面那一段收下了这条交付");
-
-});
+// 前一段审查通过、只在等人判决时，后面那段可以先做——这条试过又撤了（D17 被推翻：
+// 它与这一期的目的「段可预排、不可跨段执行」冲突，见 S03-period-12012333.md 第 1 条发现）。
+// 用例跟着撤：规矩不在，就不留一条只说旧规矩的用例。
 
 // 四格里最容易写空的两格（已定、已否），命令行与事件校验要各拒一次：
 // 写空了的「已定」过一周和「未定」没区别，写空了的「已否」等于没否。
