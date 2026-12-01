@@ -1,7 +1,8 @@
 // events/work-done: 交付这一行本身——谁交的、凭的什么、属于哪一批；以及撤回、延后、放弃。
-// 交付还要写下字节、命令与期望，那几段各答一个问题：见 work-bytes / work-run / work-expects。
+// 交付还要写下文件清单、命令与期望，那几段各答一个问题：见 work-bytes / work-run / work-expects。
+// 字节数与内容指纹不写了：审查不判字节（见 core/policy/review/stands.mjs 的注释）。
 import { need } from "./shape.mjs";
-import { shaShape, bytesShape, filesShape } from "./work-bytes.mjs";
+import { filesShape } from "./work-bytes.mjs";
 import { runShape } from "./work-run.mjs";
 import { expectsShape } from "./work-expects.mjs";
 
@@ -25,8 +26,6 @@ export const VALIDATE = {
       need(ev, "by");
       if (ev.changed !== undefined && !Array.isArray(ev.changed))
         throw new Error("task.done 的 changed 要是路径数组");
-      shaShape(ev);
-      bytesShape(ev);
       // 一批交付记的是这一批的时刻与几条：条数写进账本，撤回同批的一条之后
       // 清单仍说得出原本几条，而不是拿剩下的数现算。
       if (ev.batch !== undefined) {

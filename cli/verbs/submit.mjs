@@ -9,7 +9,6 @@ import { sessionById } from "../../core/policy/session.mjs";
 
 import { changedPaths, rel } from "../../lib/store.mjs";
 
-import { prints, weigh } from "../pins.mjs";
 
 import { draft as planDraft, parse as parsePlan } from "../plan.mjs";
 
@@ -72,11 +71,9 @@ export default function submit(argv) {
         expectsOf.set(item.id, runExpectations(item));
       }
 
-      // 称重与快照在锁外做：跑一遍工作区是慢的那一半，锁里只做判与落。
+      // 快照在锁外做：跑一遍工作区是慢的那一半，锁里只做判与落。
+      // 只取路径——谁动过、动的是哪几份。字节数与内容指纹不再记：审查不判字节。
       const scanned = changedPaths(ROOT);
-      const sizes = weigh(ROOT, scanned.changed);
-      // 同一路径可能被换成同尺寸的另一份，字节数看不出来：当场把内容也算一遍。
-      const shas = prints(ROOT, scanned.changed);
       // 记账之后核对发现的对不上的交付：对上了才安静，对不上要以非零退出码结束——
       // 只印一行的话，读的人照样往下走，那条记录就永远是"看着成立"。
       const brokenAfter = [];
@@ -97,8 +94,6 @@ export default function submit(argv) {
             observed,
             earlierRun,
             changed: scanned.changed,
-            bytes: sizes,
-            sha: shas,
             expectsOf,
           });
           if (outcome.refusals.length > 0) sayRefusals(outcome.refusals);

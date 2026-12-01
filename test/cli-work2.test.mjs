@@ -194,7 +194,7 @@ test("a submit with nothing to point at refuses to write the delivery", () => {
 });
 
 
-test("removing a file in a submit is not a small change either", () => {
+test("removing a file in a submit counts as a change", () => {
   const cwd = workspace("delete-is-not-small-submit");
   deed(cwd, "init", "--said", "开始", "--exempt", "docs/**,*.md");
   fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
@@ -213,8 +213,9 @@ test("removing a file in a submit is not a small change either", () => {
   const run = deed(cwd, "submit");
   assert.equal(run.status, 0, run.stderr);
   const done = readEvents(cwd).filter((one) => one.k === "task.done" && one.id === "T2").at(-1);
-  assert.deepEqual(done.bytes, {}, "删掉的路径不记 0，记空");
-  assert.doesNotMatch(deed(cwd, "state").stdout, /免审/u, "删掉一万五千字节，不再算小改动");
+  assert.deepEqual(done.changed, ["docs/big.md"], "删也算动过，路径记在案上");
+  assert.equal(done.bytes, undefined, "不称字节");
+  assert.match(deed(cwd, "state").stdout, /免审/u, "路径在免审名单上：删它也不用审");
 });
 
 

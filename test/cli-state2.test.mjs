@@ -202,26 +202,23 @@ test("the draft keeps judged entries ticked", () => {
 });
 
 
-test("removing a file nobody can weigh is not a small change", () => {
-  const cwd = workspace("delete-is-not-small");
+// 删掉一个文件也算「动过」：它落在哪条路径上由审查设置说话，不由字节说话。
+test("deleting a file counts as a change", () => {
+  const cwd = workspace("delete-is-a-change");
   deed(cwd, "init", "--said", "开始", "--exempt", "docs/**,*.md");
   fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
-  // 一万五千字节落在免审路径上，够小，够免审。
   fs.writeFileSync(path.join(cwd, "docs", "big.md"), "x".repeat(15000));
-  addTask(cwd, "写一份一万五的文档", "它在");
+  addTask(cwd, "写一份文档", "它在");
   assert.equal(deliverTask(cwd, "T1", "写了 docs/big.md", { file: "docs/big.md" }).status, 0);
-  assert.match(deed(cwd, "state").stdout, /免审/u, "一万五千字节落在免审路径上，本来不用审");
+  assert.match(deed(cwd, "state").stdout, /免审/u, "落在免审路径上，不用审");
 
   addTask(cwd, "再把它删掉", "它不在了");
   fs.rmSync(path.join(cwd, "docs", "big.md"));
   const run = deliverTask(cwd, "T2", "docs/big.md 已删", { keep: true });
   assert.equal(run.status, 0, run.stderr);
-  // 删掉的路径没有重量：按 0 字节算就等于说"删掉一万五不算大"，那是放行一条隧道。
   const events = readEvents(cwd).filter((one) => one.k === "task.done" && one.id === "T2");
-  assert.deepEqual(events.at(-1).bytes, {}, "删掉的路径不记 0，记空");
-  const state = deed(cwd, "state").stdout;
-  assert.doesNotMatch(state, /免审/u, "删掉一万五千字节，不再算小改动");
-  assert.match(state, /开始审查/u, "下一步是发清单（面板上按），不是封存");
+  assert.deepEqual(events.at(-1).changed, ["docs/big.md"], "删也算动过，路径记在案上");
+  assert.equal(events.at(-1).bytes, undefined, "不称字节");
 });
 
 

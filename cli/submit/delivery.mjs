@@ -16,7 +16,7 @@ export const deliver = (ctx, item, task) => {
   // 但已经交付过的条目再勾一次不是在说"交过了"，而是在试"再交一版"——
   // 那种尝试要看这一段冻没冻：冻着就当场拒（在审 / 等你判决），没冻就说清先撤回。
   if (task.status === "done" || task.status === "accepted") return alreadyDelivered(ctx, item, task);
-  const { one, by, observed, earlierRun, changed, bytes, sha, expectsOf } = ctx;
+  const { one, by, observed, earlierRun, changed, expectsOf } = ctx;
   const take = takingSegment(one);
   const home = one.segments.find((seg) => seg.id === task.segment);
   // 新条目只要不在手上那份清单里，冻结就管不着它——它进的是下一份清单。
@@ -66,8 +66,6 @@ export const deliver = (ctx, item, task) => {
     ...((expectsOf.get(item.id) ?? []).length > 0 ? { expects: expectsOf.get(item.id) } : {}),
     files: changed.map((one) => ({ path: one })),
     changed,
-    bytes,
-    sha,
   });
   return true;
 };

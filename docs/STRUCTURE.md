@@ -158,7 +158,6 @@
 | `core/policy/review/state.mjs` | policy/review/state |
 | `core/policy/review/task-needs.mjs` | policy/review/task-needs |
 | `core/policy/review/verdict.mjs` | policy/review/verdict |
-| `core/policy/review/weight.mjs` | policy/review/weight |
 | `core/policy/segment.mjs` | policy/segment——哪一段收活、还收不收新条目 |
 | `core/policy/stage.mjs` | policy/stage——这一段此刻是什么样（卡片、状态屏、清单上那句「还没轮到」） |
 | `core/policy/review/standing.mjs` | 审查对这一段此刻的全部事实一次算清——在案结论、还立不立、要不要审、可不可判、动过没有 |

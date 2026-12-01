@@ -5,7 +5,6 @@
 // 与真记账共用同一份翻译（planEvents）与同一句拒绝（sayRefusals），所以它看到的就是
 // 记账那一刻会看到的，不是另一套判断。
 import { changedPaths } from "../../lib/store.mjs";
-import { prints, weigh } from "../pins.mjs";
 import { ROOT, commandSurface, nextId, targetSession, undoesOf } from "../session.mjs";
 import { planEvents } from "../submit-body.mjs";
 import { sayRefusals } from "./say.mjs";
@@ -25,8 +24,6 @@ export function drySubmit({ plan, doc, flags }) {
     observed: null,
     earlierRun: null,
     changed: scanned.changed,
-    bytes: weigh(ROOT, scanned.changed),
-    sha: prints(ROOT, scanned.changed),
     expectsOf: new Map(),
   });
   if (outcome.refusals.length > 0) sayRefusals(outcome.refusals);

@@ -310,7 +310,7 @@ test("a rework takes back the paths the delivered work touched, not just the cla
   ]);
   const task = after.sessions[0].tasks[0];
   assert.deepEqual(task.changed, ["notes.md"], "退回的那条交付碰过的路径不再算这一段的性质");
-  assert.deepEqual(Object.keys(task.sizes), ["notes.md"]);
+  assert.deepEqual(task.sizes ?? {}, {}, "字节那一格不再由交付填");
   // 审查设置就在这几条路径上判：退回之前那一批有 .gitignore，要审；退回之后只剩 *.md，免审。
   const config = { review: { required: ["core/**"], exempt: ["*.md"] } };
   assert.equal(needsReview(config, before.sessions[0], before.sessions[0].segments[0]), true, "碰过 .gitignore 的那一批要审");
@@ -321,7 +321,6 @@ test("a rework takes back the paths the delivered work touched, not just the cla
     { v: 3, at: T(4), k: "review.log", s: null, segment: "S01.1", by: "qa", verdict: "fail", brief: "b.md", why: "不够", rework: ["T1"] },
   ]);
   assert.deepEqual(justReworked.sessions[0].tasks[0].changed, [], "退回当场，那批路径就不在任务上了");
-  assert.deepEqual(justReworked.sessions[0].tasks[0].sizes, {});
 });
 test("taking a delivery back, or sending it to rework, also gives its paths back", () => {
   const touched = (n, id, changed) => ({

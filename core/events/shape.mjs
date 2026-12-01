@@ -1,10 +1,13 @@
 // events/shape: 事件行的形状——含义版本表、写者版本、校验用的小工具。
 // 校验只查形状：写得对不对由 fold 判；这里的每一句都在回答"这一行能不能读"。
 
-export const EVENT_VERSION = 43;
+export const EVENT_VERSION = 44;
 export const WHO = ["user"];
 
 export const MEANING = {
+  // 交付不再记字节数与内容指纹：审查不判字节（文件一直在变，判它只会把做对的事追溯判死）。
+  // 旧账本里带着 bytes / sha 的行照读，只是不再落成交付字段。
+  noBytes: 44,
   // 讨论的产物从「要点碎片」换成四格决议表（主线 / 已定 / 未定 / 已否）。
   // 要点与议题那一层撤了：碎片越积越多、没法用，而四格越用越短、能重载。
   decideTable: 43,

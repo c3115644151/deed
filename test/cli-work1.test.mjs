@@ -249,7 +249,7 @@ test("a plan lands as one batch: a ? takes a number, a tick is a delivery", () =
 // 一次只加条目的 submit 不该刷新基线：否则它把工作区里等着被交付的改动吃掉，
 // 下一条交付看起来"什么都没动"——那是数据丢失，不是干净。
 
-test("adding an entry does not swallow the changes waiting to be delivered", () => {
+test("adding an entry does not swallow the paths waiting to be delivered", () => {
   const cwd = workspace("plan-baseline");
   deed(cwd, "init", "--said", "开始");
   deed(cwd, "say", "写一份说明");
@@ -266,7 +266,7 @@ test("adding an entry does not swallow the changes waiting to be delivered", () 
   assert.equal(deed(cwd, "submit").status, 0);
   const done = readEvents(cwd).find((one) => one.k === "task.done");
   assert.ok(done.files.some((one) => one.path === "docs/a.md"), "基线没被上一条只加条目的 submit 吃掉");
-  assert.deepEqual(Object.keys(done.bytes), ["docs/a.md"]);
+  assert.deepEqual(done.changed, ["docs/a.md"], "动过的那一份记在这一条上");
 });
 
 // T140：完成一条不该让后面每条都落一条先后——先后只在相对次序真变了时才写。

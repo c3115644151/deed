@@ -288,29 +288,18 @@ test("a period whose segments all sat out review signs without anything else", (
 // 这里原来还有三把规模尺（文件数 > 5、字节 > 20000、跨 > 2 个顶层目录）：这个账本里
 // 一次也没命中过（所有免审都是 docs/** 与 *.md 给的）。阈值撤掉了，要按规模审就写 review.required。
 test("a change sits out review only when every path is on the exempt list", () => {
-  const of = (changed, bytes = {}) => {
+  const of = (changed) => {
     const session = fold([
       turn(1), add(2, "T1"),
-      { v: 6, at: T(3), k: "task.done", s: null, id: "T1", evidence: "ran", by: "agent",
-        files: [{ path: "docs/a.md", digest: "a".repeat(64) }], changed, bytes },
+      { v: 44, at: T(3), k: "task.done", s: null, id: "T1", evidence: "ran", by: "agent",
+        files: [{ path: "docs/a.md" }], changed },
     ]).sessions[0];
     return needsReview(config, session, session.segments[0]);
   };
-  assert.equal(of(["docs/a.md", "docs/b.md"], { "docs/a.md": 100, "docs/b.md": 120 }), false, "全在免审路径上");
-  assert.equal(of(["docs/a.md", "notes/b.md"]), true, "有一条不在免审路径上就要审");
-  // 大小不再是理由：一份 30KB 的文档照样免审，免审由路径决定。
-  assert.equal(of(["docs/a.md"], { "docs/a.md": 30000 }), false, "规模不再是免审/送审的依据");
+  assert.equal(of(["docs/a.md", "docs/b.md"]), false, "全在免审路径上");
+  assert.equal(of(["docs/a.md", "core/b.mjs"]), true, "有一条不在免审路径上就要审");
 });
 
-// 没称过不等于小：说不清多大的改动，审查设置按要审处理。交付那一刻会替它称（工作区差里的、
-// --digest 指的都称），所以这条只堵老账本和漏称。
-test("a delivery that never weighed its files is not treated as a small one", () => {
-  const session = fold([
-    turn(1), add(2, "T1", ["docs/a.md"]),
-    { v: 1, at: T(3), k: "task.done", s: null, id: "T1", evidence: "ran", by: "agent", digest: "a".repeat(64), digestPath: "docs/a.md", changed: [] },
-  ]).sessions[0];
-  assert.equal(needsReview(config, session, session.segments[0]), true, "称不出规模，就别指望它按 0 字节放行");
-});
 // 审查设置后来写细了，不回头改写已经封过的段：封存那一刻的决定留在账本上。
 // 少了这一条，一次收紧就能把「全部免审」的期重新算成要审，
 // 而签收清单里同时写着「没经过审查」——两句话互相打脸。

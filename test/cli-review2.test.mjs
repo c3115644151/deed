@@ -262,7 +262,8 @@ test("a pass names the segment it sealed, and the next step is the signature", (
 
 // 规模规则得在真工作区里说得通：一次只碰两份小文档的交付免审，一份大文档就要审。
 
-test("a delivery weighs what it moved, and a big change asks for a review", () => {
+// 交付记的是「动过哪些路径」，不称字节：审查不判字节（文件一直在变，判它只会把做对的事判死）。
+test("a delivery records the paths it moved", () => {
   const cwd = workspace("weigh");
   deed(cwd, "init", "--said", "开始");
   fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
@@ -271,16 +272,10 @@ test("a delivery weighs what it moved, and a big change asks for a review", () =
   assert.equal(addTask(cwd, "写两份小文档", "两份都在").status, 0);
   // 文件已经在盘上：这次交付量的是它，不替它写内容。
   deliverTask(cwd, "T1", "写下 docs/a.md", { file: "docs/a.md", keep: true });
-  const weighed = readEvents(cwd).find((one) => one.k === "task.done");
-  assert.equal(typeof weighed.bytes, "object", "交付那一刻称过字节");
-  assert.equal(weighed.bytes["docs/a.md"], 1, "1 个字节的文档");
-  assert.ok(fs.statSync(path.join(cwd, "docs", "a.md")).size === 1);
-  // 一份 30KB 的文档照样只是文档，但它不再是"小改动"。
-  fs.writeFileSync(path.join(cwd, "docs", "b.md"), "x".repeat(30000));
-  addTask(cwd, "拷一份大文档", "在那儿");
-  deliverTask(cwd, "T2", "拷进 docs/b.md", { file: "docs/b.md", keep: true });
-  const state = deed(cwd, "state");
-  assert.match(state.stdout, /T2|要审/, "大改动让这一段要审");
+  const handed = readEvents(cwd).find((one) => one.k === "task.done");
+  assert.ok(handed.changed.includes("docs/a.md"), "记下它动过的那一份");
+  assert.equal(handed.bytes, undefined, "不再称字节");
+  assert.equal(handed.sha, undefined, "也不再算内容指纹");
 });
 
 
