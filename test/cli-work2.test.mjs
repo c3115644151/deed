@@ -264,7 +264,7 @@ test("the counts in a delivery are taken by running the command, not copied", ()
     path.join(cwd, "x.test.mjs"),
     'import test from "node:test";\ntest("one", () => {});\ntest("two", () => {});\n',
   );
-  addTask(cwd, "写两条测试", "看：node --test x.test.mjs 报 2/2");
+  addTask(cwd, "写两条测试", "期望：node --test x.test.mjs => 2/2");
   deed(cwd, "plan");
   const file = path.join(cwd, ".deed", "plan.md");
   const first = fs.readFileSync(file, "utf8").replace(/- \[ \] T1 (.*)\n/, "- [x] T1 $1\n  交付：写了 x.test.mjs，报 2/2 通过\n");
@@ -302,7 +302,7 @@ test("a delivery whose numbers disagree with the run is refused before anything 
     path.join(cwd, "x.test.mjs"),
     'import test from "node:test";\ntest("one", () => {});\ntest("two", () => {});\n',
   );
-  addTask(cwd, "写两条测试", "看：node --test x.test.mjs 报 2/2");
+  addTask(cwd, "写两条测试", "期望：node --test x.test.mjs => 2/2");
   deed(cwd, "plan");
   const file = path.join(cwd, ".deed", "plan.md");
   const before = readEvents(cwd).length;
@@ -334,7 +334,7 @@ test("a delivery that says what it will show has to show it when the ledger is w
   const cwd = workspace("run-expect");
   deed(cwd, "init", "--said", "开始");
   fs.writeFileSync(path.join(cwd, "say.mjs"), 'console.log("hi");\n');
-  addTask(cwd, "写一句话", "看：node say.mjs 印 hi");
+  addTask(cwd, "写一句话", "期望：node say.mjs => \"hi\"（印出这两个字母）");
   deed(cwd, "plan");
   const file = path.join(cwd, ".deed", "plan.md");
   const base = fs.readFileSync(file, "utf8").replace(/- \[ \] T1 (.*)\n/, "- [x] T1 $1\n  交付：说 hi 就印 hi；期望：node say.mjs => hi\n");
@@ -569,9 +569,11 @@ test("a criteria that still names live commands is not rewritten through the pla
 
   // 标准写的是已经删掉的命令：可以改正，但要说清为什么。
   addTask(cwd, "另一条", "deed ask answer A1 --decision 说定了");
-  const staleFile = fs.readFileSync(file, "utf8")
-    .replace(/标准：看：deed ask[^\n]*\n/u, "标准：看：说成一句话就落一行（命令退出 0）\n")
-    .replace(/- \[ \] (T\d+) 另一条\n\s*标准：看：说成一句话就落一行（命令退出 0）\n/u, "- [ ] $1 另一条\n  标准：看：说成一句话就落一行（命令退出 0）\n");
+  // 把那条引用了已删命令的标准换成一句普通的（照着账本里那句话逐字换，不做部分匹配）。
+  const staleFile = fs
+    .readFileSync(file, "utf8")
+    .split("看：deed ask answer A1 --decision 说定了（命令退出 0）")
+    .join("看：说成一句话就落一行（命令退出 0）");
   fs.writeFileSync(file, staleFile, "utf8");
   const noWhy = deed(cwd, "submit");
   assert.equal(noWhy.status, 1, "改了标准却没有理由");

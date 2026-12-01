@@ -309,9 +309,9 @@ test("a criterion has to say what to run or what to look at", () => {
     writePlan(cwd, ["# 这一期要做成什么", "写一条。", "", "- ? 一条", "  标准：" + criteria].join("\n"));
     return deed(cwd, "submit");
   };
-  const bare = of("core/policy/review/scale.mjs 里有三条规模尺", "bare");
+  const bare = of("看：core/policy/review/scale.mjs 里有三条规模尺", "bare");
   assert.equal(bare.status, 1, "拿实现当标准：拒");
-  assert.match(bare.stdout + bare.stderr, /只认两种写法/u);
+  assert.match(bare.stdout + bare.stderr, /代码文件|只认两种写法/u, "说清是哪一种不收");
   assert.match(bare.stdout + bare.stderr, /期望：/u, "告诉它该写成什么");
   assert.equal(of("跑得通", "plain").status, 1, "谁都说不清怎么看的话也拒");
   assert.equal(of("看：", "hollow").status, 1, "冒号后面断了的也拒");
@@ -322,6 +322,11 @@ test("a criterion has to say what to run or what to look at", () => {
   assert.equal(of("看：改好了", "judge").status, 1, "看后面只有一句判断也拒");
   assert.equal(of("看：跑得通", "judge2").status, 1, "「跑得通」正是拒绝话术自己举的例子");
   assert.equal(of("看：这一屏上不再出现「要重审」", "anchor").status, 0, "指得出屏上的字：过");
+  // 第五份结论点的两类：英文判断句、指着实现又带个数字的断言。
+  assert.equal(of("看：all good", "ascii1").status, 1, "一句英文判断也拒");
+  assert.equal(of("看：everything works", "ascii2").status, 1, "换成英文不改变它是一句判断");
+  assert.equal(of("看：core/policy/review/scale.mjs 里有 3 条规模尺", "impl2").status, 1, "指着实现又添个数字，照样拒");
+  assert.match(of("看：core/policy/review/scale.mjs 里有 3 条规模尺", "impl3").stderr, /代码文件/u, "说清是「指着实现」这一件事");
   assert.equal(of("期望：node --test test/cli-work1.test.mjs => 129/129", "ran").status, 0, "跑得出来：过");
   assert.equal(of("看：这一屏上不再出现「要重审」", "seen").status, 0, "看得出来的样子：过");
 });

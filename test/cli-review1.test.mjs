@@ -143,7 +143,7 @@ test("handing the brief out is a fact, and a verdict answers that document", () 
   assert.match(fs.readFileSync(path.join(cwd, ".deed", "review", pack), "utf8"), /不信交付记录，逐条复跑/);
 
   const text = fs.readFileSync(path.join(cwd, ".deed", "review", sheet), "utf8");
-  assert.match(text, /- 标准：看：能推事件/u);
+  assert.ok(text.includes("- 标准：看：能推事件"));
   assert.match(text, /- 交付†：curl 200/u, "没有可核的命令的交付带 †");
   assert.match(text, /deed review --segment S01\.1/, "清单自己说清怎么把结论写回来");
   // 没人回答的那份还在手上：再要一次只是把路径再报一遍，不是再写一份。
