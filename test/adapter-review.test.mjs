@@ -28,7 +28,8 @@ const host = (root, services) => {
   return { ctx, handlers };
 };
 
-const sessionOf = (root) => ({ header: { cwd: root, id: "s-" + path.basename(root) } });
+// 会话的 id 在顶层（盯账那条线按它记水线），根目录在 header 里。
+const sessionOf = (root) => ({ id: "s-" + path.basename(root), header: { cwd: root, id: "s-" + path.basename(root) } });
 
 const waitFor = async (probe, ms = 8000) => {
   const until = Date.now() + ms;
@@ -87,7 +88,8 @@ test("the same segment's review goes back to the same agent; a period review get
 
   // 第二次问同一段、同一份清单：它还在他手上，不重发。
   handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
-  assert.ok(await waitFor(() => /还在他手上/u.test(logText(cwd))), "同一份不再发第二遍");
+  assert.match(logText(cwd), /清单在等结论/u, "一轮开头只说一句，不替 agent 起人");
+  assert.equal(started.length, 1, "还是那一个审查者");
   assert.equal(messaged.length, 0, "一个字都没重发");
 
   // 判一份不合格、修完再交：这才真的出了第二份清单。同一个人接着判，但只发增量。
@@ -312,9 +314,9 @@ test("a reviewer that cannot start leaves no hand behind, and the next ask still
   assert.deepEqual(Object.keys(roster()), [], "名册上没留下没起来的那个人");
   assert.match(logText(cwd), /起不来|被拒|起审查者/u, "日志里说了这件事");
 
-  // 再问一次：同样的条件，这一次起得来。
-  handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
-  assert.ok(await waitFor(() => attempts === 2), "第二次照常伸手");
+  // 账本再动一次（agent 又记了一件事）：那一拍上照常伸手，这一次起得来。
+  assert.equal(deed(cwd, "say", "再试一次").status, 0, "账本动一下");
+  assert.ok(await waitFor(() => attempts === 2, 12000), "第二次照常伸手");
   assert.ok(await waitFor(() => Object.keys(roster()).length === 1), "这一次记下了");
 });
 
@@ -325,4 +327,41 @@ test("a period sheet handed out once is not handed out again", async () => {
   const source = fs.readFileSync(new URL("../adapters/dsh/index.js", import.meta.url), "utf8");
   assert.doesNotMatch(source, /due\.kind === "period" \? null/u, "期审的防重不能整条扔掉");
   assert.match(source, /const incremental = due\.kind !== "period";/u, "只有段审走增量，期审新的一份换一双手");
+});
+
+
+// T183：一轮开头不再替 agent 起人。起与不起是 agent 的判断，它用一条命令把清单发出去；
+// 钩子只在「账本动过」那一拍上起人——那一刻是它刚敲完的结果，不是它的猜测。
+test("a turn does not start a reviewer; the ledger moving after a sheet does", async () => {
+  const cwd = workspace("adapter-no-hand");
+  assert.equal(deed(cwd, "init", "--said", "开始", "--review", "core/**").status, 0);
+  addTask(cwd, "做一", "跑得通");
+  fs.writeFileSync(path.join(cwd, "a.md"), "改动\n");
+  deliverTask(cwd, "T1", "跑：跑得通");
+
+  const started = [];
+  const services = {
+    agents: { get: () => ({ session: sessionOf(cwd) }) },
+    subagents: {
+      startContinuable: async (args) => {
+        started.push(args.label);
+        return { childId: "child-" + started.length };
+      },
+      sendMessage: async () => {},
+      listChildren: async () => [],
+    },
+  };
+  const { ctx, handlers } = host(cwd, services);
+  const mod = await import("../adapters/dsh/index.js");
+  mod.apply(ctx, {});
+
+  // 清单还没出门：一轮开头只有「该出清单了」这句话，谁也没被起。
+  handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
+  assert.ok(await waitFor(() => /该出清单了|清单在等结论/u.test(logText(cwd))), "只说一句");
+  assert.deepEqual(started, [], "一轮开头不起人");
+
+  // agent 自己把清单发出去：这是它的判断，钩子只是被动接了这件事。
+  const sheet = deed(cwd, "review", "--segment", "S01.1");
+  assert.equal(sheet.status, 0, "agent 自己出清单：" + sheet.stdout + sheet.stderr);
+  assert.ok(await waitFor(() => started.length === 1, 12000), "清单出门之后系统才起人");
 });

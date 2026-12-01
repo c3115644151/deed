@@ -6,6 +6,7 @@
 
 import { openSegment, takingSegment } from "../../core/policy/segment.mjs";
 import { verdictStands } from "../../core/policy/review/stands.mjs";
+import { unjudgedIn } from "../../core/policy/gates/judgement.mjs";
 import { sealedVerdict } from "../../core/policy/review/shape.mjs";
 import { notYet } from "../../core/policy/gate/queued.mjs";
 import { decided, refuse } from "./refusal.mjs";
@@ -26,7 +27,8 @@ export const segmentDoor = ({ flags, session }) =>
     if (seg.plannedAt !== null && seg.closedAt === null && take && take.id !== seg.id)
       refuse(notYet(seg.id, take.id));
     // 审查通过、而且判的还是现在这份内容：这一段在等你判决，再落一份结论等于重判一遍。
-    if (verdictStands(session, seg))
+    // 但通过之后又加进来的条目还没被判过——那就要一份新结论，只判它们（D11）。
+    if (verdictStands(session, seg) && unjudgedIn(session, seg).length === 0)
       refuse("段 " + seg.id + " 的审查已经通过了，在等你判决：结论已经落过，判完这一段才动");
     return { seg };
   });

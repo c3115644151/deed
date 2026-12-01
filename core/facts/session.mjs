@@ -31,6 +31,8 @@ export function newSession(doc, at) {
     rejects: [],
     briefs: [],
     reviews: [],
+  // 执行者对某一条判定说的那句解释：与判定分开存，判定不会被它改。
+  rebuts: [],
     segments: [],
   };
   // Ids already taken in this period. Kept off the enumerable shape: it is an
@@ -67,7 +69,7 @@ export function sessionOf(doc, ev) {
   const found = doc.sessions.find((one) => one.id === ev.s);
   if (!found) noway(`账本里没有这个会话：${ev.s}`);
   if (found.closedAt)
-    noway(`会话 ${found.id} 已经结束（${found.closeKind === "signed" ? "签收" : "归档"}），不能再往里写`);
+    noway(`会话 ${found.id} 已经结束（${found.closeKind === "signed" ? (found.sign?.forced ? "强制签收" : "签收") : "归档"}），不能再往里写`);
   return bind(found);
 }
 

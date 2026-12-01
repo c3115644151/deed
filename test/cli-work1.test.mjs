@@ -273,6 +273,33 @@ test("a period can be put down instead of signed", () => {
 // 背景是写给人理解用的那一行；它与标准分开放，判定不读它。
 // 标准写的是「代码里有什么」时，它跟着实现走：实现被删，这句话就永远立不住。
 // 现象不这样过期——现象没了就是真没做到。所以点了文件的标准要被问一句怎么核。
+// 段可以提前存在：审查还没开始时，往哪一段写活都行，甚至可以往后开段。
+// 但执行只发生在当前段——要做段外的活，先把那条任务挪进本段（D10）。
+test("a segment can be opened ahead, and only the taking one takes deliveries", () => {
+  const cwd = workspace("preplan");
+  deed(cwd, "init", "--said", "开始");
+  fs.writeFileSync(path.join(cwd, "a.txt"), "a\n");
+  fs.writeFileSync(path.join(cwd, "b.txt"), "b\n");
+  writePlan(cwd, [
+    "# 这一期要做成什么", "预排一段。", "",
+    "## （一节）", "- ? 第一条", "  标准：看：a.txt 在", "",
+    "## （后面那一段）", "- ? 第二条", "  标准：看：b.txt 在",
+  ].join("\n"));
+  const out = deed(cwd, "submit");
+  assert.equal(out.status, 0, out.stdout + out.stderr);
+  const segments = fold(readEvents(cwd)).sessions[0].segments;
+  assert.deepEqual(segments.map((one) => one.id), ["S01.1", "S01.2"], "往后那一段也开出来了");
+  assert.equal(fold(readEvents(cwd)).sessions[0].tasks[1].segment, "S01.2", "条目落在它自己那一节");
+  // 往后面那一段交付：拒，并指到当前收活的是哪一段。
+  const planned = readPlan(cwd).replace("- [ ] T2 第二条", "- [x] T2 第二条")
+    .replace("  标准：看：b.txt 在", "  标准：看：b.txt 在\n  交付：写了 b.txt");
+  writePlan(cwd, planned);
+  const refused = deed(cwd, "submit");
+  assert.equal(refused.status, 1, "段外交付：拒");
+  assert.match(refused.stdout + refused.stderr, /S01\.2 还没轮到/u);
+  assert.match(refused.stdout + refused.stderr, /现在收活的是 S01\.1/u, "告诉你该往哪一段做");
+});
+
 test("a criterion that names a file without saying how to check it is refused", () => {
   const of = (criteria, fresh) => {
     const cwd = workspace("criterion-" + fresh);

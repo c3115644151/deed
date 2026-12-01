@@ -5,7 +5,6 @@ import { MEANING } from "../events/index.mjs";
 import { noway } from "./errors.mjs";
 import { mustFind } from "./lookup.mjs";
 import { awaitingVerdict } from "./review.mjs";
-import { awaitingJudgement } from "./review.mjs";
 
 export const segmentById = (session, id) => mustFind(session.segments, id, "段");
 
@@ -16,8 +15,9 @@ export const landingOf = (session) => {
   const planned = open.some((one) => one.plannedAt !== null);
   const pick = (planned ? open.find((one) => one.plannedAt === null) ?? open[0] : open.at(-1)) ?? null;
   if (!pick) return null;
-  const stuck = awaitingVerdict(session, pick) || awaitingJudgement(session, pick);
-  // 停着时落点是一个**还没开的**段：segmentOf 会 newSegment，这里没有现成的段可报——null。
+  // 等结论时落点是一个**还没开的**段：segmentOf 会 newSegment，这里没有现成的段可报——null。
+  // 等判决不算停着：那一段照收新活（D11）。
+  const stuck = awaitingVerdict(session, pick);
   // （上一版在这里返回"除它以外最后一个开着段"，那与 segmentOf 不一样：它把预排的那一段
   // 也说成收活，于是屏上说 S01.2 收活、写闸按 queue 拒 S01.2 的交付。）
   return stuck ? null : pick;
@@ -31,7 +31,9 @@ export function segmentOf(session, at, v = 1) {
   const planned = open.some((one) => one.plannedAt !== null);
   const last = planned ? open.find((one) => one.plannedAt === null) ?? open[0] : open.at(-1);
   if (!last) return nextSegment(session, at);
-  const waiting = awaitingVerdict(session, last) || (v >= MEANING.judgement && awaitingJudgement(session, last));
+  // 等判决不再开新段：通过之后追加的活仍落在这一段，它们要再走一次审查才轮得到判决（D11）。
+  // 只有「手上那份清单还没人回答」时才另开一段——审查者正在读的字节不能换。
+  const waiting = awaitingVerdict(session, last);
   if (v < 11 || !waiting) return last;
   // 等结论/等判决时新写的活自己开一段。
   return nextSegment(session, at, true);

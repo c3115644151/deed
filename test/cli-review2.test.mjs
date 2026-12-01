@@ -12,6 +12,7 @@ import { EVENT_VERSION, validateEvent } from "../core/events/index.mjs";
 import { panelRecord, buildNow, watchedFiles } from "../lib/panel.mjs";
 import { applyGate } from "../board/gates.mjs";
 import { gatesOf } from "../core/policy/gates.mjs";
+import { verdictStands } from "../core/policy/review/stands.mjs";
 import {
   CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof,
   freshPlan,
@@ -615,16 +616,20 @@ test("an entry that is not on the sheet does not hold the verdict back", () => {
   assert.equal(pass.status, 0, pass.stdout + pass.stderr);
   assert.match(pass.stdout + pass.stderr, /审查通过/u);
 
-  // 再把卷子外那一条交掉：结论仍在案，这一段此刻是「等你判决」，不再出清单。
-  // 卷子外的新活不等于「结论过期」——它等下一份清单，或者等这一段判完之后的下一段。
+  // 再把卷子外那一条交掉：结论仍在案（它只判卷子上那几条），但新交的这条自己还没被判过，
+  // 所以要另出一份清单判它（D11）——不顶掉已经落下的结论，也不让这一段带着没判的条目去判决。
   fs.writeFileSync(path.join(cwd, "core.mjs"), "x2\n");
   deliverTask(cwd, "T2", "跑：也行", { file: "core.mjs" });
-  const next = startReview(cwd, "S01.1");
-  assert.equal(next.status, 1, next.stdout + next.stderr);
-  assert.match(next.stdout + next.stderr, /等你判决|不再出清单/u, "结论在案：这一段不出新清单");
   const doc = fold(readEvents(cwd));
   const one = doc.sessions[0];
-  assert.equal(one.briefs.filter((b) => b.segment === "S01.1").length, 1, "还是一份清单");
+  assert.equal(verdictStands(one, one.segments[0]), true, "结论还在案：卷子外那条不当它是假的");
+  const next = startReview(cwd, "S01.1");
+  assert.equal(next.status, 0, "卷子外那条要自己判一次：" + next.stdout + next.stderr);
+  assert.equal(
+    fold(readEvents(cwd)).sessions[0].briefs.filter((b) => b.segment === "S01.1").length,
+    2,
+    "第二份清单只判这一条",
+  );
 });
 
 // 不合格那一判同样只问卷子上的条目：清单外新交的一条不该把 fail 挡住。

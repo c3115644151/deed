@@ -133,7 +133,7 @@ export function printState(doc, events) {
   for (const one of doc.sessions)
     if (one.closedAt)
       console.log(
-        "  已结束 · " + one.id + " · " + (one.title ?? "未命名") + " · " + (one.closeKind === "signed" ? "签收" : "强制归档") + " · " + stamp0(one.closedAt),
+        "  已结束 · " + one.id + " · " + (one.title ?? "未命名") + " · " + (one.closeKind === "signed" ? (one.sign?.forced ? "强制签收" : "签收") : "强制归档") + " · " + stamp0(one.closedAt),
       );
   for (const change of doc.changes)
     console.log("  审查设置改过 · " + change.key + " · " + stamp0(change.at) + " · " + change.by + " · " + change.why);

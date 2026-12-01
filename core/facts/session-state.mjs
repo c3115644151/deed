@@ -11,9 +11,10 @@ export const setTitle = (session, title, words) => {
 };
 
 // 签收结束这一期：留下那句原话与它从哪来。
-export const endBySign = (session, { words, by, via, at }) => {
+export const endBySign = (session, { words, by, via, at, forced = false }) => {
   session.closeKind = "signed";
-  session.sign = { words, by: by ?? null, via: via ?? null, at };
+  // forced：人明知还有没结清的仍收掉这一期（D9）。它不是"归档"，是带着标记的签收。
+  session.sign = { words, by: by ?? null, via: via ?? null, forced: Boolean(forced), at };
   session.closedAt = at;
 };
 

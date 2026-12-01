@@ -17,6 +17,7 @@ import { frontOf, reading } from "../core/policy/session.mjs";
 import { sealBlockers } from "../core/policy/sign/seal.mjs";
 import { signBlockers } from "../core/policy/sign/blockers.mjs";
 import { pinStop as pinStopFull } from "../core/policy/sign/pin-stop.mjs";
+import { draft } from "../cli/plan.mjs";
 
 const config = { review: { required: ["src/**", "core/**", "apps/**"], exempt: ["docs/**", "*.md"] } };
 // 期审：段都关了之后，这一期做成的样子还要有人判。它记在整期上，判的不是条目。
@@ -620,4 +621,24 @@ test("a delivery that only carries an expectation still points at something", ()
   assert.deepEqual(pinStopFull(config, doc.sessions[0]), [], "签收差里没有它");
   const bare = fold([turn(1), add(2, "T1", ["src/a.mjs"]), { v: 1, at: T(3), k: "task.done", s: null, id: "T1", evidence: "跑了", by: "agent" }]);
   assert.equal(unpinned(bare.sessions[0], bare.sessions[0].segments[0]).length, 1, "什么也没指着的那条仍被拦");
+});
+
+
+// T181：清单一份一份往上长，每份都从头列一遍封存过的段，读的人就找不到当前这一段。
+// 最近封存的那一段还带着条目号，更早的只留个数。
+test("the draft keeps the last closed segment and only counts the ones before it", () => {
+  const one = (id, status, segment, order) => ({ id, title: id, status, segment, criteria: "c", order, evidence: [] });
+  const out = draft({
+    goal: { text: "把这一期做完" },
+    segments: [
+      { id: "S01.1", closedAt: T(5), plannedAt: T(0), verdict: "pass" },
+      { id: "S01.2", closedAt: T(6), plannedAt: T(0), verdict: "pass" },
+      { id: "S01.3", closedAt: null, plannedAt: null, verdict: null },
+    ],
+    tasks: [one("T1", "accepted", "S01.1", 1), one("T2", "accepted", "S01.2", 2), one("T3", "todo", "S01.3", 3)],
+  });
+  assert.match(out, /更早封存 1 段（不再过目）：S01\.1 1/u, "更早的段压成一行数");
+  assert.match(out, /最近封存 · S01\.2：T2/u, "最近封存的那一段还带着条目");
+  assert.match(out, /## 段 S01\.3/u, "当前这一段照常展开");
+  assert.equal(out.includes("## 段 S01.1"), false, "更早的段不再展开成一节");
 });

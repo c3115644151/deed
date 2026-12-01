@@ -70,11 +70,12 @@ export const SPEC = {
     ],
   },
   review: {
-    flags: ["segment", "verdict", "finding", "result", "result-all", "rework", "why", "withdraw", "session", "all", "skip", "due"],
+    flags: ["segment", "verdict", "finding", "result", "result-all", "rework", "why", "withdraw", "session", "all", "skip", "due", "rebut", "on"],
     repeat: ["finding", "result"],
     booleans: ["withdraw", "all", "skip", "due"],
     usage: [
       "deed review [--segment S01.1]          发审查清单与角色包（记一条 review.brief），打印两份路径",
+      'deed review --segment S01.1 --rebut R66 --on T71 --why "为什么这样做的"   执行者对着一条判定的解释：不改那条判定，下一次清单印在那一条下面',
       'deed review --segment S01.1 --skip --why "…"   封一个免审段（没人审过，落款留着）',
       'deed review --segment S01.1 --verdict pass --result T1=met [--result T2=met]   审查通过：把这一段交回给用户判决',
       'deed review --segment S01.1 --verdict fail --rework T1,T2 --why "…" [--finding "…"]',
@@ -88,10 +89,11 @@ export const SPEC = {
     ],
   },
   sign: {
-    flags: ["words", "title", "session", "why", "shelve"],
-    booleans: ["shelve"],
+    flags: ["words", "title", "session", "why", "shelve", "force"],
+    booleans: ["shelve", "force"],
     usage: [
       "deed sign     只说一句：签收在面板上按（命令行不再提供）",
+      'deed sign --force --words "当事人那句话"      强制签收：明知还有没结清的也收掉，标记留在账本上，此后不再收活',
       'deed sign --shelve --why "为什么"      把这一期搁下：不签收，也不再往里加活，理由留在账本上',
     ],
   },

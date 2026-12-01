@@ -22,7 +22,7 @@ export function archiveBlock(doc, zone) {
       return (
         '<li class="arc"><span class="aid">' + esc(session.id) + "</span>" +
         '<span class="atitle">' + esc(session.title ?? "") + "</span>" +
-        '<span class="astate">' + (session.closeKind === "signed" ? "签收" : "归档") + "</span>" +
+        '<span class="astate">' + (session.closeKind === "signed" ? (session.sign?.forced ? "强制签收" : "签收") : "归档") + "</span>" +
         '<span class="asegs">' + segments + "</span>" +
         '<span class="awhen">' + when(session.sign?.at ?? session.shelve?.at, zone) + "</span></li>"
       );

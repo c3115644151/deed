@@ -2,16 +2,18 @@
 //
 // 它管的是「手上那份清单里列的条目」：审查者正在读的字节不许在他眼下换掉，
 // 别的条目照收（它们进的是下一份清单）。三句话本身在 policy/phrase/segment；这里只决定用哪一句。
+//
+// 从前「等你判决」也冻：那时段的结论已经落了，冻的是那份清单上的字节。
+// 现在不冻了——按 D11，通过之后追加的活仍落在这一段，只是它们要再走一次审查；
+// 判决的前提因此多一问（见 gates/judgement.mjs），不靠冻来挡。
 import { noway } from "../../facts/errors.mjs";
 import { currentSession, sessionById } from "../session.mjs";
 import { queuedRefusal } from "./queued.mjs";
 import { onTheSheet } from "../../facts/sheet.mjs";
-import { awaitingJudgement } from "../../facts/review.mjs";
-import { frozenUntilJudgement, underReview, underReviewKeep } from "../phrase/segment.mjs";
+import { underReview, underReviewKeep } from "../phrase/segment.mjs";
 
-// 三句话按「这一段此刻是什么样子」查表，不再在判断里堆三目。
+// 两句话按「这一段此刻是什么样子」查表，不再在判断里堆三目。
 const SAY = {
-  waiting: frozenUntilJudgement,
   reviewing: underReview,
   undoing: underReviewKeep,
 };
@@ -21,10 +23,8 @@ const refusalOf = (ev, session, task, home) => {
   const queued = queuedRefusal(task, home, session);
   if (queued) return queued;
   if (!onTheSheet(session, task.segment, task.id)) return null;
-  const waiting = awaitingJudgement(session, home);
-  return SAY[waiting ? "waiting" : ev.k === "task.done" ? "reviewing" : "undoing"](task.segment);
+  return SAY[ev.k === "task.done" ? "reviewing" : "undoing"](task.segment);
 };
-
 // 只盯「交付」与「撤回一条交付」：别的行不动审查者手上的字节。
 const watched = (ev) => ev.k === "task.done" || ev.k === "task.undo";
 const undoOfNothing = (ev, task) => ev.k === "task.undo" && task.status !== "done" && task.status !== "accepted";

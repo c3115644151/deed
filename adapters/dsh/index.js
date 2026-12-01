@@ -259,7 +259,7 @@ export function apply(ctx, config = {}) {
         // 上一轮排着的那条已经送到：清掉记号，下一批结论才轮得到排队。
         const row = watchers.get(session?.id);
         if (row) row.queued = false;
-        checkDue(session).catch((err) => note(root, "审查钩子异步出错 · " + clip(err?.message ?? err, 200)));
+        checkDue(session, { hand: false }).catch((err) => note(root, "审查钩子异步出错 · " + clip(err?.message ?? err, 200)));
         return;
       }
 
@@ -471,7 +471,9 @@ export function apply(ctx, config = {}) {
     );
   };
 
-  const checkDue = async (session) => {
+  // hand：这一刻允不允许「替 agent 起一个审查者」。一轮开头只提醒（起与不起是 agent 的判断，D8），
+  // 账本真的动过、清单确实出了门之后才起人——那一刻是 agent 敲完 deed review 的结果，不是它的猜测。
+  const checkDue = async (session, { hand = true } = {}) => {
     const root = session?.header?.cwd;
     if (!root || !boundRoot(root)) return;
     note(root, "问 due · " + (session?.id ?? "?"));
@@ -499,6 +501,11 @@ export function apply(ctx, config = {}) {
         // 由这一步的 agent 自己敲 deed review --segment；拿不准时它会来问人。
         note(root, "该出清单了 · " + String(due.segment ?? due.kind) + " · deed review " +
           (due.kind === "period" ? "--all" : "--segment " + String(due.segment)));
+        return;
+      }
+      if (!hand) {
+        // 手上有一份清单没人读：一轮开头只说这一句，不替 agent 起人。
+        note(root, "清单在等结论 · " + String(due.segment ?? due.kind) + " · " + String(due.brief ?? ""));
         return;
       }
       await deliver(root, due);

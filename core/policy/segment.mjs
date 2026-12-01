@@ -1,6 +1,6 @@
 // policy/segment: 段的推进——哪一段收活、哪一段在等、还能不能再收新条目。
 import { tasksIn } from "./task.mjs";
-import { awaitingJudgement, awaitingVerdict } from "../facts/review.mjs";
+import { awaitingVerdict } from "../facts/review.mjs";
 import { landingOf } from "../facts/segment.mjs";
 import { verdictStands } from "./review/stands.mjs";
 import { needsReview, reviewable } from "./review/gate.mjs";
@@ -8,9 +8,10 @@ import { needsReview, reviewable } from "./review/gate.mjs";
 
 export const openSegment = (session) => session?.segments.find((one) => one.closedAt === null) ?? null;
 
-// 这一段此刻的活是不是停着（在等结论，或者审查过了等判决）。停着的段不收新活：
+// 这一段此刻的活是不是停着（手上那份清单还没人回答）。停着的段不收新活：
 // 新写的活自己开一段（facts/segment.mjs 的 segmentOf 是同一个判断的另一面）。
-const stuck = (session, one) => awaitingVerdict(session, one) || awaitingJudgement(session, one);
+// 等判决不算停着：通过之后追加的活仍落在这一段（D11）。
+const stuck = (session, one) => awaitingVerdict(session, one);
 
 // 收活的那一段就是队列里第一个还没关闭的段；排在它后面的段已经在账本里，
 // 但它们此刻不收活——前一段判过、关闭了，它才轮到。

@@ -17,6 +17,50 @@ import {
   addTask, deliverTask, dropTask, writeLines, planFile, writePlan, readPlan, freshPlan,startReview, startPeriodReview} from "./support/cli.mjs";
 
 
+// 通过之后这一段照收新活（谁也不冻了），而那些活还没被判过——判决不能落，
+// 否则判的是旧的那份清单，新活借着同一次判决一起过去了（D11）。
+test("a segment that grew after its pass waits for the new entries to be judged", () => {
+  const cwd = workspace("judge-behind");
+  deed(cwd, "init", "--said", "开始", "--review", "*.txt");
+  addTask(cwd, "先做一条", "跑得通");
+  deliverTask(cwd, "T1", "跑了：跑得通");
+  const started = startReview(cwd, "S01.1");
+  assert.equal(started.status, 0, "出第一份清单");
+  const passed = deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met");
+  assert.equal(passed.status, 0, "第一份判通过");
+  let doc = fold(readEvents(cwd));
+  assert.equal(gatesOf(doc, doc.config).judgement.open, true, "刚判完：这一段等你判");
+
+  // 通过之后又加一条并交掉（写在本段那一节里，所以它落在这一段上）：它不在那份清单上，
+  // 所以结论仍算数，但它自己还没被判过。
+  fs.writeFileSync(path.join(cwd, "b.txt"), "b\n");
+  const lines = readPlan(cwd).split("\n");
+  const at = lines.findIndex((one) => one.startsWith("## 段 S01.1"));
+  lines.splice(at + 1, 0, "- ? 后来的一条", "  标准：看：b.txt 在");
+  writePlan(cwd, lines.join("\n"));
+  const added = deed(cwd, "submit");
+  assert.equal(added.status, 0, "新条目落进本段");
+  fs.writeFileSync(path.join(cwd, "b.txt"), "b2\n");
+  const delivered = readPlan(cwd).replace("- [ ] T2 后来的一条", "- [x] T2 后来的一条")
+    .replace("  标准：看：b.txt 在", "  标准：看：b.txt 在\n  交付：写了 b.txt");
+  writePlan(cwd, delivered);
+  const land = deed(cwd, "submit");
+  assert.equal(land.status, 0, "这一段照收：谁也不冻了");
+  doc = fold(readEvents(cwd));
+  const gate = gatesOf(doc, doc.config).judgement;
+  assert.equal(gate.open, false, "有没判过的条目：判决不开");
+  assert.match(gate.why, /T2/u, "点名是哪一条");
+  assert.match(gate.why, /deed review --segment S01\.1/u, "告诉你去出下一份清单");
+
+  // 下一份清单只判那一条：判过之后判决照常开。
+  const again = startReview(cwd, "S01.1");
+  assert.equal(again.status, 0, "出第二份清单");
+  const twice = deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result", "T2=met");
+  assert.equal(twice.status, 0, "第二份判通过");
+  doc = fold(readEvents(cwd));
+  assert.equal(gatesOf(doc, doc.config).judgement.open, true, "判过了：判决开");
+});
+
 test("delivery needs evidence, and the reviewer decides what counts", () => {
   const cwd = workspace("gates");
   deed(cwd, "init", "--said", "改重放函数");
@@ -389,4 +433,119 @@ test("the reviewer pack says how to work: experiments outside, zero change insid
     "每条结论与发现都要配复现路径",
   ])
     assert.ok(pack.includes(line), "角色包里少了这一句：" + line);
+});
+
+
+// T182：清单要写厚——每条带着自己的背景，抬头说清接的是上一份结论里的哪一句。
+// 审查者手里没有这一段的对话，薄清单会逼他去翻账本，翻到的还是作者自己写的交付记录。
+test("the sheet carries each entry's background and what the last verdict named", () => {
+  const cwd = workspace("thick-sheet");
+  deed(cwd, "init", "--said", "开始", "--review", "*.txt");
+  const planned = deed(cwd, "plan");
+  assert.equal(planned.status, 0, "先出草稿：" + planned.stdout + planned.stderr);
+  fs.writeFileSync(path.join(cwd, "a.txt"), "a\n");
+  const lines = readPlan(cwd).replace(/\s*$/u, "").split("\n");
+  const at = lines.findIndex((one) => /^## （/u.test(one));
+  const head = at >= 0 ? lines.slice(0, at) : lines;
+  head.push("", "- ? 改一处判断", "  背景：这一处判断被两处调用，改动会连带另一条路", "  标准：看：a.txt 在");
+  writePlan(cwd, head.join("\n"));
+  const added = deed(cwd, "submit");
+  assert.equal(added.status, 0, "新条目落进这一段：" + added.stdout + added.stderr);
+  deliverTask(cwd, "T1", "跑了：在");
+
+  assert.equal(startReview(cwd, "S01.1").status, 0);
+  const first = fs.readFileSync(path.join(cwd, ".deed", "review", fs.readdirSync(path.join(cwd, ".deed", "review")).find((one) => /\.md$/u.test(one) && !/reviewer/u.test(one))), "utf8");
+  assert.match(first, /- 背景：这一处判断被两处调用/u, "清单上带着这一条的背景");
+
+  const failed = deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--rework", "T1", "--why", "只改了左半边");
+  assert.equal(failed.status, 0, failed.stdout + failed.stderr);
+  fs.writeFileSync(path.join(cwd, "a.txt"), "a2\n");
+  deliverTask(cwd, "T1", "改了两处：a.txt 与 b.txt 都在");
+
+  assert.equal(startReview(cwd, "S01.1").status, 0, "被点名的那条重交之后另出一份");
+  const files = fs.readdirSync(path.join(cwd, ".deed", "review")).filter((one) => /\.md$/u.test(one) && !/reviewer/u.test(one));
+  assert.equal(files.length, 2, "这一段出了两份清单");
+  // 文件名里带 -2 的那份是第二份（按名字排不出先后：-2 排在 .md 前面）。
+  const second = fs.readFileSync(path.join(cwd, ".deed", "review", files.find((one) => /-2\.md$/u.test(one))), "utf8");
+  assert.match(second, /## 上一份结论点了哪几条/u, "抬头说清接的是哪一句");
+  assert.match(second, /点名：T1/u);
+  assert.match(second, /只改了左半边/u, "带着它当时说的那句话");
+  assert.match(second, /已重交：T1/u, "这一条已经按它重交");
+});
+
+
+// T184：一期有一个强制出口（D9）——当事人明知还有没结清的，也要把这一期收掉。
+// 它是「带着标记的签收」，不是「完全归档」：验收屏写着强制签收，此后不再往里收活。
+test("a period can be force-signed with its mark, and then takes no more work", () => {
+  const cwd = workspace("force-sign");
+  deed(cwd, "init", "--said", "开始");
+  assert.equal(deed(cwd, "plan").status, 0);
+  fs.writeFileSync(path.join(cwd, ".deed", "plan.md"), "# 这一期要做成什么\n\n## 段\n- ? 没做完的事\n  标准：跑得通\n", "utf8");
+  assert.equal(deed(cwd, "submit").status, 0, "一条没做的条目开出了这一段");
+
+  // 不写那句话就不收：账本上要留着当事人自己说的那一句。
+  const silent = deed(cwd, "sign", "--force");
+  assert.equal(silent.status, 1);
+  assert.match(silent.stderr, /--words/u);
+
+  const forced = deed(cwd, "sign", "--force", "--words", "这一期到此为止");
+  assert.equal(forced.status, 0, forced.stderr);
+  assert.match(forced.stdout, /强制签收/u);
+  const doc = fold(readEvents(cwd));
+  const one = doc.sessions[0];
+  assert.equal(one.closeKind, "signed", "它是签收，不是归档");
+  assert.equal(one.sign.forced, true, "标记留在账本上");
+  assert.equal(one.sign.words, "这一期到此为止");
+  assert.match(deed(cwd, "state").stdout, /强制签收/u, "状态屏说得出这是哪一种收场");
+
+  // 收掉之后不再往里交活。
+  const after = deed(cwd, "submit");
+  assert.equal(after.status, 1, "这一期已经结束");
+});
+
+
+// T185：执行者能对着一条判定说话（O3）。解释不判对错、不改那条判定——
+// 判与答都在账本上，读的人看得见分歧；下一次清单把它印在被点名的那一条下面。
+test("the one who did the work may answer a verdict, and the answer stays beside it", () => {
+  const cwd = workspace("rebut");
+  deed(cwd, "init", "--said", "开始", "--review", "*.txt");
+  assert.equal(deed(cwd, "plan").status, 0);
+  fs.writeFileSync(path.join(cwd, "a.txt"), "a\n");
+  let plan = readPlan(cwd).replace(/## （[\s\S]*$/u, "");
+  plan += "- ? 做一\n  标准：看：a.txt 在\n";
+  writePlan(cwd, plan);
+  assert.equal(deed(cwd, "submit").status, 0);
+  assert.equal(deliverTask(cwd, "T1", "写了 a.txt").status, 0);
+  assert.equal(startReview(cwd, "S01.1").status, 0);
+  const failed = deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--rework", "T1", "--why", "只改了左半边");
+  assert.equal(failed.status, 0, failed.stdout + failed.stderr);
+  const before = fold(readEvents(cwd)).sessions[0].reviews.at(-1);
+
+  // 说清自己的做法：它不改那条判定。
+  const spoke = deed(cwd, "review", "--segment", "S01.1", "--rebut", "R66", "--on", "T1", "--why", "被调的那半边本来就不该动");
+  assert.equal(spoke.status, 0, spoke.stdout + spoke.stderr);
+  assert.match(spoke.stdout, /解释/u);
+  const doc = fold(readEvents(cwd));
+  assert.equal(doc.sessions[0].reviews.at(-1).verdict, before.verdict, "判定一个字都没改");
+  assert.equal(doc.sessions[0].rebuts.length, 1);
+  assert.equal(doc.sessions[0].rebuts[0].on, "T1");
+
+  // 点错条目就收：解释要落在你真说过话的那一条下面。
+  const wrong = deed(cwd, "review", "--segment", "S01.1", "--rebut", "R66", "--on", "T9", "--why", "说错了");
+  assert.equal(wrong.status, 1);
+  assert.match(wrong.stderr, /T9/u);
+
+  // 重交出下一份：这句话印在被点名的那一条下面。
+  fs.writeFileSync(path.join(cwd, "a.txt"), "a2\n");
+  assert.equal(deliverTask(cwd, "T1", "改完了").status, 0);
+  const next = deed(cwd, "review", "--segment", "S01.1");
+  assert.equal(next.status, 0, next.stdout + next.stderr);
+  // 按写盘先后取最新那份：文件名里带 -2 的那种排在 .md 之前，按名字排不出先后。
+  const files = fs
+    .readdirSync(path.join(cwd, ".deed", "review"))
+    .filter((one) => /\.md$/u.test(one) && !/reviewer/u.test(one))
+    .map((one) => ({ one, at: fs.statSync(path.join(cwd, ".deed", "review", one)).mtimeMs }))
+    .sort((a, b) => a.at - b.at);
+  const second = fs.readFileSync(path.join(cwd, ".deed", "review", files.at(-1).one), "utf8");
+  assert.match(second, /- 解释（对 R66）.*被调的那半边本来就不该动/u, "下一份清单带着这句话");
 });

@@ -29,7 +29,7 @@ export const HANDLERS = {
         const { segment, scope, sheet, live, meaning, rework, sessionRework, results, id } = checkVerdict(session, ev, meaningOf(ev));
         session.reviews.push({
           id, scope, segment: segment ? segment.id : null, goal: ev.goal ?? null, by: ev.by, verdict: ev.verdict,
-          brief: ev.brief, findings: ev.findings ?? [], results, rework, gaveUp: ev.gaveUp ?? [], v: meaning,
+          brief: ev.brief, findings: ev.findings ?? [], results, rework, what: ev.why ?? null, gaveUp: ev.gaveUp ?? [], v: meaning,
           at: ev.at, voidedAt: null, voidedBy: null, supersededBy: null,
         });
         for (const one of live) { superseded(one, ev.at, id); }
@@ -44,6 +44,16 @@ export const HANDLERS = {
         for (const task of session.tasks)
           acceptIn(task, home.id);
 judged(home, ev.at, ev.by);
+        return;
+  },
+  // 执行者对着一条判定说清自己的做法：它不改那条判定，只把这句话记在同一段上。
+  "review.rebut": (doc, ev) => {
+        const session = sessionOf(doc, ev);
+        const home = session.segments.find((one) => one.id === ev.segment);
+        if (!home) noway(`这个会话里没有段 ${ev.segment}`, "not-here");
+        if (!session.tasks.some((one) => one.id === ev.on))
+          noway(`这一段里没有条目 ${ev.on}`, "not-here");
+        session.rebuts.push({ segment: home.id, on: ev.on, rebut: ev.rebut, why: ev.why, by: ev.by, at: ev.at });
         return;
   },
   "review.overturn": (doc, ev) => {        const session = sessionOf(doc, ev);

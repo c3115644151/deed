@@ -33,6 +33,21 @@ const redraw = (after, id) => {
 // 每种 plan.mode 一个执行处。判断不在这些函数里：它们只做"读盘 / 记账 / 印话"。
 // 出清单要规划文件名再写盘：repo 根与命令面别的动词是同一个（cli/session/base 的 ROOT）。
 const RUN = {
+  // 解释：只记一句，不改判定，也不重画清单（下一份清单自己会把它印出来）。
+  rebut: (plan, ctx) => {
+    const after = transact(ctx.flags, () => ({
+      k: "review.rebut",
+      s: ctx.session.id,
+      segment: plan.segment,
+      on: plan.on,
+      rebut: plan.rebut,
+      why: plan.why,
+      by: "agent",
+    })).doc;
+    console.log("解释 · " + plan.segment + " · " + plan.on + " · " + plan.rebut);
+    console.log("  它不改那条判定：判与答都在账本上，谁读谁判断");
+    nextLine(after);
+  },
   // 出一份段清单：与面板上按那一下是同一套（lib/brief 规划与写盘，账本记
   // review.brief 的 by/via 由通道决定）。命令行这一路 via:"cmd"。
   "segment-sheet": (plan, ctx) => {

@@ -13,12 +13,15 @@ import { segmentDoor } from "./segment-door.mjs";
 import { segmentAnswerPlan } from "./segment-answer.mjs";
 import { segmentSheetPlan } from "./segment-sheet.mjs";
 import { withdrawPlan } from "./withdraw.mjs";
+import { rebutPlan } from "./rebut.mjs";
 
 const dueAnswer = (due) => due ?? { kind: null };
 
 export const reviewPlan = ({ flags, doc, session, probe, findings, rework, result }) => {
   // 宿主插件问这一句：有没有该审的、清单在哪、交给哪个名字。只读。
   if (flags.due) return { mode: "due", answer: dueAnswer(reviewDue(doc, doc.config)) };
+  // 解释不判对错、不改判定：它是一条账本事实，判完之后也写得下。
+  if (flags.rebut) return rebutPlan({ flags, session });
   if (flags.skip) return sealPlan({ flags, session, config: doc.config });
   if (flags.all) {
     if (flags.segment) return { refusal: "--all 判的是整期：--all 与 --segment 一次只用一个" };

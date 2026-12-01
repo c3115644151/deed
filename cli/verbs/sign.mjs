@@ -9,6 +9,23 @@ import { parse, fail, guard, transact, targetSession, nextId, show } from "../se
 export default function sign(argv) {
   const { flags } = parse(argv, "sign");
   guard(() => {
+    // 强制签收（D9）：当事人明知还有没结清的，也要把这一期收掉。它带着标记留在案上：
+    // 此后不再往里交活，但账本上读得出「这不是一次干净的签收」。
+    if (flags.force && !flags.shelve) {
+      if (!flags.words) fail("强制签收要写下当事人那句原话：--words \"…\"");
+      const { doc } = transact(flags, (doc0) => {
+        const one = targetSession(doc0, flags);
+        if (one.closeKind) fail("这一期已经结束了：" + one.id);
+        const at = new Date().toISOString();
+        return {
+          k: "sign", s: one.id, title: one.title ?? one.goal?.text ?? "（没写名字的一期）",
+          words: String(flags.words), forced: true, by: "user", via: "cmd", at,
+        };
+      });
+      show(doc);
+      console.log("强制签收 · 这一期到此为止（还带着没结清的条目，标记留在账本上）：" + String(flags.words));
+      return;
+    }
     if (!flags.shelve)
       fail(
         "签收不在命令行做：打开面板（deed panel）在验收屏写下那句原话、按下「签收这一期」。\n" +

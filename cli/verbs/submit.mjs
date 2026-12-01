@@ -82,7 +82,7 @@ export default function submit(argv) {
         (doc0) => {
           const one = targetSession(doc0, flags);
           if (one.closeKind)
-            fail("这一期已经" + (one.closeKind === "signed" ? "签收" : "搁下") + "：账本不往回改；要接着做就记一轮，会话自己开新一期");
+            fail("这一期已经" + (one.closeKind === "signed" ? (one.sign?.forced ? "强制签收" : "签收") : "搁下") + "：账本不往回改；要接着做就记一轮，会话自己开新一期");
           // 清单到事件的那一半是纯的：给它清单、这一期的账本快照、以及这里量出来/跑出来的事实，
           // 它吐出 { events, refusals }。被拒的那一句仍在这个位置说出来——印、置退出码都是同一处。
           const outcome = planEvents({

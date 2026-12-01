@@ -165,8 +165,9 @@ test("a closed segment is one line of history, not a pile of rows", () => {
   };
   const text = draft(session);
   assert.doesNotMatch(text, /T1 判过的活/u, "已关闭段里的条目不再逐条画出来");
-  assert.match(text, /已关闭 1 段/u);
-  assert.match(text, /S01\.1 1/u, "那一行还得说清是哪一段、几条");
+  assert.match(text, /最近封存 · S01\.1/u, "最近封存的那一段还带着条目号");
+  assert.match(text, /T1/u, "带着的是号，不是那一行标题");
+  assert.doesNotMatch(text, /更早封存/u, "只有一段封存过：不必印更早那一行");
   assert.match(text, /T2 正在做/u);
   // 读回来只有开着的那些：文件里没有的东西，不该被当成"少了"。
   assert.deepEqual(parse(text).items.map((one) => one.id), ["T2"]);

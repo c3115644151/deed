@@ -191,9 +191,16 @@ export function draft(session) {
   const open = session.segments.filter((one) => one.closedAt == null);
   const closed = session.segments.filter((one) => one.closedAt != null);
   if (closed.length > 0) {
-    // 一行说清沉下去的：几条、哪几段。要看细节去 deed state 或账本，不在这份文件里。
-    const counts = closed.map((one) => one.id + " " + session.tasks.filter((task) => task.segment === one.id).length);
-    out.push("<!-- 已关闭 " + closed.length + " 段（不再过目）：" + counts.join(" · ") + " -->", "");
+    // 最近封存的那一段还带着条目名，更早的只留个数：清单一份一份往上长，
+    // 每份都从头列一遍已经封存的段，读的人就找不到当前这一段在哪里。
+    const last = closed[closed.length - 1];
+    const older = closed.slice(0, -1);
+    if (older.length > 0) {
+      const counts = older.map((one) => one.id + " " + session.tasks.filter((task) => task.segment === one.id).length);
+      out.push("<!-- 更早封存 " + older.length + " 段（不再过目）：" + counts.join(" · ") + " -->", "");
+    }
+    const mine = session.tasks.filter((task) => task.segment === last.id);
+    out.push("<!-- 最近封存 · " + last.id + "：" + (mine.length ? mine.map((task) => task.id).join(" ") : "一条都没有") + " -->", "");
   }
   for (const segment of open) {
     const tasks = session.tasks.filter((one) => one.segment === segment.id);

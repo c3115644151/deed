@@ -2,6 +2,7 @@
 // 纯重放：doc 与 ev 进，改 doc；不读盘、不看时钟。
 // 一个 kind 一个函数——加一类事实就是加一个函数，不改别人的分支。
 import { closeAt, endByShelve, endBySign, setGoal, setTitle } from "../../facts/session-state.mjs";
+import { MEANING, meaningOf } from "../../events/shape.mjs";
 
 
 import { noway } from "../../facts/errors.mjs";
@@ -59,11 +60,13 @@ export const HANDLERS = {
   },
   "sign": (doc, ev) => {
     const session = sessionOf(doc, ev);
+    // 强制签收（D9）：当事人明知还有没结清的，仍把这一期收掉——它带着标记留在案上。
+    const forced = meaningOf(ev) >= MEANING.forcedSign && ev.forced === true;
     const left = session.tasks.filter((one) => one.status === "todo" || one.status === "done");
-    if (left.length > 0) noway(`还有没结清的：${left.map((one) => `${one.id} ${one.status}`).join("、")}`);
-    // 谁按的这一下、从哪按的：命令行不给这条路，账本要读得出是人按的。
+    if (!forced && left.length > 0) noway(`还有没结清的：${left.map((one) => `${one.id} ${one.status}`).join("、")}`);
+    // 谁按的这一下、从哪按的：账本要读得出是人按的，还是人从命令行强的。
     setTitle(session, ev.title, ev.words);
-    endBySign(session, { words: ev.words, by: ev.by, via: ev.via, at: ev.at });
+    endBySign(session, { words: ev.words, by: ev.by, via: ev.via, at: ev.at, forced });
     closeAt(session, ev.at);
   },
   // 搁下：这一期不做了，理由留在账本上。它和签收的收场是两件事，不共用一段代码——
