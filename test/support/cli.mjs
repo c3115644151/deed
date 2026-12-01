@@ -127,7 +127,10 @@ export const addTask = (cwd, title, criteria, opts = {}) => {
   while (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
   // 标准只认「期望：」与「看：」两种写法：夹具给每一句补上前缀——用例里写的是"要看到什么"，
   // 不必让几百条都去改写法。
-  const wording = /^\s*(?:期望|看)\s*[：:]/u.test(criteria) ? criteria : "看：" + criteria;
+  const wording = /^\s*(?:期望|看)\s*[：:]/u.test(criteria)
+    ? criteria
+    : "看：" + criteria + "（命令退出 0）";
+  // 夹具里的一句话本来就是"跑一遍看结果"：补一个能指的东西，别让规矩把几百条用例都挡住。
   lines.push("", "- ? " + title, "  标准：" + wording);
   writePlan(cwd, lines.join("\n") + "\n");
   return opts.session ? deed(cwd, "submit", "--session", opts.session) : deed(cwd, "submit");

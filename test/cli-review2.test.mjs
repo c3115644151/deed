@@ -71,7 +71,7 @@ test("new work waits for the verdict in the next segment, and a brief only ages 
   freshPlan(cwd);
   const briefLines = readPlan(cwd).replace(/\s*$/u, "").split("\n");
   const briefAt = briefLines.findIndex((one) => /^## （/u.test(one));
-  writePlan(cwd, [...briefLines.slice(0, briefAt), "", "## ", "", "- ? 又想起一条", "  标准：看：也得做到"].join("\n") + "\n");
+  writePlan(cwd, [...briefLines.slice(0, briefAt), "", "## ", "", "- ? 又想起一条", "  标准：看：也得做到（命令退出 0）"].join("\n") + "\n");
   assert.equal(deed(cwd, "submit").status, 0);
   const session = fold(readEvents(cwd)).sessions[0];
   assert.equal(session.tasks.find((one) => one.id === "T2").segment, "S01.2", "送审之后的新活开下一段");
@@ -165,7 +165,7 @@ test("a frozen segment refuses work until the brief is withdrawn, and the withdr
   freshPlan(cwd);
   const frozenLines = readPlan(cwd).replace(/\s*$/u, "").split("\n");
   const frozenAt = frozenLines.findIndex((one) => /^## （/u.test(one));
-  writePlan(cwd, [...frozenLines.slice(0, frozenAt), "", "## ", "", "- ? 又想起一条", "  标准：看：跑得通"].join("\n") + "\n");
+  writePlan(cwd, [...frozenLines.slice(0, frozenAt), "", "## ", "", "- ? 又想起一条", "  标准：看：跑得通（命令退出 0）"].join("\n") + "\n");
   assert.equal(deed(cwd, "submit").status, 0, "新活不进冻结的段");
   assert.equal(dropTask(cwd, "T2", "不做了").status, 0, "放弃是记录，不是换字节");
   assert.equal(fold(readEvents(cwd)).sessions[0].tasks.find((one) => one.id === "T2").segment, "S01.2");
@@ -413,7 +413,7 @@ test("a period verdict that names a segment reopens it, and its items stay deliv
   freshPlan(cwd);
   const periodLines = readPlan(cwd).replace(/\s*$/u, "").split("\n");
   const periodAt = periodLines.findIndex((one) => /^## （/u.test(one));
-  writePlan(cwd, [...periodLines.slice(0, periodAt), "", "## ", "", "- ? 写 b", "  标准：看：b 在"].join("\n") + "\n");
+  writePlan(cwd, [...periodLines.slice(0, periodAt), "", "## ", "", "- ? 写 b", "  标准：看：b 在（命令退出 0）"].join("\n") + "\n");
   assert.equal(deed(cwd, "submit").status, 0);
   assert.equal(judgeHere(cwd, "S01.1").status, 0);
   deliverTask(cwd, "T2", "写了 b", { file: "core/b.mjs" });

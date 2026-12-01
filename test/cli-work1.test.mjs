@@ -116,7 +116,7 @@ test("a delivery that only removes a file still points at the change it made", (
   freshPlan(cwd);
   fs.writeFileSync(
     path.join(cwd, ".deed", "plan.md"),
-    ["# 这一期要做成什么", "把那份文件建出来，再删掉。", "", "- [x] T1 先把文件建出来", "  标准：看：它在", "  交付：建了 gone.md", "", "- [x] T2 再把它删掉", "  标准：看：它不在了", "  交付：gone.md 已删"].join("\n") + "\n",
+    ["# 这一期要做成什么", "把那份文件建出来，再删掉。", "", "- [x] T1 先把文件建出来", "  标准：看：它在（命令退出 0）", "  交付：建了 gone.md", "", "- [x] T2 再把它删掉", "  标准：看：它不在了（命令退出 0）", "  交付：gone.md 已删"].join("\n") + "\n",
   );
   const run = deed(cwd, "submit");
   assert.equal(run.status, 0, run.stderr);
@@ -139,7 +139,7 @@ test("taking a delivery back from the plan records the bytes too", () => {
   freshPlan(cwd);
   fs.writeFileSync(
     path.join(cwd, ".deed", "plan.md"),
-    ["# 这一期要做成什么", "先说一句要做的事。", "", "- [ ] T1 先说一句要做的事", "  标准：看：做完了", "  理由：这条交付是我手滑打进去的乱码"].join("\n") + "\n",
+    ["# 这一期要做成什么", "先说一句要做的事。", "", "- [ ] T1 先说一句要做的事", "  标准：看：做完了（命令退出 0）", "  理由：这条交付是我手滑打进去的乱码"].join("\n") + "\n",
   );
   const run = deed(cwd, "submit");
   assert.equal(run.status, 0, run.stderr);
@@ -316,6 +316,12 @@ test("a criterion has to say what to run or what to look at", () => {
   assert.equal(of("跑得通", "plain").status, 1, "谁都说不清怎么看的话也拒");
   assert.equal(of("看：", "hollow").status, 1, "冒号后面断了的也拒");
   assert.equal(of("看：我觉得没问题", "praise").status, 1, "只剩一句评价的也拒：评价由审查者下");
+  // 两份结论点过的三处：期望少了右半边、左边不是命令、看后面只有一句判断。
+  assert.equal(of("期望：跑得通 =>", "half").status, 1, "期望少一半也拒");
+  assert.equal(of("期望：跑得通 => 全绿", "notcmd").status, 1, "左边敲不出来也拒");
+  assert.equal(of("看：改好了", "judge").status, 1, "看后面只有一句判断也拒");
+  assert.equal(of("看：跑得通", "judge2").status, 1, "「跑得通」正是拒绝话术自己举的例子");
+  assert.equal(of("看：这一屏上不再出现「要重审」", "anchor").status, 0, "指得出屏上的字：过");
   assert.equal(of("期望：node --test test/cli-work1.test.mjs => 全绿", "ran").status, 0, "跑得出来：过");
   assert.equal(of("看：这一屏上不再出现「要重审」", "seen").status, 0, "看得出来的样子：过");
 });

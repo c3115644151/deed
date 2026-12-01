@@ -104,7 +104,7 @@ test("the last segment closed is not the end: the period judgement comes before 
   freshPlan(cwd);
   const draftLines = readPlan(cwd).replace(/\s*$/u, "").split("\n");
   const placeholder = draftLines.findIndex((one) => /^## （/u.test(one));
-  writePlan(cwd, [...draftLines.slice(0, placeholder), "", "## ", "", "- ? 乙", "  标准：看：能跑"].join("\n") + "\n");
+  writePlan(cwd, [...draftLines.slice(0, placeholder), "", "## ", "", "- ? 乙", "  标准：看：能跑（命令退出 0）"].join("\n") + "\n");
   assert.equal(deed(cwd, "submit").status, 0);
   assert.equal(judgeHere(cwd, "S01.1").status, 0);
   deliverTask(cwd, "T2", "node --test", { file: "b.mjs" });
@@ -330,7 +330,7 @@ test("a pass seals the segment, so later work opens a new one instead of making 
   freshPlan(cwd);
   const laterLines = readPlan(cwd).replace(/\s*$/u, "").split("\n");
   const laterAt = laterLines.findIndex((one) => /^## （/u.test(one));
-  writePlan(cwd, [...laterLines.slice(0, laterAt), "", "## ", "", "- ? 再改一处", "  标准：看：还是一样"].join("\n") + "\n");
+  writePlan(cwd, [...laterLines.slice(0, laterAt), "", "## ", "", "- ? 再改一处", "  标准：看：还是一样（命令退出 0）"].join("\n") + "\n");
   assert.equal(deed(cwd, "submit").status, 0);
   assert.equal(deliverTask(cwd, "T2", "又跑一遍", { file: "core/fold.mjs" }).status, 0);
   const state = deed(cwd, "state");
@@ -485,7 +485,7 @@ test("a period can be force-signed with its mark, and then takes no more work", 
   const cwd = workspace("force-sign");
   deed(cwd, "init", "--said", "开始");
   assert.equal(deed(cwd, "plan").status, 0);
-  fs.writeFileSync(path.join(cwd, ".deed", "plan.md"), "# 这一期要做成什么\n\n## 段\n- ? 没做完的事\n  标准：看：跑得通\n", "utf8");
+  fs.writeFileSync(path.join(cwd, ".deed", "plan.md"), "# 这一期要做成什么\n\n## 段\n- ? 没做完的事\n  标准：看：跑得通（命令退出 0）\n", "utf8");
   assert.equal(deed(cwd, "submit").status, 0, "一条没做的条目开出了这一段");
 
   // 不写那句话就不收：账本上要留着当事人自己说的那一句。
