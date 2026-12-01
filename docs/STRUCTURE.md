@@ -35,6 +35,7 @@
 | `cli/review/period-answer.mjs` | cli/review/period-answer.mjs |
 | `cli/review/period-sheet.mjs` | cli/review/period-sheet.mjs |
 | `cli/review/period.mjs` | cli/review/period.mjs |
+| `cli/review/rebut.mjs` | cli/review/rebut.mjs |
 | `cli/review/refusal.mjs` | cli/review/refusal.mjs |
 | `cli/review/results.mjs` | cli/review/results.mjs |
 | `cli/review/route.mjs` | cli/review/route.mjs |
@@ -55,6 +56,7 @@
 | `cli/spec.mjs` | 一个动词认哪些开关，只有这一处说。parse 拿它拒掉拼错的开关，帮助也拿它排版 |
 | `cli/submit-body.mjs` | cli/submit-body.mjs |
 | `cli/submit/claims.mjs` | cli/submit/claims.mjs |
+| `cli/submit/criterion.mjs` | cli/submit/criterion.mjs |
 | `cli/submit/delivery.mjs` | cli/submit/delivery.mjs |
 | `cli/submit/echo.mjs` | cli/submit/echo.mjs |
 | `cli/submit/entries.mjs` | cli/submit/entries.mjs |
@@ -62,6 +64,7 @@
 | `cli/submit/forfeit.mjs` | cli/submit/forfeit.mjs |
 | `cli/submit/gate.mjs` | cli/submit/gate.mjs |
 | `cli/submit/numbers.mjs` | cli/submit/numbers.mjs |
+| `cli/submit/path-of.mjs` | cli/submit/path-of.mjs |
 | `cli/submit/orders.mjs` | cli/submit/orders.mjs |
 | `cli/decide/rows.mjs` | decide/rows |
 | `cli/decide/write.mjs` | decide/write |
@@ -103,6 +106,7 @@
 | `core/events/review-brief.mjs` | events/review-brief |
 | `core/events/review-decision.mjs` | events/review-decision |
 | `core/events/review-log.mjs` | events/review-log |
+| `core/events/review-rebut.mjs` | events/review-rebut |
 | `core/events/review-results.mjs` | events/review-results |
 | `core/events/segment.mjs` | events/segment |
 | `core/events/session.mjs` | events/session |
