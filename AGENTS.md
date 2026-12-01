@@ -11,7 +11,8 @@
 - 行为先写 `docs/DESIGN.md`（唯一权威），再动代码。
 - 零运行时依赖，Node ≥ 22 纯 ESM；层只往下依赖：`core → {}`、`lib → core`、`board → {core,lib}`、`cli → {core,lib,board}`。
 - 写操作先重放后追加（`lib/store.mjs` 与 `cli/session/write.mjs`）；一切判断只在 `core/` 算，面板、命令与文档都不另立一份。
-- 改 `core/`、`lib/`、`cli/`、`board/` 跑全量 `npm test`；改面板真开一次页面看。数字要能复核。
+- 改完先 `npm run test:fast`：它先对每个测试文件 `node --check`（两秒挡住语法错），再按 import 反推这一次真正会碰到的用例（今天三次把正则改坏，都是靠一次 8 分钟的全量才发现）。碰到太宽会自动退回全量。
+- 全量 `npm test` 只在两种时候跑：发清单前、推送前。改面板真开一次页面看。数字要能复核。
 - 改文件用定位替换，别整文件覆盖。结论靠验证，不靠叙述。
 - 加动词三处一起改：`cli/spec.mjs`、`cli/verbs/<动词>.mjs`、`cli/deed.mjs`。
 
