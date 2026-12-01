@@ -6,7 +6,7 @@ import { pointsAt } from "../../core/events/work-done.mjs";
 import { onTheSheet } from "../../core/facts/sheet.mjs";
 import { refuse } from "./refusal.mjs";
 import { underReview } from "../../core/policy/phrase/segment.mjs";
-import { notYet } from "../../core/policy/gate/queued.mjs";
+import { queuedRefusal, notYet } from "../../core/policy/gate/queued.mjs";
 import { alreadyDelivered } from "./redelivery.mjs";
 
 export const deliver = (ctx, item, task) => {
@@ -24,7 +24,9 @@ export const deliver = (ctx, item, task) => {
   if (task.status === "todo" && home && onTheSheet(one, task.segment, task.id)) refuse(underReview(task.segment));
   if (!take)
     refuse(item.id + " 在段 " + task.segment + " 里，还没有收活的那一段：先在清单里排一段，或者等这一段关上");
-  if (home && home.plannedAt !== null && take.id !== task.segment) refuse(notYet(task.segment, take.id));
+  // 排队那一段拒不拒，问 policy 那一份（这里原来自己又写了一遍条件，与写侧的门各说各话）。
+  const queued = queuedRefusal(task, home, one);
+  if (queued) refuse(queued);
   if (!item.claim) refuse(item.id + " 勾上了，但没有写一行 交付：——勾上就是交付，得写清跑了什么、结果几比几");
   // 一条交付总要指着点什么，否则就是一条谁也核不了的空话。指着什么有两种：
   //   1. 这一批真的量到了改动（改了一个文件、或删了一个文件——删也算动）；
