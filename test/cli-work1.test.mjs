@@ -314,6 +314,8 @@ test("a criterion has to say what to run or what to look at", () => {
   assert.match(bare.stdout + bare.stderr, /只认两种写法/u);
   assert.match(bare.stdout + bare.stderr, /期望：/u, "告诉它该写成什么");
   assert.equal(of("跑得通", "plain").status, 1, "谁都说不清怎么看的话也拒");
+  assert.equal(of("看：", "hollow").status, 1, "冒号后面断了的也拒");
+  assert.equal(of("看：我觉得没问题", "praise").status, 1, "只剩一句评价的也拒：评价由审查者下");
   assert.equal(of("期望：node --test test/cli-work1.test.mjs => 全绿", "ran").status, 0, "跑得出来：过");
   assert.equal(of("看：这一屏上不再出现「要重审」", "seen").status, 0, "看得出来的样子：过");
 });
