@@ -1000,10 +1000,12 @@ test("every screen carries a box to find a number by", () => {
 });
 
 // 一段走过几十条之后，「已完成」不该再把要做的那一条推远：折起来，号还在。
-test("a settled group folds its rows but keeps their numbers", () => {
+// 做完的条目要逐条摆出来：折成一行号码之后，屏上只剩「还没做的」，
+// 一段做过什么要按三次才看得见（人就是这么说的）。只有「撤回或放弃」值得收成一行。
+test("a settled group shows its rows, and only the abandoned one folds", () => {
   const html = render();
-  assert.match(html, /<details class="tfold" data-group="settled"><summary class="tgroup">已完成 · \d+ 条/);
-  assert.match(html, /<details class="tfold" data-group="settled"><summary class="tgroup">已完成 · \d+ 条 · T\d+/);
+  assert.match(html, /<p class="tgroup" data-group="settled">已完成 · \d+ 条<\/p>/, "已完成那一组是铺开的");
+  assert.doesNotMatch(html, /<details class="tfold" data-group="settled">/, "不再折成一行号码");
 });
 
 // 一百多条之后靠滚动找人不行：键盘那几下要在，而且提示得挂在目录条上，不然没人知道有。

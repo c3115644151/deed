@@ -366,6 +366,7 @@ h1, h2, h3 { scroll-margin-top: 96px; }
 .tundone { font-family: var(--mono); font-size: 8.5px; color: var(--fail); border: 1px dashed currentColor; padding: 0 5px; }
 .tbatch { font-family: var(--mono); font-size: 8.5px; color: var(--warn); border: 1px dotted currentColor; padding: 0 5px; }
 .tfiles { grid-column: 3 / -1; font-family: var(--mono); font-size: 9px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tgist { grid-column: 1 / -1; padding-left: 22px; font-size: 11px; line-height: 1.45; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tbody { padding: 2px 13px 12px 13px; border-top: 1px dashed var(--line2); background: var(--sunk); }
 .crit { margin: 0; font-size: 12.5px; line-height: 1.5; }
 .proofs { list-style: none; margin: 0; padding: 0; }

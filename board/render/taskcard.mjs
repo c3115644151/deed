@@ -26,11 +26,18 @@ export function taskRow(task, zone, anchors, session) {
   const files =
     task.files.length > 0
       ? task.files.join("  ")
-      : pins > 0
-        ? "没声明路径 · 交付记下 " + pins + " 个"
-        : "未声明路径";
+      : task.status === "done" || task.status === "accepted"
+        ? ""
+        : pins > 0
+          ? "没声明路径 · 交付记下 " + pins + " 个"
+          : "未声明路径";
   const last = task.evidence[task.evidence.length - 1];
   const batched = Boolean(last && last.batch);
+  // 一行摘要：做了什么、看哪里。不点开也能读出这条活的结果——
+  // 只有标题的清单，读完还是不知道它到底做成了什么。
+  const gist = last
+    ? String(last.claim).replace(/^交付：/u, "").split(String.fromCharCode(10))[0].slice(0, 96)
+    : "";
   const judged = judgementOf(session, task);
   return (
     '<details class="task" data-status="' + task.status + '" data-q="' + esc((task.id + " " + task.title).toLowerCase()) + '">' +
@@ -38,7 +45,11 @@ export function taskRow(task, zone, anchors, session) {
     '<span class="led ' + (LED[task.status] ?? "") + '"></span>' +
     '<span class="tid">' + esc(task.id) + "</span>" +
     '<span class="ttitle">' + esc(task.title) + "</span>" +
-    '<span class="tmeta"><span class="tstate">' + (STATUS_WORD[task.status] ?? "") + "</span>" +
+    '<span class="tmeta">' +
+    (task.status === "accepted" ? "" :
+      task.status === "done" && judged && !judged.outgrown && !judged.voidedAt
+        ? '<span class="tstate">已交付</span>'
+        : '<span class="tstate">' + (STATUS_WORD[task.status] ?? "") + "</span>") +
     (pins === 0 ? "" : '<span class="tpins">' + pins + " 份" + "</span>") +
     (batched ? '<span class="tbatch">同批</span>' : "") +
     ((task.undone && task.undone.length > 0) ? '<span class="tundone">撤 ' + task.undone.length + "</span>" : "") +
@@ -46,9 +57,9 @@ export function taskRow(task, zone, anchors, session) {
     (judged && !judged.outgrown && !judged.voidedAt
       ? '<span class="tjudge ' + (judged.verdict === "met" ? "ok" : "no") + '">' + (judged.verdict === "met" ? "判过" : "没过") + "</span>"
       : "") +
-    (task.order === null || task.order === undefined ? "" : '<span class="torder">先 ' + task.order + "</span>") +
     "</span>" +
     '<span class="tfiles">' + esc(files) + "</span>" +
+    (gist ? '<span class="tgist">' + esc(gist) + "</span>" : "") +
     "</summary>" +
     '<div class="tbody">' +
     (task.topic
