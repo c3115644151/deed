@@ -19,7 +19,6 @@
 
 import { openBatch } from "./submit/prologue.mjs";
 import { declareSections } from "./submit/numbers.mjs";
-import { placeOrders } from "./submit/orders.mjs";
 import { addNew } from "./submit/entries.mjs";
 import { identify } from "./submit/subject.mjs";
 import { revise } from "./submit/standards.mjs";
@@ -48,7 +47,6 @@ const one = (ctx, item) => {
 const build = (input) => {
   const ctx = openBatch(input);
   declareSections(ctx);
-  placeOrders(ctx);
   for (const item of ctx.plan.items) {
     const mark = checkpoint(ctx);
     try {

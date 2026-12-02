@@ -1,10 +1,12 @@
 // policy/task: 条目的查询与排序——这一期有哪些、各在什么状态、上一次交给了什么。
 
 
-// 清单、状态与面板印的顺序是同一件事：先按条目自己写的「先后」，没写的排在后面，
-// 其余的按写下的次序。顺序只是读起来的样子，它不进门、也不进结论。
+// 清单、状态与面板印的顺序是同一件事：先按编号（T1 < T2 < T10）。
+// 旧账本里带 order 的条目仍按那个数排——那是当年写下的先后，读得回来；
+// 新条目不再领号：顺序就是清单的行序，账本不记「它排第几」。
+export const numberOf = (id) => Number(String(id).replace(/^\D+/u, "")) || 0;
 export const byOrder = (tasks) =>
-  [...tasks].sort((a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER));
+  [...tasks].sort((a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER) || numberOf(a.id) - numberOf(b.id) || a.id.localeCompare(b.id));
 
 
 export const tasksIn = (session, segment) =>

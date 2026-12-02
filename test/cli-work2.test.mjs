@@ -432,7 +432,7 @@ test("the order of the rows is the order the work happens in", () => {
   assert.match(draft, /- \[ \] T1 先做的事/u);
   assert.ok(draft.indexOf("- [ ] T1 先做的事") < draft.indexOf("- [ ] T2 后做的事"), "草稿按账本里的位置印，不按编号印");
 
-  // 把两条换个位置：账本里落 task.order，最后那条交付先做。
+  // 把两条换个位置：账本一个字不动（顺序是清单的事），下一步跟着清单走。
   // 草稿按状态分组印，所以不能拿「两条挨着」去换——按条目整块挪。
   const now = readPlan(cwd);
   const blockOf = (id) => {
@@ -454,15 +454,16 @@ test("the order of the rows is the order the work happens in", () => {
   lines.splice(one.at + 2, 0, one.text);
   writePlan(cwd, lines.join("\n"));
   const reordered = deed(cwd, "submit");
-  assert.equal(reordered.status, 0, reordered.stderr);
-  assert.ok(kinds(cwd).filter((one) => one === "task.order").length >= 1, "换位置要落 task.order");
+  assert.equal(reordered.status, 1, "只挪了行：账本无可记");
+  assert.match(reordered.stderr, /没有要落的改动/);
+  assert.equal(kinds(cwd).filter((one) => one === "task.order").length, 0, "换位置不是一次改动");
   const after = deed(cwd, "state");
   assert.ok(
-    after.stdout.indexOf("T2 后做的事") < after.stdout.indexOf("T1 先做的事"),
-    "state 的次序跟着清单里的位置走",
+    after.stdout.indexOf("T1 先做的事") < after.stdout.indexOf("T2 后做的事"),
+    "state 按编号印：顺序不在账本里，它没有别的依据",
   );
   const step = deed(cwd, "state");
-  assert.match(step.stdout, /下一步 · agent · 交付：T2 · 后做的事/u);
+  assert.match(step.stdout, /下一步 · agent · 交付：T1 · 先做的事/u, "下一步按编号挑，不按文件里挪过的位置");
 });
 
 

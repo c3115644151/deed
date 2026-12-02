@@ -372,48 +372,31 @@ test("adding an entry does not swallow the paths waiting to be delivered", () =>
 });
 
 // T140：完成一条不该让后面每条都落一条先后——先后只在相对次序真变了时才写。
-test("finishing entries writes no order records until the rows are really reordered", () => {
-  const cwd = workspace("order-noise");
+test("the row order is the plan file's business: no entry ever carries a position", () => {
+  const cwd = workspace("order-gone");
   deed(cwd, "init", "--said", "开始", "--review", "core/**");
-  const rows = ["一", "二", "三", "四", "五"];
-  for (const name of rows) addTask(cwd, "做" + name, "跑得通");
-  const countOrders = () => readEvents(cwd).filter((one) => one.k === "task.order").length;
+  for (const name of ["一", "二", "三"]) addTask(cwd, "做" + name, "跑得通");
   const orders = () => fold(readEvents(cwd)).sessions[0].tasks.map((one) => one.order);
-  // 号是稀疏的（1,2,1024…）：要紧的是递增，不是某几个具体数字。
-  const asc = (list) => list.every((one, at) => at === 0 || one > list[at - 1]);
-  assert.ok(asc(orders()), "新条目各带一个位置，写在 task.add 上，而且递增");
-  // 依次做完前三条：每做完一条，后面那些条目的位置都不该被重写。
-  for (let at = 0; at < 3; at += 1) {
-    deliverTask(cwd, "T" + (at + 1), "做完" + rows[at] + "：node --test 1/1");
-    assert.equal(countOrders(), 0, "做完第 " + (at + 1) + " 条没有连累后面");
-  }
-  assert.ok(asc(orders()), "位置原样留着，不因为前面空出来就往前挪");
-  // 真把两条没做完的上下调换：只有这两条换到数字。
+  assert.deepEqual(orders(), [null, null, null], "新条目不再领号：位置由清单的行序回答");
+  deliverTask(cwd, "T1", "做完一：node --test 1/1");
+  assert.equal(readEvents(cwd).filter((one) => one.k === "task.order").length, 0, "做完一条不落位置记录");
+  // 把没做完的两条上下调换：账本一个字不动，顺序只在清单里。
   const lines = readPlan(cwd).split(/\r?\n/u);
-  const startOf = (id) => lines.findIndex((one) => one.startsWith("- [ ] " + id + " "));
-  const blockOf = (at) => {
-    let end = at + 1;
-    while (end < lines.length && !lines[end].startsWith("- [")) end += 1;
-    return lines.slice(at, end);
-  };
-  const a0 = startOf("T4");
-  const b0 = startOf("T5");
-  assert.ok(a0 >= 0 && b0 >= 0, "两条都还在待办里");
-  const a = blockOf(a0);
-  const b = blockOf(b0);
-  // 先把靠前的那块删掉再插：下标会变，从后往前改。
-  lines.splice(b0, b.length, ...a);
-  lines.splice(a0, a.length, ...b);
+  const at2 = lines.findIndex((one) => one.startsWith("- [ ] T2 "));
+  const at3 = lines.findIndex((one) => one.startsWith("- [ ] T3 "));
+  assert.ok(at2 >= 0 && at3 > at2, "两条都还在待办里");
+  const block = (from) => { let to = from + 1; while (to < lines.length && !lines[to].startsWith("- [")) to += 1; return lines.slice(from, to); };
+  const b2 = block(at2);
+  const b3 = block(at3);
+  lines.splice(at3, b3.length, ...b2);
+  lines.splice(at2, b2.length, ...b3);
   writePlan(cwd, lines.join("\n"));
   const moved = deed(cwd, "submit");
-  assert.equal(moved.status, 0, moved.stderr);
-  // 稀疏发号下，相邻两条互换常常一条都不用落：原来的号本来就挨着，次序自己就对了。
-  assert.ok(countOrders() <= 2, "调换两条最多落两条，不做整段重排");
-  const after = fold(readEvents(cwd)).sessions[0].tasks;
-  const order = (id) => after.find((one) => one.id === id).order;
-  assert.ok(order("T5") < order("T4"), "T5 挪到前面");
-  assert.equal(order("T1"), orders()[0], "做完的不动");
-});
+  assert.equal(moved.status, 1, "只挪了两行：账本无可记");
+  assert.match(moved.stderr, /没有要落的改动/, "顺序不在账本里，挪行不是一次改动");
+  assert.equal(readEvents(cwd).filter((one) => one.k === "task.order").length, 0, "调换两行也不记账：那是排版");
+  assert.deepEqual(fold(readEvents(cwd)).sessions[0].tasks.map((one) => one.order), [null, null, null], "账本里没有位置这回事");
+  });
 
 // 清单里四组（在做 / 等着 / 交过 / 不做了）之间空一行：挨着写就分不出哪几条是交过的。
 test("the plan puts a blank line between the groups", () => {

@@ -17,11 +17,7 @@ export const identify = (ctx, item) => {
   // 标题是能改的：把黑话换成人话，落一条 task.title，旧说法留在账本历史里。
   // 标准不能改：做法变了就新开一条，旧的说清为什么不做了。
   if (item.title && item.title !== task.title) ctx.specs.push({ k: "task.title", s: one.id, id: item.id, title: item.title });
-  // 位置是能改的：把行挪个地方再 submit，就落一条 task.order。
-  // 位置在段内算，不跨段——同段里谁先做是一件事，跨段是另一件事。
-  // 已封存的段里的条目不再改：那一段的事实已经定下来了，事后重排只是噪音。
-  const home = one.segments.find((seg) => seg.id === task.segment);
-  const wanted = home && home.closedAt === null ? (ctx.planOf.get(task.segment)?.assigned.get(item.id) ?? null) : null;
-  if (wanted !== null && wanted !== (task.order ?? null)) ctx.specs.push({ k: "task.order", s: one.id, id: item.id, order: wanted });
+  // 位置不再是账本里的事实：顺序就是清单的行序（谁先做由那份文件回答）。
+  // 账本只记「这条活是什么、交了什么」，不记「它排第几」——挪一行是排版，不是决定。
   return task;
 };

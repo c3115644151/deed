@@ -5,7 +5,6 @@
 // 纯的：号与段表都在 ctx 上，不读盘。
 import { badCriterion } from "./criterion.mjs";
 import { refuse } from "./refusal.mjs";
-import { slotFor } from "./orders.mjs";
 import { sectionTarget } from "./numbers.mjs";
 
 export const addNew = (ctx, item) => {
@@ -36,7 +35,6 @@ export const addNew = (ctx, item) => {
     ...(item.background === undefined ? {} : { background: item.background }),
     ...(item.topic === undefined ? {} : { topic: item.topic }),
     segment: sectionTarget(ctx, item),
-    order: slotFor(ctx, item),
   });
   ctx.mentioned.add(id);
   return true;

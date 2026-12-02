@@ -25,8 +25,6 @@ export const checkpoint = (ctx) => ({
   topNumber: ctx.topNumber,
   mentioned: new Set(ctx.mentioned),
   bySection: new Map(ctx.bySection),
-  usedOrders: new Set(ctx.usedOrders),
-  planOf: new Map(ctx.planOf),
 });
 
 export const rewind = (ctx, mark) => {
@@ -35,8 +33,6 @@ export const rewind = (ctx, mark) => {
   ctx.topNumber = mark.topNumber;
   ctx.mentioned = mark.mentioned;
   ctx.bySection = mark.bySection;
-  ctx.usedOrders = mark.usedOrders;
-  ctx.planOf = mark.planOf;
 };
 
 // 一条落不下去：where 说它在清单的哪一条（收尾三查是整批级的，没有位置）。

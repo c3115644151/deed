@@ -64,10 +64,8 @@
 | `cli/submit/forfeit.mjs` | cli/submit/forfeit.mjs |
 | `cli/submit/gate.mjs` | cli/submit/gate.mjs |
 | `cli/submit/numbers.mjs` | cli/submit/numbers.mjs |
-| `cli/submit/orders.mjs` | cli/submit/orders.mjs |
 | `cli/decide/rows.mjs` | decide/rows |
 | `cli/decide/write.mjs` | decide/write |
-| `cli/submit/spread.mjs` | 次序变了之后怎么发号——保住尽量多的旧号，只给真挪了的那几条取中点 |
 | `cli/submit/prologue.mjs` | cli/submit/prologue.mjs |
 | `cli/submit/redelivery.mjs` | cli/submit/redelivery.mjs |
 | `cli/submit/refusal.mjs` | cli/submit/refusal.mjs |

@@ -31,7 +31,5 @@ export const openBatch = (input) => {
     seq: firstNumber,
     // 这一批逐条判下来落不下去的那几条：收齐了一次报全，别一条一条试。
     problems: [],
-    usedOrders: new Set(),
-    planOf: new Map(),
-  };
+      };
 };
