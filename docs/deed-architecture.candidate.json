@@ -2,8 +2,8 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "deed：五层各做一件事",
-    "subtitle": "底上是账本，中间是判断，外面是三个入口；体检报现状，观测证机制。每条连线都标了它运的是哪一类东西。",
+    "title": "deed：规则执行层",
+    "subtitle": "每条机制替 AGENTS.md 里的一句话：能判的做成闸，判不了的留在文档里。三条主线各对一条真实失败，底下是一本只追加的账。",
     "output": "docs/deed-architecture.html",
     "quality_profile": "standard",
     "locale": "zh-CN",
@@ -14,237 +14,216 @@
       "url": "https://github.com/c3115644151/deed",
       "provider": "github",
       "link_mode": "web",
-      "revision": "29b75f4ab7a256de345af3d7705095a8a26a1361"
+      "revision": "1e75747d6802a39737a46bed4bc9a9edfb76097d"
     }
   },
   "components": [
     {
-      "id": "trace",
-      "type": "database",
-      "label": "命令轨迹",
-      "sublabel": "970 次调用 · 970 行 jsonl",
-      "tag": "只记量，不写结论",
+      "id": "src",
+      "type": "external",
+      "label": "AGENTS.md 里常写的那几句",
+      "sublabel": "改完跑测试 · 做完要有人判 · 先写计划",
+      "tag": "deed 只把能判的那几条变成形状",
       "pos": [
-        130,
-        80
+        290,
+        56
       ],
       "size": [
-        230,
-        78
+        460,
+        62
       ],
       "sources": [
         {
-          "path": "cli/trace.mjs",
+          "path": "lib/words.mjs",
           "line": 1
         }
       ]
     },
     {
-      "id": "report",
-      "type": "frontend",
-      "label": "debug 报告",
-      "sublabel": "调用 · 退出码 · 耗时 · 没出现过的",
-      "tag": "答「用了什么」",
-      "pos": [
-        410,
-        80
-      ],
-      "size": [
-        230,
-        78
-      ],
-      "sources": [
-        {
-          "path": "cli/verbs/debug.mjs",
-          "line": 29
-        }
-      ]
-    },
-        {
-      "id": "checks",
-      "type": "security",
-      "label": "体检表",
-      "sublabel": "默认 4 条 · 其余 --all",
-      "tag": "项目级能力",
-      "pos": [
-        130,
-        280
-      ],
-      "size": [
-        230,
-        78
-      ],
-      "sources": [
-        {
-          "path": "core/checks.mjs",
-          "line": 1
-        }
-      ]
-    },
-    {
-      "id": "snapshot",
-      "type": "database",
-      "label": "目录快照",
-      "sublabel": "行数 · 分支 · 依赖 · 地图",
-      "tag": "盘上是什么样",
-      "pos": [
-        410,
-        280
-      ],
-      "size": [
-        230,
-        78
-      ],
-      "sources": [
-        {
-          "path": "lib/tree.mjs",
-          "line": 1
-        }
-      ]
-    },
-    {
-      "id": "cli",
-      "type": "frontend",
-      "label": "命令行",
-      "sublabel": "15 个动词 · answer 在终端",
-      "tag": "翻译，不做判断",
-      "pos": [
-        120,
-        480
-      ],
-      "size": [
-        230,
-        84
-      ],
-      "sources": [
-        {
-          "path": "cli/deed.mjs",
-          "line": 37
-        }
-      ]
-    },
-    {
-      "id": "board",
-      "type": "frontend",
-      "label": "面板",
-      "sublabel": "12 个闸 · 人按的都在这里",
-      "tag": "翻译，不做判断",
-      "pos": [
-        390,
-        480
-      ],
-      "size": [
-        230,
-        84
-      ],
-      "sources": [
-        {
-          "path": "board/gates.mjs",
-          "line": 1
-        }
-      ]
-    },
-    {
-      "id": "host",
+      "id": "d-say",
       "type": "messagebus",
-      "label": "宿主钩子",
-      "sublabel": "每轮问一次 due · 每 2 秒看账本尾",
-      "tag": "接别人的进程",
+      "label": "原文",
+      "sublabel": "一轮一行，人说什么就是什么",
+      "tag": "先落下来",
       "pos": [
-        660,
-        480
+        90,
+        190
       ],
       "size": [
-        230,
-        84
+        250,
+        74
       ],
       "sources": [
         {
-          "path": "adapters/dsh/index.js",
+          "path": "cli/verbs/say.mjs",
           "line": 1
         }
       ]
     },
     {
-      "id": "gate",
-      "type": "backend",
-      "label": "写入闸",
-      "sublabel": "transact · 重放一遍再落盘",
-      "tag": "唯一能拒 · 按事件定义校验",
+      "id": "d-box",
+      "type": "database",
+      "label": "四格",
+      "sublabel": "主线 / 已定 / 未定 / 已否",
+      "tag": "痕迹 · 写不写随人",
       "pos": [
-        930,
-        480
+        90,
+        300
       ],
       "size": [
-        220,
-        84
+        250,
+        74
       ],
       "sources": [
         {
-          "path": "cli/session/write.mjs",
-          "line": 81
-        }
-      ]
-    },
-    {
-      "id": "can",
-      "type": "backend",
-      "label": "能不能",
-      "sublabel": "审不审 · 判不判 · 差什么",
-      "tag": "判断 · review/sign/gate",
-      "pos": [
-        120,
-        680
-      ],
-      "size": [
-        230,
-        78
-      ],
-      "sources": [
-        {
-          "path": "core/policy/review/gate.mjs",
+          "path": "core/events/decide.mjs",
           "line": 1
         }
       ]
     },
     {
-      "id": "who",
-      "type": "backend",
-      "label": "谁该动",
-      "sublabel": "下一步 · 一个人一句话一条命令",
-      "tag": "判断 · step/16 份",
+      "id": "d-brief",
+      "type": "frontend",
+      "label": "重载",
+      "sublabel": "几十行读完这一轮定了什么",
+      "tag": "痕迹 · 不必翻原文",
+      "pos": [
+        90,
+        410
+      ],
+      "size": [
+        250,
+        74
+      ],
+      "sources": [
+        {
+          "path": "cli/verbs/brief.mjs",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "e-check",
+      "type": "security",
+      "label": "合格标准",
+      "sublabel": "这个项目怎么算合格：一句命令",
+      "tag": "闸的前置 · 项目自己说",
       "pos": [
         390,
-        680
+        190
       ],
       "size": [
-        230,
-        78
+        250,
+        74
       ],
       "sources": [
         {
-          "path": "core/policy/step.mjs",
+          "path": "cli/verbs/project.mjs",
           "line": 1
         }
       ]
     },
     {
-      "id": "say",
-      "type": "backend",
-      "label": "该说什么",
-      "sublabel": "每种状态那一句 · 0 个 if",
-      "tag": "话术 · phrase/7 份",
+      "id": "e-plan",
+      "type": "frontend",
+      "label": "清单",
+      "sublabel": "一条活：标题 / 标准 / 依据",
+      "tag": "闸 · 没清单开不了段",
       "pos": [
-        660,
-        680
+        390,
+        300
       ],
       "size": [
-        230,
-        78
+        250,
+        74
       ],
       "sources": [
         {
-          "path": "core/policy/phrase/index.mjs",
+          "path": "cli/plan.mjs",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "e-do",
+      "type": "backend",
+      "label": "交付",
+      "sublabel": "哪几个文件动了 + 当场跑出来的结果",
+      "tag": "闸 · 没证据过不去",
+      "pos": [
+        390,
+        410
+      ],
+      "size": [
+        250,
+        74
+      ],
+      "sources": [
+        {
+          "path": "core/policy/gate/write.mjs",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "a-sheet",
+      "type": "frontend",
+      "label": "审查清单",
+      "sublabel": "这一段审什么，发给一双手",
+      "tag": "闸 · 没结论关不了段",
+      "pos": [
+        690,
+        190
+      ],
+      "size": [
+        250,
+        74
+      ],
+      "sources": [
+        {
+          "path": "cli/review/segment-sheet.mjs",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "a-verdict",
+      "type": "security",
+      "label": "结论",
+      "sublabel": "每条标准一个判定",
+      "tag": "闸 · 交付的人不能判",
+      "pos": [
+        690,
+        300
+      ],
+      "size": [
+        250,
+        74
+      ],
+      "sources": [
+        {
+          "path": "board/gate/judgement.mjs",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "a-sign",
+      "type": "backend",
+      "label": "签收",
+      "sublabel": "一句原话，人按的那一下",
+      "tag": "闸 · 只在面板上",
+      "pos": [
+        690,
+        410
+      ],
+      "size": [
+        250,
+        74
+      ],
+      "sources": [
+        {
+          "path": "board/gate/sign.mjs",
           "line": 1
         }
       ]
@@ -253,15 +232,15 @@
       "id": "log",
       "type": "database",
       "label": "账本",
-      "sublabel": ".deed/log/YYYY-MM.jsonl · 只追加",
-      "tag": "唯一事实",
+      "sublabel": ".deed/log/YYYY-MM.jsonl · 一次动作一行 · 只追加",
+      "tag": "唯一事实：状态全从它算出来",
       "pos": [
-        100,
-        880
+        90,
+        560
       ],
       "size": [
-        230,
-        84
+        850,
+        64
       ],
       "sources": [
         {
@@ -271,39 +250,18 @@
       ]
     },
     {
-      "id": "events",
-      "type": "backend",
-      "label": "事件定义",
-      "sublabel": "34 种 · 一行一个含义版本",
-      "tag": "事实层 · events/18 份",
+      "id": "l-facts",
+      "type": "database",
+      "label": "事实层",
+      "sublabel": "只记不改",
+      "tag": "事件 + 重放 + 当前",
       "pos": [
-        960,
-        880
+        90,
+        690
       ],
       "size": [
-        230,
-        84
-      ],
-      "sources": [
-        {
-          "path": "core/events/index.mjs",
-          "line": 1
-        }
-      ]
-    },
-    {
-      "id": "replay",
-      "type": "backend",
-      "label": "重放",
-      "sublabel": "一条有序 pass · 1132→19 行外壳",
-      "tag": "事实层 · replay/16 份",
-      "pos": [
-        380,
-        880
-      ],
-      "size": [
-        230,
-        84
+        195,
+        66
       ],
       "sources": [
         {
@@ -313,230 +271,281 @@
       ]
     },
     {
-      "id": "facts",
+      "id": "l-policy",
       "type": "backend",
-      "label": "当前事实",
-      "sublabel": "一期几段 · 每条什么状态",
-      "tag": "事实层 · facts/15 份",
+      "label": "判断层",
+      "sublabel": "只算不写",
+      "tag": "能不能 / 谁动 / 说什么",
       "pos": [
-        660,
-        880
+        300,
+        690
       ],
       "size": [
-        220,
-        84
+        195,
+        66
       ],
       "sources": [
         {
-          "path": "core/facts/task.mjs",
+          "path": "core/policy/gates.mjs",
           "line": 1
         }
+      ]
+    },
+    {
+      "id": "l-chan",
+      "type": "frontend",
+      "label": "执行层",
+      "sublabel": "只翻译与拦",
+      "tag": "命令 / 面板 / 钩子",
+      "pos": [
+        510,
+        690
+      ],
+      "size": [
+        195,
+        66
+      ],
+      "sources": [
+        {
+          "path": "cli/deed.mjs",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "l-checks",
+      "type": "security",
+      "label": "体检层",
+      "sublabel": "只报不拦",
+      "tag": "默认 3 条 · 其余 --all",
+      "pos": [
+        720,
+        690
+      ],
+      "size": [
+        195,
+        66
+      ],
+      "sources": [
+        {
+          "path": "core/checks.mjs",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "out-lint",
+      "type": "external",
+      "label": "lint / CI",
+      "sublabel": "项目自己的机械对错",
+      "pos": [
+        1000,
+        200
+      ],
+      "size": [
+        200,
+        52
+      ]
+    },
+    {
+      "id": "out-track",
+      "type": "external",
+      "label": "issue / 排期",
+      "sublabel": "AI 不需要 sprint",
+      "pos": [
+        1000,
+        272
+      ],
+      "size": [
+        200,
+        52
+      ]
+    },
+    {
+      "id": "out-ctx",
+      "type": "external",
+      "label": "上下文压缩",
+      "sublabel": "harness 的活",
+      "pos": [
+        1000,
+        344
+      ],
+      "size": [
+        200,
+        52
+      ]
+    },
+    {
+      "id": "out-meter",
+      "type": "external",
+      "label": "调用量仪表",
+      "sublabel": "不挡任何动作",
+      "pos": [
+        1000,
+        416
+      ],
+      "size": [
+        200,
+        52
       ]
     }
   ],
   "boundaries": [
     {
       "kind": "region",
-      "label": "观测层 · 只证不改（trace · debug）",
+      "label": "讨论 · 防的是丢主线",
       "wraps": [
-        "trace",
-        "report"
+        "d-say",
+        "d-box",
+        "d-brief"
       ],
-      "pad": 46
+      "pad": 40
     },
     {
       "kind": "region",
-      "label": "体检层 · 只报不拦（默认 4 条 · 项目级能力）",
+      "label": "执行 · 防的是缺斤少两",
       "wraps": [
-        "checks",
-        "snapshot"
+        "e-check",
+        "e-plan",
+        "e-do"
       ],
-      "pad": 46
+      "pad": 40
     },
     {
       "kind": "region",
-      "label": "执行层 · 只翻译与拦（三个入口共用一条判断）",
+      "label": "验收 · 防的是放过去",
       "wraps": [
-        "cli",
-        "board",
-        "host",
-        "gate"
+        "a-sheet",
+        "a-verdict",
+        "a-sign"
       ],
-      "pad": 46
+      "pad": 40
     },
     {
       "kind": "region",
-      "label": "判断层 · 只算不写（纯函数 · 出口各一处）",
+      "label": "四层 · 一条逻辑只住一层",
       "wraps": [
-        "can",
-        "who",
-        "say"
+        "l-facts",
+        "l-policy",
+        "l-chan",
+        "l-checks"
       ],
-      "pad": 46
+      "pad": 44
     },
     {
       "kind": "region",
-      "label": "事实层 · 只记不改（追加 + 重放）",
+      "label": "外面 · 已有的工具",
       "wraps": [
-        "log",
-        "events",
-        "replay",
-        "facts"
+        "out-lint",
+        "out-track",
+        "out-ctx",
+        "out-meter"
       ],
-      "pad": 46
+      "pad": 34
     }
   ],
   "connections": [
     {
-      "id": "cli-gate",
-      "from": "cli",
-      "to": "gate",
-      "label": "命令",
-      "variant": "emphasis"
-    },
-    {
-      "id": "board-gate",
-      "from": "board",
-      "to": "gate",
-      "label": "按钮"
-    },
-    {
-      "id": "gate-log",
-      "from": "gate",
-      "to": "log",
-      "label": "重放后追加",
-      "variant": "emphasis",
-      "labelAt": [700, 790]
-    },
-    {
-      "id": "facts-can",
-      "from": "facts",
-      "to": "can",
-      "label": "问现状"
-    },
-    {
-      "id": "can-board",
-      "from": "can",
-      "to": "board",
-      "label": "问能不能",
-      "variant": "emphasis"
-    },
-    {
-      "id": "who-cli",
-      "from": "who",
-      "to": "cli"
-    },
-    {
-      "id": "say-cli",
-      "from": "say",
-      "to": "cli",
-      "label": "那句话",
+      "id": "src-discuss",
+      "from": "src",
+      "to": "d-say",
       "variant": "dashed"
     },
     {
-      "id": "checks-facts",
-      "from": "checks",
-      "to": "facts",
+      "id": "src-execute",
+      "from": "src",
+      "to": "e-check",
       "variant": "dashed"
     },
     {
-      "id": "checks-snapshot",
-      "from": "checks",
-      "to": "snapshot",
-      "label": "读目录",
-      "labelAt": [362, 372]
-    },
-    {
-      "id": "cli-trace",
-      "from": "cli",
-      "to": "trace",
-      "label": "记一行"
-    },
-    {
-      "id": "board-trace",
-      "from": "board",
-      "to": "trace",
-      "label": "",
+      "id": "src-accept",
+      "from": "src",
+      "to": "a-sheet",
       "variant": "dashed"
     },
     {
-      "id": "trace-report",
-      "from": "trace",
-      "to": "report",
-      "label": "聚成报告"
-    },
-        {
-      "id": "host-log",
-      "from": "host",
-      "to": "log",
-      "label": "盯账本尾",
-      "variant": "dashed"
+      "id": "discuss-1",
+      "from": "d-say",
+      "to": "d-box"
     },
     {
-      "id": "log-replay",
-      "from": "log",
-      "to": "replay",
-      "label": "逐行"
+      "id": "discuss-2",
+      "from": "d-box",
+      "to": "d-brief"
     },
     {
-      "id": "replay-facts",
-      "from": "replay",
-      "to": "facts",
-      "label": "算成事实",
-      "labelDx": 0
+      "id": "execute-1",
+      "from": "e-check",
+      "to": "e-plan"
     },
     {
-      "id": "events-gate",
-      "from": "events",
-      "to": "gate",
-      "label": "校验",
-      "variant": "dashed"
+      "id": "execute-2",
+      "from": "e-plan",
+      "to": "e-do"
+    },
+    {
+      "id": "accept-1",
+      "from": "a-sheet",
+      "to": "a-verdict"
+    },
+    {
+      "id": "accept-2",
+      "from": "a-verdict",
+      "to": "a-sign"
+    },
+    {
+      "id": "d-brief-log",
+      "from": "d-brief",
+      "to": "log"
+    },
+    {
+      "id": "e-do-log",
+      "from": "e-do",
+      "to": "log"
+    },
+    {
+      "id": "a-sign-log",
+      "from": "a-sign",
+      "to": "log"
     }
   ],
   "cards": [
     {
-      "dot": "slate",
-      "title": "事实层 · 只记不改",
-      "items": [
-        "账本只追加；一行一个含义版本，老行按它自己那版读",
-        "重放是一条有序 pass，不读时钟与盘",
-        "漏出：replay 里有 72 处 noway——业务不变量散在事实层"
-      ]
-    },
-    {
-      "dot": "violet",
-      "title": "判断层 · 只算不写",
-      "items": [
-        "能不能 · 谁该动 · 该说什么，各一个出口",
-        "0 处 console.log：判断层不印字",
-        "漏出：话术一半在 phrase/，一半在通道（cli 165 处 console.log）"
-      ]
-    },
-    {
-      "dot": "cyan",
-      "title": "执行层 · 只翻译与拦",
-      "items": [
-        "命令行、面板、宿主钩子，三个入口共用一条判断",
-        "写入闸是唯一能拒的地方：重放一遍再落盘",
-        "漏出：宿主钩子自己在轮询账本尾，绕过闸读事实"
-      ]
-    },
-    {
       "dot": "amber",
-      "title": "体检层 · 只报不拦",
+      "title": "它替的是哪句话",
       "items": [
-        "12 条标准，挡的是「项目级能力」不是三种状态",
-        "每条都有会红的用例（RED 表）",
-        "漏出：本仓的路径与阈值硬编码在 checks 里，别的项目借用不了"
+        "每一格都对应 AGENTS.md 里一句常写的规则：改完跑测试、做完要有人判、先写计划",
+        "强度分三级：文档（靠读记）→ 痕迹（做了才留）→ 闸（不满足不许过）",
+        "deed 只做能做成闸的；判不了的那几句（拿不准就问一句、注意保持简洁）继续留在文档里"
       ]
     },
     {
       "dot": "emerald",
-      "title": "观测层 · 只证不改",
+      "title": "三条主线，三条真失败",
       "items": [
-        "970 次调用有记录；拒绝句按次数聚合",
-        "缺拒绝来源码：答不出「哪道闸在咬人」",
-        "缺时间序列与体检历史：机制上线后行为变没变，看不见"
+        "讨论 ← 聊着聊着丢主线：四格是这一轮的重载点，不是要点碎片",
+        "执行 ← 缺斤少两、长程丢细节：清单与交付证据卡在写入那一刻",
+        "验收 ← 顺理成章地放过去：结论只有没交付过这一段的人能写"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "四层各做一件事",
+      "items": [
+        "事实层只记不改：账本只追加，老行按它自己那一版读",
+        "判断层只算不写：能不能、谁动、说什么，三个出口各一处",
+        "执行层只翻译与拦：三个入口共用同一条判断，写入闸是唯一能拒的地方",
+        "体检层只报不拦：默认三条，其余 --all"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "它不做什么",
+      "items": [
+        "不做 lint 与 CI：那是项目自己的工具，deed 只记「跑过没有、结果是什么」",
+        "不做排期与 issue 跟踪：AI 不需要 sprint，需要的是「这次改动能不能进」",
+        "不替 agent 管上下文：压缩、摘要、索引都是 harness 的活",
+        "不记自己的调用量：那种仪表不挡任何动作，也不属于项目治理"
       ]
     }
   ]

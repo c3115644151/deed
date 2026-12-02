@@ -4,9 +4,9 @@
 
 留下来的只有记录（一次动作一行，只追加），但产品不是这些记录——是记录之上那套会拒绝人的规则：没写标准不开工，没经过审查不算做完，交付过这件事的人不能判它，记录对不上就不算过去。放不过，一个字都不落。
 
-**编排器决定 agent 干什么；deed 决定人敢不敢放行。**
+**编排器决定 agent 干什么；deed 决定人敢不敢放行。** 它替的是 `AGENTS.md` 里那些靠自觉遵守的规则：能判的做成闸，判不了的留在文档里。
 
-![deed 的三种状态：每一列是一个状态，上面是已发生的事实，中间是状态本身，下面是等你或别人动的那一格](docs/architecture.png)
+![deed：三条主线各对一条真实失败，中间那层是能拒人的闸，底下是一本只追加的账；右边是 deed 不碰的地方](docs/architecture.png)
 
 大图是 [`docs/deed-architecture.html`](docs/deed-architecture.html)（单文件、离线、可交互），由同目录的 `deed-architecture.candidate.json` 重出；改图的规矩见 [`docs/README.md`](docs/README.md)。
 
