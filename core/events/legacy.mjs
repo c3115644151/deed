@@ -1,4 +1,7 @@
-// events/legacy: 只读。旧账本里还有这几种行，命令面已经不再产生它们。
+// events/legacy：只读。旧账本里还有这几种行，命令面已经不再产生它们。
+//
+// 判断「这一条还会不会产生」只看一处：这里的 KINDS，加上各域文件里「只读」那一行注释。
+// 改这里的校验等于改历史怎么写——旧行是按它当时那一版读的。
 import { need, MEANING, meaningOf } from "./shape.mjs";
 
 export const KINDS = ["ask.raise","ask.resolve","ask.withdraw"];

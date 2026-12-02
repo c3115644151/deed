@@ -1,6 +1,7 @@
 // events/review-decision: 用户按下的判决——放行一段；以及第 22 版起不再收的推翻。
 import { need, MEANING, meaningOf } from "./shape.mjs";
 
+// review.overturn 只读：推翻那一层撤了，判决只落在面板那一次点击上。
 export const KINDS = ["verdict.pass","review.overturn"];
 
 export const VALIDATE = {

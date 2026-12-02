@@ -1,6 +1,7 @@
 // events/talk: 谁说了什么。turn 是人开口的那一轮，reply 是我这一侧的原话，point 是从原文里挑出来的要点。
 import { need, MEANING, WHO, meaningOf } from "./shape.mjs";
 
+// point.add 只读：要点那一层撤了，旧账本照读，命令面不再产生。
 export const KINDS = ["reply","turn","point.add"];
 
 export const VALIDATE = {

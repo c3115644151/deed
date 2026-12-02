@@ -126,7 +126,7 @@
 | `core/digest.mjs` | （没有首句：补一句它回答什么） |
 | `core/events/decide.mjs` | events/decide: 讨论的四格——一条事件，target 说落进哪一格。 |
 | `core/events/index.mjs` | events: 账本里的一行能长什么样。定义、校验与含义版本在这里汇总； |
-| `core/events/legacy.mjs` | events/legacy: 只读。旧账本里还有这几种行，命令面已经不再产生它们。 |
+| `core/events/legacy.mjs` | events/legacy：只读。旧账本里还有这几种行，命令面已经不再产生它们。 |
 | `core/events/project.mjs` | events/project：工作区被声明成项目这一行的形状。 |
 | `core/events/review-brief.mjs` | events/review-brief: 清单交出去——谁看、看哪一段、看的是哪一份；以及撤回来。 |
 | `core/events/review-decision.mjs` | events/review-decision: 用户按下的判决——放行一段；以及第 22 版起不再收的推翻。 |

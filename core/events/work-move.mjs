@@ -1,6 +1,7 @@
 // events/work-move: 一条活怎么换位置——先后、改到下一段、把那一挪收回来。
 import { need } from "./shape.mjs";
 
+// task.order 只读：清单的行序是文件自己的事，账本不再记排第几。
 export const KINDS = ["task.order","task.carry","task.uncarry"];
 
 export const VALIDATE = {

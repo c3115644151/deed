@@ -1,6 +1,7 @@
 // events/topic: 议题的三种行——创建、确认成立、确认出口。
 import { need, MEANING, meaningOf } from "./shape.mjs";
 
+// 三个都只读：议题整层撤掉，四格（decision）代替它。旧账本照读。
 export const KINDS = ["topic.create","topic.establish","topic.release"];
 
 export const VALIDATE = {

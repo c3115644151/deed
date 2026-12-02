@@ -1,6 +1,7 @@
 // events/session: 一期怎么开、怎么结束；项目声明与审查设置的改动也在这里。
 import { need, MEANING, meaningOf } from "./shape.mjs";
 
+// shelve 与 goal.set 只读：`deed sign --shelve` 与 `deed goal` 都撤了，目的改写在清单第一行。
 export const KINDS = ["config.change","sign","shelve","goal.set"];
 
 export const VALIDATE = {

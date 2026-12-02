@@ -1,6 +1,7 @@
 // events/review-brief: 清单交出去——谁看、看哪一段、看的是哪一份；以及撤回来。
 import { need, MEANING, meaningOf } from "./shape.mjs";
 
+// review.withdraw 只读：撤回结论的入口撤了，旧账本照读。
 export const KINDS = ["review.brief","review.withdraw"];
 
 export const VALIDATE = {
