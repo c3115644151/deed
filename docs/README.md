@@ -36,6 +36,8 @@
 - 四层里某一层多接了一件事，或某件事换了层；
 - 边界变宽或变窄：某样东西从「不在这里」挪进来，或从这里挪出去。
 
+`meta.repository.revision` 指的是这张图依据的那一版代码，不必等于它自己被提交的那一次——图先于提交改，改完再推。
+
 图的正文（每格在做什么、漏在哪）在 `candidate.json` 的 `cards` 里；边界改了却不动卡，图就会讲一个旧故事。
 
 `deed-architecture.html` 是单文件、离线、可交互的**成品**，不是手改的：它由图源 `deed-architecture.candidate.json`
