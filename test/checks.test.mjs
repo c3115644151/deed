@@ -148,14 +148,16 @@ test("the registry is an ordered list of named checks", () => {
 });
 
 test("without a project, only the workspace check applies", () => {
-  const state = projectState(doc(), tree([]));
+  // 默认读法是「只跑接管得了的那三条」，这里要的是全表，显式说要全部的。
+  const state = projectState(doc(), tree([]), { ok: true }, { stands: false });
   assert.equal(state.declared, false);
   assert.equal(state.missing.length, 0, "不适用不算未结项");
   // 第 11 格是 ignored：没有 .gitignore 可对（这次没带 tree 的 ignoredTracked），它不适用。
   assert.deepEqual(checkAll(doc(), tree([])).map((one) => one.verdict), ["pass", "na", "na", "pass", "na", "na", "na", "pass", "pass", "pass", "na", "pass"]);
-  // 用户工作区不该被 deed 自己的分层判：三条都显示 na。
+  // 用户工作区不该被 deed 自己的分层判：那些只对 deed 自己成立的都显示 na。
+  // 「同一条逻辑没有第二处」例外：它的标准对任何 JS 工作区都成立，所以照判（这里是 pass）。
   const user = checkAll(doc(), tree([], [], true, { self: false })).map((one) => one.verdict);
-  assert.deepEqual(user, ["pass", "na", "na", "na", "na", "na", "na", "na", "pass", "na", "na", "na"], "不当成 deed 时结构四条不适用");
+  assert.deepEqual(user, ["pass", "na", "na", "na", "na", "na", "na", "pass", "pass", "na", "na", "na"], "不当成 deed 时结构类不适用；同形函数体照判");
 });
 
 test("a declared project passes when the tree keeps the declared directions", () => {
@@ -166,6 +168,8 @@ test("a declared project passes when the tree keeps the declared directions", ()
       { role: "tests", dir: "tests", mayImport: ["core", "app"] },
     ] })),
     tree(["core/a.mjs", "app/b.mjs", "tests/c.test.mjs"], [{ from: "app/b.mjs", to: "core/a.mjs" }]),
+    { ok: true },
+    { stands: false },
   );
   assert.equal(state.declared, true);
   assert.equal(state.passed, 12);
@@ -255,11 +259,13 @@ test("a name that was left behind turns the import check red, and it names the f
 });
 
 test("the standing falls back when the tree moves: it is a value, not a badge", () => {
-  const before = projectState(doc(software()), tree(["core/a.mjs", "app/b.mjs", "tests/c.test.mjs"]));
+  const before = projectState(doc(software()), tree(["core/a.mjs", "app/b.mjs", "tests/c.test.mjs"]), { ok: true }, { stands: false });
   assert.equal(before.passed, 12);
   const after = projectState(
     doc(software()),
     tree(["core/a.mjs", "app/b.mjs", "tests/c.test.mjs"], [{ from: "core/a.mjs", to: "app/b.mjs" }]),
+    { ok: true },
+    { stands: false },
   );
   assert.equal(after.passed, 11);
   assert.ok(after.missing.includes("文件树符合范式"), after.missing.join("、"));

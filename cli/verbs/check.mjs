@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { checkAll, projectState } from "../../core/checks.mjs";
+import { checkAll, checkStands, offNow, projectState } from "../../core/checks.mjs";
 import { currentVersion } from "../../lib/version.mjs";
 import { treeOf } from "../../lib/tree.mjs";
 import { ROOT, guard, load, parse } from "../session.mjs";
@@ -46,16 +46,20 @@ export default function check(argv) {
         ledger = { ok: false, why: String(error?.message ?? error).split("\n")[0] };
       }
       const tree = treeOf(ROOT);
-      const standing = projectState(doc, tree, ledger);
+      const all = Boolean(flags.all);
+      const standing = projectState(doc, tree, ledger, { stands: !all });
       console.log(
         standing.declared
           ? "项目 · " + standing.shape + " · " + standing.passed + "/" + standing.total + " 条通过"
           : "项目 · 没有声明（工作区模式：三种状态照常，项目级的检查不适用）",
       );
-      const rows = checkAll(doc, tree, ledger);
+      const rows = all ? checkAll(doc, tree, ledger) : checkStands(doc, tree, ledger);
       keepHistory(rows, standing);
       for (const one of rows)
         console.log("  " + MARK[one.verdict] + " " + one.title + " · " + one.detail + (one.verdict === "fail" ? "\n      修法：" + one.fix : ""));
+      // 停用的不印成「不适用」：它们不是这次没有输入，是这一版不担保。
+      const off = all ? [] : offNow();
+      if (off.length > 0) console.log("\n  停用 " + off.length + " 条（只对 deed 自己成立、或要靠项目先声明规矩的那一类）：" + off.join("、") + "；要看就把它们加上：deed check --all");
       if (!ledger.ok) {
         console.log("\n账本读不动：先处理那一行（deed check --ledger 给出文件、行号与唯一修法），再谈这个工作区是不是项目。");
         process.exitCode = 1;

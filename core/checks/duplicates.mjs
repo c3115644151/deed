@@ -12,7 +12,6 @@ export const check = {
     // （改过名字也算），说明同一段逻辑被抄了第二遍。
     judge: ({ tree }) => {
       if (!tree) return { verdict: "na", detail: "这次没带目录快照" };
-      if (!tree.self) return { verdict: "na", detail: "这个工作区不是 deed 自己" };
       const groups = tree.duplicates ?? [];
       if (groups.length === 0) return { verdict: "pass", detail: "没有跨文件的同形函数体" };
       return {

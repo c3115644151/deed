@@ -21,6 +21,15 @@ import { check as tree } from "./checks/tree.mjs";
 
 export { PARADIGM } from "./checks/shared.mjs";
 
+// 一条检查只有在「它能完全接管一件事」时才默认开：项目自己的 lint、CI、目录约定都由项目自己的
+// 工具管，deed 抄一份就是第二份事实。下面这一组接管得了：账本读不读得动、被忽略的路径有没有留在
+// 版本库里、同一条逻辑有没有被抄成两份——三条对任何工作区都成立，标准全在账本与盘上，不靠声明。
+// 其余九条（范式、背景、依赖方向、分支数、事件处理处、漏名、状态写者、临时件、地图）现在只能
+// 对 deed 自己成立，或者靠项目先声明一层它自己的规矩：它们停用，代码留着，deed check --all 才跑。
+export const STANDS = new Set(["workspace", "ignored", "duplicates"]);
+
+export const standsOf = (check) => STANDS.has(check.id);
+
 // 顺序是体检表从上到下的顺序：先问「读得动吗」，再问「像不像个项目」，最后问这套源码自己的结构。
 export const CHECKS = [
   workspace,
@@ -40,15 +49,28 @@ export const CHECKS = [
 const projectOf = (doc) => doc?.project ?? null;
 
 // 状态是算出来的，不是记下来的：没声明就没有状态可言；声明了才谈通过率。
-export function checkAll(doc, tree = null, ledger = { ok: true }) {
+// 两套读法：checkAll 读全部（测试与 deed check --all 用它），checkStands 只读「接管得了」的那几条
+// （命令默认用它）。默认值放在命名上，不放在一个布尔开关上——不然哪天有人忘了传，体检会悄悄回到 12 条。
+const run = (doc, tree, ledger, keep) => {
   const project = projectOf(doc);
   const facts = { doc, project, tree, ledger };
-  return CHECKS.map((check) => ({ id: check.id, title: check.title, capability: check.capability, fix: check.fix, ...check.judge(facts) }));
+  return CHECKS.filter(keep).map((check) => ({ id: check.id, title: check.title, capability: check.capability, fix: check.fix, ...check.judge(facts) }));
+};
+
+export function checkAll(doc, tree = null, ledger = { ok: true }) {
+  return run(doc, tree, ledger, () => true);
 }
 
-export function projectState(doc, tree = null, ledger = { ok: true }) {
+export function checkStands(doc, tree = null, ledger = { ok: true }) {
+  return run(doc, tree, ledger, standsOf);
+}
+
+// 停用了哪几条：说的是名字，不是「还有一些没跑」，读的人才知道现在这套体检管到哪儿。
+export const offNow = () => CHECKS.filter((check) => !standsOf(check)).map((check) => check.title);
+
+export function projectState(doc, tree = null, ledger = { ok: true }, { stands = true } = {}) {
   const project = projectOf(doc);
-  const list = checkAll(doc, tree, ledger);
+  const list = stands ? checkStands(doc, tree, ledger) : checkAll(doc, tree, ledger);
   if (!project) return { declared: false, shape: null, passed: 0, total: list.length, missing: [], checks: list };
   const ok = list.filter((one) => one.verdict === "pass" || one.verdict === "na");
   return {

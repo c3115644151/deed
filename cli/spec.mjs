@@ -118,10 +118,11 @@ export const SPEC = {
     ],
   },
   check: {
-    flags: ["ledger", "gates"],
-    booleans: ["ledger", "gates"],
+    flags: ["ledger", "gates", "all"],
+    booleans: ["ledger", "gates", "all"],
     usage: [
-      "deed check               体检：项目状态与逐条诊断（只读，不挡任何动作）",
+      "deed check               体检：只跑能完全接管一件事的那几条（账本可读、忽略的路径没进版本库、同一条逻辑没有第二处）",
+      "deed check --all         加上停用的那几条：它们只对 deed 自己成立，或要靠项目先声明自己的规矩",
       "deed check --ledger      账本能不能重放（逐行校验；坏了报哪一行哪一条，退出码 1）",
       "deed check --gates [名字…]   按账本里的 gates 顺序跑门，没过就退出码 1",
     ],
