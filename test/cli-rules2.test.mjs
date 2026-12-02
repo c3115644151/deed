@@ -16,9 +16,7 @@ import {
   CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof,
   writeLines, planFile, writePlan, readPlan,
   setGoal, addTask, deliverTask, undoDelivery, dropTask,
-  startReview, startPeriodReview,
-
-} from "./support/cli.mjs";
+  startReview, startPeriodReview, growToThree } from "./support/cli.mjs";
 
 test("a line this deed cannot read, written by the same version, is told apart by what it means", () => {
   // 真事：加了 task.undo 但没升版本号，正在跑的老进程（同一个 0.2.0）把它读成坏账，
@@ -137,6 +135,7 @@ test("a sealed segment with no reason written says what it is, without empty bra
   addTask(cwd, "写文档", "读完能上手");
   assert.equal(deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" }).status, 0);
   assert.equal(deed(cwd, "review", "--skip", "--why", "只改了文档").status, 0);
+  growToThree(cwd);
   const logDir = path.join(cwd, ".deed", "log");
   const name = fs.readdirSync(logDir).find((one) => one.endsWith(".jsonl"));
   const file = path.join(logDir, name);

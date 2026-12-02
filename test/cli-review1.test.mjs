@@ -14,7 +14,7 @@ import { applyGate } from "../board/gates.mjs";
 import { gatesOf } from "../core/policy/gates.mjs";
 import {
   CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof,
-  addTask, deliverTask, dropTask, writeLines, planFile, writePlan, readPlan, freshPlan,startReview, startPeriodReview} from "./support/cli.mjs";
+  addTask, deliverTask, dropTask, writeLines, planFile, writePlan, readPlan, freshPlan,startReview, startPeriodReview, growToThree } from "./support/cli.mjs";
 
 
 // 通过之后这一段照收新活（谁也不冻了），而那些活还没被判过——判决不能落，
@@ -81,6 +81,7 @@ test("delivery needs evidence, and the reviewer decides what counts", () => {
   // 段判过之后这一期还要一次期审：那一步在判决之后，签收在期审之后。
   assert.equal(startPeriodReview(cwd).status, 1, "段还开着，期审还没到时候");
   assert.equal(judgeHere(cwd, "S01.1").status, 0, "段判过才轮到这一期");
+  growToThree(cwd);
   assert.equal(startPeriodReview(cwd).status, 0);
   assert.equal(judged(cwd, "review", "--all", "--verdict", "pass").status, 0);
   assert.equal(signHere(cwd, "可以").status, 0);
@@ -112,12 +113,14 @@ test("the last segment closed is not the end: the period judgement comes before 
   assert.match(deed(cwd, "state").stdout, /S01\.2/, "判过之后第二段还开着，下一步在那一段上");
   assert.equal(deed(cwd, "review", "--segment", "S01.2", "--verdict", "pass", "--result-all", "met").status, 0);
   assert.equal(judgeHere(cwd, "S01.2").status, 0);
+  // 期审三段起：把这一期补到三段，才谈「这一期做成的样子」。
+  growToThree(cwd);
   const state2 = deed(cwd, "state");
-  assert.match(state2.stdout, /下一步 · agent · 开始期审/, "两段都判过了，轮到这一期做成的样子（agent 自己出清单）");
+  assert.match(state2.stdout, /下一步 · agent · 开始期审/, "三段都判过了，轮到这一期做成的样子（agent 自己出清单）");
   assert.match(signHere(cwd, "可以").stderr, /期审/, "期审没判过，签收挡着");
   assert.equal(startPeriodReview(cwd).status, 0, "期审也要人按");
   assert.equal(judged(cwd, "review", "--all", "--verdict", "pass").status, 0);
-  assert.equal(kinds(cwd).filter((one) => one === "review.brief").length, 3, "两段的清单 + 这一期的期审清单");
+  assert.equal(kinds(cwd).filter((one) => one === "review.brief").length, 4, "三段的清单 + 这一期的期审清单");
   assert.equal(signHere(cwd, "可以").status, 0, "期审过了，等你一句话");
 });
 
@@ -194,7 +197,8 @@ test("signing needs a judgement and the user own words", () => {
   deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" });
   assert.equal(signHere(cwd, "可以").status, 1, "段还没封");
   deed(cwd, "review", "--skip", "--why", "只改了文档，审查设置说不用审");
-  startPeriodReview(cwd);
+  growToThree(cwd);
+  assert.equal(startPeriodReview(cwd).status, 0, "三段起：期审清单出得来");
   assert.equal(judged(cwd, "review", "--all", "--verdict", "pass").status, 0);
   assert.equal(signHere(cwd, "").status, 1, "签收要留原话");
   assert.equal(signHere(cwd, "可以，就这样", { title: "上手" }).status, 0);
@@ -212,6 +216,7 @@ test("sealing is the agent's act, and signing is not on the command line at all"
   addTask(cwd, "写文档", "读完能上手");
   deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" });
   assert.equal(deed(cwd, "review", "--skip", "--why", "只改了文档").status, 0, "封存是 agent 的结论，不需要报名");
+  growToThree(cwd);
   assert.equal(startPeriodReview(cwd).status, 0);
   assert.equal(judged(cwd, "review", "--all", "--verdict", "pass").status, 0);
   const typed = deed(cwd, "sign", "--words", "可以");

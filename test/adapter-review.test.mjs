@@ -8,7 +8,7 @@ import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
 import { fold } from "../core/fold.mjs";
 import { reviewDue } from "../core/policy/review/due.mjs";
-import { deed, addTask, deliverTask, gate , startReview, startPeriodReview} from "./support/cli.mjs";
+import { deed, addTask, deliverTask, gate, startReview, startPeriodReview, growToThree } from "./support/cli.mjs";
 
 // 一个够用的宿主：把钩子收进来，服务用替身。
 const host = (root, services) => {
@@ -146,9 +146,10 @@ test("a period review opens its own agent, not the segment's", async () => {
   assert.ok(await waitFor(() => started.length === 1), "段审起了一个审查者");
   const segmentHand = started[0];
 
-  // 段审通过、判决、段关闭：此刻轮到期审。
+  // 段审通过、判决、段关闭：此刻轮到期审（期审要三段起，先把这一期补到三段）。
   assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result", "T1=met").status, 0);
   gate(cwd, { action: "judgement", segment: "S01.1" });
+  growToThree(cwd);
   const doc0 = fold(readEvents(cwd));
   assert.ok(doc0.sessions[0].segments.every((one) => one.closedAt !== null), "段都关了");
   assert.equal(reviewDue(doc0, doc0.config).kind, "period", "轮到期审");

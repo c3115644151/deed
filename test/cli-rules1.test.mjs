@@ -15,7 +15,7 @@ import { gatesOf } from "../core/policy/gates.mjs";
 import {
   CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof,
   writeLines, planFile, writePlan, readPlan,
-  addTask, deliverTask, undoDelivery, dropTask,startReview, startPeriodReview} from "./support/cli.mjs";
+  addTask, deliverTask, undoDelivery, dropTask,startReview, startPeriodReview, growToThree } from "./support/cli.mjs";
 
 
 test("init binds the workspace and records the first turn", () => {
@@ -48,10 +48,9 @@ test("a turn must say what was said", () => {
 });
 
 
-// 只开过一段的期也要有期审：段审回答的是那一段的条目，期审回答的是「这一期做成的样子」。
-// （这两句曾经相反：注释写着「不审两遍」，用例名与断言写的是「还欠一次期审」——
-// 期审 S03-period-12012333.md 第 4 条发现点出了它。以用例为准，注释跟上。）
-test("a period with one segment still owes the period judgement, and that judgement is not a second pass over the items", () => {
+// 三段以下的期不另出期审：那几段的结论回答的就是「这一期做成的样子」。
+// （S03 实测过一份 24 行的期审清单，全部内容就是「S03.1 · 审查通过 · 9 条」。）
+test("a period with fewer than three segments signs without a period judgement", () => {
   const cwd = workspace("single-whole");
   deed(cwd, "init", "--said", "开始");
   fs.mkdirSync(path.join(cwd, "core"), { recursive: true });
@@ -59,16 +58,24 @@ test("a period with one segment still owes the period judgement, and that judgem
   addTask(cwd, "甲", "能跑", "--files", "core/a.mjs");
   deliverTask(cwd, "T1", "node --test");
   const alone = startPeriodReview(cwd);
-  assert.equal(alone.status, 1, "整期上没有审查这件事");
+  assert.equal(alone.status, 1, "一段的期不另出期审");
   assert.match(alone.stderr, /不到期审的时候|只在面板上按/);
   assert.equal(readEvents(cwd).filter((one) => one.k === "review.brief").length, 0, "被拒的一个字都不写");
   startReview(cwd, "S01.1");
   assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
-  const state = deed(cwd, "state");
-  assert.equal(state.status, 0);
-  assert.match(state.stdout, /下一步 · user · 判决/, "审查通过之后轮到你判这一段");
+  assert.match(deed(cwd, "state").stdout, /下一步 · user · 判决/, "审查通过之后轮到你判这一段");
   assert.equal(judgeHere(cwd, "S01.1").status, 0);
-  assert.match(deed(cwd, "state").stdout, /下一步 · agent · 开始期审/, "判过之后轮到这一期做成的样子（agent 自己出清单）");
+
+  // 补到三段：这时才谈「这一期做成的样子」。
+  for (const [title, id, seg] of [["乙", "T2", "S01.2"], ["丙", "T3", "S01.3"]]) {
+    addTask(cwd, title, "能跑", "--files", "core/" + seg + ".mjs");
+    fs.writeFileSync(path.join(cwd, "core", seg + ".mjs"), "x\n");
+    assert.equal(deliverTask(cwd, id, "写完了", { file: "core/" + seg + ".mjs" }).status, 0);
+    assert.equal(startReview(cwd, seg).status, 0);
+    assert.equal(deed(cwd, "review", "--segment", seg, "--verdict", "pass", "--result-all", "met").status, 0);
+    assert.equal(judgeHere(cwd, seg).status, 0);
+  }
+  assert.match(deed(cwd, "state").stdout, /下一步 · agent · 开始期审/, "三段之后轮到这一期做成的样子（agent 自己出清单）");
   assert.match(deed(cwd, "state").stdout, /deed review --all/u, "期审有它自己的命令");
   assert.equal(startPeriodReview(cwd).status, 0);
   const sheet = briefs(cwd)
@@ -97,7 +104,8 @@ test("a closed period cannot be written into, and no verb invents a new one", ()
   // 交付落在免审路径上，这一段才封得掉（审查设置只 exempt docs/**）。
   assert.equal(deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" }).status, 0);
   assert.equal(deed(cwd, "review", "--skip", "--why", "只改了文档").status, 0);
-  startPeriodReview(cwd);
+  growToThree(cwd);
+  assert.equal(startPeriodReview(cwd).status, 0, "三段起：期审清单出得来");
   assert.equal(judged(cwd, "review", "--all", "--verdict", "pass").status, 0);
   signHere(cwd, "可以");
   const after = readEvents(cwd).length;

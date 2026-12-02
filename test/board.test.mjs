@@ -400,6 +400,7 @@ test("the one write the panel accepts is a gate, and signing happens there", asy
       env: { ...process.env, DEED_NO_PANEL: "1" },
     });
   run("init", "--said", "开始", "--review", "core/**");
+  let segs = 2;
   addTask(root, "改重放", "同账本同文档");
   fs.mkdirSync(path.join(root, "core"), { recursive: true });
   fs.writeFileSync(path.join(root, "core", "a.mjs"), "a\n");
@@ -450,6 +451,19 @@ test("the one write the panel accepts is a gate, and signing happens there", asy
     assert.equal(again2.status, 400, "判过的段不再判");
     // 期审清单第 43 版起两条路都通：命令行出（by:agent via:cmd）与面板按（by:user via:panel）
     // 问的是同一张闸表。这里走命令行那一路，面板那一格仍然在（同一个闸）。
+    // 期审要三段起：一段的期，判决完这一步就该看到签收的闸。再补两段之后才谈期审。
+    const twoMore = [
+      ["再改一处", "core/b.mjs", "S01.2"],
+      ["第三处", "core/c.mjs", "S01.3"],
+    ];
+    for (const [title, file, seg] of twoMore) {
+      addTask(root, title, "同账本同文档");
+      fs.writeFileSync(path.join(root, file), "x\n");
+      assert.equal(deliverTask(root, "T" + (segs++), "写完了", { file }).status, 0);
+      assert.equal(run("review", "--segment", seg).status, 0);
+      assert.equal(run("review", "--segment", seg, "--verdict", "pass", "--result-all", "met").status, 0);
+      assert.equal((await post({ action: "judgement", segment: seg })).status, 200, "第 " + seg + " 段判过");
+    }
     const periodSheet = run("review", "--all");
     assert.equal(periodSheet.status, 0, periodSheet.stderr);
     assert.match(periodSheet.stdout, /期审清单/u);
@@ -897,11 +911,15 @@ test("a period that has been judged closes the period gate as well", () => {
   const started = deed(cwd, "init", "--said", "开始");
   assert.equal(started.status, 0, started.stderr);
 
-  addTask(cwd, "写文档", "读完能上手");
-  deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" });
-  assert.equal(startReview(cwd, "S01.1").status, 0);
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
-  judgeAll(cwd);
+  // 期审要三段起：一两段的期由那几段的结论回答，不另出清单。
+  for (const [n, path] of [["写文档", "docs/a.md"], ["再写一份", "docs/b.md"], ["第三份", "docs/c.md"]]) {
+    addTask(cwd, n, "读完能上手");
+    deliverTask(cwd, path === "docs/a.md" ? "T1" : path === "docs/b.md" ? "T2" : "T3", "写完了", { file: path });
+    const seg = path === "docs/a.md" ? "S01.1" : path === "docs/b.md" ? "S01.2" : "S01.3";
+    assert.equal(startReview(cwd, seg).status, 0);
+    assert.equal(deed(cwd, "review", "--segment", seg, "--verdict", "pass", "--result-all", "met").status, 0);
+    judgeAll(cwd);
+  }
   const before = fold(readEvents(cwd));
   assert.equal(gatesOf(before, before.config).periodReview.open, true, "段都关了、没有结论时这一格开着");
   assert.equal(startPeriodReview(cwd).status, 0);

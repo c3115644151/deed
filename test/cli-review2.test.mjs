@@ -18,7 +18,7 @@ import {
   freshPlan,
 
   addTask, deliverTask, undoDelivery, dropTask, writeLines, planFile, writePlan, readPlan,
-  setGoal,startReview, startPeriodReview} from "./support/cli.mjs";
+  setGoal,startReview, startPeriodReview, growToThree } from "./support/cli.mjs";
 
 
 // 名字由通道决定：命令写的行是 agent 做的，命令行上没有名字可填；写下的名字不靠谁自报。
@@ -300,6 +300,7 @@ test("a period whose segments all sat out review signs without anything else", (
   deliverTask(cwd, "T2", "改好 docs/b.md", { file: "docs/b.md" });
   assert.equal(deed(cwd, "review", "--skip", "--segment", "S01.2", "--why", "只改文档").status, 0);
   // 两段都免审也得有人判这一期：段没人看过，不等于这一期做成的样子不用人看。
+  growToThree(cwd);
   assert.match(deed(cwd, "state").stdout, /下一步 · agent · 开始期审/);
   assert.equal(startPeriodReview(cwd).status, 0);
   assert.equal(judged(cwd, "review", "--all", "--verdict", "pass").status, 0);
@@ -363,7 +364,8 @@ test("a segment nobody reviewed says at signing why it was not reviewed", () => 
   addTask(cwd, "写文档", "读完能上手");
   deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" });
   assert.equal(deed(cwd, "review", "--skip", "--why", "只改了文档，审查设置说不用审").status, 0);
-  // 段都关了：这一期做成的样子还要有人判，签收压在期审后面。
+  // 段都关了：这一期做成的样子还要有人判，签收压在期审后面（期审三段起）。
+  growToThree(cwd);
   assert.equal(startPeriodReview(cwd).status, 0, "期审清单出得来");
   assert.equal(judged(cwd, "review", "--all", "--verdict", "pass").status, 0, "期审要落得下结论");
   const signed = signHere(cwd, "可以");
@@ -390,6 +392,7 @@ test("a handed-out brief waits for its verdict, and the period review comes afte
   assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
 
   assert.equal(judgeHere(cwd, "S01.1").status, 0, "段判过才轮到这一期");
+  growToThree(cwd);
   const period = startPeriodReview(cwd);
   assert.equal(period.status, 0, period.stderr);
   assert.match(period.stdout, /S01 的第 1 份/);
@@ -421,6 +424,7 @@ test("a period verdict that names a segment reopens it, and its items stay deliv
   assert.equal(deed(cwd, "review", "--segment", "S01.2", "--verdict", "pass", "--result-all", "met").status, 0);
 
   assert.equal(judgeHere(cwd, "S01.2").status, 0, "第二段判过才轮到期审");
+  growToThree(cwd);
   assert.equal(startPeriodReview(cwd).status, 0);
   const failed = judged(cwd, "review", "--all", "--verdict", "fail", "--result", "S01.1=unmet", "--rework", "S01.1", "--why", "这一段的结论没对上这一期");
   assert.equal(failed.status, 0, failed.stderr);
@@ -692,6 +696,7 @@ test("the sheet prints the reason the ledger holds, not a stock sentence", () =>
   dropTask(cwd, "T1", "这一期不做了");
   const sealed = deed(cwd, "review", "--segment", "S01.1", "--skip", "--why", "一条交付都没有，没有可审的");
   assert.equal(sealed.status, 0, sealed.stdout + sealed.stderr);
+  growToThree(cwd);
   const all = startPeriodReview(cwd);
   assert.equal(all.status, 0, all.stdout + all.stderr);
   const file = readEvents(cwd).filter((one) => one.k === "review.brief" && one.scope === "session").at(-1).brief;

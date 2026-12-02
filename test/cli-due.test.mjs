@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
 import { fold } from "../core/fold.mjs";
-import { CLI, OFF, deed, addTask, deliverTask, setGoal, proof, briefs , startReview, startPeriodReview } from "./support/cli.mjs";
+import { CLI, OFF, deed, addTask, deliverTask, setGoal, proof, briefs , startReview, startPeriodReview, growToThree } from "./support/cli.mjs";
 
 
 const due = (cwd, ...args) => {
@@ -101,8 +101,10 @@ test("the period asks for a fresh reviewer, and only after every segment has an 
   addTask(cwd, "写文档", "读完能上手");
   deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" });
   assert.equal(deed(cwd, "review", "--skip", "--why", "只改了文档").status, 0);
+  // 期审要三段起：先把这一期补到三段，才谈「这一期做成的样子」。
+  growToThree(cwd);
   const want = due(cwd);
-  assert.equal(want.kind, "period", "段都关了：轮到这一期的样子");
+  assert.equal(want.kind, "period", "三段之后：轮到这一期的样子");
   assert.equal(want.needs, "brief");
   assert.equal(want.hand, "r-period-s01");
   assert.equal(deed(cwd, "review", "--all", "--auto").status, 1, "期审清单也只在面板上按");

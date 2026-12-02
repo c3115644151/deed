@@ -170,6 +170,27 @@ export const dropTask = (cwd, id, why) => {
   return deed(cwd, "submit");
 };
 
+
+// 期审要三段起：用它把手上这一期补到三段——每段一条、交付、判过、判决过。
+// 期审问的是「这一期做成的样子」，一两段时那几段的结论已经回答过了。
+export const growToThree = (cwd) => {
+  const doc = fold(readEvents(cwd));
+  const session = doc.sessions.at(-1);
+  const have = session.segments.length;
+  const titles = ["再一件", "又一件"];
+  for (let n = have; n < 3; n += 1) {
+    const title = titles[n - have] ?? "第" + (n + 1) + "件";
+    addTask(cwd, title, "能跑", "--files", "src/" + n + ".txt");
+    fs.mkdirSync(path.join(cwd, "src"), { recursive: true });
+    fs.writeFileSync(path.join(cwd, "src", n + ".txt"), "x" + n + String.fromCharCode(10));
+    const id = fold(readEvents(cwd)).sessions.at(-1).tasks.at(-1).id;
+    deliverTask(cwd, id, "写完了", { file: "src/" + n + ".txt" });
+    const seg = fold(readEvents(cwd)).sessions.at(-1).segments.at(-1).id;
+    startReview(cwd, seg);
+    judged(cwd, "review", "--segment", seg, "--verdict", "pass", "--result-all", "met");
+    judgeHere(cwd, seg);
+  }
+};
 export const setGoal = (cwd, text) => {
   const file = planFile(cwd);
   if (!fs.existsSync(file)) {

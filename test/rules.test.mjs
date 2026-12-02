@@ -156,9 +156,25 @@ test("signing waits for the judgement and the period review", () => {
   assert.deepEqual(signBlockers(delivered, delivered.sessions[0], config), [
     'S01.1 还没有封存（审查设置说这一段不用审：deed review --segment S01.1 --skip --why "凭什么不审" 记下凭什么）',
   ]);
-  const clean = fold([turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1", "docs/a.md"), pass(4)]);
-  assert.deepEqual(signBlockers(clean, clean.sessions[0], config), [PERIOD_OWED], "段判过了也还差期审");
-  const judged = fold([turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1", "docs/a.md"), pass(4), ...periodPass(6)]);
+  // 只有三段以上的期才另出期审：一段、两段的期，那几段的结论回答的就是这一期做成的样子。
+  const one = fold([turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1", "docs/a.md"), pass(4)]);
+  assert.deepEqual(signBlockers(one, one.sessions[0], config), [], "一段的期：判过就能签");
+  const two = fold([
+    turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1", "docs/a.md"), pass(4),
+    add(5, "T2", ["docs/b.md"]), done(6, "T2", "docs/b.md"), pass(7, "S01.2"),
+  ]);
+  assert.deepEqual(signBlockers(two, two.sessions[0], config), [], "两段的期也不另出期审");
+  const three = fold([
+    turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1", "docs/a.md"), pass(4),
+    add(5, "T2", ["docs/b.md"]), done(6, "T2", "docs/b.md"), pass(7, "S01.2"),
+    add(8, "T3", ["docs/c.md"]), done(9, "T3", "docs/c.md"), pass(10, "S01.3"),
+  ]);
+  assert.deepEqual(signBlockers(three, three.sessions[0], config), [PERIOD_OWED], "三段起了，才谈这一期做成的样子");
+  const judged = fold([
+    turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1", "docs/a.md"), pass(4),
+    add(5, "T2", ["docs/b.md"]), done(6, "T2", "docs/b.md"), pass(7, "S01.2"),
+    add(8, "T3", ["docs/c.md"]), done(9, "T3", "docs/c.md"), pass(10, "S01.3"), ...periodPass(12),
+  ]);
   assert.deepEqual(signBlockers(judged, judged.sessions[0], config), [], "期审过了才轮到签收");
 });
 
@@ -169,6 +185,7 @@ test("the last segment closed is not the end: the period still needs its own jud
     turn(1), goal(2),
     add(3, "T1", ["core/a.mjs"]), done(4, "T1"), sealed(5),
     add(6, "T2", ["core/b.mjs"]), done(7, "T2"), sealed(8, "S01.2"),
+    add(9, "T3", ["core/c.mjs"]), done(10, "T3"), sealed(11, "S01.3"),
   ]);
   assert.deepEqual(signBlockers(doc, doc.sessions[0], config), [PERIOD_OWED]);
   assert.equal(nextAction(doc, config).what, "开始期审");
@@ -176,7 +193,8 @@ test("the last segment closed is not the end: the period still needs its own jud
     turn(1), goal(2),
     add(3, "T1", ["core/a.mjs"]), done(4, "T1"), sealed(5),
     add(6, "T2", ["core/b.mjs"]), done(7, "T2"), sealed(8, "S01.2"),
-    ...periodPass(10),
+    add(9, "T3", ["core/c.mjs"]), done(10, "T3"), sealed(11, "S01.3"),
+    ...periodPass(13),
   ]);
   assert.deepEqual(signBlockers(after, after.sessions[0], config), []);
   assert.equal(nextAction(after, config).what, "签收");
@@ -184,7 +202,9 @@ test("the last segment closed is not the end: the period still needs its own jud
   const withOldVerdict = fold([
     turn(1), goal(2),
     add(3, "T1", ["core/a.mjs"]), done(4, "T1"), sealed(5),
-    { v: 9, at: T(6), k: "review.log", s: null, scope: "session", by: "qa", verdict: "pass", brief: "all.md", briefDigest: "a".repeat(64), findings: [] },
+    add(6, "T2", ["core/b.mjs"]), done(7, "T2"), sealed(8, "S01.2"),
+    add(9, "T3", ["core/c.mjs"]), done(10, "T3"), sealed(11, "S01.3"),
+    { v: 9, at: T(12), k: "review.log", s: null, scope: "session", by: "qa", verdict: "pass", brief: "all.md", briefDigest: "a".repeat(64), findings: [] },
   ]);
   assert.deepEqual(signBlockers(withOldVerdict, withOldVerdict.sessions[0], config), [PERIOD_OWED], "旧结论不作数");
 });
@@ -262,11 +282,23 @@ test("the next step names one actor and one action", () => {
   assert.equal(nextAction(unreviewed, config).who, "agent");
   assert.equal(nextAction(unreviewed, config).what, "开始审查");
   assert.match(nextAction(unreviewed, config).command, /deed review --segment /);
+  // 一段的期不另出期审：那一段的结论就是这一期的样子，下一步直接签收。
   const judged = fold([turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1"), pass(4)]);
-  assert.equal(nextAction(judged, config).what, "开始期审", "段判过了，下一步是这一期做成的样子");
-  assert.equal(nextAction(judged, config).who, "agent", "出期审清单也是 agent 的判断（第 43 版）");
-  assert.match(nextAction(judged, config).command, /deed review --all/u);
-  const afterPeriod = fold([turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1"), pass(4), ...periodPass(6)]);
+  assert.equal(nextAction(judged, config).what, "签收", "一段的期判过就走签收");
+  // 三段起才有「这一期做成的样子」可以判。
+  const big = fold([
+    turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1"), pass(4),
+    add(5, "T2", ["docs/b.md"]), done(6, "T2"), pass(7, "S01.2"),
+    add(8, "T3", ["docs/c.md"]), done(9, "T3"), pass(10, "S01.3"),
+  ]);
+  assert.equal(nextAction(big, config).what, "开始期审", "三段了，下一步是这一期做成的样子");
+  assert.equal(nextAction(big, config).who, "agent", "出期审清单也是 agent 的判断（第 43 版）");
+  assert.match(nextAction(big, config).command, /deed review --all/u);
+  const afterPeriod = fold([
+    turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1"), pass(4),
+    add(5, "T2", ["docs/b.md"]), done(6, "T2"), pass(7, "S01.2"),
+    add(8, "T3", ["docs/c.md"]), done(9, "T3"), pass(10, "S01.3"), ...periodPass(12),
+  ]);
   assert.equal(nextAction(afterPeriod, config).what, "签收");
 });
 // 两段都由 deed review --skip 封的期也一样：没人需要写的东西，不该有人等到它。
@@ -280,6 +312,9 @@ test("a period whose segments all sat out review signs without anything else", (
     add(6, "T2", ["docs/b.md"]),
     { v: 1, at: T(7), k: "task.done", s: null, id: "T2", evidence: "ran", by: "agent", digest: "a".repeat(64), digestPath: "docs/b.md", changed: [], bytes: { "docs/b.md": 100 } },
     seal(8, "S01.2"),
+    add(9, "T3", ["docs/c.md"]),
+    { v: 1, at: T(10), k: "task.done", s: null, id: "T3", evidence: "ran", by: "agent", digest: "a".repeat(64), digestPath: "docs/c.md", changed: [], bytes: { "docs/c.md": 100 } },
+    seal(11, "S01.3"),
   ]);
   const session = doc.sessions[0];
   assert.deepEqual(signBlockers(doc, session, config), [PERIOD_OWED], "免审的段也一样要有人判这一期");
@@ -318,6 +353,9 @@ test("a segment sealed before the gate got stricter is not pulled back into revi
     add(6, "T2", ["docs/b.md"]),
     weighed(7, "T2", "docs/b.md", 100),
     seal(8, "S01.2"),
+    add(9, "T3", ["docs/c.md"]),
+    weighed(10, "T3", "docs/c.md", 100),
+    seal(11, "S01.3"),
   ]);
   const session = doc.sessions[0];
   const [first, second] = session.segments;
@@ -394,14 +432,16 @@ test("an old period verdict is history: the segment it named reopens, nothing el
   const doc = fold([turn(1), goal(2),
     add(3, "T1", ["core/a.mjs"]), done(4, "T1", "core/a.mjs"), sealed(5, "S01.1"),
     add(6, "T2", ["core/b.mjs"]), done(7, "T2", "core/b.mjs"), sealed(8, "S01.2"),
-    whole(9, "fail", ["S01.1"]),
+    add(9, "T3", ["core/c.mjs"]), done(10, "T3", "core/c.mjs"), sealed(11, "S01.3"),
+    whole(12, "fail", ["S01.1"]),
   ]);
   assert.equal(doc.sessions[0].segments[0].closedAt, null, "被点名的段重开了");
   const reopened = fold([...[turn(1), goal(2),
     add(3, "T1", ["core/a.mjs"]), done(4, "T1", "core/a.mjs"), sealed(5, "S01.1"),
     add(6, "T2", ["core/b.mjs"]), done(7, "T2", "core/b.mjs"), sealed(8, "S01.2"),
-    whole(9, "fail", ["S01.1"])],
-    { v: 18, at: T(10), k: "review.log", s: null, segment: "S01.1", by: "qa2", verdict: "pass", brief: "b.md", briefDigest: "a".repeat(64), findings: [] },
+    add(9, "T3", ["core/c.mjs"]), done(10, "T3", "core/c.mjs"), sealed(11, "S01.3"),
+    whole(12, "fail", ["S01.1"])],
+    { v: 18, at: T(13), k: "review.log", s: null, segment: "S01.1", by: "qa2", verdict: "pass", brief: "b.md", briefDigest: "a".repeat(64), findings: [] },
   ]);
   assert.deepEqual(signBlockers(reopened, reopened.sessions[0], config), [PERIOD_OWED], "段重新判过，这一期还差期审");
   assert.equal(nextAction(reopened, config).what, "开始期审");
