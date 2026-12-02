@@ -2,6 +2,8 @@
 // 每个源文件都在这份地图上，地图上每一行也真有文件（.deed/map.md，deed map --write 生成；
 // 没有它时读 docs/STRUCTURE.md）。
 //
+// 默认不跑：地图过期不挡任何事——重打一份就完了，它不是「不满足就不许过」的那类规矩。
+//
 // 一条检查只读事实（重放出来的 doc + 盘上的目录快照），只交回 pass/fail/na 与一句诊断。
 
 export const check = {

@@ -15,6 +15,22 @@ import { gatesOf } from "../core/policy/gates.mjs";
 import { CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof, writeLines, planFile, writePlan, readPlan, freshPlan, addTask, deliverTask, undoDelivery, dropTask, startReview, startPeriodReview, writeEntry } from "./support/cli.mjs";
 
 
+test("quotes around what you expect are syntax, not the words themselves", () => {
+  const cwd = workspace("quote-want");
+  deed(cwd, "init", "--said", "开工");
+  writePlan(cwd, ["# 这一期要做成什么", "- ? 说一声", '  标准：期望：node --version => "v"'].join("\n"));
+  deed(cwd, "submit");
+  fs.writeFileSync(path.join(cwd, "a.mjs"), "export const a = 1;\n", "utf8");
+  const plan = fs.readFileSync(planFile(cwd), "utf8");
+  fs.writeFileSync(
+    planFile(cwd),
+    plan.replace("- [ ] T1", "- [x] T1").replace(/  标准：.*\n/u, '  交付：跑了 node --version；期望：node --version => "v"\n  标准：期望：node --version => "v"\n'),
+    "utf8",
+  );
+  const said = deed(cwd, "submit");
+  assert.equal(said.status, 0, said.stderr);
+});
+
 test("a plan with a line nobody can read lands nothing, and a task cannot vanish", () => {
   const cwd = workspace("plan-bad");
   deed(cwd, "init", "--said", "开始");

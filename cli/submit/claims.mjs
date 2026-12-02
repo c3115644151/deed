@@ -29,5 +29,17 @@ export const numbersRefusal = (item, observed) => {
 // 交付记录里写「这么一跑会看到那个」的，配一行 期望：命令 => 要看到的话，记账前真跑一遍。
 // 说得出现象却跑不出来，那条记录就是假的——比事后被人对出来便宜。
 // 读的是条目里那几行字，跑不跑是 verb 的事。
+// 「要看到的话」整体被一对引号括起来时，引号只是把这句话圈出来，不是要看到的字本身：
+// 期望：… => "ok" 与 期望：… => ok 说的是同一件事。里面的引号成对出现时（=> "a" 与 "b"）
+// 外层那对才算括起来，其余原样比。
+const unquote = (text) => {
+  for (const [open, close] of [['"', '"'], ["'", "'"], ["「", "」"], ["『", "』"]]) {
+    if (text.length > 2 && text.startsWith(open) && text.endsWith(close) && !text.slice(1, -1).includes(open)) {
+      return text.slice(1, -1);
+    }
+  }
+  return text;
+};
+
 export const expectLines = (text) =>
-  [...text.matchAll(/(?:^|[；;])\s*期望\s*[:：]\s*(.+?)\s*(?:=>|→)\s*(.+?)\s*$/gmu)].map((one) => ({ command: one[1], want: one[2] }));
+  [...text.matchAll(/(?:^|[；;])\s*期望\s*[:：]\s*(.+?)\s*(?:=>|→)\s*(.+?)\s*$/gmu)].map((one) => ({ command: one[1], want: unquote(one[2]) }));

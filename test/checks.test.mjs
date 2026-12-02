@@ -154,7 +154,7 @@ test("without a project, only the workspace check applies", () => {
   assert.equal(state.declared, false);
   assert.equal(state.missing.length, 0, "不适用不算未结项");
   // 第 11 格是 ignored：没有 .gitignore 可对（这次没带 tree 的 ignoredTracked），它不适用。
-  // 第 12 格是 tree（地图对账）：这次快照里没有地图，它说"还没有地图"，不判通过也不判失败。
+  // 第 12 格是 tree（地图对账）：快照里没有地图，它说"还没有地图"，不判通过也不判失败。
   assert.deepEqual(checkAll(doc(), tree([], [], true, { map: null })).map((one) => one.verdict), ["pass", "na", "na", "pass", "na", "na", "na", "pass", "pass", "pass", "na", "na"]);
   // 用户工作区不该被 deed 自己的分层判：那些只对 deed 自己成立的都显示 na。
   // 「同一条逻辑没有第二处」例外：它的标准对任何 JS 工作区都成立，所以照判（这里是 pass）。
