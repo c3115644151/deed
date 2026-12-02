@@ -108,15 +108,6 @@ export const SPEC = {
   state: { flags: [], usage: ["deed state"] },
   // 体检层：只读。它回答"这个工作区还是不是一个项目、差哪几条"，
   // 不产生行动，也不挡三种状态。
-  debug: {
-    flags: ["days", "json", "checks"],
-    booleans: ["json", "checks"],
-    usage: [
-      "deed debug [--days 30] [--json] [--checks]   打印命令调用量：退出码、耗时、开关次数、窗口内没出现的动词与开关",
-      "                  读的是 .deed/debug/*.jsonl（一次调用一行，不进账本、不进版本库）",
-      "                  --checks 另印体检历史：哪一条红过几次、最近一次红是什么时候（.deed/tmp/checks.jsonl）",
-    ],
-  },
   map: {
     flags: ["write"],
     booleans: ["write"],
@@ -165,7 +156,7 @@ export const GROUPS = [
   { title: "讨论 · 把讨论说清", verbs: ["say", "reply", "brief", "decide"] },
   { title: "执行 · 把说清的做出来", verbs: ["plan", "submit"] },
   { title: "验收 · 判它过没过", verbs: ["review", "judge", "sign"] },
-  { title: "管理 · 装它、看它、声明它", verbs: ["init", "project", "map", "state", "check", "debug", "serve", "panel"] },
+  { title: "管理 · 装它、看它、声明它", verbs: ["init", "project", "map", "state", "check", "panel"] },
 ];
 
 export const ORDER = GROUPS.flatMap((one) => one.verbs);

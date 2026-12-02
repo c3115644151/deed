@@ -5,8 +5,6 @@
 
 
 
-import { refused } from "../trace.mjs";
-
 import { UnknownKindError } from "../../core/events/index.mjs";
 
 import { currentVersion, unknownKindNotice } from "../../lib/version.mjs";
@@ -35,8 +33,6 @@ import { Refused, reject } from "./base.mjs";
 
 export function fail(message, code = "said") {
   reject(message);
-  // 被拒的那一句交给观察层：一次调用一行，由 dispatcher 落。账本上仍然一个字也不多。
-  refused(message, code);
   throw new Refused(message);
 }
 
@@ -57,7 +53,6 @@ export const guard = (fn) => {
     // 少了这一步，只有手写的 fail() 会被数到，重放那道闸等于隐形。
     if (err instanceof Refusal) {
       reject(err.message);
-      refused(err.message, err.code, err.site ?? null);
       return undefined;
     }
     reject(err?.message ?? String(err));

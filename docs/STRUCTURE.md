@@ -26,7 +26,6 @@
 | `board/render/verdicts.mjs` | verdicts |
 | `board/serve.mjs` | serve |
 | `cli/command.mjs` | cli/command.mjs |
-| `cli/debug/summary.mjs` | cli/debug/summary.mjs |
 | `cli/deed.mjs` | 命令面只做一件事 |
 | `cli/init/neighbors.mjs` | 接入时摊开宿主已有的规范 |
 | `cli/ledger.mjs` | 账本校验 |
@@ -46,6 +45,7 @@
 | `cli/review/segment-sheet.mjs` | cli/review/segment-sheet.mjs |
 | `cli/review/segment.mjs` | cli/review/segment.mjs |
 | `cli/review/withdraw.mjs` | cli/review/withdraw.mjs |
+| `cli/refusal.mjs` | 拒绝的哨兵：一句话 + 一个码，不写盘 |
 | `cli/session.mjs` | The command surface. Every verb appends an eve |
 | `cli/session/base.mjs` | cli/session/base.mjs |
 | `cli/session/look.mjs` | cli/session/look.mjs |
@@ -78,11 +78,9 @@
 | `cli/submit/standards.mjs` | cli/submit/standards.mjs |
 | `cli/submit/subject.mjs` | cli/submit/subject.mjs |
 | `cli/submit/withdrawal.mjs` | cli/submit/withdrawal.mjs |
-| `cli/trace.mjs` | trace |
 | `cli/verbs/check.mjs` | 体检 |
 | `cli/verbs/decide.mjs` | verbs/decide |
 | `cli/verbs/brief.mjs` | verbs/brief |
-| `cli/verbs/debug.mjs` | （还没写：补一句它回答什么） |
 | `cli/verbs/judge.mjs` | 判决 |
 | `cli/verbs/init.mjs` | Printing the block is the only way deed helps  |
 | `cli/verbs/map.mjs` | 地图 |
@@ -222,7 +220,6 @@
 | `lib/tree.mjs` | ---- 同形函数体 |
 | `lib/version.mjs` | 版本 |
 | `lib/words.mjs` | words |
-| `cli/debug/axes.mjs` | 窗口的两条轴：按天、按版本 |
 | `core/policy/review/settled-result.mjs` | 上一次判定还算不算数（被动过就要重判） |
 | `core/policy/gate/frozen.mjs` | 审查期间哪些行不许落（冻结、排队、撤回交付） |
 | `core/policy/gate/queued.mjs` | 排在队里的段只记条目，交付等轮到 |
@@ -240,7 +237,6 @@
 | `board/routes/gate.mjs` | POST /gate 面板唯一写入口 |
 | `board/routes/retire.mjs` | POST /__deed/retire 让位 |
 | `board/routes/meta.mjs` | GET /__deed 这个进程是谁 |
-| `cli/debug/checks.mjs` | 体检历史：哪一条红过几次、最近一次红 |
 | `core/checks/shared.mjs` | 体检层共用：范式、层方向、上限与豁免 |
 | `core/checks/workspace.mjs` | 账本读得动、审查设置已声明 |
 | `core/checks/shape.mjs` | 文件树符合范式 |
@@ -254,8 +250,6 @@
 | `core/checks/trash.mjs` | 临时件只有一个根 |
 | `core/checks/ignored.mjs` | 体检的一条：.gitignore 说了不进版本库的，版本库里要真的没有 |
 | `core/checks/tree.mjs` | 地图与文件一一对上 |
-| `cli/debug/refusals.mjs` | 被拒的两张表：按类别、按位置 |
-| `test/trace.test.mjs` | 观测层：拒绝那一行记的量（含位置） |
 | `adapters/dsh/index.js` | DSH 适配器：原文、惯例、该审时起一个审查者；任何异常都吞掉 |
 | `core/policy/gates.mjs` | 人该在哪儿出手：哪一格开着、为什么关着 |
 | `core/policy/gates/shared.mjs` | 这一层共用的两件小事：哪一期、这一期叫什么 |

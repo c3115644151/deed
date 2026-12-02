@@ -213,7 +213,7 @@ test("init refuses to overwrite a workspace that is already bound", () => {
   const again = deed(cwd, "init", "--said", "又一次");
   assert.equal(again.status, 0);
   assert.match(again.stdout, /已经接过钩子/);
-  assert.match(again.stdout, /deed serve/, "已经接过的也要说一次剩下的可选项");
+  assert.match(again.stdout, /deed panel/, "已经接过的也要说一次剩下的可选项");
   assert.equal(kinds(cwd).length, 4);
 });
 
@@ -321,25 +321,14 @@ test("plan writes the file once, and nothing has to be printed or forced", () =>
 
 // 被拒的动作不进账本（那是原则），但"这个面好不好用"要靠数回答：
 // 每一次拒绝在 .deed/tmp 里留一行，账本上一个字都不多。
-test("a refusal leaves no ledger line, and one line where the numbers are counted", () => {
+test("a refusal leaves no ledger line, and no side record either", () => {
   const cwd = workspace("refusal-count");
   deed(cwd, "init", "--said", "开始");
   const before = readEvents(cwd).length;
   const refused = deed(cwd, "submit");
   assert.equal(refused.status, 1);
   assert.equal(readEvents(cwd).length, before, "账本一个字都没多");
-  const dir = path.join(cwd, ".deed", "debug");
-  const log = fs
-    .readdirSync(dir)
-    .flatMap((one) => fs.readFileSync(path.join(dir, one), "utf8").trim().split("\n").filter(Boolean))
-    .map((one) => JSON.parse(one));
-  const refusedRow = log.filter((one) => one.code === 1);
-  assert.equal(refusedRow.length, 1, "被记下的失败只有那一次");
-  assert.equal(refusedRow[0].verb, "submit");
-  assert.match(refusedRow[0].refusal.text, /还没有清单：先 deed plan/u, "记下的是那句拒绝，原话");
-  assert.equal(refusedRow[0].refusal.code, "said", "手写的拒绝带自己的码");
-  assert.match(refusedRow[0].at, /^\d{4}-\d{2}-\d{2}T/u, "带时间：看得出是哪一轮");
-  assert.equal(log.filter((one) => one.verb === "init" && one.code === 0).length, 1, "退出码 0 的那次也在：统计只列客观量");
+  assert.equal(fs.existsSync(path.join(cwd, ".deed", "debug")), false, "被拒就是被拒，不留观察行");
 });
 
 // T93：一期的目的是期审与签收的尺子。单段的期只有一次审，不该天天催「还没有」；

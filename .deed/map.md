@@ -41,10 +41,6 @@
 | `board/routes/state.mjs` | board/routes/state：GET /state —— 这一屏的机器可读版（页面画的东西，同一套判断）。 |
 | `board/serve.mjs` | serve: the same page, live. GET only, one port, no writes, no build step. |
 | `cli/command.mjs` | cli/command.mjs：一条命令的样子只写一次。 |
-| `cli/debug/axes.mjs` | cli/debug/axes.mjs：窗口的两条轴——按天、按版本。 |
-| `cli/debug/checks.mjs` | cli/debug/checks.mjs：体检的历史——每一跑一次的逐条判定，按条数出「红了多久」。 |
-| `cli/debug/refusals.mjs` | cli/debug/refusals.mjs：被拒的两张表——按类别、按位置。 |
-| `cli/debug/summary.mjs` | cli/debug/summary.mjs：观察层的账怎么算——窗口内每个动词的调用/退出码/耗时/开关，以及没出现过的。 |
 | `cli/decide/rows.mjs` | cli/decide/rows: 四格各自要写的账本行——一格一条，动词只负责认格子。 |
 | `cli/decide/write.mjs` | cli/decide/write: 四格里落哪一格、那一格缺了什么要说清。动词只转手到这里。 |
 | `cli/deed.mjs` | !/usr/bin/env node |
@@ -96,10 +92,8 @@
 | `cli/submit/standards.mjs` | cli/submit/standards.mjs |
 | `cli/submit/subject.mjs` | cli/submit/subject.mjs |
 | `cli/submit/withdrawal.mjs` | cli/submit/withdrawal.mjs |
-| `cli/trace.mjs` | trace: how the command surface was actually invoked. |
 | `cli/verbs/brief.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/check.mjs` | （没有首句：补一句它回答什么） |
-| `cli/verbs/debug.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/decide.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/init.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/judge.mjs` | （没有首句：补一句它回答什么） |
@@ -266,7 +260,6 @@
 | `test/adapter-verdicts.test.mjs` | 结论落进账本之后，得有人把作者叫回来：这条盯账本的线自己不能猜，也不能重播。 |
 | `test/board.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/checks.test.mjs` | （没有首句：补一句它回答什么） |
-| `test/cli-debug.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/cli-due.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/cli-reuse.test.mjs` | T141：同一份字节上跑过的同一条命令不必再跑——账本记着那次跑站在哪一版字节上。 |
 | `test/cli-review1.test.mjs` | （没有首句：补一句它回答什么） |
@@ -283,11 +276,11 @@
 | `test/fold.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/heartbeat.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/plan.test.mjs` | （没有首句：补一句它回答什么） |
+| `test/refusal.test.mjs` | 拒绝带着位置：同一个 not-now 可能来自冻结、排队、已关闭三道闸，类别分不开它们， |
 | `test/rules.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/support/affected.mjs` | scripts/affected.mjs: 改完先跑这一句。 |
 | `test/support/cli.mjs` | （没有首句：补一句它回答什么） |
 | `test/support/lib.mjs` | test/support/lib.mjs：每个用例一个临时工作区。 |
-| `test/trace.test.mjs` | 观测层：一次调用一行。这里钉的是「拒绝」这一行里那几个只记客观量的字段。 |
 | `test/tree.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/version.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/write-gate.test.mjs` | 账本只有一个入口：lib/record 的 record / recordMany，闸在 core/policy/gate/write。 |

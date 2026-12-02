@@ -77,7 +77,7 @@ deed init --review "src/**,apps/**" --exempt "docs/**,*.md"
 | `--said "…"` | 你开局那句话，作为第一轮的事实落进账本 |
 | `--review "src/**,…"` | 要审的路径；默认为空，表示「没声明就等于要审」 |
 | `--exempt "docs/**,…"` | 免审的路径 |
-| `--port 7317` | `deed serve` 的端口（面板自己起来时用系统给的空端口） |
+| `--port 7317` | 面板的端口（`deed panel` 用它；那一格被占时就近找空位） |
 | `--print-agents` | 只打印一段可粘贴的规则，不改工作区 |
 
 ### 已经接过一次之后
@@ -99,7 +99,7 @@ deed init --print-agents
 ```
 
 把输出原样粘进 `AGENTS.md`（或 `CLAUDE.md`）。deed 不替你写那个文件：它属于管理这个仓库的人。
-没粘不报错，但 `deed check --ledger` 每次提一句「接入 · …」，`deed serve` 的页面顶上挂着同一句，直到有人写进去。
+没粘不报错，但 `deed check --ledger` 每次提一句「接入 · …」，`deed panel` 的页面顶上挂着同一句，直到有人写进去。
 
 ### 门（可选）
 
