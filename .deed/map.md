@@ -87,13 +87,11 @@
 | `cli/submit/gate.mjs` | cli/submit/gate.mjs：--run 的命令自己报了红，就别记账——红了不能记成交，这是清单的门。 |
 | `cli/submit/numbers.mjs` | cli/submit/numbers.mjs |
 | `cli/submit/observed.mjs` | cli/submit/observed.mjs：--run 那一侧——同一条命令、同一份字节，上一次跑过的还算数。 |
-| `cli/submit/orders.mjs` | cli/submit/orders.mjs |
 | `cli/submit/prologue.mjs` | cli/submit/prologue.mjs |
 | `cli/submit/redelivery.mjs` | cli/submit/redelivery.mjs |
 | `cli/submit/refusal.mjs` | cli/submit/refusal.mjs |
 | `cli/submit/run.mjs` | cli/submit/run.mjs：真跑一条命令，并把它的数读出来（--run 与「期望：」都走这里）。 |
 | `cli/submit/say.mjs` | cli/submit/say.mjs：整批落不下去时，那一屏话。一句话一条，位置有就印位置。 |
-| `cli/submit/spread.mjs` | cli/submit/spread.mjs |
 | `cli/submit/standards.mjs` | cli/submit/standards.mjs |
 | `cli/submit/subject.mjs` | cli/submit/subject.mjs |
 | `cli/submit/withdrawal.mjs` | cli/submit/withdrawal.mjs |
