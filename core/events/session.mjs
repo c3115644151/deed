@@ -15,7 +15,8 @@ export const VALIDATE = {
       if (meaningOf(ev) >= MEANING.gates || forced) {
         need(ev, "by");
         // 强制签收是用户自己的决定（D9）：它也从命令行走，所以记 via 说明不是面板上按的。
-        const allowed = forced ? ["panel", "cmd"] : ["panel"];
+        const asked = meaningOf(ev) >= MEANING.askedVia && ev.via === "ask";
+        const allowed = (forced ? ["panel", "cmd"] : ["panel"]).concat(asked ? ["ask"] : []);
         if (!allowed.includes(ev.via)) throw new Error('sign 只在面板上按：via 要写 "panel"' + (forced ? '（强制签收也可以走命令行：via 写 "cmd"）' : ""));
       }
       need(ev, "words");

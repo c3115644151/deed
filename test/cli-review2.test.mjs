@@ -468,20 +468,23 @@ test("a delivery with no command behind it says so in the brief", () => {
 });
 
 
-// 三条只有人能按的路不再从命令行走：它们只回一句指到面板的话，账本一个字不动。
-test("the three human gates are not on the command line", () => {
+// 人的动作不从命令面「自述」进来：没有原话的签收、推翻结论、议题出口都不记账。
+// 判决与签收的人在对话里答过才走 `--said`，那条路在 cli-rules2 单独验。
+test("a human gate on the command line without the words a person said writes nothing", () => {
   const cwd = workspace("gates-closed");
   deed(cwd, "init", "--said", "开始");
   const before = readEvents(cwd).length;
   const sign = deed(cwd, "sign", "--words", "可以");
   assert.equal(sign.status, 1);
   assert.match(sign.stderr, /面板/);
-  const judge = deed(cwd, "judge", "--overturn", "R1", "--why", "不服");
-  assert.equal(judge.status, 1, "推翻那个动作不在命令行上");
-  assert.match(judge.stderr, /面板/u, "要指到面板，别让人去别处找");
+  const judge = deed(cwd, "judge", "S01.1");
+  assert.equal(judge.status, 1, "没有原话就没有判决");
+  assert.match(judge.stderr, /原话/u, "拒绝要说清缺的是那句原话");
+  const overturn = deed(cwd, "judge", "--overturn", "R1", "--why", "不服");
+  assert.equal(overturn.status, 1, "推翻那个动作不在命令行上");
   const topic = deed(cwd, "topic", "release", "I1");
   assert.equal(topic.status, 1, "议题那一条连动词都还没有");
-  assert.equal(readEvents(cwd).length, before, "三条路都不记账");
+  assert.equal(readEvents(cwd).length, before, "这几条路都不记账");
 });
 
 

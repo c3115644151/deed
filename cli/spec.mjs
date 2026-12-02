@@ -88,11 +88,19 @@ export const SPEC = {
       "                 段审过了才谈期审：各段都关了之后，还有一份期审清单要判（deed review --all）；签收等它",
     ],
   },
+  judge: {
+    flags: ["said", "session"],
+    usage: [
+      'deed judge S01.1 --said "可以"     审查通过之后人判的那一下：人在对话里答了，把原话记下来（via:ask）',
+      "                  面板上按的那一下仍然是另一个入口（via:panel）；这一条只是把「问过、答了」留在账上",
+    ],
+  },
   sign: {
-    flags: ["words", "title", "session", "why", "shelve", "force"],
+    flags: ["words", "title", "session", "why", "shelve", "force", "said"],
     booleans: ["shelve", "force"],
     usage: [
-      "deed sign     只说一句：签收在面板上按（命令行不再提供）",
+      "deed sign     只说一句：签收在面板上按，或者在对话里答过之后用 --said 记那一句",
+      'deed sign --said "人说的那句话"      人在对话里答过：把原话记下来（via:ask）',
       'deed sign --force --words "当事人那句话"      强制签收：明知还有没结清的也收掉，标记留在账本上，此后不再收活',
       'deed sign --shelve --why "为什么"      把这一期搁下：不签收，也不再往里加活，理由留在账本上',
     ],
@@ -150,7 +158,7 @@ export const SPEC = {
 export const GROUPS = [
   { title: "讨论 · 把讨论说清", verbs: ["say", "reply", "brief", "decide"] },
   { title: "执行 · 把说清的做出来", verbs: ["plan", "submit"] },
-  { title: "验收 · 判它过没过", verbs: ["review", "sign"] },
+  { title: "验收 · 判它过没过", verbs: ["review", "judge", "sign"] },
   { title: "管理 · 装它、看它、声明它", verbs: ["init", "project", "concepts", "state", "check", "debug", "serve", "panel"] },
 ];
 

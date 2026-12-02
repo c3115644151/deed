@@ -128,6 +128,31 @@ test("a flag one letter off is refused, and the nearest name is guessed", () => 
 
 // 老账本里可能有一条封存没写理由（早先的 CLI 不校验）：理由为空时只印那半句，
 // 不能补一对空括号出来——那会让人以为是排版坏了，而不是"当时没写"。
+// 人在对话里答的那一下也该留在账上：判与签各一条，落款是 via:"ask" + 那句原话。
+// 通道分得开，读账本的人才分得清「人按的」与「程序跑的」。
+test("a judgement and a signature a person gave in the chat carry the words they said", () => {
+  const cwd = workspace("ask-channel");
+  deed(cwd, "init", "--said", "开始");
+  addTask(cwd, "甲", "能跑");
+  deliverTask(cwd, "T1", "跑：node --version", { file: "a.mjs" });
+  startReview(cwd, "S01.1");
+  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
+  const bare = deed(cwd, "judge", "S01.1");
+  assert.equal(bare.status, 1, "没有原话的判决记不下去");
+  assert.match(bare.stderr, /原话/);
+  assert.equal(deed(cwd, "judge", "S01.1", "--said", "可以，这段算过了").status, 0);
+  const pass = readEvents(cwd).filter((one) => one.k === "verdict.pass").at(-1);
+  assert.equal(pass.via, "ask");
+  assert.equal(pass.by, "user");
+  assert.equal(pass.words, "可以，这段算过了");
+  assert.equal(deed(cwd, "sign", "--said", "这一期就到这").status, 0);
+  const sign = readEvents(cwd).find((one) => one.k === "sign");
+  assert.equal(sign.via, "ask");
+  assert.equal(sign.words, "这一期就到这");
+  assert.equal(sign.forced ?? false, false);
+});
+
+
 test("a sealed segment with no reason written says what it is, without empty brackets", () => {
   const cwd = workspace("seal-why-blank");
   deed(cwd, "init", "--said", "把文档写完", "--exempt", "docs/**");

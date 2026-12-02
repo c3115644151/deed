@@ -36,6 +36,8 @@ import submit from "./verbs/submit.mjs";
 
 import review from "./verbs/review.mjs";
 
+import judge from "./verbs/judge.mjs";
+
 import sign from "./verbs/sign.mjs";
 
 import state from "./verbs/state.mjs";
@@ -58,7 +60,7 @@ const HELP = [
   "所有写操作都先重放后落盘：会被拒的动作一个字也不会进账本。",
 ].join("\n");
 
-const commands = { init, say, reply, decide, brief, topic, project, concepts, check, debug, plan, submit, review, sign, state, serve, panel };
+const commands = { init, say, reply, decide, brief, topic, project, concepts, check, debug, plan, submit, review, judge, sign, state, serve, panel };
 const began = performance.now();
 const [verb, ...rest] = process.argv.slice(2);
 // HELP 里有的动词不带参数（state、doctor），那一行没有尾空格；
@@ -104,8 +106,6 @@ const MOVED = {
   goal: '把目的写在清单第一行（# 这一期要做成什么 下面那一句），deed submit 记账',
   seal: 'deed review --segment S01.1 --skip --why "…"',
   doctor: 'deed check --ledger',
-  // 推翻结论是人的动作，只在面板上按（与判决、签收、议题出口同一类）。
-  judge: "推翻结论在面板上按（判决、签收、议题出口也都只在面板上）；命令行没有这条路",
   verify: "deed check --ledger（账本能否重放）；交付记录不比对字节，那是历史",
   gate: 'deed check --gates',
   ask: '待裁这个概念不用了：讨论里的要点用 deed point "…"，要人确认的用议题两次按钮（deed topic + 面板）',

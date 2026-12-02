@@ -9,7 +9,10 @@ export const VALIDATE = {
       need(ev, "by");
       if (meaningOf(ev) < MEANING.judgement)
         throw new Error("verdict.pass 是含义第 23 版才有的事件：v 要写 " + MEANING.judgement);
-      if (ev.via !== "panel") throw new Error('判决只在面板上按：via 要写 "panel"');
+      const asked = meaningOf(ev) >= MEANING.askedVia && ev.via === "ask";
+      if (ev.via !== "panel" && !asked)
+        throw new Error('判决要么在面板上按（via:"panel"），要么在对话里答过、由 agent 记下那句原话（via:"ask"）');
+      if (asked) need(ev, "words");
       return;
   },
   "review.overturn": (ev, meaning) => {

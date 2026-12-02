@@ -16,19 +16,21 @@ export const underReview = (segment) =>
 // 在审的时候撤回一条交付：换掉的正是审查者手上那两份文件，所以只能等结论或先撤回清单。
 export const underReviewKeep = (segment) => segment + " 在审：撤回交付会换掉审查者手上那两份文件，等结论或先撤回清单";
 
+// 人的那一下有两个入口：面板上按（via:"panel"），或者在对话里答过、由 agent 把原话记下
+// （via:"ask"）。这里给后者——agent 手头正好有一轮对话可以问，不必把人推到浏览器前面。
 export const judge = (seat) => ({
   who: "user",
   what: "判决",
-  text: `${seat.segment.id} 的审查通过了（${seat.segment.reviewBy ?? "审查者"}）：这一段过不过，等你判`,
-  command: "deed panel",
+  text: `${seat.segment.id} 的审查通过了（${seat.segment.reviewBy ?? "审查者"}）：这一段过不过，问你一句就行，答了把原话记下；也可以自己去面板上按`,
+  command: `deed judge ${seat.segment.id} --said "人说的那句话"`,
 });
 
 
 export const signClear = (seat) => ({
   who: "user",
   what: "签收",
-  text: `${seat.session.id} 的任务都判过了，等你一句话结束`,
-  command: "deed panel",
+  text: `${seat.session.id} 的任务都判过了：问你一句，答了把原话记下；也可以自己去面板上按`,
+  command: `deed sign --said "人说的那句话"`,
 });
 
 
@@ -36,7 +38,7 @@ export const signBlocked = (seat) => ({
   who: "user",
   what: "签收",
   text: seat.blockers.join("；"),
-  command: "deed panel",
+  command: `deed sign --said "人说的那句话"`,
 });
 
 

@@ -1,10 +1,13 @@
 // events/shape: 事件行的形状——含义版本表、写者版本、校验用的小工具。
 // 校验只查形状：写得对不对由 fold 判；这里的每一句都在回答"这一行能不能读"。
 
-export const EVENT_VERSION = 47;
+export const EVENT_VERSION = 48;
 export const WHO = ["user"];
 
 export const MEANING = {
+  // 判决与签收也能在对话里答：agent 把问题问出去、人答了，agent 把那句原话记下来
+  // （via:"ask"，words 就是人说的那句）。面板上按的那一下一直是 via:"panel"。
+  askedVia: 48,
   // 条目带一行「背景」：为什么是这件事、它从哪来——没读过前面几轮的人靠它敢动手。
   rebut: 47,
   forcedSign: 46,

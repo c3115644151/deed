@@ -1,4 +1,5 @@
 import { parse, fail, guard, transact, targetSession, nextId, show } from "../session.mjs";
+import { gatesOf } from "../../core/policy/gates.mjs";
 
 // 签收只在面板上按：账本上必须读得出「人按的」——程序跑的命令与人在页面上按的那一下，
 // 落款要分得开。命令行这条路留一句指路。
@@ -24,6 +25,23 @@ export default function sign(argv) {
       });
       show(doc);
       console.log("强制签收 · 这一期到此为止（还带着没结清的条目，标记留在账本上）：" + String(flags.words));
+      return;
+    }
+    // 人在对话里答的那一句：agent 把问题问出去、人答了，把那句原话记下来。
+    // 面板上按的那一下仍然是唯一另一个入口，账本上两者分得开（via:"ask" 与 "panel"）。
+    if (flags.said && !flags.shelve && !flags.force) {
+      const { doc } = transact(flags, (doc0) => {
+        const one = targetSession(doc0, flags);
+        const gate = gatesOf(doc0, doc0.config).sign;
+        if (!gate.open) fail(gate.why);
+        const at = new Date().toISOString();
+        return {
+          k: "sign", s: one.id, title: flags.title ?? gate.title, words: String(flags.said),
+          by: "user", via: "ask", at,
+        };
+      });
+      show(doc);
+      console.log("签收 · 这一期到此为止：" + String(flags.said) + "（人在对话里答的）");
       return;
     }
     if (!flags.shelve)

@@ -85,6 +85,7 @@
 | `cli/verbs/decide.mjs` | verbs/decide |
 | `cli/verbs/brief.mjs` | verbs/brief |
 | `cli/verbs/debug.mjs` | （还没写：补一句它回答什么） |
+| `cli/verbs/judge.mjs` | 判决 |
 | `cli/verbs/init.mjs` | Printing the block is the only way deed helps  |
 | `cli/verbs/panel.mjs` | 一条命令只说一件事 |
 | `cli/verbs/plan.mjs` | 清单 |
