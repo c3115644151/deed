@@ -48,6 +48,7 @@
 | `cli/decide/rows.mjs` | cli/decide/rows: 四格各自要写的账本行——一格一条，动词只负责认格子。 |
 | `cli/decide/write.mjs` | cli/decide/write: 四格里落哪一格、那一格缺了什么要说清。动词只转手到这里。 |
 | `cli/deed.mjs` | !/usr/bin/env node |
+| `cli/init/neighbors.mjs` | cli/init/neighbors.mjs：这个目录里已经有的规范——摊开给人看，逐条说 deed 不重复管哪一件。 |
 | `cli/ledger.mjs` | （没有首句：补一句它回答什么） |
 | `cli/panel.mjs` | （没有首句：补一句它回答什么） |
 | `cli/pins.mjs` | 一条交付指着哪些路径：它碰过的那些、此刻还是普通文件的。 |
@@ -207,6 +208,7 @@
 | `core/policy/sign/blockers.mjs` | policy/sign/blockers: 签收这一下被哪几句话挡住。每一句由它自己那一格说，这里只按顺序排。 |
 | `core/policy/sign/debt.mjs` | policy/sign/debt: 欠着但不当门的那几条——人看得见，系统不替人决定怎么处置。 |
 | `core/policy/sign/exempt.mjs` | policy/sign/exempt: 没经过审查就结束的段：签收时要把它们摆出来，别让"免审"变成没人知道。 |
+| `core/policy/sign/notes.mjs` | policy/sign/notes：签收那一刻要说出来的几句话——不是拦，是让「这一次签收放过了什么」在眼前。 |
 | `core/policy/sign/open-stop.mjs` | policy/sign/open-stop: 手上还开着的那一段为什么还不能封。 |
 | `core/policy/sign/period-stop.mjs` | policy/sign/period-stop: 段都关了还不算这一期过完——要有人判「这一期做成的样子」。签收压在期审后面。 |
 | `core/policy/sign/pin-stop.mjs` | policy/sign/pin-stop: 要审的段里，有交付什么也没指着——签收前得先记下它指着什么。 |

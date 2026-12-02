@@ -5,6 +5,7 @@ import { configDrift } from "../../core/policy/review/drift.mjs";
 import { DEFAULT_CONFIG, changedPaths, ensureDirs, readConfigFile, writeConfig, writeSnapshot } from "../../lib/store.mjs";
 import { BLOCK as AGENTS_BLOCK } from "../../lib/words.mjs";
 import { ROOT, sameJson, parse, load, transact, fail, split, show, optionalBlock } from "../session.mjs";
+import { neighborLines } from "../init/neighbors.mjs";
 
 export default function init(argv) {
     const { flags, words } = parse(argv, "init");
@@ -86,4 +87,7 @@ export default function init(argv) {
     console.log("  下一步 · " + step.who + " · " + step.what + "：" + step.text);
     console.log("  " + step.command);
     for (const line of optionalBlock(config)) console.log(line);
+    // 接入的划界：这个目录里已经有的规范摊开来说一遍，逐条说 deed 不重复管哪一件。
+    // 否则「无缝衔接」变成两套规矩各判一次，谁改谁不改就分叉。
+    for (const line of neighborLines(ROOT)) console.log(line);
 };

@@ -1,5 +1,6 @@
 import { parse, fail, guard, transact, targetSession, nextId, show } from "../session.mjs";
 import { gatesOf } from "../../core/policy/gates.mjs";
+import { signNotes } from "../../core/policy/sign/notes.mjs";
 
 // 签收只在面板上按：账本上必须读得出「人按的」——程序跑的命令与人在页面上按的那一下，
 // 落款要分得开。命令行这条路留一句指路。
@@ -42,6 +43,7 @@ export default function sign(argv) {
       });
       show(doc);
       console.log("签收 · 这一期到此为止：" + String(flags.said) + "（人在对话里答的）");
+      for (const note of signNotes(doc.sessions.at(-1))) console.log("  " + note);
       return;
     }
     if (!flags.shelve)

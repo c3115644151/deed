@@ -28,6 +28,7 @@
 | `cli/command.mjs` | cli/command.mjs |
 | `cli/debug/summary.mjs` | cli/debug/summary.mjs |
 | `cli/deed.mjs` | 命令面只做一件事 |
+| `cli/init/neighbors.mjs` | 接入时摊开宿主已有的规范 |
 | `cli/ledger.mjs` | 账本校验 |
 | `cli/panel.mjs` | 面板跟着命令走，不跟着开机走 |
 | `cli/pins.mjs` | 一条交付记下的两样东西 |
@@ -165,6 +166,7 @@
 | `core/policy/review/standing.mjs` | 审查对这一段此刻的全部事实一次算清——在案结论、还立不立、要不要审、可不可判、动过没有 |
 | `core/policy/review/wanted.mjs` | 审查这一侧要这一段交什么——免审等封存、要审等清单、有活却一条没交等封存 |
 | `core/policy/session.mjs` | policy/session |
+| `core/policy/sign/notes.mjs` | 签收那一刻要说出来的几句话 |
 | `core/policy/sign/blockers.mjs` | policy/sign/blockers |
 | `core/policy/sign/debt.mjs` | policy/sign/debt |
 | `core/policy/sign/exempt.mjs` | policy/sign/exempt |

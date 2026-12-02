@@ -41,6 +41,20 @@ test("init says what else can be done, so one round can finish it", () => {
 });
 
 
+// 接入一个已经有规范的项目：把冲突面摊开，逐条说 deed 不重复管哪一件。
+test("init lays out the specs the host already has, and says which ones deed leaves alone", () => {
+  const cwd = workspace("init-neighbors");
+  fs.writeFileSync(path.join(cwd, "AGENTS.md"), "# 规则\n", "utf8");
+  fs.writeFileSync(path.join(cwd, "package.json"), JSON.stringify({ name: "host", scripts: { test: "node --test", lint: "eslint ." } }), "utf8");
+  const out = deed(cwd, "init", "--said", "开始");
+  assert.equal(out.status, 0);
+  assert.match(out.stdout, /这个目录里已经有的规范（deed 不读、不改，也不重复管）/);
+  assert.match(out.stdout, /AGENTS\.md/, "宿主已有的规则文件要点名");
+  assert.match(out.stdout, /package\.json scripts/, "脚本要点名");
+  assert.match(out.stdout, /deed project --check/, "并指出哪一条能换成机制");
+});
+
+
 test("a turn must say what was said", () => {
   const cwd = workspace("say");
   deed(cwd, "init", "--said", "开始");
