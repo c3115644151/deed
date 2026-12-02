@@ -60,32 +60,11 @@
         }
       ]
     },
-    {
-      "id": "concepts",
-      "type": "frontend",
-      "label": "概念索引",
-      "sublabel": "写者 + 半径 · 6 个概念",
-      "tag": "答「改一处碰几处」",
-      "pos": [
-        690,
-        80
-      ],
-      "size": [
-        230,
-        78
-      ],
-      "sources": [
         {
-          "path": "cli/verbs/concepts.mjs",
-          "line": 1
-        }
-      ]
-    },
-    {
       "id": "checks",
       "type": "security",
       "label": "体检表",
-      "sublabel": "12 条标准 · 只报不拦",
+      "sublabel": "默认 4 条 · 其余 --all",
       "tag": "项目级能力",
       "pos": [
         130,
@@ -358,17 +337,16 @@
   "boundaries": [
     {
       "kind": "region",
-      "label": "观测层 · 只证不改（trace · debug · concepts）",
+      "label": "观测层 · 只证不改（trace · debug）",
       "wraps": [
         "trace",
-        "report",
-        "concepts"
+        "report"
       ],
       "pad": 46
     },
     {
       "kind": "region",
-      "label": "体检层 · 只报不拦（12 条 · 项目级能力）",
+      "label": "体检层 · 只报不拦（默认 4 条 · 项目级能力）",
       "wraps": [
         "checks",
         "snapshot"
@@ -427,7 +405,8 @@
       "from": "gate",
       "to": "log",
       "label": "重放后追加",
-      "variant": "emphasis"
+      "variant": "emphasis",
+      "labelAt": [700, 790]
     },
     {
       "id": "facts-can",
@@ -464,7 +443,8 @@
       "id": "checks-snapshot",
       "from": "checks",
       "to": "snapshot",
-      "label": "读目录"
+      "label": "读目录",
+      "labelAt": [362, 372]
     },
     {
       "id": "cli-trace",
@@ -485,14 +465,7 @@
       "to": "report",
       "label": "聚成报告"
     },
-    {
-      "id": "snapshot-concepts",
-      "from": "snapshot",
-      "to": "concepts",
-      "label": "谁写谁读",
-      "variant": "dashed"
-    },
-    {
+        {
       "id": "host-log",
       "from": "host",
       "to": "log",

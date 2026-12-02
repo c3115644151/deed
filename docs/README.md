@@ -48,6 +48,12 @@ node "%USERPROFILE%\.dsh\skills\archify\bin\archify.mjs" finalize architecture \
 archify 是维护机上装的工具，不在这个仓库里，也不是运行时依赖。四门（validate / deliver / check / browser-check）
 全 pass 才算改完；回执落在 `--out-dir`（`.tmp/` 已忽略），不进仓库。
 
+这台机器上没装 Chrome，browser-check 会静默跳过（finalize 报 `skipped`，不是 pass）。把 Edge 指给它才跑得起来：
+
+```
+$env:ARCHIFY_CHROME = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+```
+
 改图时：
 
 - spec 里只用它自己的元件与卡片，成品自带内联字体与脚本（离线打开不能有半张图缺字）。
