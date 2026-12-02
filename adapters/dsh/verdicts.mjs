@@ -41,10 +41,9 @@ export function wakeMessage(rows, doc) {
         type: "text",
         text: [
           "<system-reminder>",
-          "deed · 审查那边有结论了（账本上刚落下，不是谁传话）：",
+          "deed 账本新增结论（时间取自账本行）：",
           ...lines,
-          "接着做：不合格就按点名的条目改；通过就等人在面板上判。上面每条后面是它在账本上的时间——",
-          "已经走得更远的话，以 deed state 为准，这条只是排队晚到的。",
+          "当前状态以 deed state 为准。",
           "</system-reminder>",
         ].join("\n"),
       },

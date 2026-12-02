@@ -7,11 +7,11 @@ import { reviewOutcome } from "./outcome-review.mjs";
 
 const oneLine = (row) => {
   const segment = String(row.segment ?? row.s ?? "");
-  if (row.k === "verdict.pass") return "判决通过 · " + segment + "（这一段关了）";
+  if (row.k === "verdict.pass") return "判决通过 · " + segment + " · 段已关闭";
   if (row.k === "review.overturn") return "结论被推翻 · " + segment + " · " + String(row.why ?? "").slice(0, 80);
-  if (row.k === "sign") return "这一期签收了 · " + String(row.s ?? "");
-  if (row.k === "segment.seal") return "段封了（免审）· " + segment;
-  return "账本上多了一条结论 · " + row.k;
+  if (row.k === "sign") return "签收 · " + String(row.s ?? "") + " · 期已结束";
+  if (row.k === "segment.seal") return "封存 · " + segment + " · 免审";
+  return "结论 · " + row.k;
 };
 
 // 哪件事值得把作者叫回来：结论、判决、推翻、签收、封存。

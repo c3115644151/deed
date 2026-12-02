@@ -13,14 +13,14 @@ const resultsOf = (row) => {
   if (results.length === 0) return [];
   const missed = results.filter((one) => one.verdict !== "met");
   return [
-    "  逐条 " + results.length + " 条 · 达成 " + (results.length - missed.length) + " · 没过 " + missed.length +
-      (row.resultsAll ? "（全部逐条给过）" : ""),
+    "  逐条 " + results.length + " · 达成 " + (results.length - missed.length) + " · 未达成 " + missed.length +
+      (row.resultsAll ? " · 全数已判" : ""),
     ...missed.map((one) => "    " + one.id + " · " + one.verdict + (one.note ? " · " + clip(one.note, 600) : "")),
   ];
 };
 
 export const reviewOutcome = (row) => [
-  "审查结论落好了 · " + scopeOf(row) + (row.verdict === "pass" ? " · 通过（等你判决）" : " · 不合格") +
+  "审查结论 · " + scopeOf(row) + (row.verdict === "pass" ? " · 通过 · 待判决" : " · 不合格") +
     (row.verdict !== "pass" && (row.rework ?? []).length > 0 ? " · 点名 " + row.rework.join(" ") : ""),
   ...(row.why ? ["  为什么：" + clip(row.why, 600)] : []),
   ...resultsOf(row),

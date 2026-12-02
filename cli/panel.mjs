@@ -100,7 +100,7 @@ export async function panelNow(root) {
     return { running: false, port: asked, blocked: { port: asked, legacy: true, quiet: seen?.legacyAnnounced === true, why: LEGACY_WHY(asked) } };
   }
   if (path.resolve(who.root) !== path.resolve(root))
-    return { running: false, port: asked, blocked: { port: asked, why: "端口上坐着另一个工作区的面板（" + who.root + "）" } };
+    return { running: false, port: asked, blocked: { port: asked, why: "端口 " + asked + " 上坐着另一个工作区的面板（" + who.root + "）；要给这个工作区另开一格：deed serve --port " + (asked + 1) } };
   if (who.build !== buildNow())
     return { running: false, port: asked, stale: { pid: who.pid, port: asked }, outdated: true };
   recordPanel(root, { pid: who.pid, port: asked, build: who.build });
@@ -224,7 +224,7 @@ export async function restartPanel(root) {
     return {
       running: false,
       port: asked,
-      blocked: { port: asked, why: "端口上坐着另一个工作区的面板（" + who.root + "）" },
+      blocked: { port: asked, why: "端口 " + asked + " 上坐着另一个工作区的面板（" + who.root + "）；要给这个工作区另开一格：deed serve --port " + (asked + 1) },
     };
   if (who) await retirePanel(asked);
   await holdFor(asked, 1500);

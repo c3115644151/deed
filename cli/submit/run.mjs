@@ -90,9 +90,12 @@ export const runExpectations = (item) => {
       done.push({ command: one.command, want: one.want });
       continue;
     }
+    // 空输出没法用「要看到什么」表达：那条命令本来就什么都不印（process.exit(0)）。
+    // 第一次用的人会写「=> 无输出」，然后被拒，却不知道这不能表达。
+    const shown = text.trim().split("\n").slice(0, 2).join(" / ").slice(0, 200);
     fail(
-      item.id + " 的期望没跑出来：命令「" + one.command + "」要看到「" + one.want + "」，实际是「" +
-        text.trim().split("\n").slice(0, 2).join(" / ").slice(0, 200) + "」",
+      item.id + " 的期望没跑出来：命令「" + one.command + "」要看到「" + one.want + "」，实际是「" + shown + "」" +
+        (text.trim() === "" ? "。这条命令没有输出——「要看到什么」只能写它印出来的字，空输出无法表达：换成一条会打印东西的命令，或者把这一条写成 看：" : ""),
     );
   }
   return done;

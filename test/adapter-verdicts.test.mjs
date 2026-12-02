@@ -89,7 +89,7 @@ test("the wake message carries the verdict in full, not just the names", () => {
   const text = message.content.map((one) => one.text).join("\n");
   assert.match(text, /不合格/u);
   assert.match(text, /为什么：两条在这一份字节上不成立/u);
-  assert.match(text, /逐条 3 条 · 达成 1 · 没过 2/u);
+  assert.match(text, /逐条 3 · 达成 1 · 未达成 2/u);
   assert.match(text, /T143 · unmet · 交付记录还带 sha/u);
   assert.match(text, /T153 · unmet · 全量 282 条里 1 红在 docs/u);
   assert.match(text, /发现 · T143 的放弃没有可核的依据/u);
