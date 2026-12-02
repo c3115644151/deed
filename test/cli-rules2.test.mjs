@@ -128,6 +128,27 @@ test("a flag one letter off is refused, and the nearest name is guessed", () => 
 
 // 老账本里可能有一条封存没写理由（早先的 CLI 不校验）：理由为空时只印那半句，
 // 不能补一对空括号出来——那会让人以为是排版坏了，而不是"当时没写"。
+// 项目声明了合格标准，交付就不能只是一句话：标准一立，闸立刻变硬。
+test("a project that declares how it passes makes every delivery carry the result", () => {
+  const cwd = workspace("declared-checks");
+  deed(cwd, "init", "--said", "开始", "--exempt", "docs/**");
+  deed(cwd, "project", "--shape", "software", "--check", "node --version");
+  addTask(cwd, "改一处", '看："通过了"');
+  deed(cwd, "plan");
+  const file = path.join(cwd, ".deed", "plan.md");
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("- [ ] T1 改一处", "- [x] T1 改一处\n  交付：写完了"), "utf8");
+  fs.writeFileSync(path.join(cwd, "a.mjs"), "export const a = 1;\n", "utf8");
+  const bare = deed(cwd, "submit");
+  assert.equal(bare.status, 1, "只有一句话的交付过不去");
+  assert.match(bare.stderr, /这个项目声明了合格标准/);
+  assert.match(bare.stderr, /node --version/);
+  // 带一条当场能跑出来的期望：同一个清单，立刻能落。
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("  交付：写完了", "  交付：写了 a.mjs；期望：node --version => v"), "utf8");
+  const ok = deed(cwd, "submit");
+  assert.equal(ok.status, 0, ok.stderr);
+});
+
+
 // 人在对话里答的那一下也该留在账上：判与签各一条，落款是 via:"ask" + 那句原话。
 // 通道分得开，读账本的人才分得清「人按的」与「程序跑的」。
 test("a judgement and a signature a person gave in the chat carry the words they said", () => {

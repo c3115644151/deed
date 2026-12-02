@@ -141,13 +141,15 @@ export const SPEC = {
     usage: ["deed concepts            一个概念落在哪些文件（写者 + 读到它的地方）", "deed concepts --write     把这份索引写进 docs/CONCEPTS.md"],
   },
   project: {
-    flags: ["shape", "background", "layers", "parts", "extras", "why"],
+    flags: ["shape", "background", "layers", "parts", "extras", "check", "why"],
+    repeat: ["check"],
     usage: [
       'deed project --shape software      声明这个工作区是一个项目（形态决定启用哪些约束）',
       'deed project --background "是什么、为谁、不做什么"',
       'deed project --layers "core=core:|spine,app=cli:core+lib|channel"   格=目录：可依赖的格|类（类可省）',
       'deed project --parts "core/events|spine,core/policy|entity"  一层的类可以细分（子路径优先）',
       'deed project --extras "scripts,examples"           不在结构里的顶层目录，说清它们不参与',
+      'deed project --check "npm test" --check "npm run lint"    这个项目的合格标准：定了它，交付就必须带着它的结果',
     ],
   },
   serve: { flags: ["port"], usage: ["deed serve [--port 7317]"] },

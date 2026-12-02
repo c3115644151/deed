@@ -33,6 +33,9 @@ export const HANDLERS = {
             };
           }),
           extras: (ev.extras ?? []).map((one) => String(one).replace(/^\/+|\/+$/gu, "")),
+          // 合格标准：项目自己说的那几条命令。旧声明里没有这一项，读成空数组——
+          // 「没声明」与「声明了但空」在门那里要分开：前者不要求交付带结果，后者也不用（都是空的）。
+          checks: (ev.checks ?? []).map((one) => ({ command: String(one.command), ...(one.want === undefined ? {} : { want: String(one.want) }) })),
           // 子路径的类（可选）：一层的类可以细分。
           ...((ev.parts ?? []).length
             ? { parts: (ev.parts ?? []).map((one) => ({ dir: String(one.dir).replace(/^\/+|\/+$/gu, ""), class: one.class })) }
