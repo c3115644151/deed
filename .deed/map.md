@@ -98,7 +98,6 @@
 | `cli/trace.mjs` | trace: how the command surface was actually invoked. |
 | `cli/verbs/brief.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/check.mjs` | （没有首句：补一句它回答什么） |
-| `cli/verbs/concepts.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/debug.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/decide.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/init.mjs` | （没有首句：补一句它回答什么） |

@@ -79,7 +79,6 @@
 | `cli/submit/withdrawal.mjs` | cli/submit/withdrawal.mjs |
 | `cli/trace.mjs` | trace |
 | `cli/verbs/check.mjs` | 体检 |
-| `cli/verbs/concepts.mjs` | 一个概念的改动半径 |
 | `cli/verbs/decide.mjs` | verbs/decide |
 | `cli/verbs/brief.mjs` | verbs/brief |
 | `cli/verbs/debug.mjs` | （还没写：补一句它回答什么） |
