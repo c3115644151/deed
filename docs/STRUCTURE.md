@@ -94,7 +94,7 @@
 | `cli/verbs/sign.mjs` | 签收与归档是同一支笔的两种落法 |
 | `cli/verbs/state.mjs` | 只读动词也过开关表 |
 | `cli/verbs/submit.mjs` | 这个 verb 只做记账 |
-| `cli/verbs/topic.mjs` | deed topic |
+| `cli/verbs/topic.mjs` | 议题那一层撤了：这个动词只回一句指路到四格 |
 | `core/checks.mjs` | 体检层的登记表：一条检查一个文件，顺序只在这里 |
 | `core/digest.mjs` | 一处算指纹 |
 | `core/events/index.mjs` | events |
