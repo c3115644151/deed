@@ -117,6 +117,14 @@ export const SPEC = {
       "                  --checks 另印体检历史：哪一条红过几次、最近一次红是什么时候（.deed/tmp/checks.jsonl）",
     ],
   },
+  map: {
+    flags: ["write"],
+    booleans: ["write"],
+    usage: [
+      "deed map                 这份代码由哪些文件组成：每个文件的首句注释，排成表（只读）",
+      "deed map --write         写进 .deed/map.md；体检里的「每个文件都在这份地图上」读的就是它",
+    ],
+  },
   check: {
     flags: ["ledger", "gates", "all"],
     booleans: ["ledger", "gates", "all"],
@@ -160,7 +168,7 @@ export const GROUPS = [
   { title: "讨论 · 把讨论说清", verbs: ["say", "reply", "brief", "decide"] },
   { title: "执行 · 把说清的做出来", verbs: ["plan", "submit"] },
   { title: "验收 · 判它过没过", verbs: ["review", "judge", "sign"] },
-  { title: "管理 · 装它、看它、声明它", verbs: ["init", "project", "concepts", "state", "check", "debug", "serve", "panel"] },
+  { title: "管理 · 装它、看它、声明它", verbs: ["init", "project", "concepts", "map", "state", "check", "debug", "serve", "panel"] },
 ];
 
 export const ORDER = GROUPS.flatMap((one) => one.verbs);

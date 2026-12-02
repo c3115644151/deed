@@ -87,6 +87,7 @@
 | `cli/verbs/debug.mjs` | （还没写：补一句它回答什么） |
 | `cli/verbs/judge.mjs` | 判决 |
 | `cli/verbs/init.mjs` | Printing the block is the only way deed helps  |
+| `cli/verbs/map.mjs` | 地图 |
 | `cli/verbs/panel.mjs` | 一条命令只说一件事 |
 | `cli/verbs/plan.mjs` | 清单 |
 | `cli/verbs/project.mjs` | "core=core |
@@ -214,6 +215,7 @@
 | `lib/format.mjs` | 给人看的时间 |
 | `lib/heartbeat.mjs` | 心跳 |
 | `lib/landed.mjs` | 记账那一刻称下的字节就是这条记录指着的那份内容。读账本的人回不到那一刻， |
+| `lib/map.mjs` | 从首句注释生成地图 |
 | `lib/panel.mjs` | 面板是这台机器上的一个进程，不是账本里的一件事 |
 | `lib/record.mjs` | 一条要落进账本的行 |
 | `lib/store.mjs` | store |

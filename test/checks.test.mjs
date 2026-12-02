@@ -24,8 +24,9 @@ const tree = (files, imports = [], plan = true, extra = {}) => ({
   imports,
   plan,
   self: true,
-  // 地图默认覆盖这些 fixture 文件：检查 tree 那条要的是"目录 ↔ 地图"对上。
-  map: files.filter((f) => /\.mjs$/u.test(f) && /^(core|cli|board|lib|adapters)\//u.test(f)),
+  // 地图默认覆盖这些 fixture 文件（检查 tree 那条要的是「目录 ↔ 地图」对上）；
+  // 传 map: null 表示「还没生成地图」，那时那条检查说 na，而不是判通过。
+  map: files.slice(),
   ...extra,
 });
 const declared = (extra = {}) => ({
@@ -153,11 +154,13 @@ test("without a project, only the workspace check applies", () => {
   assert.equal(state.declared, false);
   assert.equal(state.missing.length, 0, "不适用不算未结项");
   // 第 11 格是 ignored：没有 .gitignore 可对（这次没带 tree 的 ignoredTracked），它不适用。
-  assert.deepEqual(checkAll(doc(), tree([])).map((one) => one.verdict), ["pass", "na", "na", "pass", "na", "na", "na", "pass", "pass", "pass", "na", "pass"]);
+  // 第 12 格是 tree（地图对账）：这次快照里没有地图，它说"还没有地图"，不判通过也不判失败。
+  assert.deepEqual(checkAll(doc(), tree([], [], true, { map: null })).map((one) => one.verdict), ["pass", "na", "na", "pass", "na", "na", "na", "pass", "pass", "pass", "na", "na"]);
   // 用户工作区不该被 deed 自己的分层判：那些只对 deed 自己成立的都显示 na。
   // 「同一条逻辑没有第二处」例外：它的标准对任何 JS 工作区都成立，所以照判（这里是 pass）。
   const user = checkAll(doc(), tree([], [], true, { self: false })).map((one) => one.verdict);
-  assert.deepEqual(user, ["pass", "na", "na", "na", "na", "na", "na", "pass", "pass", "na", "na", "na"], "不当成 deed 时结构类不适用；同形函数体照判");
+  assert.deepEqual(user, ["pass", "na", "na", "na", "na", "na", "na", "pass", "pass", "na", "na", "pass"], "不当成 deed 时结构类不适用；同形函数体与地图对账照判");
+  // 地图生成之后它就对账：差一个文件就红（下面这条用例专门验它）。
 });
 
 test("a declared project passes when the tree keeps the declared directions", () => {

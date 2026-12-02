@@ -24,9 +24,9 @@ export { PARADIGM } from "./checks/shared.mjs";
 // 一条检查只有在「它能完全接管一件事」时才默认开：项目自己的 lint、CI、目录约定都由项目自己的
 // 工具管，deed 抄一份就是第二份事实。下面这一组接管得了：账本读不读得动、被忽略的路径有没有留在
 // 版本库里、同一条逻辑有没有被抄成两份——三条对任何工作区都成立，标准全在账本与盘上，不靠声明。
-// 其余九条（范式、背景、依赖方向、分支数、事件处理处、漏名、状态写者、临时件、地图）现在只能
+// 其余八条（范式、背景、依赖方向、分支数、事件处理处、漏名、状态写者、临时件）现在只能
 // 对 deed 自己成立，或者靠项目先声明一层它自己的规矩：它们停用，代码留着，deed check --all 才跑。
-export const STANDS = new Set(["workspace", "ignored", "duplicates"]);
+export const STANDS = new Set(["workspace", "ignored", "duplicates", "tree"]);
 
 export const standsOf = (check) => STANDS.has(check.id);
 
