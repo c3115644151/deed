@@ -8,6 +8,8 @@ import { decided, refuse } from "./refusal.mjs";
 
 export const periodVerdict = ({ verdict, why, findings, rework, segments }) =>
   decided(() => {
+    if (verdict !== "pass" && verdict !== "fail")
+      refuse('期审的结论也只有两种：--verdict pass 或 --verdict fail；想留意见就写在 --finding "…" 里');
     if (verdict === "fail") {
       if (rework.length === 0) refuse("期审不合格要点名段号：--rework S02.7（那一段的前提不成立了）");
       if (!why) refuse('期审不合格要说清为什么：--why "一句话总结"');

@@ -84,7 +84,7 @@ export const SPEC = {
       'deed review --all --verdict pass|fail [--rework S01.7] [--why "…"]   期审的结论；不合格点名的是段号',
       'deed review --segment S01.1 --withdraw --why "…"   撤回这份还没被回答的清单，这一段回到执行态',
       "deed review --due     只读：现在该谁审、清单在哪，机器读的一行 JSON（宿主插件用它决定起不起审查者）",
-      "                 段审过了才谈期审：各段都关了之后，还有一份期审清单要判（deed review --all）；签收等它",
+      "                 各段都关了之后还可以判这一期做成的样子（deed review --all）——它是可选的，签收不等它",
     ],
   },
   sign: {

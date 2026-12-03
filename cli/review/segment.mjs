@@ -12,6 +12,10 @@ import { resultsShape } from "../../core/policy/review/shape.mjs";
 
 export const segmentVerdict = ({ verdict, why, result, bulk, findings, rework, session, seg, onSheet }) =>
   decided(() => {
+    // 先问结论是哪一种：不认的值在后面会被当成「不合格」去要求逐条判定，
+    // 报出来的话就跑到别的问题上去了。
+    if (verdict !== "pass" && verdict !== "fail")
+      refuse('结论只有两种：--verdict pass 或 --verdict fail；想留意见就写在 --finding "…" 里，它是同一份结论的正文');
     const shaped = segmentResults({ result, bulk, session, seg });
     if (shaped.refusal) refuse(shaped.refusal);
     const { results } = shaped;
