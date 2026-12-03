@@ -3,7 +3,8 @@
 import { roster } from "../../facts/session-state.mjs";
 import { absorb } from "../../facts/topic-state.mjs";
 import { noway } from "../../facts/errors.mjs";
-import { sessionOf, taken } from "../../facts/session.mjs";
+import { sessionOf } from "../../facts/session-of.mjs";
+import { taken } from "../../facts/session.mjs";
 
 export const HANDLERS = {
   "topic.create": (doc, ev) => {        const session = sessionOf(doc, ev);

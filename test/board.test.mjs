@@ -476,22 +476,17 @@ test("the one write the panel accepts is a gate, and signing happens there", asy
 });
 
 
-// 讨论屏上是四格：主线、已定（凭什么 + 反例）、未定（卡在哪）、已否（可再提）各在屏上。
-test("the four boxes sit on the discuss screen, each with its own anchor", () => {
+// 讨论屏上只有这一期的名字、目标句与原文：四格退场之后不再有四栏，也不再有它们自己的锚点。
+test("the discuss screen shows the name, the goal and the raw text", () => {
   const doc = fold([
     { v: 1, at: T(1), k: "turn", s: null, who: "user", said: "先说的那句" },
-    { v: 43, at: T(2), k: "decision", s: null, target: "main", text: "讨论要能重载", by: "agent" },
-    { v: 43, at: T(3), k: "decision", s: null, target: "decided", id: "D1", text: "四格比要点好", why: "要点没法用", counter: "写空了同样失效", by: "agent" },
-    { v: 43, at: T(4), k: "decision", s: null, target: "open", id: "O1", text: "议题要不要留", stuck: "缺一个决定", by: "agent" },
-    { v: 43, at: T(5), k: "decision", s: null, target: "rejected", id: "R1", text: "沿用要点", why: "越积越多", revive: "若能按状态收", by: "agent" },
+    { v: 1, at: T(2), k: "goal.set", s: null, text: "讨论要能重载", by: "agent" },
+    { v: 53, at: T(3), k: "session.name", s: null, text: "一期档案", by: "agent" },
   ]);
-  const html = renderBoard(doc, config, { zone, events: 5 });
-  assert.match(html, /id="mainline"/u, "主线在屏上");
-  assert.match(html, /讨论要能重载/u);
-  assert.match(html, /凭什么 · 要点没法用/u, "已定带着凭什么");
-  assert.match(html, /反例 · 写空了同样失效/u, "已定带着反例");
-  assert.match(html, /卡在 · 缺一个决定/u, "未定带着卡在哪");
-  assert.match(html, /可再提 · 若能按状态收/u, "已否带着复活条件");
+  const html = renderBoard(doc, config, { zone, events: 3 });
+  assert.match(html, /id="aim"/u, "名字与目标句那一块在屏上");
+  assert.match(html, /一期档案/u, "名字在");
+  assert.match(html, /目标 · 讨论要能重载/u, "目标句在");
   assert.match(html, /<li class="turn user" id="turn-1"/u, "原文那条也有锚点");
 });
 // 依据里的轮次要能直链到讨论屏；没记的号不造死链。
@@ -505,7 +500,7 @@ test("a task's source reference links straight to the discuss screen", () => {
   assert.match(html, /<a class="xref" href="#turn-1" data-screen="discuss">第 1 轮<\/a>/u, "轮次可链");
   assert.ok(!html.includes('href="#I99"'), "没记的号不造死链");
 });
-// 议题撤掉之后，条目不再有「来自议题」那一段：出口只靠清单里的 来自： 指向四格里的号。
+// 议题撤掉之后，条目不再有「来自议题」那一段：出口只靠清单里的 来自： 指向账本里记过的号。
 // （这条用例原先守的是议题卡上的「已经出口：T1」；那一段随议题一起撤了，不再有可守的东西。）
 
 test(
@@ -737,28 +732,7 @@ test("a queued segment cannot be sent for review from the panel either", () => {
 // 它与这一期的目的「段可预排、不可跨段执行」冲突，见 S03-period-12012333.md 第 1 条发现）。
 // 用例跟着撤：规矩不在，就不留一条只说旧规矩的用例。
 
-// 四格里最容易写空的两格（已定、已否），命令行与事件校验要各拒一次：
-// 写空了的「已定」过一周和「未定」没区别，写空了的「已否」等于没否。
-test("the two expensive boxes refuse to be written empty", () => {
-  const cwd = workspace("decide-empty");
-  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
-  const noWhy = deed(cwd, "decide", "没有凭什么");
-  assert.equal(noWhy.status, 1);
-  assert.match(noWhy.stderr, /凭什么/u);
-  const noCounter = deed(cwd, "decide", "只有凭什么", "--why", "因为 A");
-  assert.equal(noCounter.status, 1);
-  assert.match(noCounter.stderr, /反例/u);
-  const noRevive = deed(cwd, "decide", "否掉一个方案", "--reject", "--why", "不行");
-  assert.equal(noRevive.status, 1);
-  assert.match(noRevive.stderr, /重新提/u);
-  const noStuck = deed(cwd, "decide", "一个问题", "--open");
-  assert.equal(noStuck.status, 1);
-  assert.match(noStuck.stderr, /卡在哪/u);
-  // 四样都写全了就落进去
-  assert.equal(deed(cwd, "decide", "四格成立", "--why", "量过", "--counter", "写空了会失效").status, 0);
-  const doc = fold(readEvents(cwd));
-  assert.equal(doc.sessions[0].decided.length, 1);
-});
+
 test("rendering does not allocate a segment", () => {
   const cwd = workspace("render-pure");
   assert.equal(deed(cwd, "init", "--said", "开始").status, 0);

@@ -76,44 +76,48 @@ test("要点同 id 再记一条是更新；已收编的不能改", () => {
   );
 });
 
-test("a round nobody wrote down drives the next step; the boxes never block signing", () => {
+test("a round nobody wrote down drives the plan; no retired box blocks signing", () => {
   const head = [turn(1, "聊")];
   const fresh = fold(head).sessions[0];
-  assert.equal(nextAction(fold(head), null).what, "把这一轮定下来的说成一格", "有一轮还没成格，下一步就是写它");
+  assert.equal(nextAction(fold(head), null).what, "开段", "有一轮、还没有段，下一步是往清单里写第一条");
   assert.ok(!signBlockers(null, fresh, null).some((b) => b.includes("格")), "四格不挡签收：它回答定到哪了，不是门");
-  const wrote = fold([...head, { v: 43, at: T(2), k: "decision", s: null, target: "main", text: "要定的事", by: "agent" },
-    { v: 43, at: T(3), k: "decision", s: null, target: "decided", id: "D1", text: "定了", why: "因为", counter: "除非", by: "agent" }]);
-  assert.notEqual(nextAction(wrote, null).what, "把这一轮定下来的说成一格", "写过主线之后不再催");
-  assert.equal(wrote.sessions[0].decided.length, 1);
 });
 
-// 讨论屏只画四格与原文：人在这里不按任何按钮（四格由 agent 写，签收在验收屏）。
-test("the discussion screen draws the four boxes and no topic buttons", () => {
+// 讨论屏印这一期的名字与目标句，下面是原文：人在这里不按任何按钮（签收在验收屏）。
+// 四格退场之后，屏上不再有那四栏，导航条也只留「找」。
+test("the discussion screen puts the period's name and goal above the raw text", () => {
   const doc = fold([
     turn(1, "聊"),
-    { v: 43, at: T(2), k: "decision", s: null, target: "main", text: "要定下来的那一件事", by: "agent" },
-    { v: 43, at: T(3), k: "decision", s: null, target: "decided", id: "D1", text: "定下来了", why: "因为", counter: "除非", by: "agent" },
+    { v: 1, at: T(2), k: "goal.set", s: null, text: "要定下来的那一件事", by: "agent" },
+    { v: 53, at: T(3), k: "session.name", s: null, text: "第一期", by: "agent" },
   ]);
   const html = renderBoard(doc, null, { zone: "Asia/Shanghai", events: 10 });
-  assert.match(html, /要定下来的那一件事/u);
-  assert.match(html, /定下来了/u);
+  assert.match(html, /第一期/u, "名字在屏上");
+  assert.match(html, /目标 · 要定下来的那一件事/u, "目标句在名字下面");
+  assert.match(html, /<li class="turn user" id="turn-1"/u, "原文也在");
+  assert.doesNotMatch(html, /已定|未定|已否/u, "四格不再印在讨论屏上");
   assert.doesNotMatch(html, /data-gate="topic-establish"/);
   assert.doesNotMatch(html, /data-gate="topic-release"/);
 });
 
-// 四格里「已定」与「已否」缺字段时，事件校验会拒——面板与命令行走同一条。
-test("the ledger refuses a decided row without its reason or its counter", () => {
+// 旧账本里「已定」「已否」缺字段时，事件校验仍按当时那一版拒；第 54 版起四格退场，新行一律拒。
+test("old decided rows keep their rules, and no new decision row can land", () => {
   const root = workspace("discussion-boxes");
   append(root, { v: 1, at: T(1), k: "config.change", s: null, key: "review", from: null, to: { required: [], exempt: [] }, why: "基线", by: "agent" });
   append(root, turn(1, "聊"));
-  const bad = (ev) => assert.throws(() => validateEvent({ ...ev, v: 43 }, T(ev.at)));
-  bad({ v: 43, at: T(2), k: "decision", s: null, target: "decided", id: "D1", text: "没有理由", by: "agent" });
-  bad({ v: 43, at: T(3), k: "decision", s: null, target: "decided", id: "D1", text: "没有反例", why: "因为", by: "agent" });
-  bad({ v: 43, at: T(4), k: "decision", s: null, target: "rejected", id: "R1", text: "没有复活条件", why: "不行", by: "agent" });
-  bad({ v: 43, at: T(5), k: "decision", s: null, target: "open", id: "O1", text: "没有卡点", by: "agent" });
-  append(root, { v: 43, at: T(6), k: "decision", s: null, target: "decided", id: "D1", text: "写全了", why: "因为", counter: "除非", by: "agent" });
+  const bad = (ev) => assert.throws(() => validateEvent({ ...ev, v: 53 }, T(ev.at)));
+  bad({ v: 53, at: T(2), k: "decision", s: null, target: "decided", id: "D1", text: "没有理由", by: "agent" });
+  bad({ v: 53, at: T(3), k: "decision", s: null, target: "decided", id: "D1", text: "没有反例", why: "因为", by: "agent" });
+  bad({ v: 53, at: T(4), k: "decision", s: null, target: "rejected", id: "R1", text: "没有复活条件", why: "不行", by: "agent" });
+  bad({ v: 53, at: T(5), k: "decision", s: null, target: "open", id: "O1", text: "没有卡点", by: "agent" });
+  append(root, { v: 53, at: T(6), k: "decision", s: null, target: "decided", id: "D1", text: "写全了", why: "因为", counter: "除非", by: "agent" });
   const doc = fold(readEvents(root));
-  assert.equal(doc.sessions[0].decided.length, 1);
+  assert.equal(doc.sessions[0].decided.length, 1, "旧行照读");
+  // 新含义下的同一行：写者已经不在，校验在记账之前就拒。
+  assert.throws(
+    () => validateEvent({ v: 54, at: T(7), k: "decision", s: null, target: "decided", id: "D2", text: "新的一行", why: "因为", counter: "除非", by: "agent" }, T(7)),
+    /四格退场了：讨论的产物是速记与可选计划文档（docs\/DESIGN\.md）/u,
+  );
 });
 test("the discussion screen shows both halves of the raw text, in one timeline", () => {
   const events = [
@@ -169,8 +173,9 @@ test("出口之后条目带着议题号，议题那头记下它出口了谁", ()
   assert.notEqual(next.what, "出口议题");
 });
 
-// CLI 一路：清单里写 来自：D1，四格里没有这个号整批拒并点名第几行；有了就落进账本。
-test("the CLI refuses a 来自 line for a decision the ledger does not have", async () => {
+// CLI 一路：清单里写 来自：D1，账本里没有这个号整批拒并点名第几行；
+// 旧账本里真有 D1 时照认——退场的是写者，不是历史。
+test("the CLI refuses a 来自 line for a number the ledger does not have", async () => {
   const { workspace } = await import("./support/lib.mjs");
   const { append, readEvents } = await import("../lib/store.mjs");
   const { deed, writePlan } = await import("./support/cli.mjs");
@@ -179,34 +184,44 @@ test("the CLI refuses a 来自 line for a decision the ledger does not have", as
   const init = deed(root, "init", "--said", "开一期");
   assert.equal(init.status, 0, init.stderr);
   const before = readEvents(root).length;
-  writePlan(root, "# 这一期\n\n## 段\n- [?] 从已定来的一条\n  来自：D1\n  标准：看：能跑（命令退出 0）\n");
+  writePlan(root, "# 这一期\n\n## 段\n- [?] 从旧账本的一条来\n  来自：D1\n  标准：看：能跑（命令退出 0）\n");
   const refused = deed(root, "submit");
   assert.equal(refused.status, 1);
-  assert.match(refused.stderr, /D1|已定/u);
+  assert.match(refused.stderr, /D1/u);
   assert.equal(readEvents(root).length, before, "拒了就是一个字都不落");
-  // 账本里有了 D1 之后再交：条目带「来自」落进账本。
-  append(root, { v: 43, at: soon(3), k: "decision", s: null, target: "decided", id: "D1", text: "定下来了", why: "因为", counter: "除非", by: "agent" });
+  // 旧账本里落过 D1（含义第 53 版）之后再交：条目带「来自」落进账本。
+  append(root, { v: 53, at: soon(3), k: "decision", s: null, target: "decided", id: "D1", text: "定下来了", why: "因为", counter: "除非", by: "agent" });
   const ok = deed(root, "submit");
   assert.equal(ok.status, 0, ok.stderr);
   const landed = readEvents(root).filter((one) => one.k === "task.add");
   assert.equal(landed.length, 1);
-  assert.equal(landed[0].topic, "D1", "账本记下它来自哪一条已定");
+  assert.equal(landed[0].topic, "D1", "账本记下它来自哪一条");
 });
-// 四格由 agent 自己写：定下来、否掉、开一条未定，都不必等谁点头；
-// 只有签收那一下是人的。这是议题那一层撤掉之后的分工。
-test("an agent writes its own boxes, and only signing waits for a person", () => {
-  const cwd = workspace("decide-self");
+// 四格退场：命令面不再有 decide 这个动作，它连一个字都不落；签收仍然只在面板上按。
+test("the decide verb is gone, and only signing waits for a person", () => {
+  const cwd = workspace("decide-retired");
   assert.equal(deed(cwd, "init", "--said", "起点").status, 0);
-  assert.equal(deed(cwd, "decide", "第一件事定下来了", "--why", "量过", "--counter", "除非量错").status, 0);
-  assert.equal(deed(cwd, "decide", "第二件还没答案", "--open", "--stuck", "缺一个决定").status, 0);
-  assert.equal(deed(cwd, "decide", "试过的方案", "--reject", "--why", "不行", "--revive", "若条件变").status, 0);
-  const one = fold(readEvents(cwd)).sessions[0];
-  assert.equal(one.decided.length, 1);
-  assert.equal(one.decided[0].by, "agent", "落款是 agent：账本按通道记");
-  assert.equal(one.opens.length, 1);
-  assert.equal(one.rejects.length, 1);
-  // 签收仍然只在面板上按：命令行那条路只指路。
+  const before = readEvents(cwd).length;
+  const gone = deed(cwd, "decide", "第一件事定下来了", "--why", "量过", "--counter", "除非量错");
+  assert.equal(gone.status, 1);
+  assert.match(gone.stderr, /没有这个动作：decide/u);
+  assert.equal(readEvents(cwd).length, before, "退场的动作一个字也不进账本");
   const signed = deed(cwd, "sign", "可以");
   assert.equal(signed.status, 1);
   assert.match(signed.stderr, /面板/u);
+});
+
+// 旧账本里的一行 decision（含义第 53 版）：check --ledger 仍然干净——
+// 退场的是写者，不是历史；读不懂的才是坏账。
+test("a v53 decision row still replays clean", () => {
+  const root = workspace("decision-legacy");
+  assert.equal(deed(root, "init", "--said", "起点").status, 0);
+  append(root, {
+    v: 53, at: new Date(Date.now() + 60000).toISOString(), k: "decision", s: null,
+    target: "decided", id: "D1", text: "旧账本里定下来的", why: "当时有凭据", counter: "除非那凭据变了", by: "agent",
+  });
+  const check = deed(root, "check", "--ledger");
+  assert.equal(check.status, 0, check.stderr || check.stdout);
+  assert.match(check.stdout, /账本干净/u);
+  assert.equal(fold(readEvents(root)).sessions[0].decided.length, 1);
 });

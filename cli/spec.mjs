@@ -27,30 +27,45 @@ export const SPEC = {
       '                 我自己的进展写进交付记录或结论，不记成轮次',
     ],
   },
-  decide: {
-    flags: ["why", "counter", "stuck", "revive", "main", "open", "reject", "overturn", "close", "session"],
-    booleans: ["main", "open", "reject"],
+  goal: {
+    flags: ["session", "why"],
     usage: [
-      'deed decide "已经定下来的一句" --why "凭什么" --counter "什么情况下这条不成立"',
-      "                 落进「已定」：凭什么与反例都要写，写空了的已定和未定没区别",
-      'deed decide "这件事要定成什么" --main   改写主线（一句话；每次改写都留在账本上）',
-      'deed decide "还没答案的问题" --open --stuck "卡在哪"   落进「未定」',
-      'deed decide "试过的方案" --reject --why "为什么否" --revive "什么条件下可以重新提"',
-      'deed decide --overturn D1 --why "…"     推翻一条已定（理由留在账本上）',
-      "deed decide --close O1                  结掉一条未定（它不再是「还开着」）",
+      'deed goal "一句话说清这件事做成什么样"   会话的目标句：签收拿它当尺子；可改，每次改写留一笔',
+      "deed goal                       只读：报现在那一句",
+    ],
+  },
+  sessions: {
+    flags: [],
+    usage: [
+      "deed sessions          档案库的一眼：活跃、等签收、归档三段，各带名字、主人与手上的活",
+    ],
+  },
+  memo: {
+    flags: ["clear"],
+    booleans: ["clear"],
+    usage: [
+      'deed memo "装不进本会话的一件事"   记一条：做完手头这件再统一处置',
+      "deed memo            只读：现在有几条、是哪几条；--clear 清空",
+    ],
+  },
+  name: {
+    flags: ["session"],
+    usage: [
+      'deed name "一句话的档案名"        给这一期起名字（四十字以内；再写一次就改名，旧名留在账本里）',
+      "deed name S04 \"…\"               点名改哪一期；不带参数只读，报现在那个名字",
     ],
   },
   brief: {
     flags: ["session"],
     usage: [
-      "deed brief [--session S01]   讨论定到哪了：主线、已定（凭什么/反例）、未定（卡在哪）、已否",
-      "                 每轮开头读它，不读原文——四格几十行，原文在账本里按轮取",
+      "deed brief [--session S01]   这一期叫什么、要做成什么、说了几轮",
+      "                 讨论的产物以后是速记与计划文档；现在只有名字、目标句与原文（在账本里按轮取）",
     ],
   },
   topic: {
     flags: ["id", "title", "body", "establish", "release", "hold"],
     usage: [
-      "deed topic …   这一层撤了：讨论的产物是四格，用 deed decide 与 deed brief",
+      "deed topic …   这一层撤了：讨论的产物是速记与计划文档；现在的是名字、目标句与原文（deed brief）",
     ],
   },
   plan: {
@@ -148,7 +163,7 @@ export const SPEC = {
 // 命令按三种状态分组：讨论把不确定说清，执行把说清的做出来，验收判它过没过。
 // 管理面是与状态无关的手（装、看、声明、起面板）。帮助与 ORDER 都从这一处出。
 export const GROUPS = [
-  { title: "讨论 · 把讨论说清", verbs: ["say", "reply", "brief", "decide"] },
+  { title: "讨论 · 把讨论说清", verbs: ["say", "reply", "brief"] },
   { title: "执行 · 把说清的做出来", verbs: ["plan", "submit"] },
   { title: "验收 · 判它过没过", verbs: ["review", "sign"] },
   { title: "管理 · 装它、看它、声明它", verbs: ["init", "project", "map", "state", "check", "diff", "panel"] },

@@ -1,8 +1,8 @@
 // events/session: 一期怎么开、怎么结束；项目声明与审查设置的改动也在这里。
 import { need, MEANING, meaningOf } from "./shape.mjs";
 
-// shelve 与 goal.set 只读：`deed sign --shelve` 与 `deed goal` 都撤了，目的改写在清单第一行。
-export const KINDS = ["config.change","sign","shelve","goal.set"];
+// shelve 只读（`deed sign --shelve` 撤了）。goal.set 有两个入口——`deed goal` 与清单第一行——写的是同一条事实，读的地方只有一处。
+export const KINDS = ["config.change","sign","shelve","goal.set","session.name"];
 
 export const VALIDATE = {
   "config.change": (ev, meaning) => {
@@ -26,6 +26,17 @@ export const VALIDATE = {
   },
   "shelve": (ev, meaning) => {
       need(ev, "why");
+      return;
+  },
+  // 名字是给检索用的：太长就不是名字了，是又一句目的。
+  "session.name": (ev, meaning) => {
+      if (meaningOf(ev) < MEANING.sessionName)
+        throw new Error("session.name 是含义第 " + MEANING.sessionName + " 版才有的事件：v 要写 " + MEANING.sessionName);
+      need(ev, "text");
+      need(ev, "by");
+      const text = String(ev.text).trim();
+      if (text === "") throw new Error("名字不能是空的");
+      if (text.length > 40) throw new Error("名字要短：四十字以内——长过这个，它就是另一句目的，不是名字");
       return;
   },
   "goal.set": (ev, meaning) => {

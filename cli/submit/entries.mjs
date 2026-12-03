@@ -13,7 +13,7 @@ export const addNew = (ctx, item) => {
   if (!item.criteria) refuse("第 " + item.at + " 行是新条目，但没有写一行 标准：——没有标准就不算一件事");
   const why = badCriterion(item.criteria);
   if (why) refuse("第 " + item.at + " 行的标准核不出来：" + why);
-  // 来自：写的是四格里的一格——D（已定）、O（未定）、R（已否）或第 N 轮。
+  // 来自：写的是「第 N 轮」，或者旧账本里真记过的 D（已定）、O（未定）、R（已否）。
   // 账本里没有这个号就拒：否则"从哪来"成了一句随手指的话，那条链的第一环就断了。
   // 已定的号只认还在架上的（被推翻过的 D 号不能当来源：它已经不成立了）。
   if (item.topic !== undefined) {
@@ -23,7 +23,7 @@ export const addNew = (ctx, item) => {
     const rejects = (one.rejects ?? []).find((one) => one.id === id);
     const round = /^第\s*(\d+)\s*轮$/u.exec(id);
     if (!decided && !opens && !rejects && !round)
-      refuse("第 " + item.at + " 行写的是来自：" + id + "，账本里没有这一条——先 deed decide 把它落成一格，或者写 第 N 轮");
+      refuse("第 " + item.at + " 行写的是来自：" + id + "，账本里没有这一条——写 第 N 轮，或者指一条账本里真记得住的号（旧账本里的 D1 / O1 / R1）");
     if (decided && decided.overturnedAt !== null)
       refuse("第 " + item.at + " 行写的是来自：" + id + "，这一条已经被推翻过：不能当来源");
   }

@@ -3,8 +3,10 @@ import { currentSession } from "../../core/policy/session.mjs";
 import { nextAction } from "../../core/policy/step.mjs";
 import { configDrift } from "../../core/policy/review/drift.mjs";
 import { DEFAULT_CONFIG, changedPaths, ensureDirs, readConfigFile, writeConfig, writeSnapshot } from "../../lib/store.mjs";
+import { configOf } from "../init/config.mjs";
 import { BLOCK as AGENTS_BLOCK } from "../../lib/words.mjs";
-import { ROOT, sameJson, parse, load, transact, fail, optionalBlock } from "../session.mjs";
+import { memoReminder } from "../../lib/memo.mjs";
+import { ROOT, parse, load, transact, fail, optionalBlock } from "../session.mjs";
 import { neighborLines } from "../init/neighbors.mjs";
 import { ensureGit } from "../init/git.mjs";
 
@@ -35,24 +37,10 @@ export default function init(argv) {
       for (const line of optionalBlock(ledger ?? disk ?? DEFAULT_CONFIG)) console.log(line);
       return;
     }
-    // 这一次没写的开关，就还是工作区原来那个：--force 不许悄悄清掉审查设置或门。
-    // 值从磁盘上的草稿、账本、默认值里依次取。
-    const base = disk ?? ledger;
     // 「哪些路径必须审」这一条声明已经撤掉（§17.4）：审查没有门，声明没有读者。
     // 旧账本里 config.change 的 review 格照读，只是不再有新的。
-    const config = {
-      gates: base?.gates ?? DEFAULT_CONFIG.gates,
-      board: { port: Number(flags.port ?? base?.board?.port ?? DEFAULT_CONFIG.board.port) },
-    };
-    if (!Number.isInteger(config.board.port) || config.board.port < 0 || config.board.port > 65535)
-      fail("端口要写成 0–65535 的整数：" + String(flags.port) + "；例如 --port 7317");
-    // A ledger with no threshold yet has nothing to compare against: the first
-    // init records the baseline, and every change after it has to say why.
-    for (const key of ["gates", "board"]) {
-      const from = ledger?.[key] ?? null;
-      const to = config[key];
-      if (sameJson(from, to)) continue;
-      if (ledger && !flags.why) fail("改审查设置要写清为什么：--why \"…\"（这一改会进账本，谁都能看到）");
+    const { config, changes } = configOf(flags, ledger, disk, fail);
+    for (const { key, from, to } of changes) {
       transact(
         {},
         () => ({
@@ -81,6 +69,11 @@ export default function init(argv) {
     if (said) {
       const { doc } = transact(flags, () => ({ k: "turn", s: null, who: flags.who ?? "user", said }));
       console.log("  记下第一轮，会话 " + currentSession(doc).id + " 已经开出来");
+  // 开新会话那一刻提一次备忘（D69）：这是唯一提它的地方。
+  {
+    const line = memoReminder(ROOT);
+    if (line) console.log("  " + line);
+  }
     }
     const after = load().doc;
     const step = nextAction(after, after.config);

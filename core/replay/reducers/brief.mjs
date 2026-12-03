@@ -4,7 +4,7 @@
 
 import { noway } from "../../facts/errors.mjs";
 
-import { sessionOf } from "../../facts/session.mjs";
+import { sessionOf } from "../../facts/session-of.mjs";
 
 import { segmentById, sealed } from "../../facts/segment.mjs";
 

@@ -7,7 +7,7 @@ import { markUndone, moveTo, reviveToTodo } from "../../facts/task-state.mjs";
 
 import { noway } from "../../facts/errors.mjs";
 
-import { sessionOf } from "../../facts/session.mjs";
+import { sessionOf } from "../../facts/session-of.mjs";
 
 import { editable } from "../../facts/segment.mjs";
 

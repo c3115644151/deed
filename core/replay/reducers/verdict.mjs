@@ -16,7 +16,7 @@ import { applyVerdict } from "../verdict/apply.mjs";
 
 import { checkVerdict } from "../verdict/check.mjs";
 
-import { sessionOf } from "../../facts/session.mjs";
+import { sessionOf } from "../../facts/session-of.mjs";
 
 import { segmentById } from "../../facts/segment.mjs";
 

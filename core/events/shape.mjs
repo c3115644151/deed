@@ -1,7 +1,7 @@
 // events/shape: 事件行的形状——含义版本表、写者版本、校验用的小工具。
 // 校验只查形状：写得对不对由 fold 判；这里的每一句都在回答"这一行能不能读"。
 
-export const EVENT_VERSION = 52;
+export const EVENT_VERSION = 54;
 export const WHO = ["user"];
 
 export const MEANING = {
@@ -98,6 +98,12 @@ export const MEANING = {
   // 不要求逐条判定；fail 由 unmet 的条目推出要退回的条目，不再单独写 rework。
   // 清单那一行同时记下结论文件的路径（answer）。
   skipVerdict: 52,
+  // 第 53 版起会话有了名字（`deed name`）：档案靠它被检索，开一期时只有编号顶着。
+  sessionName: 53,
+  // 四格退场：讨论的产物换成速记与计划文档（docs/DESIGN.md）。主线 / 已定 / 未定 / 已否
+  // 不再是讨论的对象——只有结论槽、没有主题与起点终点，留着会把人往"填格"上带。
+  // 旧账本里 decision 的行照读（replay、facts 与面板的读法都留着），新的行一律拒。
+  decideRetired: 54,
 };
 
 // 判决与封存退场之后，写这两类事件得到的同一句话：命令面、面板、重放都说这一句。

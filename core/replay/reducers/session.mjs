@@ -1,13 +1,13 @@
 // session 域：一期怎么开、怎么结束；项目声明、审查设置、目的的改动也在这一域。
 // 纯重放：doc 与 ev 进，改 doc；不读盘、不看时钟。
 // 一个 kind 一个函数——加一类事实就是加一个函数，不改别人的分支。
-import { closeAt, endByShelve, endBySign, setGoal, setTitle } from "../../facts/session-state.mjs";
+import { closeAt, endByShelve, endBySign, setGoal, setName, setTitle } from "../../facts/session-state.mjs";
 import { MEANING, meaningOf } from "../../events/shape.mjs";
 
 
 import { noway } from "../../facts/errors.mjs";
 
-import { sessionOf } from "../../facts/session.mjs";
+import { sessionOf } from "../../facts/session-of.mjs";
 import { settledStatus } from "../../facts/segment.mjs";
 
 
@@ -61,6 +61,11 @@ export const HANDLERS = {
         // this document, so the config file on disk is a mirror, not a source.
         doc.config = { ...(doc.config ?? {}), [ev.key]: ev.to };
         return;
+  },
+  "session.name": (doc, ev) => {
+    const session = sessionOf(doc, ev);
+    setName(session, { text: ev.text, at: ev.at, by: ev.by });
+    return;
   },
   "goal.set": (doc, ev) => {        const session = sessionOf(doc, ev);
         if (session.goal) session.goals.push(session.goal);

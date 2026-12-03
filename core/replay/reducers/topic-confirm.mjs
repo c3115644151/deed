@@ -2,7 +2,7 @@
 // 纯重放：doc 与 ev 进，改 doc；不读盘、不看时钟。
 import { absorb, establishWith, release } from "../../facts/topic-state.mjs";
 import { noway } from "../../facts/errors.mjs";
-import { sessionOf } from "../../facts/session.mjs";
+import { sessionOf } from "../../facts/session-of.mjs";
 
 export const HANDLERS = {
   "topic.establish": (doc, ev) => {        const session = sessionOf(doc, ev);

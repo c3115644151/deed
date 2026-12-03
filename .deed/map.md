@@ -16,9 +16,8 @@
 | `board/page.mjs` | page: 一页 HTML 自带的样式与浏览器脚本——两段都是纯字符串，服务端不在这里判断。 |
 | `board/render/accept.mjs` | accept: 验收屏——每段的结论卡，以及签收要做的那几条。 |
 | `board/render/archive.mjs` | archive: 以前的期怎么结束的——签收还是归档，各段最后落在哪一格。 |
-| `board/render/decide.mjs` | decide: 讨论的四格——主线、已定、未定、已否。 |
 | `board/render/directive.mjs` | directive: 页面顶上那一块「下一步是谁、要做什么」——指令原文、谁欠着、 |
-| `board/render/discuss.mjs` | discuss: 讨论屏——先是四格（现在定到哪了），再是原文时间线（怎么走到这里的）。 |
+| `board/render/discuss.mjs` | discuss: 讨论屏——先是这一期的名字与目标句，再是原文时间线（怎么走到这里的）。 |
 | `board/render/exec.mjs` | exec: 执行屏——把段按从新到旧排开，每段一张卡。 |
 | `board/render/feeds.mjs` | discuss 屏里那两条长列表与它们的一行：时间线、要点，以及「一轮说成一段话」。 |
 | `board/render/findings.mjs` | findings: 审查者点了哪几条——每条折成一行，标题与正文分开，点开看依据。 |
@@ -39,9 +38,8 @@
 | `board/routes/state.mjs` | board/routes/state：GET /state —— 这一屏的机器可读版（页面画的东西，同一套判断）。 |
 | `board/serve.mjs` | serve: the same page, live. GET only, one port, no writes, no build step. |
 | `cli/command.mjs` | cli/command.mjs：一条命令的样子只写一次。 |
-| `cli/decide/rows.mjs` | cli/decide/rows: 四格各自要写的账本行——一格一条，动词只负责认格子。 |
-| `cli/decide/write.mjs` | cli/decide/write: 四格里落哪一格、那一格缺了什么要说清。动词只转手到这里。 |
 | `cli/deed.mjs` | !/usr/bin/env node |
+| `cli/init/config.mjs` | cli/init/config: 这一次 init 要收下的审查设置是哪一份——没写的开关沿用磁盘草稿或账本上的值。 |
 | `cli/init/git.mjs` | cli/init/git.mjs：这个工作区有没有自己的仓库。 |
 | `cli/init/neighbors.mjs` | cli/init/neighbors.mjs：这个目录里已经有的规范——摊开给人看，逐条说 deed 不重复管哪一件。 |
 | `cli/ledger.mjs` | （没有首句：补一句它回答什么） |
@@ -62,6 +60,7 @@
 | `cli/review/submit/check.mjs` | cli/review/submit/check.mjs：读结论文件、解析、逐条对账，把问题拼成一句人话（整批拒）。 |
 | `cli/review/submit/find.mjs` | cli/review/submit/find.mjs：--submit 先找对象——哪一段、哪一份清单，多段时把候选列出来拒绝。 |
 | `cli/review/withdraw.mjs` | cli/review/withdraw.mjs |
+| `cli/say/source.mjs` | cli/say/source: 这一轮的原话从哪来——位置参数、stdin，或宿主交来的 --from。 |
 | `cli/session.mjs` | The command surface. Every verb appends an event; none of them edit state |
 | `cli/session/base.mjs` | cli/session/base.mjs：所有 cli 模块都要用的四样——工作目录、比较两行是否同一份、时刻、拒绝一句话。 |
 | `cli/session/look.mjs` | cli/session/look.mjs：命令层要的几个小查询——这一期是谁、下一个号是什么、一句话怎么拆、命令面长什么样。 |
@@ -96,10 +95,12 @@
 | `cli/submit/withdrawal.mjs` | cli/submit/withdrawal.mjs |
 | `cli/verbs/brief.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/check.mjs` | （没有首句：补一句它回答什么） |
-| `cli/verbs/decide.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/diff.mjs` | cli/verbs/diff.mjs：一条任务到底动了什么——逐行，从 git 现取。 |
+| `cli/verbs/goal.mjs` | goal: 会话的目标句——一句话，能被签收判成「过去了」。可改，每次改写留一笔。 |
 | `cli/verbs/init.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/map.mjs` | （没有首句：补一句它回答什么） |
+| `cli/verbs/memo.mjs` | memo: 随手记一条，攒在 .deed/memo.md；做完手头这件再统一处置（D69）。 |
+| `cli/verbs/name.mjs` | name: 会话的名字——档案靠它被检索，不是靠编号。 |
 | `cli/verbs/panel.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/plan.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/project.mjs` | （没有首句：补一句它回答什么） |
@@ -107,6 +108,7 @@
 | `cli/verbs/review.mjs` | cli/verbs/review.mjs |
 | `cli/verbs/say.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/serve.mjs` | （没有首句：补一句它回答什么） |
+| `cli/verbs/sessions.mjs` | sessions: 档案库的一眼——哪些在活跃、哪些等签收、哪些已经归档。 |
 | `cli/verbs/sign.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/state.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/submit.mjs` | （没有首句：补一句它回答什么） |
@@ -157,6 +159,8 @@
 | `core/facts/review.mjs` | facts/review: 一次审查此刻"在等谁"——清单交出去了在等结论。结论落下之后不锁任何东西。 |
 | `core/facts/segment-state.mjs` | facts/segment-state.mjs：一段的结论与判决只从这里改。 |
 | `core/facts/segment.mjs` | facts/segment: 段的事实——哪一段在收活、这一段还收不收新条目、活都着落了没有。 |
+| `core/facts/session-of.mjs` | facts/session-of: 一行落在哪一期——点名的那期还活着没有；没有点名时交给 session-open。 |
+| `core/facts/session-open.mjs` | facts/session-open: 一行没有点名会话时，落在最后那一期，还是它自己开一期。 |
 | `core/facts/session-state.mjs` | facts/session-state.mjs：一期的目的、标题、结束与签收只从这里改。 |
 | `core/facts/session.mjs` | facts/session: 一期（session）里的事实——谁开了它、它的原文、它手上有什么。 |
 | `core/facts/sheet.mjs` | facts/sheet: 这一条在不在当前那份清单上——在审的那一份。 |
@@ -172,7 +176,6 @@
 | `core/policy/gates/review.mjs` | policy/gates/review：开始审查这一格——有一段有可判的东西、手上没有一份在判，才由人按下。 |
 | `core/policy/gates/shared.mjs` | policy/gates/shared：这一层共用的两件小事——哪一期、这一期叫什么。 |
 | `core/policy/gates/sign.mjs` | policy/gates/sign：签收这一格——这一期该结的都结了，才轮到人说那句话。 |
-| `core/policy/phrase/brief.mjs` | phrase/brief: 讨论阶段该落一格了，说成人话。 |
 | `core/policy/phrase/fail.mjs` | policy/phrase/fail: 不合格还在案那几句——点名压着、清单在身上、账本上已经没有可结的。 |
 | `core/policy/phrase/index.mjs` | policy/phrase: 每种状态那段人话的表。这里只查表，不判——判断全在 step/（它一个字也不读）。 |
 | `core/policy/phrase/outcome-review.mjs` | policy/phrase/outcome-review：一段审查结论该怎么念。 |
@@ -209,7 +212,6 @@
 | `core/policy/sign/work-stop.mjs` | policy/sign/work-stop: 开着的段之外还欠着的活——那是段级视角看不见的；段里的由这一段自己说。 |
 | `core/policy/stage.mjs` | policy/stage: 这一段此刻是什么样——面板卡片、状态屏、清单上那句"还没轮到"，都从这里取。 |
 | `core/policy/step.mjs` | policy/step: 下一步是谁、做什么——判断在这里，人话在 phrase/。 |
-| `core/policy/step/brief.mjs` | step/brief: 讨论阶段该落一格了。 |
 | `core/policy/step/deliver.mjs` | policy/step/deliver: 还有没交付的条目——下一步是作者把这一条交出来。 |
 | `core/policy/step/fail-brief.mjs` | policy/step/fail-brief: 手上那份清单是审查者的活：清单发出去、还没人回答，下一步是落结论。 |
 | `core/policy/step/fail-closed.mjs` | policy/step/fail-closed: 没有压着的条目了——旧账本没点名 / 点名的放弃了 / 已经重新交付。 |
@@ -247,6 +249,7 @@
 | `lib/heartbeat.mjs` | 心跳：轮次是事实的容器。漏记一轮，这一轮做的事就挂不到"当时那句话"上—— |
 | `lib/landed.mjs` | （没有首句：补一句它回答什么） |
 | `lib/map.mjs` | lib/map.mjs：从代码里读出「这份代码由哪些文件组成、每个文件回答什么」。 |
+| `lib/memo.mjs` | memo: 备忘录——装不进本会话的东西先记在这里，做完手头这件再统一处置。 |
 | `lib/panel.mjs` | （没有首句：补一句它回答什么） |
 | `lib/record.mjs` | 一条要落进账本的行：先重放、再校验、最后追加一件事，写成一处。 |
 | `lib/store.mjs` | store: the ledger on disk. Append-only, one line per event, monthly files. |

@@ -239,3 +239,21 @@ test("a pre-arranged segment with no items is still shown, and takes the next on
   assert.equal(final.tasks.find((task) => task.id === "T3").segment, "S01.2", "空标题的那一条落进收活的段");
   assert.deepEqual(final.segments.map((seg) => seg.id), ["S01.1", "S01.2"], "还是没有多开段");
 });
+
+// 目标句是会话的脊梁：清单第一行与 deed goal 写的是同一条事实，读的地方只有一处；
+// 同一句再写一遍不记账（改写留痕是为了看轨迹，不是为了看重复）。
+test("a session's goal has one fact and two doors", () => {
+  const cwd = workspace("goal-doors");
+  deed(cwd, "init", "--said", "开始");
+  const file = path.join(cwd, ".deed", "plan.md");
+  fs.writeFileSync(file, "# 这一期要做成什么\n把清单写成一句话\n\n- [?] T1 写第一条\n  标准：看：写成了（第 1 行）\n", "utf8");
+  assert.equal(deed(cwd, "submit").status, 0);
+  assert.match(deed(cwd, "brief").stdout, /目标 · 把清单写成一句话/u, "清单第一行就是目标句");
+  assert.equal(deed(cwd, "goal", "从命令改这一句").status, 0);
+  assert.match(deed(cwd, "brief").stdout, /目标 · 从命令改这一句/u, "命令改的是同一条事实");
+  const said = deed(cwd, "goal", "从命令改这一句");
+  assert.match(said.stdout, /还是这一句/u, "同一句再写一遍不记账");
+  const home = fold(readEvents(cwd)).sessions.at(-1);
+  assert.equal(home.goal.text, "从命令改这一句");
+  assert.equal(home.goals.length, 1, "只有改写过的上一次留在历史里");
+});

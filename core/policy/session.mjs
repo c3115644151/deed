@@ -17,6 +17,9 @@ export const sessionById = (doc, id) => doc.sessions.find((one) => one.id === id
 // 一期要做成什么：签收拿它当尺子。可以改，账本留每一次。
 export const goalOf = (session) => session?.goal?.text ?? null;
 
+// 名字：没有名字的一期用编号顶着——档案在定名之前就已经能被指到，只是还不好检索。
+export const nameOf = (session) => session?.name?.text ?? session?.id ?? null;
+
 
 // A period reads as: nothing said yet (idle), scope being talked through
 // (discuss, no segment yet), work in flight (execute), everything judged and

@@ -21,9 +21,11 @@ import say from "./verbs/say.mjs";
 
 import reply from "./verbs/reply.mjs";
 
-import decide from "./verbs/decide.mjs";
-
 import brief from "./verbs/brief.mjs";
+import goal from "./verbs/goal.mjs";
+import name from "./verbs/name.mjs";
+import memo from "./verbs/memo.mjs";
+import sessions from "./verbs/sessions.mjs";
 
 
 import topic from "./verbs/topic.mjs";
@@ -59,7 +61,7 @@ const HELP = [
   "所有写操作都先重放后落盘：会被拒的动作一个字也不会进账本。",
 ].join("\n");
 
-const commands = { init, say, reply, decide, brief, topic, project, map, check, plan, submit, review, sign, state, diff, serve, panel };
+const commands = { init, say, reply, brief, goal, name, memo, sessions, topic, project, map, check, plan, submit, review, sign, state, diff, serve, panel };
 const [verb, ...rest] = process.argv.slice(2);
 // 执行层入口：账本在、仓库不在，就不该往下走（§17.1）。
 const repoLine = repoGuard(ROOT, existsSync(paths(ROOT).log));
@@ -107,7 +109,6 @@ if (!panelOff() && verb !== "serve" && verb !== "panel") {
 // 两条路通向同一件事，读账本的人就分不清哪条是真入口。
 const MOVED = {
   tick: 'deed say "…"',
-  goal: '把目的写在清单第一行（# 这一期要做成什么 下面那一句），deed submit 记账',
   doctor: 'deed check --ledger',
   verify: "deed check --ledger（账本能否重放）；交付记录不比对字节，那是历史",
   gate: 'deed check --gates',

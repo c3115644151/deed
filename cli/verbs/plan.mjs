@@ -19,8 +19,8 @@ export default read("plan", ({ doc, flags }) => {
   fs.writeFileSync(file, planDraft(one) + "\n", "utf8");
   console.log((flags.redo && fs.existsSync(file) ? "重画" : "清单") + " · " + rel(ROOT, file) + " · " + one.id + " · " + one.tasks.length + " 条");
   console.log("  改它，再 deed submit。写法印在文件头部。");
-  // 讨论态到这里就算交棒了：一件活要开工，先看这一轮定下来什么。
-  // 不挡人（第一次用常常连四格是什么都还不知道），只是把「还没有定论」说出来一次。
-  if ((one.decided ?? []).length === 0)
-    console.log("  这一期还没有一行定论：开工前先把这轮定下什么写成一格（deed decide \"…\" --why \"…\" --counter \"…\"），签收时也会点名这件事");
+  // 讨论态到这里就算交棒了：一件活要开工，先看这一期要做成什么。
+  // 不挡人（第一次用常常连名字都还没有），只是把「还没有目标句」说出来一次。
+  if (!String(one.goal?.text ?? "").trim())
+    console.log("  这一期还没有目标句：写在清单第一行（# 这一期要做成什么 下面那句），或者 deed goal \"…\"；签收拿它当尺子");
 });

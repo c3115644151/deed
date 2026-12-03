@@ -8,7 +8,8 @@ import { detachPoint } from "../../facts/topic-state.mjs";
 
 import { noway } from "../../facts/errors.mjs";
 
-import { sessionOf, taken } from "../../facts/session.mjs";
+import { sessionOf } from "../../facts/session-of.mjs";
+import { taken } from "../../facts/session.mjs";
 
 
 

@@ -321,9 +321,10 @@ test("the old names either point at their new home or say they are gone", () => 
   const forced = deed(cwd, "sign", "--shelve");
   assert.equal(forced.status, 1, "不写理由不放行");
   assert.match(forced.stderr, /为什么/u, "它认这个开关了，只是要理由");
+  // 目标句现在是一个活的入口，与清单第一行写的是同一条事实（不再是一条指路）。
   const goal = deed(cwd, "goal", "把文档写完");
-  assert.equal(goal.status, 1);
-  assert.match(goal.stderr, /清单第一行/u);
+  assert.equal(goal.status, 0, goal.stderr);
+  assert.match(goal.stdout, /目标 · S01 · 把文档写完/u);
   // 条目也不再是动词：一条命令记账的做法没了，只剩"写清单 + submit"这条。
   const task = deed(cwd, "task", "add", "改重放", "--criteria", "同账本同文档");
   assert.equal(task.status, 1, "deed task 已经下线");

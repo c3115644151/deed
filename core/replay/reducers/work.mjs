@@ -8,7 +8,8 @@ import { exportTo } from "../../facts/topic-state.mjs";
 
 import { noway } from "../../facts/errors.mjs";
 
-import { sessionOf, taken } from "../../facts/session.mjs";
+import { sessionOf } from "../../facts/session-of.mjs";
+import { taken } from "../../facts/session.mjs";
 
 import { segmentOf, editable } from "../../facts/segment.mjs";
 
@@ -30,7 +31,7 @@ export const HANDLERS = {
         if (ev.segment !== undefined && !planned) noway(`账本里没有段 ${ev.segment}：条目不能落在没声明过的段上`, "not-here");
         if (planned && planned.closedAt !== null) noway(`段 ${planned.id} 已经关闭：新条目进不去`, "not-now");
         const segment = planned ?? segmentOf(session, ev.at, ev.v ?? 1);
-        // 条目从哪来：四格里的一格（D 已定 / O 未定 / R 已否）或「第 N 轮」。
+        // 条目从哪来：「第 N 轮」，或旧账本里真记过的三个号（D 已定 / O 未定 / R 已否）。
         // 旧账本里的议题号（I1）照读，但议题那一层撤了，不再产生新的出口。
         // 号必须真在账本里：否则「从哪来」成了一句随手指的话，那条链的第一环就断了。
         const from = ev.topic === undefined || ev.topic === null ? null : String(ev.topic);
@@ -39,7 +40,7 @@ export const HANDLERS = {
           session.opens.some((one) => one.id === from) ||
           session.rejects.some((one) => one.id === from) ||
           session.topics.some((one) => one.id === from);
-        if (from !== null && !known) noway(`账本里没有 ${from}：条目不能来自没记下来过的东西（先 deed decide 落一格，或者写 第 N 轮）`, "not-here");
+        if (from !== null && !known) noway(`账本里没有 ${from}：条目不能来自没记下来过的东西（写 第 N 轮，或者指一条旧账本里记过的号）`, "not-here");
         if (from !== null && /^D\d+$/u.test(from)) {
           const one = session.decided.find((it) => it.id === from);
           if (one.overturnedAt !== null) noway(`${one.id} 已经被推翻过：它不能当来源`);

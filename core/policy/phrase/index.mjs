@@ -1,6 +1,5 @@
 // policy/phrase: 每种状态那段人话的表。这里只查表，不判——判断全在 step/（它一个字也不读）。
 import { begin, openSegmentSay } from "./start.mjs";
-import { brief } from "./brief.mjs";
 
 import { deliver, pinFiles, signBlocked, signClear } from "./segment.mjs";
 import { missingFresh, missingRetry, missingStart } from "./review.mjs";
@@ -8,7 +7,6 @@ import { failDropped, failFresh, failNewPeriod, failRestart, failStuck, failStuc
 
 const SAY = {
   begin,
-  brief,
   "open-segment": openSegmentSay,
   "sign-clear": signClear,
   "sign-blocked": signBlocked,

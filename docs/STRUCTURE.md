@@ -11,8 +11,7 @@
 | `board/render/accept.mjs` | accept |
 | `board/render/archive.mjs` | archive |
 | `board/render/directive.mjs` | directive |
-| `board/render/discuss.mjs` | discuss |
-| `board/render/decide.mjs` | 讨论的四格 |
+| `board/render/discuss.mjs` | 讨论屏：这一期的名字与目标句，下面是原文 |
 | `board/render/feeds.mjs` | 讨论屏那条长列表（时间线）——最近若干条在外，更早的折起，每一轮只露一行 |
 | `board/render/groups.mjs` | 一段里那四组条目怎么摆——已了结的两组折成一行，号仍列在那一行里 |
 | `board/render/exec.mjs` | exec |
@@ -28,6 +27,7 @@
 | `cli/command.mjs` | cli/command.mjs |
 | `cli/deed.mjs` | 命令面只做一件事 |
 | `cli/init/neighbors.mjs` | 接入时摊开宿主已有的规范 |
+| `cli/init/config.mjs` | 这一次 init 收下的审查设置是哪一份：没写的开关沿用磁盘或账本 |
 | `cli/ledger.mjs` | 账本校验 |
 | `cli/panel.mjs` | 面板跟着命令走，不跟着开机走 |
 | `cli/pins.mjs` | 一条交付记下的两样东西 |
@@ -40,6 +40,7 @@
 | `cli/review/segment-door.mjs` | cli/review/segment-door.mjs |
 | `cli/review/segment-sheet.mjs` | cli/review/segment-sheet.mjs |
 | `cli/review/withdraw.mjs` | cli/review/withdraw.mjs |
+| `cli/say/source.mjs` | 这一轮的原话从哪来：位置参数、stdin，或宿主交来的 --from |
 | `cli/refusal.mjs` | 拒绝的哨兵：一句话 + 一个码，不写盘 |
 | `cli/session.mjs` | The command surface. Every verb appends an eve |
 | `cli/session/base.mjs` | cli/session/base.mjs |
@@ -60,8 +61,6 @@
 | `cli/submit/forfeit.mjs` | cli/submit/forfeit.mjs |
 | `cli/submit/gate.mjs` | cli/submit/gate.mjs |
 | `cli/submit/numbers.mjs` | cli/submit/numbers.mjs |
-| `cli/decide/rows.mjs` | decide/rows |
-| `cli/decide/write.mjs` | decide/write |
 | `cli/submit/prologue.mjs` | cli/submit/prologue.mjs |
 | `cli/submit/redelivery.mjs` | cli/submit/redelivery.mjs |
 | `cli/submit/refusal.mjs` | cli/submit/refusal.mjs |
@@ -74,7 +73,6 @@
 | `cli/submit/subject.mjs` | cli/submit/subject.mjs |
 | `cli/submit/withdrawal.mjs` | cli/submit/withdrawal.mjs |
 | `cli/verbs/check.mjs` | 体检 |
-| `cli/verbs/decide.mjs` | verbs/decide |
 | `cli/verbs/brief.mjs` | verbs/brief |
 | `cli/verbs/init.mjs` | Printing the block is the only way deed helps  |
 | `cli/verbs/map.mjs` | 地图 |
@@ -88,7 +86,7 @@
 | `cli/verbs/sign.mjs` | 签收与归档是同一支笔的两种落法 |
 | `cli/verbs/state.mjs` | 只读动词也过开关表 |
 | `cli/verbs/submit.mjs` | 这个 verb 只做记账 |
-| `cli/verbs/topic.mjs` | 议题那一层撤了：这个动词只回一句指路到四格 |
+| `cli/verbs/topic.mjs` | 议题那一层撤了：这个动词只回一句指路 |
 | `core/checks.mjs` | 体检层的登记表：一条检查一个文件，顺序只在这里 |
 | `core/digest.mjs` | 一处算指纹 |
 | `core/events/index.mjs` | events |
@@ -121,6 +119,8 @@
 | `core/facts/segment.mjs` | facts/segment |
 | `core/facts/session-state.mjs` | facts/session-state.mjs |
 | `core/facts/session.mjs` | facts/session |
+| `core/facts/session-of.mjs` | 一行落在哪一期：点名的那期还活着没有 |
+| `core/facts/session-open.mjs` | 没有点名会话时：落在最后那一期，还是它自己开一期 |
 | `core/facts/decide-state.mjs` | facts/decide-state |
 | `core/facts/sheet.mjs` | facts/sheet |
 | `core/facts/task-state.mjs` | facts/task-state.mjs |

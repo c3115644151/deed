@@ -7,7 +7,7 @@ import { meaningOf, MEANING } from "../../events/index.mjs";
 
 import { noway } from "../../facts/errors.mjs";
 
-import { sessionOf } from "../../facts/session.mjs";
+import { sessionOf } from "../../facts/session-of.mjs";
 
 import { nextSegment, settle, editable } from "../../facts/segment.mjs";
 

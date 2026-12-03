@@ -21,6 +21,9 @@ export const VALIDATE = {
       if (meaning >= MEANING.userOnlyRounds && !WHO.includes(ev.who))
         throw new Error(`轮次只记你和用户之间的一轮：你自己的进展写进交付记录或结论，不记成轮次（deed say 只写人开口的那一轮）`);
       need(ev, "said");
+      // 主人由客户端层给：它是发起这一期的那个会话的号，不是 agent 自己起的名字（D67）。
+      if (ev.own !== undefined && typeof ev.own !== "string")
+        throw new Error("turn 的 own 要写成一句话：客户端那一侧给它的会话号");
       // 空参数会被有些 shell 吞掉（PowerShell 5.1 会把 --did "" 变成裸开关），
       // 于是 did 落成 true，账本读起来像"这轮做过事"。类型也要查：这不是记轮的人
       // 说错了，是一行会被误读的事实。

@@ -341,10 +341,9 @@ test("the goal line shows up as a ruler only when a period has more than one seg
   // 单段、没写目的：不催。
   addTask(cwd, "只做一条", "跑得通");
   const one = deed(cwd, "state").stdout;
-  // 旧动词 goal 的指路必须落在"清单第一行"上：help 与拒绝话是同一个说法。
-  const moved = deed(cwd, "goal", "写一句");
-  assert.equal(moved.status, 1);
-  assert.match(moved.stderr, /清单第一行/u, "goal 已并入清单，指路指到那一行");
+  // 目的有两个入口：清单第一行与 deed goal。这一条只核对后者能写、且与前者同源。
+  assert.equal(deed(cwd, "goal", "写一句").status, 0, "deed goal 是活的入口");
+  assert.match(deed(cwd, "brief").stdout, /目标 · 写一句/u);
   assert.doesNotMatch(one, /目的 · 还没有/, "单段不催目的");
   assert.doesNotMatch(one, /整期的目的/, "单段不把它当尺子");
   // 单段、写了目的：照常印出来，但不改名字。
@@ -360,4 +359,47 @@ test("the goal line shows up as a ruler only when a period has more than one seg
   assert.equal(deed(cwd, "submit").status, 0);
   const multi = deed(cwd, "state").stdout;
   assert.match(multi, /整期的目的 · 只做一件事/u, "多段才按尺子的名字印");
+});
+
+// 名字：开一期时只有编号顶着，`deed name` 之后列表与标题都按名字走；旧名留在账本里。
+test("a period has a name, and the number stands in until it does", () => {
+  const cwd = workspace("state-name");
+  deed(cwd, "init", "--said", "开始");
+  assert.match(deed(cwd, "name").stdout, /还没有名字/u, "没有名字时说清还没有");
+  assert.equal(deed(cwd, "name", "第一件事").status, 0);
+  assert.match(deed(cwd, "state").stdout, /会话 S01 · 第一件事 ·/u, "状态那一行按名字印");
+  assert.equal(deed(cwd, "name", "第二件事").status, 0);
+  const one = fold(readEvents(cwd)).sessions.at(-1);
+  assert.equal(one.name.text, "第二件事");
+  assert.deepEqual(one.names.map((it) => it.text), ["第一件事"], "旧名留在账本里");
+  assert.match(deed(cwd, "name", "第二件事").stdout, /还是这一个/u, "同一句再写一遍不记账");
+});
+
+// 备忘：装不进本会话的东西先记着，只在开新会话那一刻提一次——别的时候一律不出声（D69）。
+test("a memo holds what does not belong here, and is mentioned once when a period opens", () => {
+  const cwd = workspace("memo-box");
+  deed(cwd, "memo", "装不进这件事的一条");
+  deed(cwd, "memo", "第二条");
+  assert.match(deed(cwd, "memo").stdout, /备忘 · 2 条/u);
+  const opened = deed(cwd, "init", "--said", "开始");
+  assert.match(opened.stdout, /备忘 · 还有 2 条/u, "开新会话那一刻提一次");
+  const later = deed(cwd, "say", "这一句属于这一期");
+  assert.doesNotMatch(later.stdout, /备忘/u, "同一期里再说话不提备忘");
+  assert.match(deed(cwd, "memo", "--clear").stdout, /清了/u);
+  assert.match(deed(cwd, "memo").stdout, /备忘 · 0 条/u);
+});
+
+// 档案库的一眼：活跃、等签收、归档三段，界线是算出来的（D76）。
+test("the archive lists what is live, what waits for a signature, and what is filed", () => {
+  const cwd = workspace("sessions-list");
+  deed(cwd, "init", "--said", "开始");
+  const start = deed(cwd, "sessions").stdout;
+  assert.match(start, /活跃 · 1/u);
+  assert.match(start, /等签收 · 0/u);
+  assert.match(start, /归档 · 0/u);
+  addTask(cwd, "一条活", "跑得通");
+  deliverTask(cwd, "T1", "真的做了");
+  const done = deed(cwd, "sessions").stdout;
+  assert.match(done, /活跃 · 0/u, "活做完、段自己关了：它不再活跃");
+  assert.match(done, /等签收 · 1/u, "一条不剩就是等签收");
 });

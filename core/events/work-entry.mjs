@@ -10,10 +10,10 @@ export const VALIDATE = {
       need(ev, "criteria");
       if (ev.order !== undefined && (!Number.isInteger(ev.order) || ev.order < 1))
         throw new Error("task.add 的 order 要是不小于 1 的整数：清单上写 先后：1");
-      // 从讨论里拆出来的条目带着那一格的号：它是这一条活从哪来的唯一记法。
-      // 议题撤掉之后这里收 D（已定）/O（未定）/R（已否）或「第 N 轮」；旧账本里的 I1 照读。
+      // 条目带着它从哪来的那个号：它是这一条活从哪来的唯一记法。
+      // 现在写的是「第 N 轮」；旧账本里的 D（已定）/O（未定）/R（已否）与 I1 照读，不再产生新的。
       if (ev.topic !== undefined && ev.topic !== null && !/^(?:[DOR]\d+|I\d+|第\s*\d+\s*轮)$/u.test(String(ev.topic)))
-        throw new Error("task.add 的 topic 要写成四格里的一格（D1 / O1 / R1）或第 N 轮：" + ev.topic);
+        throw new Error("task.add 的 topic 要写成 第 N 轮，或旧账本里记过的号（D1 / O1 / R1）：" + ev.topic);
       // 检查点：开工那一刻工作区的样子（一个 git 对象）。没有它就没有范围——
       // 一个工作区能不能用执行层，看的是它能不能拍出这个。
       if (ev.ck !== undefined) {

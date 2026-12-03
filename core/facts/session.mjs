@@ -1,15 +1,15 @@
 // facts/session: 一期（session）里的事实——谁开了它、它的原文、它手上有什么。
 // 纯函数：doc/session 进，值出；不读盘、不看时钟。
-import { noway } from "./errors.mjs";
-
 export const blank = () => ({ v: 1, sessions: [], changes: [], config: null, project: null });
 
 export const lastSession = (doc) => doc.sessions[doc.sessions.length - 1] ?? null;
 
-export function newSession(doc, at) {
+export function newSession(doc, at, own = null) {
   const session = {
     id: `S${String(doc.sessions.length + 1).padStart(2, "0")}`,
     openedAt: at,
+    // 主人：发起这一期的那个客户端会话的号。由客户端层给（D67），不由 agent 自述名字。
+    own: own ?? null,
     closedAt: null,
     closeKind: null,
     title: null,
@@ -19,10 +19,14 @@ export function newSession(doc, at) {
     replies: [],
     goal: null,
     goals: [],
+    // 名字：档案靠它被检索。开一期时没有名字（列表里用编号顶着），讨论结束、计划定下来那一刻改成一句话名，
+    // 签收时人可以再改一次；每一次旧名都留在 names 里。
+    name: null,
+    names: [],
     tasks: [],
     asks: [],
-    // 讨论域：原文在 turns / replies；产物是四格（主线、已定、未定、已否）。
-    // points 与 topics 是旧账本的读法，不再产生新的（要点那一层撤了，议题的入口也撤了）。
+    // 讨论域：原文在 turns / replies。四格（主线、已定、未定、已否）退场了，产物换成
+    // 速记与计划文档；四个字段与 points / topics 一样只留作旧账本的读法，不再产生新的。
     points: [],
     topics: [],
     main: null,
@@ -44,34 +48,14 @@ export function newSession(doc, at) {
 
 export const taken = (session, id) => session.ids.has(id);
 
-// Only a turn opens a period. Every other event needs one already open: a task
-// cannot invent a session, and a closed period cannot silently come back.
+// 老行没有 own：第一期的那一轮可能在适配器接上之前就记下了。这一片状态只有一个写者，
+// 所以补写也在这里——开一期的规矩在 session-open.mjs，它只调用这个。
+export const adoptOwn = (session, ev) => {
+  if (session.own === null && typeof ev.own === "string" && ev.own !== "") session.own = ev.own;
+};
 
-export function sessionOf(doc, ev) {
-  const bind = (session) => {
-    // The ledger records where each event landed, so a later reader can address
-    // a period by id. The turn that opens a period is the exception: it is the
-    // period's birth, and pointing at a session that does not exist yet would
-    // make the line unreadable on its own.
-    ev.s = session.id;
-    return session;
-  };
-  if (ev.s === undefined || ev.s === null) {
-    const last = lastSession(doc);
-    if (ev.k === "turn") {
-      if (last && !last.closedAt) return bind(last);
-      return newSession(doc, ev.at);
-    }
-    if (!last) noway("这个工作区还没有会话：先记一轮，会话自己开出来");
-    if (last.closedAt) noway(`会话 ${last.id} 已经结束：先记一轮，会话自己开出来`);
-    return bind(last);
-  }
-  const found = doc.sessions.find((one) => one.id === ev.s);
-  if (!found) noway(`账本里没有这个会话：${ev.s}`);
-  if (found.closedAt)
-    noway(`会话 ${found.id} 已经结束（${found.closeKind === "signed" ? (found.sign?.forced ? "强制签收" : "签收") : "归档"}），不能再往里写`);
-  return bind(found);
-}
+// 一行落在哪一期，问 facts/session-of.mjs（点名的那期还活着没有）；没有点名时
+// 要不要自己开一期，问 facts/session-open.mjs。这里只管这一期长什么样。
 
 // A segment opens itself when something first lands in it: it is a view reset
 // after a verdict, not a thing anyone schedules. 新活落进最新那个开段：一段送审之后

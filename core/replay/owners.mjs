@@ -34,6 +34,11 @@ export const OWNERS = {
   closedAt: ["facts/segment-state.mjs", "facts/segment.mjs", "facts/session-state.mjs", "facts/ask-state.mjs"],
   // 会话
   goal: ["facts/session-state.mjs"],
+  // 主人：开一期的那一轮记下的客户端会话号，以后不再变。
+  own: ["facts/session.mjs"],
+  // 名字的写者只有一个：`deed name`（也可以由面板将来的改名按钮转手到这里）。
+  name: ["facts/session-state.mjs"],
+  names: ["facts/session-state.mjs"],
   closeKind: ["facts/session-state.mjs"],
   sign: ["facts/session-state.mjs"],
   words: ["facts/session-state.mjs"],

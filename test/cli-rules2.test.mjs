@@ -117,8 +117,8 @@ test("a flag one letter off is refused, and the nearest name is guessed", () => 
 
 // 老账本里可能有一条封存没写理由（早先的 CLI 不校验）：理由为空时只印那半句，
 // 不能补一对空括号出来——那会让人以为是排版坏了，而不是"当时没写"。
-// 签收那一刻把「讨论里什么都没留下」摆出来：不是拦，是让代价可见。
-test("signing says when a period kept no decision at all", () => {
+// 签收那一刻把「这一期连目标句都没有」摆出来：不是拦，是让代价可见。
+test("signing says when a period has no goal to sign against", () => {
   const cwd = workspace("sign-no-decide");
   deed(cwd, "init", "--said", "开始");
   addTask(cwd, "写文档", "读完能上手");
@@ -126,14 +126,14 @@ test("signing says when a period kept no decision at all", () => {
   assert.equal(deed(cwd, "sign", "--said", "可以").status, 0);
   const signed = deed(cwd, "sign", "--said", "再来一次");
   assert.equal(signed.status, 1, "这一期已经结束了");
-  // 先看签收那一刻说了什么：一期一条决定都没记，它要说出来。
+  // 先看签收那一刻说了什么：这一期还没有目标句，它要说出来。
   const again = workspace("sign-no-decide-2");
   deed(again, "init", "--said", "开始");
   addTask(again, "写文档", "读完能上手");
   deliverTask(again, "T1", "写完了", { file: "docs/a.md" });
   const out = deed(again, "sign", "--said", "可以");
   assert.equal(out.status, 0, out.stderr);
-  assert.match(out.stdout, /这一期一条决定都没记/, "空着的讨论要点名");
+  assert.match(out.stdout, /这一期还没有目标句/, "空的尺子要点名");
 });
 
 // 人在对话里答的那一下也该留在账上：签收一条，落款是 via:"ask" + 那句原话。

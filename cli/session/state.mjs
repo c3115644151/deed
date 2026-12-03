@@ -17,7 +17,7 @@ import { treeOf } from "../../lib/tree.mjs";
 
 import { countIn } from "../../core/policy/task.mjs";
 
-import { currentSession, goalOf, pressure, reading } from "../../core/policy/session.mjs";
+import { currentSession, goalOf, nameOf, pressure, reading } from "../../core/policy/session.mjs";
 
 import { debt } from "../../core/policy/sign/debt.mjs";
 
@@ -82,7 +82,7 @@ export function printState(doc, events) {
   } else {
     const seg = openSegment(open);
     console.log(
-      "会话 " + open.id + " · 开于 " + stamp0(open.openedAt) + " · " + userTurns(open).length + " 轮 · " + open.segments.length + " 段",
+      "会话 " + open.id + " · " + nameOf(open) + " · 开于 " + stamp0(open.openedAt) + " · " + userTurns(open).length + " 轮 · " + open.segments.length + " 段",
     );
     // 这一期要做成什么，是签收的尺子，也是审查者回头看一眼时的背景。
     // 单段的期里它只是背景，不必天天催一句「还没有」；多段的期每段之后还要对着它说通不通，

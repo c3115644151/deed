@@ -5,6 +5,11 @@ export const setGoal = (session, { text, at, by, why }) => {
   session.goal = { text, at, by, why: why ?? null };
 };
 
+export const setName = (session, { text, at, by }) => {
+  if (session.name) session.names.push(session.name);
+  session.name = { text, at, by };
+};
+
 export const setTitle = (session, title, words) => {
   session.title = title;
   session.words = words;
