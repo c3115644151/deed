@@ -23,12 +23,12 @@ export function acceptScreen(doc, session, config, zone, on, gates) {
     .map((segment) => verdictCard(session, segment, config, zone))
     .join("");
   const periodCard = periodVerdictCard(session, zone);
-  // 期审也一样由人按下才开始：按钮只在该期审、又没人在判的时候亮。
+  // 期审同样可以按：按钮只在该期审、又没人在判的时候亮；不按也不挡签收。
   const periodAsk = (() => {
     // 只问闸表：期审该不该开，这件事在 policy 说，页面不自己判一遍。
     if (!gates?.periodReview?.open) return "";
     return '<form class="gate small" data-gate="period-review">' +
-      '<span class="gask">这一期做成的样子，由你按下去才开审</span>' +
+      '<span class="gask">这一期做成的样子，可以在这看一眼（可选）</span>' +
       '<button class="gpress" type="submit">开始期审</button></form>';
   })();
   const signed = session && session.sign;

@@ -56,7 +56,7 @@ export function segmentBlock(session, segment, index, config, zone, anchors, gat
     (gates?.review?.open === true && gates.review.segment === segment.id
       ? '<p class="why">这一段碰了要审的路径：' + esc(pathsOf(session, segment).join("  ")) + "</p>" +
         '<form class="gate small" data-gate="review-start" data-segment="' + esc(segment.id) + '">' +
-        '<span class="gask">审查由你按下才开始</span>' +
+        '<span class="gask">这一段可以看一眼（审查是可选的，跳过也行）</span>' +
         '<button class="gpress" type="submit">开始审查 ' + esc(segment.id) + "</button></form>"
       : "") +
     (stage === "stale"
