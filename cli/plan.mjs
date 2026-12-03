@@ -242,7 +242,7 @@ if (task.source) out.push("  依据：" + task.source);
   // 手上那份清单还没人回答（在审）时 ? 落到下一段；结论落过之后仍落在这一段
   // （通过之后追加的活要再走一次审查，才轮得到它们的结论）。
   // 从前这里另写了一句「等判决的段不再收新条目」——与 segmentOf 相反，草稿说的落点
-  // 和活真正的落点不是同一段（期审 S03-period-12012333.md 第 2 条发现）。
+  // 和活真正的落点不是同一段（S03 的那条发现就是这么来的）。
   const last = open.at(-1) ?? null;
   if (!last) out.push("## （这一段的活都结束了：写在这里的 ? 会开下一段）", "");
   else if (awaitingVerdict(session, last))

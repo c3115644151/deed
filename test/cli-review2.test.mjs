@@ -389,11 +389,11 @@ test("a handed-out brief waits for its verdict, and the signature does not wait 
   assert.match(again.stdout, /已经出过清单，正在判/, "同一份清单继续等结论，不重出");
   assert.equal(answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] }).status, 0);
 
-  // 期审没了：各段关完之后没有人要先审这一期，签收直接成立。
+  // 各段关完之后没有人要先审这一期，签收直接成立。
   moreSegments(cwd, 3);
-  const all = deed(cwd, "review", "--all");
-  assert.equal(all.status, 1, "期审整层撤掉了");
-  assert.match(all.stderr, /期审（--all）整层撤掉了/);
+  const unknown = deed(cwd, "review", "--all");
+  assert.equal(unknown.status, 1, "没有整期这一档：--all 只是个认不出的开关");
+  assert.match(unknown.stderr, /不认 --all/u);
   const signed = signHere(cwd, "可以");
   assert.equal(signed.status, 0, signed.stdout + signed.stderr, "段都关了、每条都有着落：签得下来");
 });

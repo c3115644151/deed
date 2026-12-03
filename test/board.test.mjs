@@ -444,9 +444,9 @@ test("the one write the panel accepts is a gate, and signing happens there", asy
     assert.equal(gone.status, 400, "判决退场了");
     assert.match(gone.body.why, /退场了：段由活有没有着落自己关/u, "拒绝的理由与写侧同一句");
 
-    // 写入只剩「开始审查」与「签收」两次：期审那一格整层撤掉了，按下来是「不认这个闸」。
+    // 写入只剩「开始审查」与「签收」两次：按别的动作一律是「不认这个闸」。
     const period = await post({ action: "period-review", segment: "S01.1" });
-    assert.equal(period.status, 400, "期审的闸不在了");
+    assert.equal(period.status, 400, "面板没有这个闸");
     assert.match(period.body.why, /面板不认这个闸/u, "面板只认 review-start 与 sign");
 
     const closed = fold(readEvents(root)).sessions[0].segments[0];

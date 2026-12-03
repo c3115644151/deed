@@ -6,15 +6,13 @@ export const KINDS = ["review.brief","review.withdraw"];
 
 export const VALIDATE = {
   "review.brief": (ev, meaning) => {
-      // 审查只在段里做：清单必须说清是哪一段的。整期清单是第 17 版之前的写法，
-      // 旧账本里读得出来，新行不再产生。
-      // 第十 8 版起清单只落在段上；第 20 版把期审装回来，整期重新有清单——但那不是
-      // 一次「汇总」，是另一个问题（这一期做成的样子、各段之间说不说得通）。
+      // 清单只落在段上：它必须说清是哪一段的。整期清单只存在于旧账本里
+      // （第 17 版之前、以及第 20–52 版之间那段），新行不再产生。
       if (ev.scope === "session" && meaningOf(ev) >= MEANING.noWholeReview && meaningOf(ev) < MEANING.periodReview)
         throw new Error("审查清单落在段上：那一版里整期上不出清单（签收只看各段的结论与条件）");
       // 第 52 版起期审整层撤掉：整期清单只读历史，不再产生新的。
       if (ev.scope === "session" && meaningOf(ev) >= MEANING.skipVerdict)
-        throw new Error("审查清单只落在段上：期审（--all）已经撤掉，旧行照读");
+        throw new Error("审查清单只落在段上：整期上不出清单，旧行照读");
       if (ev.scope === "session") need(ev, "goal");
       else need(ev, "segment");
       // 第 20 版起清单写明谁在看（那时是自述的名字）；现在出清单一律在面板上按，

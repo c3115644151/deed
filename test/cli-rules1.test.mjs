@@ -84,11 +84,10 @@ test("a period signs on its segments' verdicts, with no period judgement to hand
   moreSegments(cwd, 3);
   const state = deed(cwd, "state").stdout;
   assert.match(state, /下一步 · user · 签收/, "三段之后也还是签收");
-  assert.doesNotMatch(state, /开始期审|deed review --all/u, "下一步不再指到期审");
-  const gone = deed(cwd, "review", "--all");
-  assert.equal(gone.status, 1, "期审的命令面退场了");
-  assert.match(gone.stderr, /--all/u);
-  assert.match(gone.stderr, /撤掉/u);
+  assert.doesNotMatch(state, /开始期审|review --all/u, "下一步不指到任何「整期再看一次」的活");
+  const unknown = deed(cwd, "review", "--all");
+  assert.equal(unknown.status, 1, "没有整期这一档：--all 只是个认不出的开关");
+  assert.match(unknown.stderr, /不认 --all/u);
   assert.equal(signHere(cwd, "可以").status, 0);
 });
 

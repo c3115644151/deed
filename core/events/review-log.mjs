@@ -11,7 +11,7 @@ export const VALIDATE = {
         throw new Error("审查结论落在段上：那一版里整期上没有第二份结论（签收只看各段的结论与条件）");
       // 第 52 版起期审整层撤掉：整期结论只读历史，不再产生新的。
       if (ev.scope === "session" && meaning >= MEANING.skipVerdict)
-        throw new Error("审查结论落在段上：期审（--all）已经撤掉，旧行照读");
+        throw new Error("审查结论落在段上：整期上没有第二份结论，旧行照读");
       if (ev.scope !== "session") need(ev, "segment");
       need(ev, "by");
       need(ev, "verdict");

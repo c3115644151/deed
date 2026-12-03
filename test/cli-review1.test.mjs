@@ -193,9 +193,9 @@ test("sealing and judging are gone, and signing is not on the command line at al
   assert.equal(refusedJudge.status, 1, "判决退场了：没有这个动作");
   assert.match(refusedJudge.stderr, /没有这个动作/u);
   moreSegments(cwd, 3);
-  const period = deed(cwd, "review", "--all");
-  assert.equal(period.status, 1, "期审整层撤掉了：--all 不再存在");
-  assert.match(period.stderr, /期审（--all）整层撤掉了/u);
+  const unknown = deed(cwd, "review", "--all");
+  assert.equal(unknown.status, 1, "没有整期这一档：--all 只是个认不出的开关");
+  assert.match(unknown.stderr, /不认 --all/u);
   const typed = deed(cwd, "sign", "--words", "可以");
   assert.equal(typed.status, 1, "签收只在面板上");
   assert.match(typed.stderr, /面板/);

@@ -79,7 +79,6 @@ export const SPEC = {
       "result-all": "逐条判定写在结论文件的「每条的判定」里，不再从命令上写",
       rework: "要退回的条目由没达成的那几条推出来，写在结论文件的「每条的判定」里",
       finding: "补充意见写在结论文件的「补充」里",
-      all: "期审（--all）整层撤掉了：审查只回答某一段",
       session: "--session 撤掉了：审哪一段用 --segment",
     },
     usage: [

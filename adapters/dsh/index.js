@@ -417,7 +417,7 @@ export function apply(ctx, config = {}) {
 
   const deliverOnce = async (root, due, key, { subagents, agent }) => {
     // 同一段的重审交给同一个人：他手上还留着上一份，第二份起只发增量。
-    // 期审（--all）整层撤掉了，due 只回答段：这里不再有"换一双手"的分支。
+    // due 只回答段：这里没有"换一双手"的分支。
     const known = hands.get(key);
     // 这一段已经出过几份清单：第二份起只发增量（角色包不再重发）。
     // 数盘上的清单文件（S02.20-<时刻>.md），不新造一条命令去问账本。
