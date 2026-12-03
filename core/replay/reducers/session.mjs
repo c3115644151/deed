@@ -33,6 +33,11 @@ export const HANDLERS = {
             };
           }),
           extras: (ev.extras ?? []).map((one) => String(one).replace(/^\/+|\/+$/gu, "")),
+          // 项目区：diff 的计算范围。没声明过就是全区（空数组＝不缩小）。
+          areas: (ev.areas ?? []).map((one) => ({
+            dir: String(one.dir).replace(/^\/+|\/+$/gu, ""),
+            ...(one.kind === undefined ? {} : { kind: String(one.kind) }),
+          })),
           // 合格标准（project.checks）已经下线：逼每条交付去跑一个可能与这条活无关的命令，
           // 跑不了就要编。旧账本里的声明照读成 checks，新声明收不到它（§17.4）。
           checks: (ev.checks ?? []).map((one) => ({ command: String(one.command), ...(one.want === undefined ? {} : { want: String(one.want) }) })),

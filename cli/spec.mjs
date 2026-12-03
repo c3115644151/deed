@@ -127,7 +127,7 @@ export const SPEC = {
     ],
   },
   project: {
-    flags: ["shape", "background", "layers", "parts", "extras", "why"],
+    flags: ["shape", "background", "layers", "parts", "extras", "area", "why"],
     usage: [
       'deed project --shape software      声明这个工作区是一个项目（形态决定启用哪些约束）',
       'deed project --background "是什么、为谁、不做什么"',

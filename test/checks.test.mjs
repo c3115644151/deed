@@ -55,7 +55,18 @@ const RED = {
   "state-owners": "a field written by a module the declaration does not name turns the entry red",
   trash: "a stray temp directory in the repo root is red, because deleting it would stop being safe",
   ignored: "a path that is ignored but still tracked is red: the two sides of the same sentence have to agree",
+  areas: "a file outside every declared area turns the area check red, and the detail names it",
 };
+
+// 范围缩得对不对，靠这张清单看着：区外有文件就红，而且点名是哪一个。
+test("a file outside every declared area turns the area check red, and the detail names it", () => {
+  const loose = checkAll(doc(declared({ areas: [{ dir: "core" }] })), tree(["core/a.mjs", "app/b.mjs"], [], true, {}));
+  const one = loose.find((x) => x.id === "areas");
+  assert.equal(one.verdict, "fail");
+  assert.match(one.detail, /app\/b\.mjs/u, "点名漏在外面的那一个");
+  const covered = checkAll(doc(declared({ areas: [{ dir: "core" }, { dir: "app" }] })), tree(["core/a.mjs", "app/b.mjs"], [], true, {}));
+  assert.equal(covered.find((x) => x.id === "areas").verdict, "pass", "每个文件都有归属就通过");
+});
 
 test("each check has a test that makes it red", () => {
   const ids = CHECKS.map((one) => one.id);
@@ -138,7 +149,7 @@ test("a path that is ignored but still tracked is red: the two sides of the same
 test("the registry is an ordered list of named checks", () => {
   assert.deepEqual(
     CHECKS.map((one) => one.id),
-    ["workspace", "shape", "background", "system-layers", "file-size", "registry", "free-names", "duplicates", "state-owners", "trash", "ignored", "tree"],
+    ["workspace", "shape", "background", "system-layers", "file-size", "registry", "free-names", "duplicates", "state-owners", "trash", "ignored", "areas", "tree"],
     "顺序就是它们成立的顺序：能记账 → 树对不对 → 背景写没写",
   );
   for (const one of CHECKS) {
@@ -154,12 +165,12 @@ test("without a project, only the workspace check applies", () => {
   assert.equal(state.declared, false);
   assert.equal(state.missing.length, 0, "不适用不算未结项");
   // 第 11 格是 ignored：没有 .gitignore 可对（这次没带 tree 的 ignoredTracked），它不适用。
-  // 第 12 格是 tree（地图对账）：快照里没有地图，它说"还没有地图"，不判通过也不判失败。
-  assert.deepEqual(checkAll(doc(), tree([], [], true, { map: null })).map((one) => one.verdict), ["pass", "na", "na", "pass", "na", "na", "na", "pass", "pass", "pass", "na", "na"]);
+  // 第 13 格是 tree（地图对账）：快照里没有地图，它说"还没有地图"，不判通过也不判失败。
+  assert.deepEqual(checkAll(doc(), tree([], [], true, { map: null })).map((one) => one.verdict), ["pass", "na", "na", "pass", "na", "na", "na", "pass", "pass", "pass", "na", "na", "na"]);
   // 用户工作区不该被 deed 自己的分层判：那些只对 deed 自己成立的都显示 na。
   // 「同一条逻辑没有第二处」例外：它的标准对任何 JS 工作区都成立，所以照判（这里是 pass）。
   const user = checkAll(doc(), tree([], [], true, { self: false })).map((one) => one.verdict);
-  assert.deepEqual(user, ["pass", "na", "na", "na", "na", "na", "na", "pass", "pass", "na", "na", "pass"], "不当成 deed 时结构类不适用；同形函数体与地图对账照判");
+  assert.deepEqual(user, ["pass", "na", "na", "na", "na", "na", "na", "pass", "pass", "na", "na", "na", "pass"], "不当成 deed 时结构类不适用；同形函数体与地图对账照判");
   // 地图生成之后它就对账：差一个文件就红（下面这条用例专门验它）。
 });
 
@@ -175,7 +186,7 @@ test("a declared project passes when the tree keeps the declared directions", ()
     { stands: false },
   );
   assert.equal(state.declared, true);
-  assert.equal(state.passed, 12);
+  assert.equal(state.passed, 13);
   assert.deepEqual(state.missing, []);
 });
 
@@ -263,14 +274,14 @@ test("a name that was left behind turns the import check red, and it names the f
 
 test("the standing falls back when the tree moves: it is a value, not a badge", () => {
   const before = projectState(doc(software()), tree(["core/a.mjs", "app/b.mjs", "tests/c.test.mjs"]), { ok: true }, { stands: false });
-  assert.equal(before.passed, 12);
+  assert.equal(before.passed, 13);
   const after = projectState(
     doc(software()),
     tree(["core/a.mjs", "app/b.mjs", "tests/c.test.mjs"], [{ from: "core/a.mjs", to: "app/b.mjs" }]),
     { ok: true },
     { stands: false },
   );
-  assert.equal(after.passed, 11);
+  assert.equal(after.passed, 12);
   assert.ok(after.missing.includes("文件树符合范式"), after.missing.join("、"));
 });
 
@@ -346,7 +357,7 @@ test("a project that opted out of structure says so instead of passing it", () =
   const list = checkAll(doc(declared({ shape: "free", layers: [] })), null);
   assert.deepEqual(
     list.map((one) => one.verdict),
-    ["pass", "na", "pass", "na", "na", "na", "na", "na", "na", "na", "na", "na"],
+    ["pass", "na", "pass", "na", "na", "na", "na", "na", "na", "na", "na", "na", "na"],
     "不适用就是 na：它没通过，只是这条对它不成立",
   );
 });

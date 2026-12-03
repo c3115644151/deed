@@ -114,6 +114,7 @@
 | `cli/verbs/submit.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/topic.mjs` | （没有首句：补一句它回答什么） |
 | `core/checks.mjs` | core/checks.mjs：体检层的登记表。 |
+| `core/checks/areas.mjs` | core/checks/areas.mjs：一条检查。 |
 | `core/checks/background.mjs` | core/checks/background.mjs：一条检查。 |
 | `core/checks/duplicates.mjs` | core/checks/duplicates.mjs：一条检查。 |
 | `core/checks/file-size.mjs` | core/checks/file-size.mjs：一条检查。 |

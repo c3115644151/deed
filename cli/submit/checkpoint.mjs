@@ -7,9 +7,11 @@ import { lastCheckpoint } from "../../core/facts/checkpoint.mjs";
 import { startOf } from "../../core/facts/checkpoint.mjs";
 import { refuse } from "./refusal.mjs";
 
-export const snap = (root, one, message) => {
+export const snap = (root, one, message, project = null) => {
+  // 项目区就是 diff 的计算范围（§17.2）：没声明过区时留空，snapshot 收全部。
+  const areas = (project?.areas ?? []).map((area) => area.dir);
   try {
-    return snapshot(root, { parent: lastCheckpoint(one), message });
+    return snapshot(root, { parent: lastCheckpoint(one), message, paths: areas });
   } catch (error) {
     // 拍不出来只有一个原因：这个工作区不是 git 仓库（或者 git 坏了）。
     // 那不是降级使用，是执行层用不了——当场说清，不落半条账。

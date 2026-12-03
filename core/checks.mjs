@@ -18,6 +18,7 @@ import { check as state_owners } from "./checks/state-owners.mjs";
 import { check as trash } from "./checks/trash.mjs";
 import { check as ignored } from "./checks/ignored.mjs";
 import { check as tree } from "./checks/tree.mjs";
+import { check as areas } from "./checks/areas.mjs";
 
 export { PARADIGM } from "./checks/shared.mjs";
 
@@ -26,7 +27,8 @@ export { PARADIGM } from "./checks/shared.mjs";
 // 版本库里、同一条逻辑有没有被抄成两份——三条对任何工作区都成立，标准全在账本与盘上，不靠声明。
 // 其余九条（范式、背景、依赖方向、分支数、事件处理处、漏名、状态写者、临时件、地图）现在只能
 // 对 deed 自己成立，或者靠项目先声明一层它自己的规矩：它们停用，代码留着，deed check --all 才跑。
-export const STANDS = new Set(["workspace", "ignored", "duplicates"]);
+// areas 也接管得了：它只读「声明过哪些区」与盘上的路径，不猜任何目录该归谁。
+export const STANDS = new Set(["workspace", "ignored", "duplicates", "areas"]);
 
 export const standsOf = (check) => STANDS.has(check.id);
 
@@ -43,6 +45,7 @@ export const CHECKS = [
   state_owners,
   trash,
   ignored,
+  areas,
   tree,
 ];
 

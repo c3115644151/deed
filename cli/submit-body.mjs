@@ -50,7 +50,7 @@ const build = (input) => {
   const ctx = openBatch(input);
   // 这一批记账之前，先给工作区拍一棵：新条目从这里接上起点，勾上的那条在这里落下终点。
   // 拍不出来就没有范围可说，整批在这里停住（见 cli/submit/checkpoint.mjs）。
-  ctx.snap = snap(ROOT, ctx.one, "deed submit");
+  ctx.snap = snap(ROOT, ctx.one, "deed submit", input.project ?? null);
   ctx.rangeOf = (task) => rangeOf(ROOT, task, ctx.snap.sha);
   declareSections(ctx);
   for (const item of ctx.plan.items) {

@@ -48,12 +48,22 @@ export default write("project", {
       flags.extras === undefined
         ? before?.extras ?? []
         : String(flags.extras).split(",").map((one) => one.trim()).filter(Boolean);
-    return { k: "project.declare", shape, background, layers, parts, extras, by: "agent" };
+    // 项目区：一条路径要么在某个区里，要么在区外。没写就是全区。
+    const areas =
+      flags.area === undefined
+        ? before?.areas ?? []
+        : String(flags.area).split(",").map((one) => {
+            const [dir, kind] = one.split(":");
+            if (!dir || !dir.trim()) throw new Error("项目区要写成 目录 或 目录:类型：" + one);
+            const clean = dir.trim().replace(/\/+$/u, "");
+            return kind && kind.trim() ? { dir: clean, kind: kind.trim() } : { dir: clean };
+          });
+    return { k: "project.declare", shape, background, layers, parts, extras, areas, by: "agent" };
   },
   say: (ev, doc) => {
     // 通过率照着这一条声明当场算：压着的目录与空背景都在这两句里说出口。
     const after = projectState(
-      { ...doc, project: { shape: ev.shape, background: ev.background, layers: ev.layers, parts: ev.parts, extras: ev.extras } },
+      { ...doc, project: { shape: ev.shape, background: ev.background, layers: ev.layers, parts: ev.parts, extras: ev.extras, areas: ev.areas } },
       treeOf(ROOT),
     );
     console.log("项目 · " + ev.shape + " · " + after.passed + "/" + after.total + " 条通过");

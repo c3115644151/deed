@@ -88,6 +88,7 @@ export default function submit(argv) {
           const outcome = planEvents({
             plan,
             session: one,
+            project: doc0.project ?? null,
             firstNumber: Number(nextId(doc0, "T").slice(1)),
             surface: commandSurface(),
             undoOf: undoesOf,

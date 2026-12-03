@@ -19,6 +19,15 @@ export const VALIDATE = {
         if (layer.mayImport !== undefined && !Array.isArray(layer.mayImport))
           throw new Error("project.declare 的 mayImport 要是数组：" + JSON.stringify(layer.mayImport));
       }
+      // 项目区：一条路径要么在某个区里，要么在区外（§17.2）。区内改动算这个项目的改动，
+      // 区外看得见但不归属。没声明就是全区——声明只用来缩小与分类，不声明不阻断。
+      for (const area of ev.areas ?? []) {
+        if (!area || typeof area.dir !== "string" || area.dir.trim() === "")
+          throw new Error("project.declare 的每个区都要写 dir：收到 " + JSON.stringify(area));
+        // 类型目前只是分类事实，不给它配规则（§17.2）：写个名字就行。
+        if (area.kind !== undefined && typeof area.kind !== "string")
+          throw new Error("项目的区的 kind 要是一个名字：" + JSON.stringify(area.kind));
+      }
       // 子路径的类：一层的类可以细分（core 里既有脊柱 core/replay，也有实体 core/policy）。
       for (const part of ev.parts ?? []) {
         if (!part || typeof part.dir !== "string" || part.dir.trim() === "")

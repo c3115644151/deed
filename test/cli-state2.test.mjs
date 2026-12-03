@@ -282,16 +282,16 @@ test("a workspace is not a project until it says so, and the standing is compute
   // 默认只跑「接管得了」的那三条：范式、依赖方向、地图这些要靠项目先声明自己的规矩，
   // 它们停用，deed check --all 才跑——体检管到哪儿，输出里说清楚。
   const declared = deed(cwd, "check");
-  assert.match(declared.stdout, /项目 · software · 3\/3 条通过/u);
+  assert.match(declared.stdout, /项目 · software · 4\/4 条通过/u);
   assert.match(declared.stdout, /停用 9 条/u, "停用的点名，不假装不适用");
-  assert.match(deed(cwd, "check", "--all").stdout, /12\/12 条通过/u);
-  assert.match(deed(cwd, "state").stdout, /项目 · software · \d\/3/u);
+  assert.match(deed(cwd, "check", "--all").stdout, /13\/13 条通过/u);
+  assert.match(deed(cwd, "state").stdout, /项目 · software · \d\/4/u);
 
   // 树一走样，状态自己掉回去：它是当前值，不是一次性的徽章。
   fs.writeFileSync(path.join(cwd, "core", "a.mjs"), 'import "../app/x.mjs";\nexport const a = 1;\n');
   const fell = deed(cwd, "check", "--all");
   assert.equal(fell.status, 0, "未通过也不是命令失败：它不挡三种状态");
-  assert.match(fell.stdout, /11\/12 条通过/u);
+  assert.match(fell.stdout, /12\/13 条通过/u);
   assert.match(fell.stdout, /✗ 文件树符合范式/u);
   assert.match(fell.stdout, /未通过 1 条；它们不挡三种状态/u);
 });
