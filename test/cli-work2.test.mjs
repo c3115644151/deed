@@ -83,6 +83,33 @@ test("a delivery says whether anything can check it, at the moment it lands", ()
   assert.match(bare.stdout, /交付 · T2 · 什么也没带 · 只是说法/u, "只有一句话就说它只是说法");
 });
 
+// 一条任务的范围不靠自述：写进清单那一刻拍一棵，勾上记账那一刻再拍一棵，
+// 两棵之间动过的东西就是它的范围。账本只记 sha 与路径，逐行内容用 deed diff 现取。
+test("a task's range is the two checkpoints around it, and deed diff shows the lines", () => {
+  const cwd = workspace("two-checkpoints");
+  deed(cwd, "init", "--said", "开始");
+  fs.writeFileSync(path.join(cwd, "a.txt"), "一\n", "utf8");
+  writePlan(cwd, ["# 这一期要做成什么", "- ? 写第二行", "  标准：看：a.txt 里有 \"二\""].join("\n"));
+  assert.equal(deed(cwd, "submit").status, 0);
+
+  const first = readEvents(cwd).find((one) => one.k === "task.add");
+  assert.ok(first.ck && /^[0-9a-f]{40}$/u.test(first.ck.sha), "开工那一刻拍下的检查点记在条目上");
+
+  fs.writeFileSync(path.join(cwd, "a.txt"), "一\n二\n", "utf8");
+  writePlan(cwd, ["# 这一期要做成什么", "- [x] T1 写第二行", "  标准：看：a.txt 里有 \"二\"", "  交付：加了第二行"].join("\n"));
+  assert.equal(deed(cwd, "submit").status, 0);
+
+  const done = readEvents(cwd).find((one) => one.k === "task.done");
+  assert.ok(done.ck && /^[0-9a-f]{40}$/u.test(done.ck.sha), "交付那一刻也拍一棵");
+  assert.ok(done.ck.paths.includes("a.txt"), "两棵之间动过的路径落在范围里");
+  assert.ok(done.ck.adds >= 1, "增删的行数也数出来");
+
+  const shown = deed(cwd, "diff", "T1");
+  assert.equal(shown.status, 0);
+  assert.match(shown.stdout, /diff --git/u, "逐行内容从 git 现取");
+  assert.match(shown.stdout, /\+二/u, "改动的那一行真的看得到");
+});
+
 // 一份清单里三处各自说不通：从前要 submit 三次才知道（改一条、再来一条，实测最长连败 7 次）。
 // 现在一次报全，账本仍然一个字都不落；--check 是同一面镜子，不记账也不跑命令。
 test("a plan with three bad lines says all three at once, and --check is the same mirror", () => {

@@ -6,6 +6,7 @@ import { DEFAULT_CONFIG, changedPaths, ensureDirs, readConfigFile, writeConfig, 
 import { BLOCK as AGENTS_BLOCK } from "../../lib/words.mjs";
 import { ROOT, sameJson, parse, load, transact, fail, split, show, optionalBlock } from "../session.mjs";
 import { neighborLines } from "../init/neighbors.mjs";
+import { ensureGit } from "../init/git.mjs";
 
 export default function init(argv) {
     const { flags, words } = parse(argv, "init");
@@ -16,6 +17,10 @@ export default function init(argv) {
       console.log(AGENTS_BLOCK);
       return;
     }
+    // 执行层从「能不能拍出检查点」开始：没有自己的仓库就没有范围（§17.1）。
+    // 这一条放在最前面：连仓库都没有时，后面记下的每一条范围都是假的。
+    const repo = ensureGit(ROOT);
+    if (!repo.ok) fail(repo.note);
     const p = ensureDirs(ROOT);
     const { doc: before } = load();
     const ledger = before.config;             // 账本里的审查设置：规则只认这个
@@ -74,6 +79,8 @@ export default function init(argv) {
     // --force 改设置不是"从此刻开始"——无条件抬基线会把等着被交付的改动吃掉，
     // 下一条交付看起来什么都没动（cli/submit/after.mjs 那句「只有真交付过才刷新」是同一条道理）。
     if (ledger === null) writeSnapshot(ROOT, changedPaths(ROOT).now);
+    // 执行层从「能不能拍出检查点」开始：没有仓库就没有范围（§17.1）。
+    if (repo.note) console.log("  " + repo.note);
     console.log("deed: 建好 " + path.relative(ROOT, p.dir) + "/（账本、审查清单、配置）");
     console.log("  要审的路径：" + show(config.review.required));
     console.log("  免审的路径：" + show(config.review.exempt));

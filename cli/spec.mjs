@@ -138,6 +138,7 @@ export const SPEC = {
       'deed project --check "npm test" --check "npm run lint"    这个项目的合格标准：定了它，交付就必须带着它的结果',
     ],
   },
+  diff: { flags: [], usage: ["deed diff T188  一条任务真正动过什么（逐行，从 git 现取）"] },
   serve: { flags: ["port"], usage: ["deed serve [--port 7317]"] },
   panel: {
     flags: ["stop", "restart"],
@@ -156,7 +157,7 @@ export const GROUPS = [
   { title: "讨论 · 把讨论说清", verbs: ["say", "reply", "brief", "decide"] },
   { title: "执行 · 把说清的做出来", verbs: ["plan", "submit"] },
   { title: "验收 · 判它过没过", verbs: ["review", "judge", "sign"] },
-  { title: "管理 · 装它、看它、声明它", verbs: ["init", "project", "map", "state", "check", "panel"] },
+  { title: "管理 · 装它、看它、声明它", verbs: ["init", "project", "map", "state", "check", "diff", "panel"] },
 ];
 
 export const ORDER = GROUPS.flatMap((one) => one.verbs);

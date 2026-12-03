@@ -14,6 +14,12 @@ export const VALIDATE = {
       // 议题撤掉之后这里收 D（已定）/O（未定）/R（已否）或「第 N 轮」；旧账本里的 I1 照读。
       if (ev.topic !== undefined && ev.topic !== null && !/^(?:[DOR]\d+|I\d+|第\s*\d+\s*轮)$/u.test(String(ev.topic)))
         throw new Error("task.add 的 topic 要写成四格里的一格（D1 / O1 / R1）或第 N 轮：" + ev.topic);
+      // 检查点：开工那一刻工作区的样子（一个 git 对象）。没有它就没有范围——
+      // 一个工作区能不能用执行层，看的是它能不能拍出这个。
+      if (ev.ck !== undefined) {
+        if (!ev.ck || typeof ev.ck.sha !== "string" || ev.ck.sha.length < 7)
+          throw new Error("task.add 的 ck 要写一个 git 对象：{\"sha\": \"…\"}");
+      }
       contextShape(ev);
       return;
   },

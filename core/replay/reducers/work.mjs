@@ -74,6 +74,8 @@ export const HANDLERS = {
           changed: [],
           sizes: {},
           deferredWhy: null,
+          // 开工那一刻的检查点：交付时用它算「这条任务到底动了什么」。
+          checkpoints: ev.ck ? [ev.ck] : [],
         });
         return;
   },

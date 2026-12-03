@@ -48,6 +48,10 @@ export const HANDLERS = {
           // 交付时跑的那条命令与它报的条数：清单上的数从这一格读，不从文本读。
           run: ev.run ?? null,
           expects: ev.expects ?? [],
+          // 这条交付的终点检查点：与任务开工那一个之间，就是它真正动过的范围。
+          ck: ev.ck
+            ? { sha: ev.ck.sha, paths: ev.ck.paths ?? [], adds: ev.ck.adds ?? null, dels: ev.ck.dels ?? null }
+            : null,
           // 一批 submit 落了好几条交付时，工作区只量了一次差：改动的归属是整批，
           // 不是其中某一条。账本把这件事写下来，读的人就不会以为每条各记了各的。
           batch: ev.batch

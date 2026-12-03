@@ -27,6 +27,8 @@ import { deliver } from "./submit/delivery.mjs";
 import { retractOrDefer } from "./submit/withdrawal.mjs";
 import { closeBatch } from "./submit/finish.mjs";
 import { PlanRefused, checkpoint, note, rewind, whereOf } from "./submit/refusal.mjs";
+import { snap, rangeOf } from "./submit/checkpoint.mjs";
+import { ROOT } from "./session.mjs";
 
 // 交付记录里那几行字怎么读，跟着 交付： 走：verb 先问它们，再把这批事实交给 planEvents。
 export { numbersRefusal, expectLines } from "./submit/claims.mjs";
@@ -46,6 +48,10 @@ const one = (ctx, item) => {
 // 出：{ events, refusals }。有 refused 时 events 是空表——整批本来就一个字都不许落。
 const build = (input) => {
   const ctx = openBatch(input);
+  // 这一批记账之前，先给工作区拍一棵：新条目从这里接上起点，勾上的那条在这里落下终点。
+  // 拍不出来就没有范围可说，整批在这里停住（见 cli/submit/checkpoint.mjs）。
+  ctx.snap = snap(ROOT, ctx.one, "deed submit");
+  ctx.rangeOf = (task) => rangeOf(ROOT, task, ctx.snap.sha);
   declareSections(ctx);
   for (const item of ctx.plan.items) {
     const mark = checkpoint(ctx);

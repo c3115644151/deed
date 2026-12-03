@@ -68,6 +68,8 @@ export const deliver = (ctx, item, task) => {
     ...((expectsOf.get(item.id) ?? []).length > 0 ? { expects: expectsOf.get(item.id) } : {}),
     files: changed.map((one) => ({ path: one })),
     changed,
+    // 终点检查点与它这一段真正动过的东西：起点与终点之间（§12.3）。
+    ck: { sha: ctx.snap.sha, ...ctx.rangeOf(task) },
   });
   return true;
 };
