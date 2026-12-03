@@ -8,6 +8,10 @@ import { currentVersion } from "../lib/version.mjs";
 import { ensurePanel, panelOff } from "./panel.mjs";
 
 import { ROOT, guard, reject } from "./session.mjs";
+import { fail } from "./session/report.mjs";
+import { repoGuard } from "./init/git.mjs";
+import { existsSync } from "node:fs";
+import { paths } from "../lib/store.mjs";
 
 import { GROUPS, HEAD, SPEC } from "./spec.mjs";
 
@@ -59,6 +63,12 @@ const HELP = [
 
 const commands = { init, say, reply, decide, brief, topic, project, map, check, plan, submit, review, judge, sign, state, diff, serve, panel };
 const [verb, ...rest] = process.argv.slice(2);
+// 执行层入口：账本在、仓库不在，就不该往下走（§17.1）。
+const repoLine = repoGuard(ROOT, existsSync(paths(ROOT).log));
+if (repoLine && !["init", "serve", "panel", "help"].includes(verb)) {
+  reject(repoLine);
+  process.exit(1);
+}
 // HELP 里有的动词不带参数（state、doctor），那一行没有尾空格；
 // 要求尾空格会把它们漏掉，再回落成整本帮助。
 const usageOf = (one) => SPEC[one]?.usage ?? [];

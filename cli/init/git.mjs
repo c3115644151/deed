@@ -37,3 +37,14 @@ export const ensureGit = (root) => {
   if (git(root, ["config", "user.name"]).status !== 0) git(root, ["config", "user.name", "deed"]);
   return { ok: true, note: "建了一个 git 仓库（检查点要它）" };
 };
+
+// 已经记过账的工作区，每一条命令都先问一次仓库还在不在：检查点拍不出来，
+// 谁都以为范围是量出来的，其实它有个假的样子。
+export const repoGuard = (root, hasLedger) => {
+  if (!hasLedger) return null;
+  if (hasOwnGit(root)) return null;
+  const top = topOf(root);
+  return top
+    ? "这个工作区的账本在，但它被外层仓库 " + top + " 罩着：拍出来的范围会算进别人的文件。先有一个自己的 git 仓库再来"
+    : "这个工作区的账本在，但它还不是 git 仓库：先有一个 git 仓库（deed init 会替你建），没有检查点就没有改动范围";
+};

@@ -39,6 +39,7 @@ import { paths, readConfigFile } from "../../lib/store.mjs";
 
 import { stamp0 } from "../../lib/format.mjs";
 
+import { loose } from "./loose.mjs";
 import { ROOT } from "./base.mjs";
 
 import { showSegments } from "./segments.mjs";
@@ -129,6 +130,9 @@ export function printState(doc, events) {
     console.log("  签收 " + (blockers.length === 0 ? "可行" : "差：" + blockers.join("；")));
     const watch = pressure(open);
     if (watch && watch.tasks > 3) console.log("  提示 · 这一段已经 " + watch.tasks + " 条，还压着 " + watch.undecided + " 条待判");
+    // 没立任务就动了项目文件：唯一一种真异常。照样量得到、照样说，但不拒也不回退——
+    // 出路是补一条任务把它认领下来（那条任务的起点用上一个检查点，§17.1）。
+    for (const line of loose(open, ROOT)) console.log("  " + line);
   }
   for (const one of doc.sessions)
     if (one.closedAt)
