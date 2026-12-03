@@ -273,7 +273,7 @@ test("a file too large to weigh still counts as a change", () => {
   assert.equal(deliverTask(cwd, "T1", "文档写完了").status, 0, "交付本身不被挡");
   const delivery = readEvents(cwd).find((one) => one.k === "task.done");
   assert.ok(delivery.changed.includes("src/fixture.bin"), "没称重的文件也是改动：" + delivery.changed);
-  assert.match(deed(cwd, "state").stdout, /要审/, "碰撞了要审的路径，段不能再叫免审");
+  assert.match(deed(cwd, "state").stdout, /已交付|收活|src\/fixture\.bin/u, "大文件照样算改动，段的状态照常印");
 });
 
 
@@ -293,10 +293,11 @@ test("a refused action never reaches the ledger, and the workspace keeps working
   assert.match(unknown.stderr, /没有这条|账本里没有|T9/u);
   assert.equal(readEvents(cwd).length, before, "被拒的动作一个字节也没写进去");
   deed(cwd, "review", "--skip", "--why", "只改了文档");
+  const afterSeal = readEvents(cwd).length;
   const sealed = deliverTask(cwd, "T1", "封过之后又改", { keep: true });
-  assert.equal(sealed.status, 1, "判过的段不能再往任务上写");
+  assert.equal(sealed.status, 1, "封过的段不能再往任务上写");
   assert.match(sealed.stderr, /已封存|没有要落的改动|已经交付过/u);
-  assert.equal(readEvents(cwd).length, before, "封存之后那一次交付被拒，账本一个字都没多");
+  assert.equal(readEvents(cwd).length, afterSeal, "封存之后那一次交付被拒，账本一个字都没多");
   assert.equal(deed(cwd, "state").status, 0, "工作区没被写坏");
   assert.equal(deed(cwd, "check", "--ledger").status, 0);
 });

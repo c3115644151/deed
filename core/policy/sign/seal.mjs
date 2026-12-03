@@ -2,7 +2,6 @@
 import { awaitingVerdict } from "../../facts/review.mjs";
 import { openSegment } from "../segment.mjs";
 import { countIn } from "../task.mjs";
-import { needsReview, reviewable } from "../review/gate.mjs";
 import { lastBrief } from "../review/brief.mjs";
 
 
@@ -24,8 +23,6 @@ export function sealBlockers(config, session, segment = openSegment(session)) {
     blockers.push(
       `这一段还有一份交出去、没人回答的清单（${handed.brief}）：先撤回它（deed review --segment ${segment.id} --withdraw --why "…"）再封存`,
     );
-  // 要审，而且此刻确实有可判的东西：一条交付都没有的段，结局是"没有可审的"，封就封。
-  if (needsReview(config, session, segment) && reviewable(session, segment))
-    blockers.push(`这一段按审查设置要审：结局得由审查者的结论落（deed review --segment ${segment.id}）`);
+  // 审查是可选工具：封存不问「这一段该不该审」，也不要求先有结论（§17.3）。
   return blockers;
 }

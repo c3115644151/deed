@@ -3,7 +3,7 @@ import { tasksIn } from "./task.mjs";
 import { awaitingVerdict } from "../facts/review.mjs";
 import { landingOf } from "../facts/segment.mjs";
 import { verdictStands } from "./review/stands.mjs";
-import { needsReview, reviewable } from "./review/gate.mjs";
+import { reviewable } from "./review/gate.mjs";
 
 
 export const openSegment = (session) => session?.segments.find((one) => one.closedAt === null) ?? null;

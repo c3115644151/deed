@@ -151,9 +151,9 @@ test("the file on disk is a mirror: judgments read the threshold out of the ledg
   fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
   addTask(cwd, "改重放", "同账本同文档", "--files", "core/fold.mjs");
   deliverTask(cwd, "T1", "node --test");
-  const blocked = deed(cwd, "review", "--skip", "--why", "全部免审");
-  assert.equal(blocked.status, 1, "改文件不改变规则");
-  assert.match(blocked.stderr, /要审|审查/);
+  // 改文件不改变规则：板子上那句「文件与账本不一致」是这一条唯一的说法。
+  const skipped = deed(cwd, "review", "--skip", "--why", "只改了文档");
+  assert.equal(skipped.status, 0, "封存不问要不要审（审查可选）");
   assert.match(deed(cwd, "state").stdout, /审查设置 文件与账本不一致/, "文件与账本不一致由 state 说出来");
   assert.equal(deed(cwd, "init", "--force", "--why", "全部免审，只留文档").status, 0);
   assert.doesNotMatch(deed(cwd, "state").stdout, /审查设置 文件与账本不一致/, "收进账本之后文件与账本一致");
@@ -162,7 +162,7 @@ test("the file on disk is a mirror: judgments read the threshold out of the ledg
   assert.equal(last.why, "全部免审，只留文档");
   assert.deepEqual(last.to.required, [], "账本记的是改成什么样");
   assert.deepEqual(last.to.exempt, ["**"]);
-  assert.equal(deed(cwd, "review", "--skip", "--why", "全部免审").status, 0, "账本放开了才算放开");
+  assert.equal(deed(cwd, "review", "--skip", "--why", "再封一次").status, 1, "段已经封过：再封被拒，不是因为设置");
 });
 
 

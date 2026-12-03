@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fold } from "../core/fold.mjs";
-import { needsReview } from "../core/policy/review/gate.mjs";
+import { reviewable } from "../core/policy/review/gate.mjs";
 import { userTurns } from "../core/facts/turns.mjs";
 
 const T = (n) => new Date(Date.UTC(2026, 10, 22, 10, n)).toISOString();
@@ -311,10 +311,9 @@ test("a rework takes back the paths the delivered work touched, not just the cla
   const task = after.sessions[0].tasks[0];
   assert.deepEqual(task.changed, ["notes.md"], "退回的那条交付碰过的路径不再算这一段的性质");
   assert.deepEqual(task.sizes ?? {}, {}, "字节那一格不再由交付填");
-  // 审查设置就在这几条路径上判：退回之前那一批有 .gitignore，要审；退回之后只剩 *.md，免审。
-  const config = { review: { required: ["core/**"], exempt: ["*.md"] } };
-  assert.equal(needsReview(config, before.sessions[0], before.sessions[0].segments[0]), true, "碰过 .gitignore 的那一批要审");
-  assert.equal(needsReview(config, after.sessions[0], after.sessions[0].segments[0]), false, "退回之后再交的只有 *.md，审查设置不再判要审");
+  // 路径声明不再决定要不要审（审查没有门了）；这里只留一条事实：退回之后这一条仍交着，可判。
+  assert.equal(reviewable(before.sessions[0], before.sessions[0].segments[0]), true, "交过一次，就有可判的东西");
+  assert.equal(reviewable(after.sessions[0], after.sessions[0].segments[0]), true, "退回之后再交，仍然可判");
   // 退回那一刻也得干净：不等下一次交付重算，被退回的那条交付碰过的路径当场就不再算。
   const justReworked = fold([
     turn(1), add(2, "T1"), touched(3, "T1", [".gitignore", "notes.md"]),
@@ -349,7 +348,7 @@ test("a delivery that only pins files still counts as touching them", () => {
   const doc = fold([turn(1), add(2, "T1"), pinnedOnly]);
   const task = doc.sessions[0].tasks[0];
   assert.deepEqual(task.changed, ["core/fold.mjs"], "手工 --digest 交付没有工作区差，记下的文件就是它碰过的");
-  assert.equal(needsReview(config, doc.sessions[0], doc.sessions[0].segments[0]), true);
+  assert.equal(reviewable(doc.sessions[0], doc.sessions[0].segments[0]), true);
 });
 // 撤回那行自己写着撤的是哪份字节：重放读它，不拿"最后一条交付"去猜。
 // 猜出来的那份会跟着将来的形状改口——加一条交付，历史里的撤回就换了个说法。

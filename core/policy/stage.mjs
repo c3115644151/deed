@@ -8,13 +8,11 @@ import { wanted } from "./review/wanted.mjs";
 
 export const STAGE = {
   closed: "已关闭",
-  exempt: "免审 · 等封存",
-  review: "要审 · 还没出清单",
-  empty: "一条交付都没有 · 等封存",
   judging: "在判",
   waiting: "等判决",
   queued: "等前面",
-  sealed: "免审",
+  // 「要不要审」不再是这一格的问题：审查是可选的，段只被它自己的活挡住。
+  judgeable: "有结论可判",
   taking: "收活",
 };
 
@@ -35,6 +33,6 @@ const landingStage = (session, segment) => {
 
 export const stageOf = (session, segment, config) => {
   if (segment.closedAt !== null) return "closed";
-  const asked = waitingOn(session, segment) ?? (segment.verdict === "exempt" ? "sealed" : wanted(session, segment, config));
+  const asked = waitingOn(session, segment) ?? wanted(session, segment, config);
   return asked ?? landingStage(session, segment);
 };

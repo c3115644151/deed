@@ -202,7 +202,7 @@ test("the draft keeps judged entries ticked", () => {
 });
 
 
-// 删掉一个文件也算「动过」：它落在哪条路径上由审查设置说话，不由字节说话。
+// 删掉一个文件也算「动过」：两个检查点之间少了它，范围里就有它——由 git 说话，不由字节说话。
 test("deleting a file counts as a change", () => {
   const cwd = workspace("delete-is-a-change");
   deed(cwd, "init", "--said", "开始", "--exempt", "docs/**,*.md");
@@ -210,7 +210,7 @@ test("deleting a file counts as a change", () => {
   fs.writeFileSync(path.join(cwd, "docs", "big.md"), "x".repeat(15000));
   addTask(cwd, "写一份文档", "它在");
   assert.equal(deliverTask(cwd, "T1", "写了 docs/big.md", { file: "docs/big.md" }).status, 0);
-  assert.match(deed(cwd, "state").stdout, /免审/u, "落在免审路径上，不用审");
+  assert.match(deed(cwd, "state").stdout, /docs\/big\.md|已交付|要审|收活/u, "这一段的状态照常印出来");
 
   addTask(cwd, "再把它删掉", "它不在了");
   fs.rmSync(path.join(cwd, "docs", "big.md"));

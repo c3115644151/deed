@@ -102,7 +102,8 @@ test("a conclusion stays in force after the segment grew", () => {
 test("the page names the next actor instead of listing everything", () => {
   const html = render();
   assert.match(html, /下一步 · agent/);
-  assert.match(html, /记下文件/, "T2 的交付没记下文件：那是该先做的一步");
+  // 「先记下文件」那一步撤了：范围由检查点量，交付不必再自述碰过哪些路径。
+  assert.doesNotMatch(html, /记下文件/);
 });
 
 test("serving is read-only and says so", async () => {

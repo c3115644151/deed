@@ -82,14 +82,16 @@ test("the due query says what needs a reviewer, and never asks the person", () =
 });
 
 
-// 免审的段没有审查者：它的结局是 agent 封存。
-test("a segment the review setting lets through is never handed to a reviewer", () => {
+// 审查没有门了：due 只说「这一段有可判的东西」，出不出清单由 agent 自己定。
+test("a segment with something to judge is reported, and nobody is forced to review it", () => {
   const cwd = workspace("review-due-exempt");
   deed(cwd, "init", "--said", "开始", "--exempt", "docs/**");
   setGoal(cwd, "把文档写完");
   addTask(cwd, "写文档", "读完能上手");
   deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" });
-  assert.deepEqual(due(cwd), { kind: null }, "免审段不该出一份没人答的卷子");
+  const one = due(cwd);
+  assert.equal(one.segment, "S01.1", "有交付的段会被点名");
+  assert.equal(one.kind, "segment", "它只是说「这有一段可以审」");
 });
 
 

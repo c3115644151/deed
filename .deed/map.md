@@ -44,6 +44,7 @@
 | `cli/decide/rows.mjs` | cli/decide/rows: 四格各自要写的账本行——一格一条，动词只负责认格子。 |
 | `cli/decide/write.mjs` | cli/decide/write: 四格里落哪一格、那一格缺了什么要说清。动词只转手到这里。 |
 | `cli/deed.mjs` | !/usr/bin/env node |
+| `cli/init/git.mjs` | cli/init/git.mjs：这个工作区有没有自己的仓库。 |
 | `cli/init/neighbors.mjs` | cli/init/neighbors.mjs：这个目录里已经有的规范——摊开给人看，逐条说 deed 不重复管哪一件。 |
 | `cli/ledger.mjs` | （没有首句：补一句它回答什么） |
 | `cli/panel.mjs` | （没有首句：补一句它回答什么） |
@@ -65,6 +66,7 @@
 | `cli/session.mjs` | The command surface. Every verb appends an event; none of them edit state |
 | `cli/session/base.mjs` | cli/session/base.mjs：所有 cli 模块都要用的四样——工作目录、比较两行是否同一份、时刻、拒绝一句话。 |
 | `cli/session/look.mjs` | cli/session/look.mjs：命令层要的几个小查询——这一期是谁、下一个号是什么、一句话怎么拆、命令面长什么样。 |
+| `cli/session/loose.mjs` | cli/session/loose.mjs：这一屏上那句「不属于任何任务」。 |
 | `cli/session/parse.mjs` | （没有首句：补一句它回答什么） |
 | `cli/session/report.mjs` | （没有首句：补一句它回答什么） |
 | `cli/session/segments.mjs` | cli/session/segments.mjs：状态里「这一段现在是什么样」那一屏——要动的活、判没过的原话、结论。 |
@@ -73,6 +75,7 @@
 | `cli/spec.mjs` | 一个动词认哪些开关，只有这一处说。parse 拿它拒掉拼错的开关，帮助也拿它排版： |
 | `cli/submit-body.mjs` | cli/submit-body.mjs |
 | `cli/submit/after.mjs` | cli/submit/after.mjs：记完账之后要说与要核的那几件事。一条事件都没落成之前不说话。 |
+| `cli/submit/checkpoint.mjs` | cli/submit/checkpoint.mjs：这一批记账之前，给工作区拍一次快照。 |
 | `cli/submit/claims.mjs` | cli/submit/claims.mjs |
 | `cli/submit/criterion.mjs` | cli/submit/criterion.mjs |
 | `cli/submit/delivery.mjs` | cli/submit/delivery.mjs |
@@ -95,6 +98,7 @@
 | `cli/verbs/brief.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/check.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/decide.mjs` | （没有首句：补一句它回答什么） |
+| `cli/verbs/diff.mjs` | cli/verbs/diff.mjs：一条任务到底动了什么——逐行，从 git 现取。 |
 | `cli/verbs/init.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/judge.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/map.mjs` | （没有首句：补一句它回答什么） |
@@ -145,6 +149,7 @@
 | `core/events/work-move.mjs` | events/work-move: 一条活怎么换位置——先后、改到下一段、把那一挪收回来。 |
 | `core/events/work-run.mjs` | events/work-run: 交付时那条命令自己报了什么——命令原文、退出码、条数、指纹、时刻。 |
 | `core/facts/ask-state.mjs` | facts/ask-state.mjs：一个问题的结句只从这里改。 |
+| `core/facts/checkpoint.mjs` | core/facts/checkpoint.mjs：一条任务的范围落在哪两个点上。 |
 | `core/facts/decide-state.mjs` | facts/decide-state: 讨论的四个格——主线、已定、未定、已否。 |
 | `core/facts/errors.mjs` | facts/errors: 重放遇到「这一行会让文档变成不可能的样子」时，唯一的那一句「不许」。 |
 | `core/facts/lookup.mjs` | facts/lookup: 按号取一条，取不到就说清哪一刻没有——两种条目共用这一处， |
@@ -194,9 +199,8 @@
 | `core/policy/review/standing.mjs` | policy/review/standing: 审查对这一段此刻的全部事实，一次算清。 |
 | `core/policy/review/stands.mjs` | policy/review/stands: 这句结论能不能拿来判决。 |
 | `core/policy/review/state.mjs` | policy/review/state: 这一段现在处于哪种审查状态——结论在案、缺了、免审、没有可判的。 |
-| `core/policy/review/task-needs.mjs` | policy/review/task-needs: 一条交付落在哪——真的碰过的路径与声明过的路径一样算。 |
 | `core/policy/review/verdict.mjs` | policy/review/verdict: 这一段在案的结论是哪一份。被作废的不算，被后一份顶掉的也不算。 |
-| `core/policy/review/wanted.mjs` | review/wanted: 这一段按审查设置该等什么——免审等封存、要审等清单、有活却一条没交等封存。 |
+| `core/policy/review/wanted.mjs` | review/wanted: 这一段此刻在等什么——能不能判、还差什么（§17.3）。 |
 | `core/policy/segment.mjs` | policy/segment: 段的推进——哪一段收活、哪一段在等、还能不能再收新条目。 |
 | `core/policy/session.mjs` | policy/session: 谁在推进、这一期是什么形态、目的与压力数。 |
 | `core/policy/sign/blockers.mjs` | policy/sign/blockers: 签收这一下被哪几句话挡住。每一句由它自己那一格说，这里只按顺序排。 |
@@ -205,7 +209,7 @@
 | `core/policy/sign/notes.mjs` | policy/sign/notes：签收那一刻要说出来的几句话——不是拦，是让「这一次签收放过了什么」在眼前。 |
 | `core/policy/sign/open-stop.mjs` | policy/sign/open-stop: 手上还开着的那一段为什么还不能封。 |
 | `core/policy/sign/period-stop.mjs` | policy/sign/period-stop: 段都关了还不算这一期过完——要有人判「这一期做成的样子」。签收压在期审后面。 |
-| `core/policy/sign/pin-stop.mjs` | policy/sign/pin-stop: 要审的段里，有交付什么也没指着——签收前得先记下它指着什么。 |
+| `core/policy/sign/pin-stop.mjs` | policy/sign/pin-stop：这一步已经撤掉。 |
 | `core/policy/sign/seal.mjs` | policy/sign/seal: 免审段要人封一次，理由写在账本里；但它不能顶替审查结论：要审的段封不了。 |
 | `core/policy/sign/topic-stop.mjs` | policy/sign/topic-stop: 讨论域还等你按的那几下——议题没出口就不该变成任务。 |
 | `core/policy/sign/work-stop.mjs` | policy/sign/work-stop: 开着的段之外还欠着的活——那是段级视角看不见的；段里的由这一段自己说。 |
@@ -222,7 +226,7 @@
 | `core/policy/step/named.mjs` | policy/step/named: 不合格点名的条目——按 id 从账本里找回那几条（找不到的就不是这一期的事）。 |
 | `core/policy/step/opening.mjs` | policy/step/opening: 还没有段——范围说完就在清单里写第一条任务，段跟着条目开出来。 |
 | `core/policy/step/period.mjs` | policy/step/period: 段都关了——还没人判这一期做成的样子时，下一步是期审，不是签收。 |
-| `core/policy/step/pin.mjs` | policy/step/pin: 要审的段里，交付没记下文件——先补上它，清单才有东西可判。 |
+| `core/policy/step/pin.mjs` | policy/step/pin：这一步已经撤掉。 |
 | `core/policy/step/review.mjs` | policy/step/review: 段审这一段该轮到谁——清单在身上、等清单、还是免审封存。 |
 | `core/policy/step/sign.mjs` | policy/step/sign: 段都关了——下一步把话交给签收的人；拦住他的是哪几句由 sign/ 说。 |
 | `core/policy/task.mjs` | policy/task: 条目的查询与排序——这一期有哪些、各在什么状态、上一次交给了什么。 |
@@ -245,6 +249,7 @@
 | `core/replay/verdict/results.mjs` | replay/verdict/results: 逐条判定齐不齐——这一问的答案在 policy/review/shape，这里只按版本决定问不问。 |
 | `core/stale.mjs` | stale: 机械判一条任务的标准是不是已经过期。 |
 | `lib/brief.mjs` | （没有首句：补一句它回答什么） |
+| `lib/checkpoint.mjs` | lib/checkpoint.mjs：两个时刻之间的改动范围——用 git 的对象来量，不自己算指纹。 |
 | `lib/format.mjs` | 给人看的时间：账本里存 UTC，清单与终端里按本机时区显示。 |
 | `lib/heartbeat.mjs` | 心跳：轮次是事实的容器。漏记一轮，这一轮做的事就挂不到"当时那句话"上—— |
 | `lib/landed.mjs` | （没有首句：补一句它回答什么） |

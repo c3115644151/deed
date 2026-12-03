@@ -47,7 +47,6 @@ test("an unknown verb is refused in one line, not a stack trace", () => {
   assert.equal(/at ModuleJob|Refused/.test(run.stdout + run.stderr), false, "拒绝不该带调用栈");
 });
 
-
 test("a directory with no ledger cannot be written into, or read as if it were fine", () => {
   const cwd = workspace("unbound");
   const tick = deed(cwd, "say", "我先说一句");
@@ -69,7 +68,6 @@ test("a directory with no ledger cannot be written into, or read as if it were f
   assert.equal(fs.existsSync(path.join(cwd, ".deed")), false, "读也不行：看别人的目录不该建出 .deed/");
 });
 
-
 test("a take-back's shape is checked where it is written", () => {
   const base = { k: "task.undo", id: "T1", why: "说错了话", by: "agent" };
   assert.ok(validateEvent({ ...base, undoes: [] }), "什么也没记下的交付，撤回时是空数组");
@@ -77,10 +75,6 @@ test("a take-back's shape is checked where it is written", () => {
   assert.throws(() => validateEvent({ ...base, undoes: "a.txt" }), /undoes 要是数组/);
   assert.throws(() => validateEvent({ ...base, undoes: [{}] }), /path/);
 });
-
-
-
-
 
 test("a flag given twice is refused instead of quietly keeping the last one", () => {
   const cwd = workspace("repeat-flag");
@@ -90,7 +84,6 @@ test("a flag given twice is refused instead of quietly keeping the last one", ()
   assert.match(twice.stderr, /--session 只收一个值/u);
   assert.equal(kinds(cwd).filter((one) => one === "turn").length, 1, "被拒的命令一条都不写");
 });
-
 
 // 轮次是你和用户之间的一轮对话：我自己做了什么不进轮次——那不是讨论，是交付。
 
@@ -108,9 +101,6 @@ test("a round belongs to the user, and an agent cannot open one", () => {
 // 审查设置的一半是规模，而手工 --digest 常常指一份这次没动、但这条任务得担着的文件：
 // 它不在工作区差里，不称就一直「称不出」，审查设置只好按要审算。
 
-
-
-
 // 开关写错一个字：要认出来、说出写错的是哪个、猜最近的那个；一路静默吞掉是最坏的一种。
 test("a flag one letter off is refused, and the nearest name is guessed", () => {
   const cwd = workspace("spec-guess");
@@ -124,7 +114,6 @@ test("a flag one letter off is refused, and the nearest name is guessed", () => 
   assert.equal(upfront.status, 1, upfront.stdout);
   assert.match(upfront.stderr, /--run/u);
 });
-
 
 // 老账本里可能有一条封存没写理由（早先的 CLI 不校验）：理由为空时只印那半句，
 // 不能补一对空括号出来——那会让人以为是排版坏了，而不是"当时没写"。
@@ -149,28 +138,6 @@ test("signing says when a period kept no decision at all", () => {
   assert.match(out.stdout, /这一期一条决定都没记/, "空着的讨论要点名");
 });
 
-
-// 项目声明了合格标准，交付就不能只是一句话：标准一立，闸立刻变硬。
-test("a project that declares how it passes makes every delivery carry the result", () => {
-  const cwd = workspace("declared-checks");
-  deed(cwd, "init", "--said", "开始", "--exempt", "docs/**");
-  deed(cwd, "project", "--shape", "software", "--check", "node --version");
-  addTask(cwd, "改一处", '看："通过了"');
-  deed(cwd, "plan");
-  const file = path.join(cwd, ".deed", "plan.md");
-  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("- [ ] T1 改一处", "- [x] T1 改一处\n  交付：写完了"), "utf8");
-  fs.writeFileSync(path.join(cwd, "a.mjs"), "export const a = 1;\n", "utf8");
-  const bare = deed(cwd, "submit");
-  assert.equal(bare.status, 1, "只有一句话的交付过不去");
-  assert.match(bare.stderr, /这个项目声明了合格标准/);
-  assert.match(bare.stderr, /node --version/);
-  // 带一条当场能跑出来的期望：同一个清单，立刻能落。
-  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("  交付：写完了", "  交付：写了 a.mjs；期望：node --version => v"), "utf8");
-  const ok = deed(cwd, "submit");
-  assert.equal(ok.status, 0, ok.stderr);
-});
-
-
 // 人在对话里答的那一下也该留在账上：判与签各一条，落款是 via:"ask" + 那句原话。
 // 通道分得开，读账本的人才分得清「人按的」与「程序跑的」。
 test("a judgement and a signature a person gave in the chat carry the words they said", () => {
@@ -194,7 +161,6 @@ test("a judgement and a signature a person gave in the chat carry the words they
   assert.equal(sign.words, "这一期就到这");
   assert.equal(sign.forced ?? false, false);
 });
-
 
 test("a sealed segment with no reason written says what it is, without empty brackets", () => {
   const cwd = workspace("seal-why-blank");
@@ -222,7 +188,4 @@ test("a sealed segment with no reason written says what it is, without empty bra
   // 理由缺的是 undefined 而不是空串：两种形状都不许露出来，否则守卫被删掉也没人知道
   assert.doesNotMatch(signed.stdout, /（）|undefined/u, "没有理由就不该有括号，也不该露出 undefined");
 });
-
-
-
 

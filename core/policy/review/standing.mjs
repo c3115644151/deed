@@ -8,7 +8,7 @@
 // 纯的：事实都从 session 上读；不读盘、不看时钟、不印话。
 import { tasksIn } from "../task.mjs";
 import { lastSegmentChange } from "../segment.mjs";
-import { emptySegment, needsReview, reviewable } from "./gate.mjs";
+import { emptySegment, reviewable } from "./gate.mjs";
 import { verdictStands } from "./stands.mjs";
 import { reviewOf } from "./verdict.mjs";
 
@@ -23,7 +23,8 @@ export const standing = (config, session, segment) => {
     // 结论还回答的是现在这份内容吗（之后又交过活，它就旧了）。
     stands: Boolean(review) && verdictStands(session, segment),
     // 审查设置要不要求这一段有一份独立结论。没声明设置时按"要"算。
-    needed: segment ? (config ? needsReview(config, session, segment) : true) : false,
+    // 「这一段要不要审」不再算：审查是可选工具，能判的东西在不在才是事实（§17.3）。
+  needed: segment ? reviewable(session, segment) : false,
     // 有没有可判的东西：有交付，或者有结论在案要落回来。
     judgeable: Boolean(segment) && reviewable(session, segment),
     // 有活、可一条交付都没有：没有可判的东西，等的是封存。

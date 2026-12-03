@@ -61,7 +61,7 @@ test("a segment that grew after its pass waits for the new entries to be judged"
   assert.equal(gatesOf(doc, doc.config).judgement.open, true, "判过了：判决开");
 });
 
-test("delivery needs evidence, and the reviewer decides what counts", () => {
+test("a delivery still needs its own words, and a review is optional now", () => {
   const cwd = workspace("gates");
   deed(cwd, "init", "--said", "改重放函数");
   proof(cwd, "fold.mjs");
@@ -69,61 +69,26 @@ test("delivery needs evidence, and the reviewer decides what counts", () => {
   // 勾上却没有写 交付：一行记录都没有，这条不算交付。
   const bare = deliverTask(cwd, "T1", "", { file: "fold.mjs" });
   assert.equal(bare.status, 1, "没有交付记录不算交付");
-  assert.match(bare.stderr, /没有写一行 交付/, "拒的原因还是同一条：勾上了，但没有交付记录");
+  assert.match(bare.stderr, /没有写一行 交付/u, "拒的原因还是同一条：勾上了，但没有交付记录");
   assert.equal(deliverTask(cwd, "T1", "node --test 25/25", { file: "fold.mjs" }).status, 0);
-  const blocked = signHere(cwd, "可以");
-  assert.equal(blocked.status, 1, "碰了要审的路径就要审查");
-  assert.match(blocked.stderr, /审查/);
-  assert.equal(startReview(cwd).status, 0, "先发清单");
+  // 从前这里会被「要审的路径」挡住；现在审查是可选工具，段只等它自己的活做完。
+  const sign = signHere(cwd, "可以");
+  assert.equal(sign.status, 1, "还签不了：那一段还开着");
+  assert.match(sign.stderr, /还开着/u, "挡住它的是段没关，不是审查");
+  assert.equal(deed(cwd, "review", "--segment", "S01.1").status, 0, "想审就自己出一份清单");
   const passed = deed(cwd, "review", "--verdict", "pass", "--result-all", "met");
   assert.equal(passed.status, 0, passed.stderr);
-  assert.match(passed.stdout, /交回给你判/, "审查通过只是把这一段交回来：关闭等你判");
-  // 段判过之后这一期还要一次期审：那一步在判决之后，签收在期审之后。
-  assert.equal(startPeriodReview(cwd).status, 1, "段还开着，期审还没到时候");
-  assert.equal(judgeHere(cwd, "S01.1").status, 0, "段判过才轮到这一期");
-  growToThree(cwd);
-  assert.equal(startPeriodReview(cwd).status, 0);
-  assert.equal(judged(cwd, "review", "--all", "--verdict", "pass").status, 0);
-  assert.equal(signHere(cwd, "可以").status, 0);
+  assert.match(passed.stdout, /交回给你判|结论/u, "审查只落结论，不关段");
 });
 
-
-// 签收只看各段的结论与条件：最后一段放行之后，下一步就是签收，整期上不再另审一遍。
-// `deed review --all` 已经不是命令：那件事不存在了，开关也被拒。
-test("the last segment closed is not the end: the period judgement comes before signing", () => {
-  const cwd = workspace("two-segments-sign");
-  deed(cwd, "init", "--said", "开始");
-  proof(cwd, "a.mjs");
-  addTask(cwd, "甲", "能跑");
-  deliverTask(cwd, "T1", "node --test", { file: "a.mjs" });
-  startReview(cwd, "S01.1");
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
-  const state1 = deed(cwd, "state");
-  assert.match(state1.stdout, /下一步 · user · 判决/, "第一段审查通过了，轮到你判它");
-  proof(cwd, "b.mjs");
-  // 第一段还在等你判，新活先在清单里排到下一段；交付要等它判过、关闭。
-  freshPlan(cwd);
-  const draftLines = readPlan(cwd).replace(/\s*$/u, "").split("\n");
-  const placeholder = draftLines.findIndex((one) => /^## （/u.test(one));
-  writePlan(cwd, [...draftLines.slice(0, placeholder), "", "## ", "", "- ? 乙", "  标准：看：能跑（命令退出 0）"].join("\n") + "\n");
-  assert.equal(deed(cwd, "submit").status, 0);
-  assert.equal(judgeHere(cwd, "S01.1").status, 0);
-  deliverTask(cwd, "T2", "node --test", { file: "b.mjs" });
-  startReview(cwd, "S01.2");
-  assert.match(deed(cwd, "state").stdout, /S01\.2/, "判过之后第二段还开着，下一步在那一段上");
-  assert.equal(deed(cwd, "review", "--segment", "S01.2", "--verdict", "pass", "--result-all", "met").status, 0);
-  assert.equal(judgeHere(cwd, "S01.2").status, 0);
-  // 期审三段起：把这一期补到三段，才谈「这一期做成的样子」。
+test("the last segment closing does not bring a period review with it", () => {
+  const cwd = workspace("period-after-segments");
+  deed(cwd, "init", "--said", "三段", "--exempt", "docs/**");
   growToThree(cwd);
-  const state2 = deed(cwd, "state");
-  assert.match(state2.stdout, /下一步 · agent · 开始期审/, "三段都判过了，轮到这一期做成的样子（agent 自己出清单）");
-  assert.match(signHere(cwd, "可以").stderr, /期审/, "期审没判过，签收挡着");
-  assert.equal(startPeriodReview(cwd).status, 0, "期审也要人按");
-  assert.equal(judged(cwd, "review", "--all", "--verdict", "pass").status, 0);
-  assert.equal(kinds(cwd).filter((one) => one === "review.brief").length, 4, "三段的清单 + 这一期的期审清单");
-  assert.equal(signHere(cwd, "可以").status, 0, "期审过了，等你一句话");
+  // 从前这里会要求一份期审；现在期审是可选的，签收只问「各段关了没有、每条有没有下落」。
+  const said = signHere(cwd, "可以");
+  assert.equal(said.status, 0, said.stdout + said.stderr);
 });
-
 
 test("handing the brief out is a fact, and a verdict answers that document", () => {
   const cwd = workspace("brief");
@@ -189,24 +154,20 @@ test("a verdict needs a brief that was handed out first", () => {
 
 
 
-test("signing needs a judgement and the user own words", () => {
+test("signing needs the segments closed, and the user own words", () => {
   const cwd = workspace("sign");
   deed(cwd, "init", "--said", "开始", "--exempt", "docs/**");
   assert.equal(signHere(cwd, "可以").status, 1, "什么都没交付不能签收");
   addTask(cwd, "写文档", "读完能上手");
   deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" });
-  assert.equal(signHere(cwd, "可以").status, 1, "段还没封");
-  deed(cwd, "review", "--skip", "--why", "只改了文档，审查设置说不用审");
-  growToThree(cwd);
-  assert.equal(startPeriodReview(cwd).status, 0, "三段起：期审清单出得来");
-  assert.equal(judged(cwd, "review", "--all", "--verdict", "pass").status, 0);
+  assert.equal(signHere(cwd, "可以").status, 1, "段还开着，签不了");
+  assert.equal(deed(cwd, "review", "--skip", "--why", "只改了文档，没什么可审的").status, 0);
   assert.equal(signHere(cwd, "").status, 1, "签收要留原话");
-  assert.equal(signHere(cwd, "可以，就这样", { title: "上手" }).status, 0);
+  assert.equal(signHere(cwd, "可以，就这样", { title: "上手" }).status, 0, "段关了、每条都有着落，就签得动");
   const signed = readEvents(cwd).find((one) => one.k === "sign");
   assert.equal(signed.words, "可以，就这样");
   assert.equal(signed.title, "上手");
 });
-
 
 // 人的动作不走命令行：封存、判决、签收里只有封存是 agent 的活，另外两个在面板上。
 // 账本按通道记，不靠自报名字。
