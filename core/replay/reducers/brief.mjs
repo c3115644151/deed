@@ -17,8 +17,7 @@ export const HANDLERS = {
         const scope = ev.scope === "session" ? "session" : "segment";
         // 签收核对的清单覆盖整期：它没有段这一格，也不该被某一段的封存挡在外面。
         const segment = scope === "session" ? null : segmentById(session, ev.segment);
-        if (segment && sealed(segment))
-          noway(`段 ${segment.id} 已经封存：账本不往回改，要补的开新一期`, "not-now");
+
         session.briefs.push({
           scope,
           goal: ev.goal ?? null,
@@ -39,7 +38,7 @@ export const HANDLERS = {
   },
   "review.withdraw": (doc, ev) => {        const session = sessionOf(doc, ev);
         const segment = segmentById(session, ev.segment);
-        if (segment.closedAt !== null) noway(`段 ${segment.id} 已经关闭：没有正在等结论的清单可撤回`, "not-now");
+
         const handed = session.briefs.find(
           (one) => one.scope === "segment" && one.segment === segment.id && one.brief === ev.brief,
         );

@@ -1,5 +1,5 @@
 // policy/sign/blockers: 签收这一下被哪几句话挡住。每一句由它自己那一格说，这里只按顺序排。
-import { openStop, segmentStop } from "./open-stop.mjs";
+import { segmentStop } from "./open-stop.mjs";
 import { workStop } from "./work-stop.mjs";
 import { topicStop } from "./topic-stop.mjs";
 import { periodStop } from "./period-stop.mjs";

@@ -6,7 +6,7 @@ import { unsettledSheet } from "../../facts/review.mjs";
 export const periodGate = (doc, session) => {
   if (!session) return { open: false, why: "还没有在推进的一期" };
   if (session.closeKind) return { open: false, why: "这一期已经结束" };
-  if (!needsPeriodReview(session)) return { open: false, why: "这一期还不到期审的时候：段都关了、没有未做与未判之后才有这一层" };
+  if (!needsPeriodReview(session)) return { open: false, why: "这一期还不到期审的时候：段都关了、每条都有着落之后才有这一层" };
   // 期审已经过去、之后也没再动过：这一格没有可判的东西。due 与下一步早就说"没有期审"，
   // 只有这一格不说，按下去就是一份没人会被叫来判的卷子。
   const state = periodState(session);

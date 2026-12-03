@@ -28,7 +28,8 @@ export const HANDLERS = {
   },
   "segment.seal": (doc, ev) => {        const session = sessionOf(doc, ev);
         const segment = segmentById(session, ev.segment);
-        if (sealed(segment)) noway(`段 ${segment.id} 已经封存`, "not-now");
+        if (segment.judgedAt !== null || segment.verdict !== null)
+          noway(`段 ${segment.id} 已经有过结局（${segment.verdict ?? "判过"}）`, "not-now");
         const todo = session.tasks.filter((one) => one.segment === segment.id && one.status === "todo");
         if (todo.length > 0)
           noway(`段 ${segment.id} 还有没交付的：${todo.map((one) => one.id).join("、")}`);
@@ -41,7 +42,7 @@ export const HANDLERS = {
   },
   "judge.pass": (doc, ev) => {        const session = sessionOf(doc, ev);
         const segment = segmentById(session, ev.segment);
-        if (sealed(segment)) noway(`段 ${segment.id} 已经封存，判过了`, "not-now");
+        if (segment.judgedAt !== null) noway(`段 ${segment.id} 已经判过了（${segment.judgedAt}）`, "not-now");
         const todo = session.tasks.filter((one) => one.segment === segment.id && one.status === "todo");
         if (todo.length > 0) noway(`段 ${segment.id} 还有没做完的：${todo.map((one) => one.id).join("、")}`);
         const ever = session.reviews.filter((one) => one.segment === segment.id);
@@ -66,12 +67,8 @@ export const HANDLERS = {
   },
   "judge.rework": (doc, ev) => {        const session = sessionOf(doc, ev);
         const segment = segmentById(session, ev.segment);
-        // A rework is the one way back into settled work, so it may reopen the
-        // segment a verdict just closed -- but only the newest one: reopening an
-        // older segment would leave two open at once.
-        const newest = session.segments[session.segments.length - 1];
-        if (sealed(segment) && segment.id !== newest.id)
-          noway(`段 ${segment.id} 后面还有 ${newest.id}：先把它结束，再回打这一段`, "too-early");
+        // 打回可以落在一段已经交完的活上：被点名的条目回到未做，那一段就重新开着——
+        // 「同时开着两段」不再是错，段的开合是算出来的，不是谁手上握着的一把锁。
         for (const id of ev.tasks) {
           const task = taskOf(session, id);
           if (task.segment !== segment.id)

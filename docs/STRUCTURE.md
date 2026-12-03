@@ -39,7 +39,6 @@
 | `cli/review/refusal.mjs` | cli/review/refusal.mjs |
 | `cli/review/results.mjs` | cli/review/results.mjs |
 | `cli/review/route.mjs` | cli/review/route.mjs |
-| `cli/review/seal.mjs` | cli/review/seal.mjs |
 | `cli/review/segment-answer.mjs` | cli/review/segment-answer.mjs |
 | `cli/review/segment-door.mjs` | cli/review/segment-door.mjs |
 | `cli/review/segment-sheet.mjs` | cli/review/segment-sheet.mjs |
@@ -81,7 +80,6 @@
 | `cli/verbs/check.mjs` | 体检 |
 | `cli/verbs/decide.mjs` | verbs/decide |
 | `cli/verbs/brief.mjs` | verbs/brief |
-| `cli/verbs/judge.mjs` | 判决 |
 | `cli/verbs/init.mjs` | Printing the block is the only way deed helps  |
 | `cli/verbs/map.mjs` | 地图 |
 | `cli/verbs/panel.mjs` | 一条命令只说一件事 |
@@ -162,7 +160,9 @@
 | `core/policy/segment.mjs` | policy/segment——哪一段收活、还收不收新条目 |
 | `core/policy/stage.mjs` | policy/stage——这一段此刻是什么样（卡片、状态屏、清单上那句「还没轮到」） |
 | `core/policy/review/standing.mjs` | 审查对这一段此刻的全部事实一次算清——在案结论、还立不立、要不要审、可不可判、动过没有 |
-| `core/policy/review/wanted.mjs` | 审查这一侧要这一段交什么——免审等封存、要审等清单、有活却一条没交等封存 |
+| `core/policy/review/wanted.mjs` | 审查这一侧要这一段交什么——有可判的东西就是「有结论可判」，没有就不吭声 |
+| `core/policy/review/unjudged.mjs` | 这一段有哪几条交付还没被任何一份在案结论判过：下一份清单只判它们 |
+| `core/policy/review/target.mjs` | 该给哪一段出清单：最新那一段、还没人回答、有可判的东西 |
 | `core/policy/session.mjs` | policy/session |
 | `core/policy/sign/notes.mjs` | 签收那一刻要说出来的几句话 |
 | `core/policy/sign/blockers.mjs` | policy/sign/blockers |
@@ -171,7 +171,6 @@
 | `core/policy/sign/open-stop.mjs` | policy/sign/open-stop |
 | `core/policy/sign/period-stop.mjs` | policy/sign/period-stop |
 | `core/policy/sign/pin-stop.mjs` | policy/sign/pin-stop |
-| `core/policy/sign/seal.mjs` | policy/sign/seal |
 | `core/policy/sign/topic-stop.mjs` | policy/sign/topic-stop |
 | `core/policy/sign/work-stop.mjs` | policy/sign/work-stop |
 | `core/policy/step.mjs` | policy/step |
@@ -180,7 +179,6 @@
 | `core/policy/step/fail-closed.mjs` | policy/step/fail-closed |
 | `core/policy/step/fail-stuck.mjs` | policy/step/fail-stuck |
 | `core/policy/step/fail.mjs` | policy/step/fail |
-| `core/policy/step/judgement.mjs` | policy/step/judgement |
 | `core/policy/step/missing.mjs` | policy/step/missing |
 | `core/policy/step/named.mjs` | policy/step/named |
 | `core/policy/step/opening.mjs` | policy/step/opening |
@@ -229,7 +227,6 @@
 | `board/gate/review-start.mjs` | 面板上「开始审查」：出一份段审清单 |
 | `board/gate/period-review.mjs` | 面板上「整期审」：出一份期审清单 |
 | `board/gate/sign.mjs` | 面板上签收：一个人为一整期签下的那句话 |
-| `board/gate/judgement.mjs` | 面板上判决：审查通过之后由人按 |
 | `board/routes/shared.mjs` | 几条路由共用：重放、读不动的说法、时区与指纹 |
 | `board/routes/page.mjs` | GET / 整页 |
 | `board/routes/state.mjs` | GET /state 机器可读版 |
@@ -254,6 +251,5 @@
 | `core/policy/gates.mjs` | 人该在哪儿出手：哪一格开着、为什么关着 |
 | `core/policy/gates/shared.mjs` | 这一层共用的两件小事：哪一期、这一期叫什么 |
 | `core/policy/gates/sign.mjs` | 签收这一格：该结的都结了才轮到人说那句话 |
-| `core/policy/gates/judgement.mjs` | 判决这一格：审查通过后交回给人判过不过 |
 | `core/policy/gates/review.mjs` | 开始审查这一格：收活的那一段有新改动、没人在判 |
 | `core/policy/gates/period.mjs` | 期审这一格：各段都关了才谈这一期做成的样子 |

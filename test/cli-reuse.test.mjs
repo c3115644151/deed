@@ -18,7 +18,7 @@ test("the same bytes are not run twice: a plan-only fix reuses the recorded run"
   const counter = path.join(workspace("run-count"), "deed-run-count-" + process.pid + "-" + Date.now());
   const command = countingRun(counter);
   try {
-    assert.equal(deed(cwd, "init", "--said", "开始", "--review", "core/**").status, 0);
+    assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
     addTask(cwd, "只做一条", "跑得通 1/1");
     fs.writeFileSync(path.join(cwd, "notes.md"), "一处真的改动\n");
     // 清单里先写一个与跑出来的数不符的 2/2：记账前会发现，整批拒。
@@ -51,7 +51,7 @@ test("bytes that moved make the recorded run stale: the command really runs agai
   const counter = path.join(tmpDir("test", "run-count"), "count-" + process.pid + "-" + Date.now());
   const command = countingRun(counter);
   try {
-    assert.equal(deed(cwd, "init", "--said", "开始", "--review", "core/**").status, 0);
+    assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
     addTask(cwd, "做一", "跑得通 1/1");
     addTask(cwd, "做二", "跑得通 1/1");
     fs.writeFileSync(path.join(cwd, "a.md"), "第一处改动\n");

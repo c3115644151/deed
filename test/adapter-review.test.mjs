@@ -8,7 +8,7 @@ import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
 import { fold } from "../core/fold.mjs";
 import { reviewDue } from "../core/policy/review/due.mjs";
-import { deed, addTask, deliverTask, gate, startReview, startPeriodReview, growToThree } from "./support/cli.mjs";
+import { deed, addTask, deliverTask, startReview, startPeriodReview, growToThree } from "./support/cli.mjs";
 
 // 一个够用的宿主：把钩子收进来，服务用替身。
 const host = (root, services) => {
@@ -50,7 +50,7 @@ const logText = (root) => {
 
 test("the same segment's review goes back to the same agent; a period review gets its own", async () => {
   const cwd = workspace("adapter-review");
-  assert.equal(deed(cwd, "init", "--said", "开始", "--review", "core/**").status, 0);
+  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
   addTask(cwd, "做一", "跑得通");
   fs.writeFileSync(path.join(cwd, "a.md"), "改动\n");
   deliverTask(cwd, "T1", "跑：跑得通");
@@ -116,7 +116,7 @@ test("the same segment's review goes back to the same agent; a period review get
 
 test("a period review opens its own agent, not the segment's", async () => {
   const cwd = workspace("adapter-period");
-  assert.equal(deed(cwd, "init", "--said", "开始", "--review", "core/**").status, 0);
+  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
   addTask(cwd, "做一", "跑得通");
   fs.writeFileSync(path.join(cwd, "a.md"), "改动\n");
   deliverTask(cwd, "T1", "跑：跑得通");
@@ -146,9 +146,9 @@ test("a period review opens its own agent, not the segment's", async () => {
   assert.ok(await waitFor(() => started.length === 1), "段审起了一个审查者");
   const segmentHand = started[0];
 
-  // 段审通过、判决、段关闭：此刻轮到期审（期审要三段起，先把这一期补到三段）。
+  // 段审通过；最后一条活交完，这一段自己就关了（判决退场，§17.3）：此刻轮到期审
+  // （期审要三段起，先把这一期补到三段）。
   assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result", "T1=met").status, 0);
-  gate(cwd, { action: "judgement", segment: "S01.1" });
   growToThree(cwd);
   const doc0 = fold(readEvents(cwd));
   assert.ok(doc0.sessions[0].segments.every((one) => one.closedAt !== null), "段都关了");
@@ -166,7 +166,7 @@ test("a period review opens its own agent, not the segment's", async () => {
 // 这一段再来一份清单，得另起一个，而不是发给一个结束了的会话。
 test("a reviewer that already settled does not get the next brief", async () => {
   const cwd = workspace("adapter-settled");
-  assert.equal(deed(cwd, "init", "--said", "开始", "--review", "core/**").status, 0);
+  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
   addTask(cwd, "做一", "跑得通");
   fs.writeFileSync(path.join(cwd, "a.md"), "改动\n");
   deliverTask(cwd, "T1", "跑：跑得通");
@@ -213,14 +213,12 @@ test("a reviewer that already settled does not get the next brief", async () => 
   assert.equal(messaged.length, 0, "一个字都没发给已经结束的那个");
 });
 
-// 一段审查通过之后又交了活：结论过期，该重审。这时候一轮开头问 due 必须出清单、
-// 把审查者起起来——不然"该审"这件事只写在 nextAction 里，钩子那边什么都不做，
-// 作者只能在对话里说"我在等重审"。
-// 结论落在那份清单上，清单外新加的活不把结论顶掉：这一段此后是「等你判决」，
-// 钩子不该自作主张再起一个审查者（从前它会——于是同一份清单两个读者）。
-test("a segment that grew after its pass waits for the judgement, not a new sheet", async () => {
+// 一段审查通过、活也交完了：这一段由活自己关（§17.3），之后加的活落在下一段。
+// 通过的那份结论仍在案上（新活不在它判的那份清单里），也没有「等你判决」这一步了；
+// 审查是可选的工具，下一段要不要出清单是 agent 的判断，钩子只说出来、不自己起人。
+test("work added after a pass lands in the next segment, and the hook starts no second reader", async () => {
   const cwd = workspace("adapter-outgrown");
-  assert.equal(deed(cwd, "init", "--said", "开始", "--review", "docs/**").status, 0, "每一条都碰要审的路径");
+  assert.equal(deed(cwd, "init", "--said", "开始").status, 0, "每一条都碰要审的路径");
   addTask(cwd, "做一", "跑得通");
   fs.writeFileSync(path.join(cwd, "a.md"), "一版\n");
   deliverTask(cwd, "T1", "跑：跑得通");
@@ -247,23 +245,28 @@ test("a segment that grew after its pass waits for the judgement, not a new shee
   const mod = await import("../adapters/dsh/index.js");
   mod.apply(ctx, {});
 
-  // 通过之后这一段又进了一条活并交掉：它不在那份清单上，所以既不顶掉结论，也不在结论里。
+  // 通过之后又进了一条活并交掉：上一段已经由活关了，这一条落在新的一段（S01.2），
+  // 不在那份清单上——它既不顶掉上一段的结论，也不在结论里。
   addTask(cwd, "做二", "跑得通");
   fs.writeFileSync(path.join(cwd, "b.md"), "二版\n");
   deliverTask(cwd, "T2", "跑：跑得通", { file: "b.md" });
 
-  const state = deed(cwd, "state").stdout;
-  assert.match(state, /判决/u, "结论仍在案：下一步是等你判决");
-  assert.doesNotMatch(state, /开始审查|重新开始审查/u, "不再有「结论过期、另出清单」这一步");
+  // 结论没有因为后来交的活被顶掉：那一段关着、结论在案，新活是下一段自己的事。
+  const one = fold(readEvents(cwd));
+  const first = one.sessions[0].segments[0];
+  assert.equal(first.verdict, "pass", "通过的那份结论仍在案");
+  assert.equal(first.closedAt !== null, true, "这一段由活自己关着");
+  assert.match(deed(cwd, "state").stdout, /签收/u, "下一步是签收：审查是可选的，不挡签收");
+  assert.doesNotMatch(deed(cwd, "state").stdout, /等你判决|判决通过/u, "判决那一层不在了");
   handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
-  await new Promise((r) => setTimeout(r, 300));
-  assert.equal(started.length, 0, "钩子不自己起审查者：那一步不归它");
+  assert.ok(await waitFor(() => /该出清单了/u.test(logText(cwd))), "钩子只说下一段可以审");
+  assert.equal(started.length, 0, "钩子不自己起审查者：出不出清单是 agent 的判断");
 });
 
 // 宿主不该自己解账本：「哪几份清单已经有结局」由 due 一并带出来（含撤回）。
 test("the due answer carries which sheets are already settled", () => {
   const cwd = workspace("adapter-settled");
-  assert.equal(deed(cwd, "init", "--said", "开始", "--review", "core/**").status, 0);
+  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
   addTask(cwd, "做一", "跑得通");
   fs.writeFileSync(path.join(cwd, "a.md"), "改动\n");
   deliverTask(cwd, "T1", "跑：跑得通", { file: "a.md" });
@@ -280,7 +283,7 @@ test("the due answer carries which sheets are already settled", () => {
 // 这一条钉的是失败路径——之前只有成功路径有用例，起不来时会安静地把这一段挂住。
 test("a reviewer that cannot start leaves no hand behind, and the next ask still works", async () => {
   const cwd = workspace("adapter-spawn-fail");
-  assert.equal(deed(cwd, "init", "--said", "开始", "--review", "core/**").status, 0);
+  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
   addTask(cwd, "做一", "跑得通");
   fs.writeFileSync(path.join(cwd, "a.md"), "改动\n");
   deliverTask(cwd, "T1", "跑：跑得通");
@@ -335,7 +338,7 @@ test("a period sheet handed out once is not handed out again", async () => {
 // 钩子只在「账本动过」那一拍上起人——那一刻是它刚敲完的结果，不是它的猜测。
 test("a turn does not start a reviewer; the ledger moving after a sheet does", async () => {
   const cwd = workspace("adapter-no-hand");
-  assert.equal(deed(cwd, "init", "--said", "开始", "--review", "core/**").status, 0);
+  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
   addTask(cwd, "做一", "跑得通");
   fs.writeFileSync(path.join(cwd, "a.md"), "改动\n");
   deliverTask(cwd, "T1", "跑：跑得通");

@@ -1,5 +1,6 @@
-// events/segment: 段的开与关，以及旧账本里 judge.* 那两种结局。
-import { need, MEANING, meaningOf } from "./shape.mjs";
+// events/segment: 段的排与开；judge.* 那两种结局只为旧账本留着——第 51 版起写者被拒（§17.3）。
+import { need, MEANING, meaningOf, JUDGEMENT_RETIRED } from "./shape.mjs";
+import { noway } from "../facts/errors.mjs";
 
 export const KINDS = ["segment.plan","segment.seal","judge.pass","judge.rework"];
 
@@ -12,17 +13,20 @@ export const VALIDATE = {
       return;
   },
   "segment.seal": (ev, meaning) => {
+      if (meaningOf(ev) >= MEANING.judgementOut) noway(JUDGEMENT_RETIRED);
       need(ev, "segment");
       need(ev, "why");
       need(ev, "by");
       return;
   },
   "judge.pass": (ev, meaning) => {
+      if (meaningOf(ev) >= MEANING.judgementOut) noway(JUDGEMENT_RETIRED);
       need(ev, "segment");
       need(ev, "by");
       return;
   },
   "judge.rework": (ev, meaning) => {
+      if (meaningOf(ev) >= MEANING.judgementOut) noway(JUDGEMENT_RETIRED);
       need(ev, "segment");
       need(ev, "why");
       // Tearing up a verdict is a decision about someone else's work: it needs

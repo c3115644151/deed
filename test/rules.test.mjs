@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { fold } from "../core/fold.mjs";
 import { settledSince } from "../core/policy/review/settled-result.mjs";
 import { onTheSheet } from "../core/facts/sheet.mjs";
-import { awaitingJudgement } from "../core/facts/review.mjs";
 import { byOrder, pointsAtNothing, unpinned } from "../core/policy/task.mjs";
 import { freshBrief, sheetHolds } from "../core/policy/review/brief.mjs";
 import { reviewDue } from "../core/policy/review/due.mjs";
@@ -14,7 +13,7 @@ import { reviewState } from "../core/policy/review/state.mjs";
 import { stalePeriod } from "../core/policy/period.mjs";
 import { nextAction } from "../core/policy/step.mjs";
 import { frontOf, reading } from "../core/policy/session.mjs";
-import { sealBlockers } from "../core/policy/sign/seal.mjs";
+import { settledSegment } from "../core/facts/segment.mjs";
 import { signBlockers } from "../core/policy/sign/blockers.mjs";
 import { pinStop as pinStopFull } from "../core/policy/sign/pin-stop.mjs";
 import { draft } from "../cli/plan.mjs";
@@ -66,11 +65,12 @@ test("a segment's screen keeps the live work and what the reviewer said about it
   assert.deepEqual(again.done.map((one) => one.id), ["T1", "T3", "T5"]);
 });
 
-test("signing waits for every segment to close, not for a review", () => {
-  const open = fold([turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1", "docs/a.md")]);
+test("signing waits for every segment's work to settle, not for a review", () => {
+  // 还挂着一条没做的活：段因此开着，签收被这一条挡住。换成「都交付了」它自己就关。
+  const open = fold([turn(1), add(2, "T1", ["docs/a.md"]), add(3, "T2", ["docs/b.md"]), done(4, "T1", "docs/a.md")]);
   const blocked = signBlockers(open, open.sessions[0], config);
-  assert.ok(blocked.length > 0, "段还开着，签不了");
-  assert.ok(!blocked.some((one) => /审查/u.test(one)), "挡住它的不是审查，是那一段还没关");
+  assert.ok(blocked.length > 0, "还有一条没做完：签不了");
+  assert.ok(!blocked.some((one) => /审查/u.test(one)), "挡住它的不是审查，是那一条还没着落");
 });
 
 test("an empty period reads as discussing, a delivered batch as executing, a judged one as accepting", () => {
@@ -80,11 +80,13 @@ test("an empty period reads as discussing, a delivered batch as executing, a jud
   assert.equal(reading(fold([turn(1), add(2, "T1"), done(3, "T1"), pass(4)])), "accept");
 });
 
-test("a failing review keeps the segment shut until something changes", () => {
+test("a failing review does not hold the segment open", () => {
   const doc = fold([turn(1), add(2, "T1", ["core/fold.mjs"]), done(3, "T1"), verdict(4, "fail")]);
   const session = doc.sessions[0];
   assert.equal(reviewState(config, session, session.segments[0]), "fail");
-  assert.equal(sealBlockers(config, session, session.segments[0]).includes("这一段已经有审查结论：结局由那份结论定（要改就开新一期）"), true);
+  // 不合格不锁段：活都有着落，段就由活自己关（§17.3）。旧行不重算 closedAt，
+  // 但今天的读法问的是 settledSegment。
+  assert.equal(settledSegment(session, session.segments[0]), true, "活都有着落：审查的 fail 不挂住这一段");
 });
 
 // A reviewer who looks and says no is not overruled by a glob.
@@ -92,7 +94,6 @@ test("a failing verdict counts even where review was not required", () => {
   const doc = fold([turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1", "docs/a.md"), verdict(4, "fail")]);
   const session = doc.sessions[0];
   assert.equal(reviewState(config, session, session.segments[0]), "fail");
-  assert.equal(sealBlockers(config, session, session.segments[0]).some((one) => one.includes("要改就开新一期")), true);
 });
 
 test("a reworked delivery has no standing verdict left", () => {
@@ -152,19 +153,24 @@ test("the period judgement asks a different question, not a second pass over the
   assert.equal(nextAction(doc, config).what, "签收");
 });
 
-// 段审的启动权归 agent：条件满足就自己出清单，拿不准才问人。这句规矩在 fail 之后
-// 重开时曾经漏着——座位写着 user、命令写着 deed panel，于是"下一步"看起来像在等人按。
-test("a failed segment hands its next sheet to the agent, not to the panel", () => {
+// 段审的启动权归 agent：条件满足就自己出清单，拿不准才问人。第 51 版起审查是可选工具，
+// fail 点名的条目先要重新交付；重交之后段自己关上，下一步是签收，不再等一份新清单。
+test("a failed segment hands its next move to the executor, not to the panel", () => {
   const sheet = (n, extra = {}) => ({
     v: 43, at: T(n), k: "review.log", s: null, segment: "S01.1", by: "s1-r1", via: "reviewer",
     verdict: "fail", rework: ["T1"], why: "没做到", findings: [],
     results: [{ id: "T1", verdict: "unmet", note: "没做到" }], ...extra,
   });
-  // 点名的条目重新交付之后，这一步才叫「重开清单」；还没重交时是先交付（另一条用例管那个）。
-  const doc = fold([turn(1), goal(2), add(3, "T1", ["core/a.mjs"]), done(4, "T1"), sheet(7), done(8, "T1")]);
-  const step = nextAction(doc, config);
-  assert.equal(step.who, "agent", "重开清单是 agent 的活：它自己判断");
-  assert.match(String(step.command), /deed review --segment S01\.1/u, "给的是命令，不是「去面板按」");
+  // 点名的那条回到未做：下一步是作者把它交出来（不是去面板上按）。
+  const failed = fold([turn(1), goal(2), add(3, "T1", ["core/a.mjs"]), done(4, "T1"), sheet(7)]);
+  const step = nextAction(failed, config);
+  assert.equal(step.who, "agent", "补交是 agent 的活");
+  assert.equal(step.what, "交付");
+  assert.match(String(step.command), /deed submit/u, "给的是命令，不是「去面板按」");
+  // 重新交付之后活都有了着落：审查是可选的，下一步直接是签收。
+  const again = fold([turn(1), goal(2), add(3, "T1", ["core/a.mjs"]), done(4, "T1"), sheet(7), done(8, "T1")]);
+  assert.equal(nextAction(again, config).who, "user");
+  assert.equal(nextAction(again, config).what, "签收");
 });
 test("the next step names one actor and one action", () => {
   assert.equal(nextAction(fold([]), config).who, "agent");
@@ -176,10 +182,10 @@ test("the next step names one actor and one action", () => {
   assert.equal(nextAction(todo, config).who, "agent");
   assert.match(nextAction(todo, config).text, /T1/);
   const unreviewed = fold([turn(1), add(2, "T1", ["core/x.mjs"]), done(3, "T1")]);
-  // 第 42 版起出清单是 agent 自己判断的事：条件满足就出，拿不准再问人。
-  assert.equal(nextAction(unreviewed, config).who, "agent");
-  assert.equal(nextAction(unreviewed, config).what, "开始审查");
-  assert.match(nextAction(unreviewed, config).command, /deed review --segment /);
+  // 审查是可选工具：活都交了就先去签收，不再把「出清单」当成必经的下一步（§17.3）。
+  assert.equal(nextAction(unreviewed, config).who, "user");
+  assert.equal(nextAction(unreviewed, config).what, "签收");
+  assert.match(nextAction(unreviewed, config).command, /deed sign /);
   // 一段的期不另出期审：那一段的结论就是这一期的样子，下一步直接签收。
   const judged = fold([turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1"), pass(4)]);
   assert.equal(nextAction(judged, config).what, "签收", "一段的期判过就走签收");
@@ -351,7 +357,6 @@ test("a fail after a pass takes the segment back into execution, not into judgem
   const session = fold(ledger).sessions[0];
   const seg = session.segments[0];
   assert.equal(seg.verdict, null, "段头不再挂 pass");
-  assert.equal(awaitingJudgement(session, seg), false, "不再等你判决");
   assert.equal(onTheSheet(session, "S01.1", "T1"), false, "清单已经回答过，这一段不再冻着");
 });
 
@@ -371,7 +376,7 @@ test("a fail without new work does not summon another sheet", () => {
 
 // T173：一段一条交付都没有（三条全放弃），那不是「要审」的段——出清单只是让审查者
 // 去读「这一段什么也没做」。可判的东西只有一种：有交付，或者有结论在案要落回来。
-// 这一条用例盯的是三处口径一致：reviewable 说 false，reviewDue 说没有，封存不被挡。
+// 这一条用例盯的是三处口径一致：reviewable 说 false，reviewDue 说没有，下一步不是起审查。
 test("a segment with nothing delivered is not something to review", () => {
   const drop = (n, id) => ({ v: 1, at: T(n), k: "task.drop", s: null, id, why: "改主意不做了", by: "agent" });
   const all = fold([turn(1), add(2, "T1", ["src/a.mjs"]), add(3, "T2", ["src/b.mjs"]), add(4, "T3", ["src/c.mjs"]),
@@ -379,8 +384,9 @@ test("a segment with nothing delivered is not something to review", () => {
   const segment = all.sessions[0].segments[0];
   assert.equal(reviewable(all.sessions[0], segment), false, "一条交付都没有：没有可判的东西");
   assert.equal(reviewDue(all, config), null, "没人该被叫起来审这一段");
-  assert.deepEqual(sealBlockers(config, all.sessions[0], segment), [], "封存不被挡：它的结局是封存，不是一份没人答的卷子");
-  assert.match(nextAction(all, config).command, /--skip|deed submit|deed point|deed check/, "下一步不该是起审查");
+  // 三条全放弃也是着落：段自己关了，下一步是签收，不是再出一份没人答的卷子。
+  assert.equal(settledSegment(all.sessions[0], segment), true, "活都有着落：段关了（旧行没重算 closedAt，今日读法看 settledSegment）");
+  assert.match(nextAction(all, config).command, /deed sign/, "下一步是签收，不该是起审查");
 
   // 有交付的那一段照常要审：这一条防的是"把不审的规矩用宽了"。
   const delivered = fold([turn(1), add(2, "T1", ["src/a.mjs"]), done(3, "T1")]);

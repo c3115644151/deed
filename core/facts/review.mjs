@@ -1,4 +1,4 @@
-// facts/review: 一次审查此刻"在等谁"——清单交出去了在等结论，结论落下了在等判决。
+// facts/review: 一次审查此刻"在等谁"——清单交出去了在等结论。结论落下之后不锁任何东西。
 // 这两问要同时看 items 与 reviews，所以它们单独住在这里，segment 与 task 都来问它。
 
 // 「这份清单还有人在读吗」：答了（answeredBy）或被撤回（withdrawnAt）都算有结局。
@@ -19,13 +19,7 @@ export const awaitingVerdict = (session, segment) => {
   return Boolean(last) && unsettledSheet(last);
 };
 
-// 含义第 23 版起，审查通过只是把这一段交回给人：判别的是用户，段在手那一刻还没关闭。
-
-export const awaitingJudgement = (session, segment) =>
-  Boolean(segment) && segment.closedAt === null && segment.verdict === "pass";
-
 // 冻结管的是"手上那一份清单里列的条目"：审查者正在读的那些字节不许在他眼下换掉，
-// 别的条目照收——它们进的是下一份清单。审查通过、等你判决的这段时间同理：判的是那一份
-// 里列的东西，人换掉它，判决就落在一份没人看过的内容上。
+// 别的条目照收——它们进的是下一份清单。结论落下之后不再冻：审查不锁段（§17.3）。
 // 清单记了它要判哪几条（含义第 36 版起）；更早的清单没记，那时整段都算在审——照旧一律挡，
 // 别拿今天的话去回读旧行。

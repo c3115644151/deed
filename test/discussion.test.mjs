@@ -176,7 +176,7 @@ test("the CLI refuses a 来自 line for a decision the ledger does not have", as
   const { deed, writePlan } = await import("./support/cli.mjs");
   const soon = (n) => new Date(Date.now() + 60000 * n).toISOString();
   const root = workspace("decision-source-cli");
-  const init = deed(root, "init", "--said", "开一期", "--review", "core/**");
+  const init = deed(root, "init", "--said", "开一期");
   assert.equal(init.status, 0, init.stderr);
   const before = readEvents(root).length;
   writePlan(root, "# 这一期\n\n## 段\n- [?] 从已定来的一条\n  来自：D1\n  标准：看：能跑（命令退出 0）\n");

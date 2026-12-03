@@ -16,7 +16,7 @@ export const sectionTarget = (ctx, item) => {
       refuse("清单里写的 ## 段 " + title + " 账本里没有：新的一段写成空标题的 ## 段，submit 时领号");
     const home = one.segments.find((seg) => seg.id === title);
     if (home.closedAt !== null) refuse("段 " + title + " 已经关闭：新条目进不去，另开一段写");
-    // 在审（或等判决）的段**照收新条目**：冻结管的是"手上那一份清单里列的条目"
+    // 在审的段**照收新条目**：冻结管的是"手上那一份清单里列的条目"
     // 不能交付、不能撤回；新加的一条不在那一份里，它进的是下一份清单。
     // 以前把新条目也挡在外面，结果是每有一笔临时活就得多开一段。
     id = title;

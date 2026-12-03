@@ -55,7 +55,6 @@ test("--session that names no period is refused by every verb that takes one", (
   for (const args of [
     ["submit", "--session", "S99"],
     ["review", "--segment", "S01.1", "--session", "S99"],
-    ["review", "--skip", "--why", "免审", "--session", "S99"],
   ]) {
     const refused = deed(cwd, ...args);
     assert.equal(refused.status, 1, args.join(" ") + " 要点名真存在的会话");
@@ -177,9 +176,9 @@ test("a batch written into an old ledger still reads, and taking one back does n
 });
 
 
-// 草稿把判过的条目也画成勾上：否则下一次 submit 会当成还没做。
+// 草稿把已关闭段里的条目折起来：否则下一次 submit 会当成还没做。
 
-test("the draft keeps judged entries ticked", () => {
+test("the draft keeps a closed segment's entry out of the todo list", () => {
   const cwd = workspace("plan-draft-accepted");
   deed(cwd, "init", "--said", "开始");
   deed(cwd, "say", "写一条");
@@ -193,10 +192,10 @@ test("the draft keeps judged entries ticked", () => {
   assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
   const draft = freshPlan(cwd);
   assert.equal(draft.status, 0, draft.stderr);
-  // 判过的条目折成一行（号还在）：它已经了结，草稿不再逐条印；下一次 submit 仍不会把它当没做。
-  assert.match(readPlan(cwd), /<!-- 已完成（1 条）：[^>]*：T1 -->/u, "判过的条目在草稿里折起来，号还印着");
+  // 段已关闭：条目折进「最近封存」那一行（号还在），草稿不再逐条印；下一次 submit 仍不会把它当没做。
+  assert.match(readPlan(cwd), /最近封存 · S01\.1：T1/u, "关闭段里的条目折起来，号还印着");
   const again = deed(cwd, "submit");
-  assert.equal(again.status, 1, "判过的条目不会再交一次");
+  assert.equal(again.status, 1, "已经交付的条目不会再交一次");
   assert.match(again.stderr, /没有要落的改动/);
   assert.equal(readEvents(cwd).filter((one) => one.k === "task.done").length, 1);
 });
@@ -205,7 +204,7 @@ test("the draft keeps judged entries ticked", () => {
 // 删掉一个文件也算「动过」：两个检查点之间少了它，范围里就有它——由 git 说话，不由字节说话。
 test("deleting a file counts as a change", () => {
   const cwd = workspace("delete-is-a-change");
-  deed(cwd, "init", "--said", "开始", "--exempt", "docs/**,*.md");
+  deed(cwd, "init", "--said", "开始");
   fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "docs", "big.md"), "x".repeat(15000));
   addTask(cwd, "写一份文档", "它在");
@@ -307,14 +306,14 @@ test("the old round verb points at the new one instead of doing nothing", () => 
   assert.equal(deed(cwd, "say", "一句话").status, 0);
 });
 
-// 旧名字不静默消失：封免审段并进 review、写目的并进清单第一行；「把这一期搁下」回到 sign 了
-// （签收要求全部结清，做不到的那一期得有一条走得通的出口）。
-test("the merged verbs point at their new home instead of doing nothing", () => {
+// 旧名字不静默消失：退场的动词当场说「没有这个动作」；写目的并进清单第一行；
+// 「把这一期搁下」回到 sign 了（签收要求全部结清，做不到的那一期得有一条走得通的出口）。
+test("the old names either point at their new home or say they are gone", () => {
   const cwd = workspace("moved-again");
   deed(cwd, "init", "--said", "开始");
   const seal = deed(cwd, "seal", "--why", "不用审");
   assert.equal(seal.status, 1);
-  assert.match(seal.stderr, /deed review --segment S\d+\.\d+ --skip/u);
+  assert.match(seal.stderr, /没有这个动作：seal/u, "封存退场了：它不再有一条新写法可指");
   const shelve = deed(cwd, "shelve", "--why", "换方向");
   assert.equal(shelve.status, 1);
   assert.match(shelve.stderr, /没有这个动作：shelve/u, "动词不单独存在了");
@@ -346,12 +345,11 @@ test("a broken ledger turns the first check red and says where to look", () => {
   assert.match(run.stdout, /先处理那一行/u);
 });
 
-// 不合格点名的条目全被放弃之后：没有活可重交，但也没有清单可以判——
-// 下一步是先出一份新清单，不是直接落 pass。这一步归 agent（第 42 版起的口径），
-// 所以给的是命令，不是"去面板按"：条件满足它自己出，拿不准才问人。
-test("a fail whose named work was given up asks for a new brief, not a verdict", () => {
+// 不合格点名的条目全被放弃之后：没有活可重交，所有活都有着落——段自己关了，
+// 下一步是签收，不是再出一份没人回答的清单。审查是可选工具（§17.3）。
+test("a fail whose named work was given up settles into signing, not another sheet", () => {
   const cwd = workspace("fail-all-dropped");
-  deed(cwd, "init", "--said", "开始", "--review", "core/**");
+  deed(cwd, "init", "--said", "开始");
   addTask(cwd, "一", "跑得通");
   addTask(cwd, "二", "跑得通");
   assert.equal(deliverTask(cwd, "T1", "跑：跑得通").status, 0);
@@ -364,7 +362,7 @@ test("a fail whose named work was given up asks for a new brief, not a verdict",
   dropTask(cwd, "T1", "改主意了");
   dropTask(cwd, "T2", "改主意了");
   const out = deed(cwd, "state").stdout;
-  assert.match(out, /下一步 · agent · 重新开始审查/u, "先出一份新清单（agent 自己出）：" + out.split("下一步")[1]?.slice(0, 120));
-  assert.match(out, /deed review --segment S01\.1/u);
+  assert.match(out, /下一步 · user · 签收/u, "活都有着落：下一步是签收：" + out.split("下一步")[1]?.slice(0, 120));
+  assert.match(out, /deed sign/u);
   assert.doesNotMatch(out, /deed panel/u, "不再指到面板：那是可选通道，不是唯一入口");
 });

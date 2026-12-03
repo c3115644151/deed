@@ -22,12 +22,10 @@ export const standing = (config, session, segment) => {
     verdict: review?.verdict ?? null,
     // 结论还回答的是现在这份内容吗（之后又交过活，它就旧了）。
     stands: Boolean(review) && verdictStands(session, segment),
-    // 审查设置要不要求这一段有一份独立结论。没声明设置时按"要"算。
-    // 「这一段要不要审」不再算：审查是可选工具，能判的东西在不在才是事实（§17.3）。
-  needed: segment ? reviewable(session, segment) : false,
     // 有没有可判的东西：有交付，或者有结论在案要落回来。
+    // 「这一段要不要审」不算：审查是可选工具，能判的东西在不在才是事实（§17.3）。
     judgeable: Boolean(segment) && reviewable(session, segment),
-    // 有活、可一条交付都没有：没有可判的东西，等的是封存。
+    // 有活、可一条交付都没有：没有可判的东西，审查跳过就行。
     empty: Boolean(segment) && emptySegment(session, segment),
     todo,
     total: tasks.length,

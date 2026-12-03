@@ -3,8 +3,8 @@ import { begin, openSegmentSay } from "./start.mjs";
 import { brief } from "./brief.mjs";
 
 import { periodFail, periodRestart, periodStart, periodVerdict } from "./period.mjs";
-import { deliver, judge, pinFiles, sealExempt, signBlocked, signClear } from "./segment.mjs";
-import { emptySegment, missingFresh, missingRetry, missingStart } from "./review.mjs";
+import { deliver, pinFiles, signBlocked, signClear } from "./segment.mjs";
+import { missingFresh, missingRetry, missingStart } from "./review.mjs";
 import { failDropped, failFresh, failNewPeriod, failRestart, failStuck, failStuckDeferred } from "./fail.mjs";
 
 const SAY = {
@@ -15,7 +15,6 @@ const SAY = {
   "period-restart": periodRestart,
   "period-fail": periodFail,
   "period-start": periodStart,
-  judge,
   "sign-clear": signClear,
   "sign-blocked": signBlocked,
   deliver,
@@ -29,8 +28,6 @@ const SAY = {
   "fail-new-period": failNewPeriod,
   "fail-dropped": failDropped,
   "fail-restart": failRestart,
-  "seal-exempt": sealExempt,
-  "empty-segment": emptySegment,
 };
 
 

@@ -22,7 +22,7 @@ export const openBatch = (input) => {
     bySection: new Map(),
     mentioned: new Set(),
     // 收活只有一段：这一段之外的段只能记条目，交付要等它轮到。
-    // 收活的那一段只有一个答案：takingSegment（它认得「预排的段排队、等判决的段照收」）。
+    // 收活的那一段只有一个答案：takingSegment（它认得「预排的段排队、队列头上的段照收」）。
     // 这里原来自己找了「未关闭且未预排」的段，与它分叉过一次：预排的空段落不进活，
     // 新活被开进新的一段，那段空的就永远开着。
     take: takingSegment(one),

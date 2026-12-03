@@ -68,7 +68,7 @@ function footer(doc, session, config, sign, state, live) {
     '<footer class="foot">' +
     '<span class="fk">账本</span><span>.deed/log · 只追加</span>' +
     (tally
-      ? '<span class="ft">已判 ' + tally.accepted + "　待判 " + tally.done + "　未做 " + tally.todo + "　延后 " + tally.deferred + "　放弃 " + tally.dropped + "</span>"
+      ? '<span class="ft">已交 ' + (tally.done + tally.accepted) + "　未做 " + tally.todo + "　延后 " + tally.deferred + "　放弃 " + tally.dropped + "</span>"
       : "") +
     '<span class="fs">' + (session ? (sign.length === 0 ? "签收可行" : "签收差：" + esc(sign.join("；"))) : PLACE[reading(doc)]) + "</span>" +
     '<span class="live" id="live">' + esc(live) + "</span>" +
@@ -87,13 +87,13 @@ export function renderBoard(doc, config, options = {}) {
   const turns = doc.sessions.reduce((sum, one) => sum + userTurns(one).length, 0);
   const stateKey = session ? reading(doc) : "discuss";
   const state = READING[stateKey];
-  // 轮到人按的那两下（判决／签收）就在验收屏上：此刻把这一屏打开，别让他自己找。
+  // 轮到人按的那一下（签收）就在验收屏上：此刻把这一屏打开，别让他自己找。
   // 比的是 step.kind（这一步是哪一件事），不是 step.what（那句话怎么写）——
   // 话术改一个字，屏不该跟着换。
   // 这一步的按钮长在哪一屏：按「等你按的那一下」列，不按状态猜。
   // topic-export 的 who 是 agent（它要人去改清单），列在这里曾是个恒假分支；
   // 真正等人按的是 topic-release（确认出口），漏了它，人就落在没有按钮的一屏。
-  const ASK = { judge: "accept", "sign-clear": "accept" };
+  const ASK = { "sign-clear": "accept" };
   const here = (step.who === "user" ? ASK[step.kind] : null) ?? stateKey;
   return (
     '<!doctype html>\n<html lang="zh-CN" data-theme="dark">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>deed · ' +

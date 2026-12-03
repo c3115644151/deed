@@ -38,8 +38,6 @@ import submit from "./verbs/submit.mjs";
 
 import review from "./verbs/review.mjs";
 
-import judge from "./verbs/judge.mjs";
-
 import sign from "./verbs/sign.mjs";
 
 import state from "./verbs/state.mjs";
@@ -61,7 +59,7 @@ const HELP = [
   "所有写操作都先重放后落盘：会被拒的动作一个字也不会进账本。",
 ].join("\n");
 
-const commands = { init, say, reply, decide, brief, topic, project, map, check, plan, submit, review, judge, sign, state, diff, serve, panel };
+const commands = { init, say, reply, decide, brief, topic, project, map, check, plan, submit, review, sign, state, diff, serve, panel };
 const [verb, ...rest] = process.argv.slice(2);
 // 执行层入口：账本在、仓库不在，就不该往下走（§17.1）。
 const repoLine = repoGuard(ROOT, existsSync(paths(ROOT).log));
@@ -110,7 +108,6 @@ if (!panelOff() && verb !== "serve" && verb !== "panel") {
 const MOVED = {
   tick: 'deed say "…"',
   goal: '把目的写在清单第一行（# 这一期要做成什么 下面那一句），deed submit 记账',
-  seal: 'deed review --segment S01.1 --skip --why "…"',
   doctor: 'deed check --ledger',
   verify: "deed check --ledger（账本能否重放）；交付记录不比对字节，那是历史",
   gate: 'deed check --gates',

@@ -22,10 +22,10 @@ import { taskOf } from "../../facts/task.mjs";
 export const CARRY_HANDLERS = {
   "task.carry": (doc, ev) => {        const session = sessionOf(doc, ev);
         const task = taskOf(session, ev.id);
-        editable(session, task);
-
+        // 先问这一条动没动过：交过的条目不能改到下一段，这比「段关没关」更具体。
         if (task.status !== "todo")
           noway(`${task.id} 不是还没动手的条目（${task.status}）：只有没做的能改到下一段`);
+        editable(session, task);
         // 新的写法（含义第 24 版起）：目标是下一个还没关闭的段——清单排好的那个就是它。
         if (meaningOf(ev) >= MEANING.segmentsPlanned) {
           const at0 = session.segments.findIndex((one) => one.id === task.segment);

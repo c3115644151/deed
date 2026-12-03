@@ -1,10 +1,16 @@
 // events/shape: 事件行的形状——含义版本表、写者版本、校验用的小工具。
 // 校验只查形状：写得对不对由 fold 判；这里的每一句都在回答"这一行能不能读"。
 
-export const EVENT_VERSION = 49;
+export const EVENT_VERSION = 51;
 export const WHO = ["user"];
 
 export const MEANING = {
+  // 段由「这一段还有没有活挂着」关：最后一条活有了着落，这一段就是关了，不需要谁下一个命令。
+  // 之前那几版由封存与判决这两个事件关，那些行按当时的样子读。
+  autoClose: 50,
+  // 判决与封存两条产生端退场：judge.pass / judge.rework / verdict.pass / segment.seal
+  // 从此不再写（写者被拒，句子里指到 §17.3）。旧账本里这些行照读，处理函数只为它们留着。
+  judgementOut: 51,
   // 项目自己声明合格标准（一条命令 + 要看到的结果）：声明了就必须对着它回答，
   // 交付不能再只是一句话。之前那套「结构检查」是 deed 替项目定标准，从此退场。
   projectChecks: 49,
@@ -89,6 +95,9 @@ export const MEANING = {
   // 不然下一次重审没有可沿用的判定，只能把整段重判一遍。旧行没有逐条判定，照读。
   resultsOnFail: 35,
 };
+
+// 判决与封存退场之后，写这两类事件得到的同一句话：命令面、面板、重放都说这一句。
+export const JUDGEMENT_RETIRED = "判决与封存退场了：段由活有没有着落自己关（docs/DESIGN.md §17.3）";
 
 // 一行说的是哪一套含义。旧行没有 v（第 0 版，最早的写法）。
 export const meaningOf = (ev) => ev.v ?? 1;

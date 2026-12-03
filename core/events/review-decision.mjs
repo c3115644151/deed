@@ -1,11 +1,13 @@
-// events/review-decision: 用户按下的判决——放行一段；以及第 22 版起不再收的推翻。
-import { need, MEANING, meaningOf } from "./shape.mjs";
+// events/review-decision: 判决与推翻都只读——判决第 51 版起不再收（§17.3），推翻第 22 版起就不再收。
+import { need, MEANING, meaningOf, JUDGEMENT_RETIRED } from "./shape.mjs";
+import { noway } from "../facts/errors.mjs";
 
-// review.overturn 只读：推翻那一层撤了，判决只落在面板那一次点击上。
+// review.overturn 只读：推翻那一层撤了；判决第 51 版起也不再收（§17.3）。
 export const KINDS = ["verdict.pass","review.overturn"];
 
 export const VALIDATE = {
   "verdict.pass": (ev, meaning) => {
+      if (meaningOf(ev) >= MEANING.judgementOut) noway(JUDGEMENT_RETIRED);
       need(ev, "segment");
       need(ev, "by");
       if (meaningOf(ev) < MEANING.judgement)

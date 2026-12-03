@@ -39,7 +39,7 @@ export function showSegments(config, open, shown) {
   const count = countIn(open, shown);
   console.log(
     "  段 " + shown.id + " · 开于 " + stamp0(shown.openedAt) + " · " + count.total + " 条（未做 " + count.todo + " · 已交付 " + (count.done + count.accepted) + "）· " + (shown.closedAt
-      ? (shown.verdict === "exempt" ? "免审 · " : "判过 · ") + stamp0(shown.closedAt)
+      ? (shown.verdict === "exempt" ? "免审 · " : shown.verdict === "pass" ? "审查通过 · " : "已关闭 · ") + stamp0(shown.closedAt)
       : STAGE[stageOf(open, shown, config)]),
   );
   const front = frontOf(open, shown);

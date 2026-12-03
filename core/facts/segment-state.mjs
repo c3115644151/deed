@@ -1,6 +1,8 @@
-// facts/segment-state.mjs：一段的状态只从这里改。
-// 段的结论有两条来路（免审封存、审查判决），但它们改的是同一片字段，
-// 所以「这一段落定了什么」只有这一个地方能答。
+// facts/segment-state.mjs：一段的结论与判决只从这里改。
+// 含义第 51 版以前，段的关闭跟着「免审封存/判决」这两个事件走——这些行就是这么写的，
+// 按当时的样子读（函数里的 closedAt 只为它们留着）。
+// 第 51 版起段由「还有没有活挂着」算出来（facts/segment.mjs 的 settleSegments），
+// 重放每读一行就覆盖一次，这里的写入对它们不起作用。
 
 export const plan = (segment, at, id) => {
   if (id !== undefined) segment.id = id;
@@ -33,7 +35,8 @@ export const pass = (segment, at) => {
   segment.closedAt = at;
 };
 
-// 判决被推翻 / 结论被撤回：段重新开着，审查痕迹一律清空。
+// 判决被推翻 / 结论被撤回：审查痕迹一律清空。第 50 版以前这里也把段重新打开
+// （那几版段的开合跟着事件走）；第 50 版起重放当场就会按活重算，这两行只为旧行留着。
 export const reopen = (segment) => {
   segment.reviewVerdict = null;
   segment.reviewAt = null;

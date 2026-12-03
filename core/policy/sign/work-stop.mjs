@@ -7,11 +7,7 @@ export const workStop = (session) => {
   // inside it, the segment's own blockers already say it.
   const open = openSegment(session);
   const loose = session.tasks.filter((one) => !open || one.segment !== open.id);
-  const todo = loose.filter((one) => one.status === "todo");
-  const undelivered = loose.filter((one) => one.status === "done");
-  const out = [];
-  if (todo.length > 0) out.push(`还有 ${todo.length} 条没做完（${todo.map((one) => one.id).join("、")}）`);
-  if (undelivered.length > 0)
-    out.push(`还有 ${undelivered.length} 条已交付但没判（${undelivered.map((one) => one.id).join("、")}）`);
-  return out;
+  const todo = loose.filter((one) => one.status === "todo" || one.status === "deferred");
+  // 「已交付但没判」不再挡签收：审查是可选工具，一条活交了就有着落（§17.3）。
+  return todo.length > 0 ? [`还有 ${todo.length} 条没做完（${todo.map((one) => one.id).join("、")}）`] : [];
 };

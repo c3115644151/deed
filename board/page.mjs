@@ -649,7 +649,7 @@ document.addEventListener("submit", (event) => {
   const action = form.getAttribute("data-gate");
   const body = { action };
   if (action === "sign") body.words = (form.querySelector(".gwords") || {}).value || "";
-  if (action === "judgement" || action === "review-start") body.segment = form.getAttribute("data-segment");
+  if (action === "review-start") body.segment = form.getAttribute("data-segment");
   if (action === "topic-establish" || action === "topic-release") body.topic = form.getAttribute("data-topic");
   const button = form.querySelector(".gpress");
   if (button) button.disabled = true;

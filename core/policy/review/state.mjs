@@ -9,7 +9,8 @@ import { standing } from "./standing.mjs";
 export function reviewState(config, session, segment) {
   const one = standing(config, session, segment);
   if (one.verdict === "fail") return "fail";
-  if (!one.needed) return one.verdict === "pass" ? "pass" : "exempt";
+  // 没有可判的东西：这一段不用审（旧账本里封存过的结论读成 exempt）。
+  if (!one.judgeable) return one.verdict === "pass" ? "pass" : "exempt";
   if (one.empty) return "empty";
   return one.verdict === "pass" ? "pass" : "missing";
 }

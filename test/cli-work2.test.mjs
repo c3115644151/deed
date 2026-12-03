@@ -236,7 +236,7 @@ test("a delivery that changed nothing is still a delivery, and its range says ze
 
 test("removing a file in a submit counts as a change", () => {
   const cwd = workspace("delete-is-not-small-submit");
-  deed(cwd, "init", "--said", "开始", "--exempt", "docs/**,*.md");
+  deed(cwd, "init", "--said", "开始");
   fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "docs", "big.md"), "x".repeat(15000));
   addTask(cwd, "写一份一万五的文档", "它在", "--files", "docs/big.md");
@@ -263,8 +263,9 @@ test("an entry still to be done is carried to the next segment from the plan", (
   const cwd = workspace("carry-plan");
   deed(cwd, "init", "--said", "开始");
   addTask(cwd, "先做这一件", "能跑", "--files", "proof.txt");
-  deliverTask(cwd, "T1", "跑了 1/1");
+  // 第二条先立、第一条后交付：两条都在同一段里，交付之后这一段还因为 T2 没做着落而开着。
   addTask(cwd, "下一段再做", "也做完");
+  deliverTask(cwd, "T1", "跑了 1/1");
   const plan = path.join(cwd, ".deed", "plan.md");
   freshPlan(cwd);
   // 改到下一段要有落脚的地方：清单里那一段先排出来，条目才挪得过去。
@@ -285,7 +286,7 @@ test("an entry still to be done is carried to the next segment from the plan", (
   // 按勾判会让这一行被当成"没有要落的改动"吞掉，用户只得到一句和 改到下一段： 无关的话。
   freshPlan(cwd);
   const drawn = fs.readFileSync(plan, "utf8");
-  assert.match(drawn, /<!-- 已完成（1 条）：[^>]*：T1 -->/u, "清单把交过的折成一行（号还在）");
+  assert.match(drawn, /最近封存 · S01\.1：T1/u, "T2 挪走之后这一段只剩交过的活：折成最近封存那一行（号还在）");
   // 折起来的条目写回来再试：说清交过的条目不能改段。
   writeEntry(cwd, "T1", { box: "x" });
   // 补出来的那一行在文件末尾、没有结尾换行：注记直接追加在它下面。
@@ -552,7 +553,7 @@ test("the plan can line up several segments, and only the first takes work", () 
   assert.equal(deliverTask(cwd, "T1", "做完了").status, 0);
   assert.equal(startReview(cwd, "S01.1").status, 0);
   assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
-  assert.equal(judgeHere(cwd, "S01.1").status, 0);
+  // 交付就是有着落：段自己关了，S01.2 接过活（判决那一行退场了）。
   assert.match(deed(cwd, "state").stdout, /S01\.2/);
   assert.equal(deliverTask(cwd, "T2", "轮到它了").status, 0);
 });
@@ -575,10 +576,11 @@ test("the draft's own next-section heading takes a new item", () => {
   assert.equal(one.tasks[0].segment, one.segments[0].id);
 });
 
-// 冻结管的是"手上那份清单里列的条目"，不是这一段的门：新加的活照收，它进下一份清单。
-test("a segment waiting for its verdict still takes new entries", () => {
+// 冻结管的是"手上那份清单里列的条目"，不是这一段的门：新加的活照收。
+// 但段在交付之后已经由活算清、关上了（§17.3），所以新的一条落进下一段，不换掉审查者手上的清单。
+test("a segment waiting for its verdict still takes new entries, in the next segment", () => {
   const cwd = workspace("frozen-takes-items");
-  deed(cwd, "init", "--said", "开始", "--review", "core/**");
+  deed(cwd, "init", "--said", "开始");
   addTask(cwd, "先交的这一条", "跑得通");
   assert.equal(deliverTask(cwd, "T1", "跑：跑得通").status, 0);
   assert.equal(startReview(cwd, "S01.1").status, 0, "清单发出去了，这一段在审");
@@ -591,7 +593,7 @@ test("a segment waiting for its verdict still takes new entries", () => {
   assert.equal(landed.status, 0, landed.stdout + landed.stderr);
   const doc = fold(readEvents(cwd));
   const added = doc.sessions[0].tasks.find((t) => t.title === "在审时加的一条");
-  assert.equal(added.segment, "S01.1", "新的一条留在这段里：它进下一份清单，不另开一段");
+  assert.equal(added.segment, "S01.2", "段已经关了：新的一条落进下一段，不换掉审查者手上的清单");
 });
 
 // 标准不是想改就改：只有它引用的命令与开关今天已经不在命令面上（照它敲只会撞上
@@ -650,10 +652,10 @@ test("a delivery may carry a command, and the command is recorded as it ran", ()
 // 不然下一个读的人看到的是「已经交了」，而账本说它还要做。
 test("a verdict redraws the draft so a reworked entry is no longer ticked", () => {
   const cwd = workspace("redraw-after-fail");
-  deed(cwd, "init", "--said", "开始", "--review", "core/**");
+  deed(cwd, "init", "--said", "开始");
   addTask(cwd, "一件事", "跑得通");
   assert.equal(deliverTask(cwd, "T1", "跑：跑得通").status, 0);
-  assert.match(readPlan(cwd), /<!-- 已完成（1 条）：[^>]*：T1 -->/u, "交付之后折进已完成那一行");
+  assert.match(readPlan(cwd), /最近封存 · S01\.1：T1/u, "交付之后活都有着落，段关上，条目折进最近封存那一行");
   assert.equal(startReview(cwd, "S01.1").status, 0);
   assert.equal(
     deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--rework", "T1", "--why", "没做到").status,
@@ -756,27 +758,6 @@ test("a segment in review still takes new entries, but not new deliveries of lis
   assert.match(refused.stderr, /在审|撤回/u);
 });
 
-// 20 条只防"第一份清单就塞进几十条"：出过清单之后，后来的活照收——它们进下一份清单，
-// 而下一份只展开要重判的那几条。
-test("the twenty-item cap is about the first brief of a segment, not every entry after it", () => {
-  const cwd = workspace("segment-cap-first-only");
-  deed(cwd, "init", "--said", "开始");
-  const plan = path.join(cwd, ".deed", "plan.md");
-  addTask(cwd, "开头的一条", "跑得通");
-  assert.equal(deliverTask(cwd, "T1", "跑：跑得通").status, 0);
-  assert.equal(startReview(cwd, "S01.1").status, 0, "第一份清单发出去了");
-
-  // 还没进过审查的段才有 20 条这条线；这一段已经出过清单，20 条以上照样收。
-  const lines = fs.readFileSync(plan, "utf8").replace(/\s*$/u, "").split("\n");
-  for (let k = 1; k <= 20; k += 1) lines.push("- ? 后来的第 " + k + " 条", "  标准：看：跑得通（命令退出 0）");
-  fs.writeFileSync(plan, lines.join("\n") + "\n", "utf8");
-  const landed = deed(cwd, "submit");
-  assert.equal(landed.status, 0, landed.stdout + landed.stderr);
-  const doc = fold(readEvents(cwd));
-  const here = doc.sessions[0].tasks.filter((one) => one.segment === "S01.1");
-  assert.equal(here.length, 21, "21 条都在这一段里：出过清单的段不再按条数挡");
-});
-
 // 清单读得完读不完，靠它自己折起，不靠条数闸：还没出过清单的段也一样。
 test("a segment that has never been briefed still takes the next entry", () => {
   const cwd = workspace("segment-cap-first");
@@ -812,7 +793,7 @@ test("a plan that was broken by hand can be redrawn from the ledger", () => {
   assert.equal(redrawn.status, 0, redrawn.stderr);
   assert.match(redrawn.stdout, /重画/u);
   const after = fs.readFileSync(plan, "utf8");
-  assert.match(after, /<!-- 已完成（1 条）：[^>]*：T1 -->/u, "已交付的条目折回来（号还在）");
+  assert.match(after, /最近封存 · S01\.1：T1/u, "已交付的条目折回来（号还在）");
   assert.doesNotMatch(after, /  交付：跑：跑得通/u, "交过的条目不再逐条印交付行：事实在账本里");
   assert.doesNotMatch(after, /这一行谁也看不懂/u, "看不懂的那行没了");
   // 重画出来的那份与账本一致：submit 会说"没有要落的改动"（exit 1），
@@ -889,32 +870,26 @@ test("a reason with nothing to undo names the entry it belongs to", () => {
   assert.match(r.stdout + r.stderr, /没有可撤的东西/u);
 });
 
-// 段封存之后是定下来的历史：只有审查者点名退回能再改。改标题、改依据、改「来自哪条议题」
-// 也在这条规矩里——它们都不碰字节，却会把一段已经判过的工作改成另一件事。
-test("a sealed segment refuses a new title, a new source and a new criteria", () => {
-  const cwd = workspace("sealed-edits");
+// 段关着不是一把锁：它只决定新活落到哪一段、交付往哪里加（§17.3）。
+// 改标题、改依据、改标准不碰字节，也不把已经算清的活重新挂上——段照样是关的。
+test("a closed segment still takes a new title, a new source and a new criteria", () => {
+  const cwd = workspace("closed-edits");
   assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
   addTask(cwd, "做一", "跑得通");
   fs.writeFileSync(path.join(cwd, "a.txt"), "改动\n");
   deliverTask(cwd, "T1", "跑：跑得通", { file: "a.txt" });
-  assert.equal(startReview(cwd, "S01.1").status, 0);
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
-  judgeAll(cwd);
   const closed = fold(readEvents(cwd)).sessions[0].segments.find((one) => one.id === "S01.1");
-  assert.ok(closed.closedAt, "这一段已经关了");
+  assert.ok(closed.closedAt, "交付之后这一段已经关了");
   for (const ev of [
     { k: "task.title", id: "T1", title: "改过的标题" },
     { k: "task.context", id: "T1", source: "I1" },
     { k: "task.criteria", id: "T1", criteria: "改过的标准" },
-  ]) {
+  ])
     append(cwd, { ...ev, at: new Date().toISOString(), by: "agent", v: EVENT_VERSION });
-    assert.throws(() => fold(readEvents(cwd)), /已封存/u, ev.k + " 改的是封存段里的一条");
-    // 把这一行挪走，下一次循环从干净的账本开始。
-    const file = path.join(cwd, ".deed", "log");
-    const name = fs.readdirSync(file).filter((one) => one.endsWith(".jsonl")).at(-1);
-    const full = path.join(file, name);
-    const rows = fs.readFileSync(full, "utf8").trim().split("\n");
-    assert.equal(JSON.parse(rows.at(-1)).k, ev.k);
-    fs.writeFileSync(full, rows.slice(0, -1).join("\n") + "\n", "utf8");
-  }
+  const after = fold(readEvents(cwd)).sessions[0];
+  const task = after.tasks.find((one) => one.id === "T1");
+  assert.equal(task.title, "改过的标题");
+  assert.equal(task.source, "I1");
+  assert.equal(task.criteria, "改过的标准");
+  assert.ok(after.segments.find((one) => one.id === "S01.1").closedAt, "改说法不把这一段重新打开");
 });

@@ -5,20 +5,18 @@
 // 从前这一层自己把四个判断各调一遍，面板闸与"谁该起审查者"也各调一遍，
 // 于是同一段在屏上说"要审"、按下去却被拒。
 import { standing } from "./standing.mjs";
-import { unjudgedIn } from "../gates/judgement.mjs";
+import { unjudgedIn } from "./unjudged.mjs";
 
 export const sheetNow = (config, session, segment) => {
   const one = standing(config, session, segment);
   if (!one.judgeable)
-    return { ok: false, why: segment.id + " 没有交付，也没有在案结论：这一段不用审，直接封" };
+    return { ok: false, why: segment.id + " 没有交付，也没有在案结论：没有可判的东西（审查是可选工具，跳过也行）" };
   // 结论在案、判的还是现在这份内容：再出一份只会在同一批字节上判第二遍。
   // 但段里若还有「通过之后才加进来、一份结论都没判过」的条目，那就要一份新的，只判它们
-  // （D11：那些活没判过，判决就不该落）。
+  // （那些活没判过：下一份清单只判它们）。
   const behind = unjudgedIn(session, segment);
   if (one.stands && behind.length === 0)
-    return { ok: false, why: segment.id + " 审查通过了、结论还立着：等你判决，不再出清单" };
-  if (!one.needed)
-    return { ok: false, why: segment.id + " 没有新改动要审（改动全落在免审路径）：它的结局是封存，不是一份没人答的卷子" };
+    return { ok: false, why: segment.id + " 的结论还立着、判的还是现在这份内容：再出一份只会在同一批字节上判第二遍" };
   // 还有没交的条目：清单上写的东西还没成形，出了也是旧的。
   if (one.todo > 0)
     return { ok: false, why: segment.id + " 还有没交付的条目：清单等交付完再出" };

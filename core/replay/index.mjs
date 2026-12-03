@@ -10,16 +10,19 @@ import * as topicCreate from "./reducers/topic-create.mjs";
 import * as topicConfirm from "./reducers/topic-confirm.mjs";
 import * as work from "./reducers/work.mjs";
 import * as delivery from "./reducers/delivery.mjs";
+import * as undo from "./reducers/undo.mjs";
 import * as brief from "./reducers/brief.mjs";
 import * as verdict from "./reducers/verdict.mjs";
 import * as segment from "./reducers/segment.mjs";
 import * as session from "./reducers/session.mjs";
 import * as legacy from "./reducers/legacy.mjs";
+import { settleSegments } from "../facts/segment.mjs";
+import { MEANING, meaningOf } from "../events/index.mjs";
 
 const REGISTRY = new Map(
   Object.entries({
     ...talk.HANDLERS, ...decide.HANDLERS, ...topicCreate.HANDLERS, ...topicConfirm.HANDLERS, ...work.HANDLERS,
-    ...delivery.HANDLERS, ...brief.HANDLERS, ...verdict.HANDLERS, ...segment.HANDLERS,
+    ...delivery.HANDLERS, ...undo.HANDLERS, ...brief.HANDLERS, ...verdict.HANDLERS, ...segment.HANDLERS,
     ...session.HANDLERS, ...legacy.HANDLERS,
   }),
 );
@@ -31,5 +34,9 @@ export function reduce(kind, doc, ev) {
   const handle = REGISTRY.get(kind);
   if (!handle) return false;
   handle(doc, ev);
+  // 含义第 50 版起，段关不关不记在任何一行里：它由这一段此刻还有没有活挂着决定。
+  // 更早的行按当时的样子读——那时段的关闭跟着「封存 / 判决」这两个事件走，
+  // 拿今天的规矩重排旧账本，会把当年落进下一段的活算到别处去。
+  if (meaningOf(ev) >= MEANING.autoClose) for (const session of doc.sessions) settleSegments(session);
   return true;
 }

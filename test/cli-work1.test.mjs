@@ -45,7 +45,8 @@ test("a fail sends the named work back, so a pass cannot land until it is delive
   startReview(cwd, "S01.1");
   const after = deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met");
   assert.equal(after.status, 0, "重新交付、重新审过才放行");
-  assert.match(after.stdout, /交回给你判/);
+  assert.match(after.stdout, /结论已落/, "审查通过只落结论，不再等第二个人的判决");
+  assert.match(deed(cwd, "state").stdout, /下一步 · user · 签收/, "活都有着落：下一步是签收");
 });
 
 
@@ -374,7 +375,7 @@ test("adding an entry does not swallow the paths waiting to be delivered", () =>
 // T140：完成一条不该让后面每条都落一条先后——先后只在相对次序真变了时才写。
 test("the row order is the plan file's business: no entry ever carries a position", () => {
   const cwd = workspace("order-gone");
-  deed(cwd, "init", "--said", "开始", "--review", "core/**");
+  deed(cwd, "init", "--said", "开始");
   for (const name of ["一", "二", "三"]) addTask(cwd, "做" + name, "跑得通");
   const orders = () => fold(readEvents(cwd)).sessions[0].tasks.map((one) => one.order);
   assert.deepEqual(orders(), [null, null, null], "新条目不再领号：位置由清单的行序回答");

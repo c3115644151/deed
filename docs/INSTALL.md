@@ -54,7 +54,7 @@ npm i -g ./deed-0.8.0.tgz    # 装到这台机器上
 
 ```bash
 cd /path/to/your/repo
-deed init --review "src/**,apps/**" --exempt "docs/**,*.md"
+deed init --said "从哪件事开始"
 ```
 
 `deed` 把**当前目录**当工作区（往上找到 git 根或文件系统根为止）。`init` 只做一件事：在这个工作区里建
@@ -75,8 +75,6 @@ deed init --review "src/**,apps/**" --exempt "docs/**,*.md"
 | 参数 | 作用 |
 | --- | --- |
 | `--said "…"` | 你开局那句话，作为第一轮的事实落进账本 |
-| `--review "src/**,…"` | 要审的路径；默认为空，表示「没声明就等于要审」 |
-| `--exempt "docs/**,…"` | 免审的路径 |
 | `--port 7317` | 面板的端口（`deed panel` 用它；那一格被占时就近找空位） |
 | `--print-agents` | 只打印一段可粘贴的规则，不改工作区 |
 
@@ -85,7 +83,7 @@ deed init --review "src/**,apps/**" --exempt "docs/**,*.md"
 再 `init` 不会覆盖你改过的审查设置；改审查设置要 `--force` 加 `--why`：
 
 ```bash
-deed init --force --exempt "docs/**,*.md" --why "文档改动不必审"
+deed init --force --port 7317 --why "换个端口"
 ```
 
 为什么必填：**审查设置的每一次改动都进账本**，下一个人能看到是谁、什么时候、为什么放宽了审查。

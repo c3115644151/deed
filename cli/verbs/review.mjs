@@ -2,7 +2,7 @@
 // 这个 verb 只做外壳：读盘、记账、印话，按 plan.mode 一步步执行。
 // 「这一次该做什么、立不立得住」全在 cli/review/：route 分路，其余每个文件问一个问题。
 //
-// 对外行为：「--due 的一行 JSON、--skip 的封存、结论怎么落、账本事件形状」都在这里执行；
+// 对外行为：「--due 的一行 JSON、结论怎么落、账本事件形状」都在这里执行；
 // 出两份清单（段审与期审）都走这里：两个 *-sheet.mjs 问同一张闸表，命令行与面板同一个答案。
 
 import fs from "node:fs";
@@ -70,7 +70,9 @@ const RUN = {
     console.log("审查清单 · " + brief + "（审什么）· " + plan.segment + " 的第 " + nth + " 份");
     console.log("  角色包 · " + guide + "（怎么审）· 两份一起交给审查者");
     for (const one of hintOf(nth)) console.log("  " + one);
-    console.log("  这一段从此冻住：还没交付的条目要等下一段（" + plan.segment + " 的清单已发出去）");
+    // 手上这份清单里列着的条目先别改：审查者读的是它发出的那一刻。清单里没列的照收。
+    if (made.todo.length > 0)
+      console.log("  这几条在结论落下之前先别改（审查者读的是发出那一刻）：" + made.todo.join("、"));
     nextLine(after);
   },
   // 出一份期审清单：与面板上按「开始期审」是同一套（lib/brief 的 planWhole 与写盘）。
@@ -100,19 +102,6 @@ const RUN = {
   // 宿主插件问这一句：只读，一行 JSON。没有活时印 {"kind":null}。
   due: (plan) => {
     console.log(JSON.stringify(plan.answer));
-  },
-
-  // 免审段封存：账本上留字说清凭什么不用审，然后指向下一步。
-  seal: (plan, ctx) => {
-    const after = transact(ctx.flags, () => ({
-      k: "segment.seal",
-      s: ctx.session.id,
-      segment: plan.segment,
-      why: plan.why,
-      by: "agent",
-    })).doc;
-    console.log("封存 · " + plan.segment + " · " + plan.why);
-    nextLine(after);
   },
 
   "period-pass": (plan, ctx) => {
@@ -148,7 +137,8 @@ const RUN = {
     removeScratch(plan.scratch);
     console.log("期审不合格 · " + ctx.session.id + " · 退回 " + plan.rework.join("、") + " · " + plan.why);
     for (const one of plan.findings) console.log("  发现 · " + one);
-    console.log("  被点名的段重新打开：那一段的条目保持交付，重判的是那一段");
+    // 段由活关不关自己算，期审说"不合格"不会把它重新打开：它作废的是那一段的结论。
+    console.log("  被点名的段：它原先的结论作废，条目仍算交付；要不要再审一段由执行者定");
   },
 
   // 撤回一份还没被回答的清单：这一段回到执行态。
@@ -184,7 +174,7 @@ const RUN = {
     const after = transact(ctx.flags, () => logged).doc;
     removeScratch(plan.scratch);
     redraw(after, ctx.session.id);
-    console.log("审查通过 · " + plan.segment + " · 交回给你判（段还开着，判决之后才关闭）");
+    console.log("审查通过 · " + plan.segment + " · 结论已落（段由活有没有着落自己关，§17.3）");
     console.log("  清单 " + plan.brief);
     for (const one of plan.gaveUp)
       console.log(

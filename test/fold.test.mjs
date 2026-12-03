@@ -227,20 +227,42 @@ test("a duplicate id is refused instead of shadowing the first one", () => {
   );
 });
 
-test("a sealed segment resists stray writes: only a rework reopens it", () => {
+test("a settled segment takes no second delivery of the same work, and a rework puts it back on the desk", () => {
   const base = [turn(1), add(2, "T1"), done(3, "T1"), judgePass(4, "S01.1")];
-  assert.throws(() => fold([...base, done(5, "T1")]), /已封存/);
-  assert.throws(() => fold([...base, judgePass(5, "S01.1")]), /已经封存/);
-  assert.throws(() => fold([...base, review(5, "S01.1", "fail")]), /已经封存/);
-  // ...unless it is the newest segment: a rework is how settled work reopens.
+  // 同一条活不能交两次，也不能判两次：这两条与段关不关无关。
+  assert.throws(() => fold([...base, done(5, "T1")]), /不在未做状态/);
+  assert.throws(() => fold([...base, judgePass(5, "S01.1")]), /已经判过了/);
+  // 关着的段照样能再审一次：审查是回头看的工具，它不锁段（D53）。
+  const again = fold([...base, review(5, "S01.1", "fail")]);
+  assert.equal(again.sessions[0].segments[0].reviewVerdict, "fail");
+  // 打回是唯一把已经算清的活放回桌面的路：条目回到未做，这一段跟着重新开着。
   const reopened = fold([...base, rework(5, "S01.1", ["T1"])]);
   assert.equal(reopened.sessions[0].segments[0].closedAt, null);
   assert.equal(reopened.sessions[0].tasks[0].status, "todo");
 });
 
-test("a rework cannot reopen an older segment while a newer one is open", () => {
-  const events = [turn(1), add(2, "T1"), done(3, "T1"), judgePass(4, "S01.1"), add(5, "T2")];
-  assert.throws(() => fold([...events, rework(6, "S01.1", ["T1"])]), /后面还有 S01\.2/);
+test("a segment closes when its last piece of work lands, and a rework opens it again", () => {
+  // 含义第 50 版起，段的开合是算出来的：最后一条活有了着落，它自己就关；
+  // 谁也不会握着一把"再开"的锁——打回一条活，那一段当场重新开着。
+  const now = (n, k, extra) => ({ v: 50, at: T(n), k, s: null, ...extra });
+  const events = [
+    now(0, "turn", { who: "user", words: "开工" }),
+    now(1, "task.add", { id: "T1", title: "一", criteria: "看：ok", source: null }),
+    now(2, "task.done", { id: "T1", evidence: "ok", by: "agent" }),
+  ];
+  const shut = fold(events).sessions[0];
+  assert.notEqual(shut.segments[0].closedAt, null, "只有一条活，它交了这一段的活就完了");
+  const again = fold([...events, now(3, "task.add", { id: "T2", title: "二", criteria: "看：ok", source: null })]).sessions[0];
+  assert.equal(again.tasks.find((one) => one.id === "T2").segment, "S01.2", "新活自己开一段，不落进已经算清的那段");
+  const back = fold([
+    ...events,
+    now(3, "task.add", { id: "T2", title: "二", criteria: "看：ok", source: null }),
+    now(4, "task.done", { id: "T2", evidence: "ok", by: "agent" }),
+    now(5, "review.log", { segment: "S01.1", by: "qa", verdict: "fail", brief: "b.md", results: [{ id: "T1", verdict: "unmet" }], rework: ["T1"], why: "不对" }),
+  ]).sessions[0];
+  assert.equal(back.tasks.find((one) => one.id === "T1").status, "todo");
+  assert.equal(back.segments[0].closedAt, null, "打回之后这一段重新开着");
+  assert.notEqual(back.segments[1].closedAt, null, "后一段自己有活算清，仍然关着");
 });
 
 test("a rework cannot reach a task that belongs to another segment", () => {

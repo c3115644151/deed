@@ -120,41 +120,29 @@ test("a flag one letter off is refused, and the nearest name is guessed", () => 
 // 签收那一刻把「讨论里什么都没留下」摆出来：不是拦，是让代价可见。
 test("signing says when a period kept no decision at all", () => {
   const cwd = workspace("sign-no-decide");
-  deed(cwd, "init", "--said", "开始", "--exempt", "docs/**");
+  deed(cwd, "init", "--said", "开始");
   addTask(cwd, "写文档", "读完能上手");
   deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" });
-  assert.equal(deed(cwd, "review", "--skip", "--why", "只改了文档").status, 0);
   assert.equal(deed(cwd, "sign", "--said", "可以").status, 0);
   const signed = deed(cwd, "sign", "--said", "再来一次");
   assert.equal(signed.status, 1, "这一期已经结束了");
   // 先看签收那一刻说了什么：一期一条决定都没记，它要说出来。
   const again = workspace("sign-no-decide-2");
-  deed(again, "init", "--said", "开始", "--exempt", "docs/**");
+  deed(again, "init", "--said", "开始");
   addTask(again, "写文档", "读完能上手");
   deliverTask(again, "T1", "写完了", { file: "docs/a.md" });
-  assert.equal(deed(again, "review", "--skip", "--why", "只改了文档").status, 0);
   const out = deed(again, "sign", "--said", "可以");
   assert.equal(out.status, 0, out.stderr);
   assert.match(out.stdout, /这一期一条决定都没记/, "空着的讨论要点名");
 });
 
-// 人在对话里答的那一下也该留在账上：判与签各一条，落款是 via:"ask" + 那句原话。
-// 通道分得开，读账本的人才分得清「人按的」与「程序跑的」。
-test("a judgement and a signature a person gave in the chat carry the words they said", () => {
+// 人在对话里答的那一下也该留在账上：签收一条，落款是 via:"ask" + 那句原话。
+// 通道分得开，读账本的人才分得清「人按的」与「程序跑的」。判决那一行退场了（§17.3）。
+test("a signature a person gave in the chat carries the words they said", () => {
   const cwd = workspace("ask-channel");
   deed(cwd, "init", "--said", "开始");
   addTask(cwd, "甲", "能跑");
   deliverTask(cwd, "T1", "跑：node --version", { file: "a.mjs" });
-  startReview(cwd, "S01.1");
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
-  const bare = deed(cwd, "judge", "S01.1");
-  assert.equal(bare.status, 1, "没有原话的判决记不下去");
-  assert.match(bare.stderr, /原话/);
-  assert.equal(deed(cwd, "judge", "S01.1", "--said", "可以，这段算过了").status, 0);
-  const pass = readEvents(cwd).filter((one) => one.k === "verdict.pass").at(-1);
-  assert.equal(pass.via, "ask");
-  assert.equal(pass.by, "user");
-  assert.equal(pass.words, "可以，这段算过了");
   assert.equal(deed(cwd, "sign", "--said", "这一期就到这").status, 0);
   const sign = readEvents(cwd).find((one) => one.k === "sign");
   assert.equal(sign.via, "ask");
@@ -162,26 +150,16 @@ test("a judgement and a signature a person gave in the chat carry the words they
   assert.equal(sign.forced ?? false, false);
 });
 
-test("a sealed segment with no reason written says what it is, without empty brackets", () => {
+// 旧账本里封存是另一种结局（第 50 版及以前）：它可能没写理由（早先的 CLI 不校验）。
+// 这样的行照读；签收时那句「没经过审查」只印段号，不补一对空括号。
+test("a legacy sealed segment with no reason written says what it is, without empty brackets", () => {
   const cwd = workspace("seal-why-blank");
-  deed(cwd, "init", "--said", "把文档写完", "--exempt", "docs/**");
+  deed(cwd, "init", "--said", "把文档写完");
   setGoal(cwd, "把文档写完");
   addTask(cwd, "写文档", "读完能上手");
   assert.equal(deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" }).status, 0);
-  assert.equal(deed(cwd, "review", "--skip", "--why", "只改了文档").status, 0);
-  growToThree(cwd);
-  const logDir = path.join(cwd, ".deed", "log");
-  const name = fs.readdirSync(logDir).find((one) => one.endsWith(".jsonl"));
-  const file = path.join(logDir, name);
-  const lines = fs.readFileSync(file, "utf8").split("\n").filter(Boolean);
-  const at = lines.findIndex((one) => JSON.parse(one).k === "segment.seal");
-  assert.notEqual(at, -1, "先得有一条封存可改");
-  const ev = JSON.parse(lines[at]);
-  delete ev.why;
-  lines[at] = JSON.stringify(ev);
-  fs.writeFileSync(file, lines.join("\n") + "\n");
-  assert.equal(startPeriodReview(cwd).status, 0, "期审清单出得来");
-  assert.equal(judged(cwd, "review", "--all", "--verdict", "pass").status, 0);
+  // 旧行：第 50 版的免审封存，理由那一格是空的。今天的写者已经不产生这一行。
+  writeLines(cwd, [{ v: 50, at: new Date().toISOString(), k: "segment.seal", s: "S01", segment: "S01.1", by: "agent" }]);
   const signed = signHere(cwd, "可以");
   assert.equal(signed.status, 0, signed.stderr);
   assert.match(signed.stdout, /没经过审查 · S01\.1/, "这一行照旧要露面");

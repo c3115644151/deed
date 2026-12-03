@@ -47,10 +47,10 @@ test("a piped turn keeps its own quotes and line breaks", () => {
 });
 
 
-// 「现在该谁审」：只读，回答清单在哪、交给哪个名字。
+// 「现在该谁审」：只读，回答清单在哪、交给哪个名字；清单在手上时报的是落结论那一步。
 test("the due query says what needs a reviewer, and never asks the person", () => {
   const cwd = workspace("review-due");
-  deed(cwd, "init", "--said", "开始", "--review", "core/**");
+  deed(cwd, "init", "--said", "开始");
   fs.mkdirSync(path.join(cwd, "core"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "core", "a.mjs"), "x\n");
   setGoal(cwd, "把这一件事做成");
@@ -78,14 +78,14 @@ test("the due query says what needs a reviewer, and never asks the person", () =
   assert.ok(fs.existsSync(path.join(cwd, then.guide)), "角色包也在盘上");
 
   assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
-  assert.deepEqual(due(cwd), { kind: null }, "审查通过之后在等人判：那不是审查者的活");
+  assert.deepEqual(due(cwd), { kind: null }, "审查通过之后在等人签收：那不是审查者的活");
 });
 
 
 // 审查没有门了：due 只说「这一段有可判的东西」，出不出清单由 agent 自己定。
 test("a segment with something to judge is reported, and nobody is forced to review it", () => {
   const cwd = workspace("review-due-exempt");
-  deed(cwd, "init", "--said", "开始", "--exempt", "docs/**");
+  deed(cwd, "init", "--said", "开始");
   setGoal(cwd, "把文档写完");
   addTask(cwd, "写文档", "读完能上手");
   deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" });
@@ -98,12 +98,11 @@ test("a segment with something to judge is reported, and nobody is forced to rev
 // 期审：各段都有结局之后才谈，且每次一个新名字。
 test("the period asks for a fresh reviewer, and only after every segment has an ending", () => {
   const cwd = workspace("review-due-period");
-  deed(cwd, "init", "--said", "开始", "--exempt", "docs/**");
+  deed(cwd, "init", "--said", "开始");
   setGoal(cwd, "把文档写完");
   addTask(cwd, "写文档", "读完能上手");
   deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" });
-  assert.equal(deed(cwd, "review", "--skip", "--why", "只改了文档").status, 0);
-  // 期审要三段起：先把这一期补到三段，才谈「这一期做成的样子」。
+  // 段由活自己关；期审要三段起：先把这一期补到三段，才谈「这一期做成的样子」。
   growToThree(cwd);
   const want = due(cwd);
   assert.equal(want.kind, "period", "三段之后：轮到这一期的样子");

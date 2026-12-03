@@ -2,7 +2,7 @@
 // 已经交付过的条目又勾上了，那是什么意思。这份文件只回答这一个问题：
 // 是清单在重印事实（照旧跳过），还是有人在试"再交一版"（那要看这一段冻没冻）。
 import { onTheSheet } from "../../core/facts/sheet.mjs";
-import { frozenUntilJudgement, underReview } from "../../core/policy/phrase/segment.mjs";
+import { underReview } from "../../core/policy/phrase/segment.mjs";
 import { refuse } from "./refusal.mjs";
 
 export const alreadyDelivered = (ctx, item, task) => {
@@ -15,8 +15,7 @@ export const alreadyDelivered = (ctx, item, task) => {
   const home = session.segments.find((seg) => seg.id === task.segment);
   // 冻结管的是"手上那份清单里列的条目"（core/fold.mjs 的 onTheSheet）：
   // 审查者正在读的那些字节不能在他眼下换掉，别的条目照收。
-  if (home && onTheSheet(session, task.segment, task.id))
-    refuse(home.verdict === "pass" ? frozenUntilJudgement(task.segment) : underReview(task.segment));
+  if (home && onTheSheet(session, task.segment, task.id)) refuse(underReview(task.segment));
   refuse(
     item.id + " 已经交付过" + (task.status === "accepted" ? "、也判过" : "") +
       "：要在这一条上再交一版，先把它取消勾选并写一行 理由：——撤回一条交付得说清为什么",

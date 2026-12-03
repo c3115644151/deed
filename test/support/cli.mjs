@@ -26,7 +26,7 @@ export const later = (cwd, ...args) =>
     child.stderr.on("data", (d) => (err += d));
     child.on("close", (status) => resolve({ status, stdout: out, stderr: err }));
   });
-// 签收与推翻结论只在面板上按：用例走同一个入口，只是不经过 HTTP。
+// 面板上的那几格：用例走同一个入口，只是不经过 HTTP。
 export const gate = (cwd, action) => {
   try {
     const result = applyGate(cwd, action);
@@ -39,22 +39,12 @@ export const gate = (cwd, action) => {
 // 出清单也一样：只在面板上按。用例走同一个入口（只是不经过 HTTP）。
 export const startReview = (cwd, segment) => gate(cwd, { action: "review-start", segment });
 export const startPeriodReview = (cwd) => gate(cwd, { action: "period-review" });
-// 审查通过之后要人判一次：用例里由这个助手把手上等判决的段都按过去（专门测这道闸的
-// 用例不经过它，直接用 gate）。
-export const judgeAll = (cwd) => {
-  const doc = fold(readEvents(cwd));
-  const waiting = doc.sessions.flatMap((one) => one.segments.filter((seg) => seg.closedAt === null && seg.verdict === "pass"));
-  for (const seg of waiting) {
-    const out = gate(cwd, { action: "judgement", segment: seg.id });
-    if (out.status !== 0) throw new Error("判决 " + seg.id + " 失败：" + out.stderr);
-  }
-  return waiting.length;
-};
+// 判决退场了（§17.3）：段由活自己关，不再有人要按那一下。
+// 这个助手留着只是为了让一批旧用例还能读到出口；它什么也不做。
+export const judgeAll = () => 0;
+// 还按旧名字直接按那一下的用例，走的是真入口——它现在会拒绝，并说清退场了。
 export const judgeHere = (cwd, segment) => gate(cwd, { action: "judgement", segment });
-export const signHere = (cwd, words, extra = {}) => {
-  judgeAll(cwd);
-  return gate(cwd, { action: "sign", words, ...extra });
-};
+export const signHere = (cwd, words, extra = {}) => gate(cwd, { action: "sign", words, ...extra });
 // 期审要求每一段都有结局：判决是那一步之前的事。
 export const judged = (cwd, ...args) => {
   judgeAll(cwd);
@@ -171,7 +161,7 @@ export const dropTask = (cwd, id, why) => {
 };
 
 
-// 期审要三段起：用它把手上这一期补到三段——每段一条、交付、判过、判决过。
+// 期审要三段起：用它把手上这一期补到三段——每段一条、交付（段自己关）、审一遍落个结论。
 // 期审问的是「这一期做成的样子」，一两段时那几段的结论已经回答过了。
 export const growToThree = (cwd) => {
   const doc = fold(readEvents(cwd));
@@ -188,7 +178,6 @@ export const growToThree = (cwd) => {
     const seg = fold(readEvents(cwd)).sessions.at(-1).segments.at(-1).id;
     startReview(cwd, seg);
     judged(cwd, "review", "--segment", seg, "--verdict", "pass", "--result-all", "met");
-    judgeHere(cwd, seg);
   }
 };
 export const setGoal = (cwd, text) => {

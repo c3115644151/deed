@@ -3,7 +3,7 @@
 //
 // The order inside a verb is the contract: fold it first, write it second. An
 // action that would make the ledger unreadable is refused before it lands, so a
-// single slip (done twice, judging a sealed segment) cannot brick the workspace.
+// single slip (done twice, a write into a closed segment) cannot brick the workspace.
 // Every verb that reads then writes holds the lock while it does both.
 
 

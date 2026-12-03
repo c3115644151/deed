@@ -14,7 +14,7 @@ export const deliver = (ctx, item, task) => {
   // 判过（accepted）的条目在清单里也是勾着的：它已经交过、也有人判过，
   // 再交一次既没有意义，也会撞上「已关闭的段不能再改」。
   // 但已经交付过的条目再勾一次不是在说"交过了"，而是在试"再交一版"——
-  // 那种尝试要看这一段冻没冻：冻着就当场拒（在审 / 等你判决），没冻就说清先撤回。
+  // 那种尝试要看这一段冻没冻：清单在审查者手上就当场拒，没冻就说清先撤回。
   if (task.status === "done" || task.status === "accepted") return alreadyDelivered(ctx, item, task);
   const { one, by, observed, earlierRun, changed, expectsOf } = ctx;
   const take = takingSegment(one);

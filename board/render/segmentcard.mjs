@@ -27,13 +27,13 @@ export function segmentBlock(session, segment, index, config, zone, anchors, gat
   // 从前它的第一条就是"不是收活段 → 等前面"，于是在判的段被说成"等前面"，
   // 而同一个段在"正在判"的面板其他地方又说成在判。
   const stage = stageOf(session, segment, config);
-  const here = stage === "taking" || stage === "judging" || stage === "waiting" || stage === "stale";
+  const here = stage === "taking" || stage === "judging";
+  // 手上那份清单还没人回答：这一段在判。判决那一层退场之后，一段不再等任何人点头——
+  // 关了没有由 reviewState 的另一句说（判过/要重审/免审）。
   const stamp =
     stage === "judging" ? tag("grit", STAGE.judging) :
-    stage === "waiting" ? tag("pass", "判过") :
-    stage === "stale" ? tag("grit", STAGE.stale) :
+    stage === "taking" ? tag("grit", STAGE.taking) :
     stage === "queued" ? tag("quiet", STAGE.queued) :
-    stage === "sealed" ? tag("quiet", "免审") :
     segment.verdict === "rework" ? tag("fail", "打回") : tag(state === "pass" ? "quiet" : "grit", STAMP[state] ?? "要审");
   const tasks = byOrder(session.tasks.filter((task) => task.segment === segment.id));
   return (

@@ -2,26 +2,26 @@
 //
 // 一处定义，几处只印：同一个段在卡片上叫"在判"、在状态屏叫"清单发出去、等结论"，
 // 读的人以为说的是两件事。它只回答"此刻"，不回答"往里放活的那一节"（那是 takingSegment）。
-import { awaitingJudgement, awaitingVerdict } from "../facts/review.mjs";
+import { awaitingVerdict } from "../facts/review.mjs";
 import { landingOf } from "../facts/segment.mjs";
+import { tasksIn } from "./task.mjs";
+
+const hasTodo = (session, segment) => tasksIn(session, segment).some((one) => one.status === "todo");
 import { wanted } from "./review/wanted.mjs";
 
 export const STAGE = {
   closed: "已关闭",
   judging: "在判",
-  waiting: "等判决",
   queued: "等前面",
   // 「要不要审」不再是这一格的问题：审查是可选的，段只被它自己的活挡住。
   judgeable: "有结论可判",
   taking: "收活",
 };
 
-// 手上有一份清单、或者结论已经交回给人判：这两句说的是「此刻在等谁」，不在这一格以外判。
-const waitingOn = (session, segment) => {
-  if (awaitingVerdict(session, segment)) return "judging";
-  if (!awaitingJudgement(session, segment)) return null;
-  return "waiting";
-};
+// 手上有一份清单：这一句说的是「此刻在等谁」，不在这一格以外判。
+// 结论落下之后段不再等谁——它由活有没有着落自己关（§17.3）。
+const waitingOn = (session, segment) =>
+  awaitingVerdict(session, segment) ? "judging" : null;
 
 
 // 收活的那一段是「新活会落进去的那一节」，与 facts 的落点同一个判断：
@@ -33,6 +33,11 @@ const landingStage = (session, segment) => {
 
 export const stageOf = (session, segment, config) => {
   if (segment.closedAt !== null) return "closed";
-  const asked = waitingOn(session, segment) ?? wanted(session, segment, config);
-  return asked ?? landingStage(session, segment);
+  const asked = waitingOn(session, segment);
+  if (asked) return asked;
+  // 还有没交的活：这一段在收活——新活就落在这里，比"有结论可判"更该先说。
+  // 手上没事可做了，才把"审查是可选的"那一句说出来。
+  const land = landingStage(session, segment);
+  if (hasTodo(session, segment)) return land;
+  return wanted(session, segment, config) ?? land;
 };

@@ -1,4 +1,4 @@
-// facts/review-state.mjs：一份审查结论（review.log 那一行、判决那一行）被作废的痕迹只从这里改。
+// facts/review-state.mjs：一份审查结论（review.log 那一行）被作废的痕迹只从这里改。
 // 作废不是删除：账本里的行留着，只是不再算数——所以这些痕迹本身就是事实。
 
 export const voidIt = (review, at, by, why) => {

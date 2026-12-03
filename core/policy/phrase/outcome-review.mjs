@@ -20,7 +20,7 @@ const resultsOf = (row) => {
 };
 
 export const reviewOutcome = (row) => [
-  "审查结论 · " + scopeOf(row) + (row.verdict === "pass" ? " · 通过 · 待判决" : " · 不合格") +
+  "审查结论 · " + scopeOf(row) + (row.verdict === "pass" ? " · 通过" : " · 不合格") +
     (row.verdict !== "pass" && (row.rework ?? []).length > 0 ? " · 点名 " + row.rework.join(" ") : ""),
   ...(row.why ? ["  为什么：" + clip(row.why, 600)] : []),
   ...resultsOf(row),

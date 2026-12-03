@@ -9,7 +9,6 @@
 | `adapters/dsh/prompt.mjs` | adapters/dsh/prompt：要交给审查者的那几行字，以及 --due 答案里那三个小问题的读法。 |
 | `adapters/dsh/spawn.mjs` | adapters/dsh/spawn：起一个审查者。三个构建的 API 名字不一样，这里按能力挑，挑不到就换下一个。 |
 | `adapters/dsh/verdicts.mjs` | （没有首句：补一句它回答什么） |
-| `board/gate/judgement.mjs` | board/gate/judgement：面板上判决那一下——审查通过之后由人按的那一格。 |
 | `board/gate/period-review.mjs` | board/gate/period-review：面板上「整期审」那一下——出一份期审清单。 |
 | `board/gate/review-start.mjs` | board/gate/review-start：面板上「开始审查」那一下——出一份段审清单。 |
 | `board/gate/shared.mjs` | board/gate/shared：六个闸共用的四件小事——重放、认期、递清单、拒人。 |
@@ -50,6 +49,7 @@
 | `cli/panel.mjs` | （没有首句：补一句它回答什么） |
 | `cli/pins.mjs` | 一条交付指着哪些路径：它碰过的那些、此刻还是普通文件的。 |
 | `cli/plan.mjs` | plan: the one file both sides edit. A person or an agent reads the draft, |
+| `cli/project/shape.mjs` | cli/project/shape：项目声明里那三格的写法——分层、子路径的类、项目区。 |
 | `cli/review/period-answer.mjs` | cli/review/period-answer.mjs |
 | `cli/review/period-sheet.mjs` | cli/review/period-sheet.mjs |
 | `cli/review/period.mjs` | cli/review/period.mjs |
@@ -57,7 +57,6 @@
 | `cli/review/refusal.mjs` | cli/review/refusal.mjs |
 | `cli/review/results.mjs` | cli/review/results.mjs |
 | `cli/review/route.mjs` | cli/review/route.mjs |
-| `cli/review/seal.mjs` | cli/review/seal.mjs |
 | `cli/review/segment-answer.mjs` | cli/review/segment-answer.mjs |
 | `cli/review/segment-door.mjs` | cli/review/segment-door.mjs |
 | `cli/review/segment-sheet.mjs` | cli/review/segment-sheet.mjs |
@@ -100,7 +99,6 @@
 | `cli/verbs/decide.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/diff.mjs` | cli/verbs/diff.mjs：一条任务到底动了什么——逐行，从 git 现取。 |
 | `cli/verbs/init.mjs` | （没有首句：补一句它回答什么） |
-| `cli/verbs/judge.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/map.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/panel.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/plan.mjs` | （没有首句：补一句它回答什么） |
@@ -134,11 +132,11 @@
 | `core/events/legacy.mjs` | events/legacy：只读。旧账本里还有这几种行，命令面已经不再产生它们。 |
 | `core/events/project.mjs` | events/project：工作区被声明成项目这一行的形状。 |
 | `core/events/review-brief.mjs` | events/review-brief: 清单交出去——谁看、看哪一段、看的是哪一份；以及撤回来。 |
-| `core/events/review-decision.mjs` | events/review-decision: 用户按下的判决——放行一段；以及第 22 版起不再收的推翻。 |
+| `core/events/review-decision.mjs` | events/review-decision: 判决与推翻都只读——判决第 51 版起不再收（§17.3），推翻第 22 版起就不再收。 |
 | `core/events/review-log.mjs` | events/review-log: 结论这一行本身——看的是哪一段、谁判的、判成什么、对着哪份清单。 |
 | `core/events/review-rebut.mjs` | events/review-rebut: 执行者对着一条判定说清「为什么我是这样做的」。 |
 | `core/events/review-results.mjs` | events/review-results: 一份结论按条落下的判定——每条标准一判、重做要点的放弃理由。 |
-| `core/events/segment.mjs` | events/segment: 段的开与关，以及旧账本里 judge.* 那两种结局。 |
+| `core/events/segment.mjs` | events/segment: 段的排与开；judge.* 那两种结局只为旧账本留着——第 51 版起写者被拒（§17.3）。 |
 | `core/events/session.mjs` | events/session: 一期怎么开、怎么结束；项目声明与审查设置的改动也在这里。 |
 | `core/events/shape.mjs` | events/shape: 事件行的形状——含义版本表、写者版本、校验用的小工具。 |
 | `core/events/talk.mjs` | events/talk: 谁说了什么。turn 是人开口的那一轮，reply 是我这一侧的原话，point 是从原文里挑出来的要点。 |
@@ -155,13 +153,13 @@
 | `core/facts/errors.mjs` | facts/errors: 重放遇到「这一行会让文档变成不可能的样子」时，唯一的那一句「不许」。 |
 | `core/facts/lookup.mjs` | facts/lookup: 按号取一条，取不到就说清哪一刻没有——两种条目共用这一处， |
 | `core/facts/paths.mjs` | facts/paths: 路径与通配符的比较——把"这一条改动落在要不要审的路径上"变成一次干净的匹配。 |
-| `core/facts/review-state.mjs` | facts/review-state.mjs：一份审查结论（review.log 那一行、判决那一行）被作废的痕迹只从这里改。 |
-| `core/facts/review.mjs` | facts/review: 一次审查此刻"在等谁"——清单交出去了在等结论，结论落下了在等判决。 |
-| `core/facts/segment-state.mjs` | facts/segment-state.mjs：一段的状态只从这里改。 |
-| `core/facts/segment.mjs` | facts/segment: 段的事实——哪一段在收活、哪一段在等判决、这一段还收不收新条目。 |
+| `core/facts/review-state.mjs` | facts/review-state.mjs：一份审查结论（review.log 那一行）被作废的痕迹只从这里改。 |
+| `core/facts/review.mjs` | facts/review: 一次审查此刻"在等谁"——清单交出去了在等结论。结论落下之后不锁任何东西。 |
+| `core/facts/segment-state.mjs` | facts/segment-state.mjs：一段的结论与判决只从这里改。 |
+| `core/facts/segment.mjs` | facts/segment: 段的事实——哪一段在收活、这一段还收不收新条目、活都着落了没有。 |
 | `core/facts/session-state.mjs` | facts/session-state.mjs：一期的目的、标题、结束与签收只从这里改。 |
 | `core/facts/session.mjs` | facts/session: 一期（session）里的事实——谁开了它、它的原文、它手上有什么。 |
-| `core/facts/sheet.mjs` | facts/sheet: 这一条在不在当前那份清单上——在审的那份、或等判决的那份。 |
+| `core/facts/sheet.mjs` | facts/sheet: 这一条在不在当前那份清单上——在审的那一份。 |
 | `core/facts/task-state.mjs` | facts/task-state.mjs：一条条目的状态只从这里改。 |
 | `core/facts/task.mjs` | facts/task: 条目（task）的事实——它在哪一段、动过没有、上一次判定是什么。 |
 | `core/facts/topic-state.mjs` | facts/topic-state.mjs：议题与要点的状态只从这里改。 |
@@ -171,9 +169,8 @@
 | `core/policy/gate/queued.mjs` | policy/gate/queued：清单预排的段只记条目——前面那段判过、关闭之后它才接过活。 |
 | `core/policy/gate/write.mjs` | policy/gate/write：一行要进账本之前，先过这扇门。 |
 | `core/policy/gates.mjs` | policy/gates：人该在哪儿出手——哪一格开着、为什么关着。 |
-| `core/policy/gates/judgement.mjs` | policy/gates/judgement：判决这一格——审查通过了，这一段交回给人判过不过。 |
 | `core/policy/gates/period.mjs` | policy/gates/period：期审这一格——各段都关了、没有未做与未判，才谈这一期做成的样子。 |
-| `core/policy/gates/review.mjs` | policy/gates/review：开始审查这一格——收活的那一段有新改动、没人在判，才由人按下。 |
+| `core/policy/gates/review.mjs` | policy/gates/review：开始审查这一格——有一段有可判的东西、手上没有一份在判，才由人按下。 |
 | `core/policy/gates/shared.mjs` | policy/gates/shared：这一层共用的两件小事——哪一期、这一期叫什么。 |
 | `core/policy/gates/sign.mjs` | policy/gates/sign：签收这一格——这一期该结的都结了，才轮到人说那句话。 |
 | `core/policy/period.mjs` | policy/period: 期审——这一期做成的样子该不该判、判过之后还成不成立。 |
@@ -184,12 +181,12 @@
 | `core/policy/phrase/outcome.mjs` | policy/phrase/outcome：一条已经落进账本的结论，该怎么说给作者听。 |
 | `core/policy/phrase/period.mjs` | policy/phrase/period: 期审的四句——落期审结论、重新开始期审、结清点名的那几段、开始期审。 |
 | `core/policy/phrase/review.mjs` | policy/phrase/review: 段审那几句——清单在身上、还没有结论、清单旧了要另出一份。 |
-| `core/policy/phrase/segment.mjs` | policy/phrase/segment: 段上那几句人话——判决、签收、交付、补文件、免审封存。 |
+| `core/policy/phrase/segment.mjs` | policy/phrase/segment: 段上那几句人话——签收、交付、补文件、在审。 |
 | `core/policy/phrase/start.mjs` | policy/phrase/start: 还没有会话 / 还没有段。两句都是「先写进账本」，不是「先想清楚」。 |
 | `core/policy/review/brief.mjs` | policy/review/brief: 审查者手上那份清单是哪一份、还新不新鲜。 |
 | `core/policy/review/drift.mjs` | policy/review/drift: 账本里的审查设置与磁盘上写的是不是同一回事。 |
 | `core/policy/review/due-period.mjs` | policy/review/due-period: 期审该不该开始、手上有没有一份没人回答的期审清单。 |
-| `core/policy/review/due-segment.mjs` | policy/review/due-segment: 段审该不该开始——能不能出清单只问 sheet-now 一处。 |
+| `core/policy/review/due-segment.mjs` | policy/review/due-segment: 段审该不该开始——手上那份还没人回答就先落它，否则问 target 该审哪一段， |
 | `core/policy/review/due-sheet.mjs` | policy/review/due-sheet: 这一段的清单发不发——手上那份还算数就落结论，否则另出一份。 |
 | `core/policy/review/due.mjs` | policy/review/due: 「现在该谁审、清单在哪」。宿主插件拿这一句决定起不起一个审查者， |
 | `core/policy/review/gate.mjs` | policy/review/gate: 这一段该不该审、此刻有没有可判的东西。审查能不能开始只有这里说得算。 |
@@ -198,20 +195,21 @@
 | `core/policy/review/shape.mjs` | policy/review/shape：一份结论的逐条判定立不立得住——只回答这一个问题。 |
 | `core/policy/review/sheet-now.mjs` | policy/review/sheet-now: 这一段此刻能不能出一份新清单。 |
 | `core/policy/review/standing.mjs` | policy/review/standing: 审查对这一段此刻的全部事实，一次算清。 |
-| `core/policy/review/stands.mjs` | policy/review/stands: 这句结论能不能拿来判决。 |
+| `core/policy/review/stands.mjs` | policy/review/stands: 这句结论能不能拿来给这一段落结论。 |
 | `core/policy/review/state.mjs` | policy/review/state: 这一段现在处于哪种审查状态——结论在案、缺了、免审、没有可判的。 |
+| `core/policy/review/target.mjs` | policy/review/target: 现在该审哪一段。 |
+| `core/policy/review/unjudged.mjs` | policy/review/unjudged: 这一段有哪几条交付还没被任何一份在案结论判过。 |
 | `core/policy/review/verdict.mjs` | policy/review/verdict: 这一段在案的结论是哪一份。被作废的不算，被后一份顶掉的也不算。 |
 | `core/policy/review/wanted.mjs` | review/wanted: 这一段此刻在等什么——能不能判、还差什么（§17.3）。 |
 | `core/policy/segment.mjs` | policy/segment: 段的推进——哪一段收活、哪一段在等、还能不能再收新条目。 |
 | `core/policy/session.mjs` | policy/session: 谁在推进、这一期是什么形态、目的与压力数。 |
 | `core/policy/sign/blockers.mjs` | policy/sign/blockers: 签收这一下被哪几句话挡住。每一句由它自己那一格说，这里只按顺序排。 |
 | `core/policy/sign/debt.mjs` | policy/sign/debt: 欠着但不当门的那几条——人看得见，系统不替人决定怎么处置。 |
-| `core/policy/sign/exempt.mjs` | policy/sign/exempt: 没经过审查就结束的段：签收时要把它们摆出来，别让"免审"变成没人知道。 |
+| `core/policy/sign/exempt.mjs` | policy/sign/exempt: 没经过审查就结束的段。签收时要把它们摆出来，别让「跳过审查」变成没人知道。 |
 | `core/policy/sign/notes.mjs` | policy/sign/notes：签收那一刻要说出来的几句话——不是拦，是让「这一次签收放过了什么」在眼前。 |
 | `core/policy/sign/open-stop.mjs` | policy/sign/open-stop: 手上还开着的那一段为什么还不能封。 |
 | `core/policy/sign/period-stop.mjs` | policy/sign/period-stop: 段都关了还不算这一期过完——要有人判「这一期做成的样子」。签收压在期审后面。 |
 | `core/policy/sign/pin-stop.mjs` | policy/sign/pin-stop：这一步已经撤掉。 |
-| `core/policy/sign/seal.mjs` | policy/sign/seal: 免审段要人封一次，理由写在账本里；但它不能顶替审查结论：要审的段封不了。 |
 | `core/policy/sign/topic-stop.mjs` | policy/sign/topic-stop: 讨论域还等你按的那几下——议题没出口就不该变成任务。 |
 | `core/policy/sign/work-stop.mjs` | policy/sign/work-stop: 开着的段之外还欠着的活——那是段级视角看不见的；段里的由这一段自己说。 |
 | `core/policy/stage.mjs` | policy/stage: 这一段此刻是什么样——面板卡片、状态屏、清单上那句"还没轮到"，都从这里取。 |
@@ -222,13 +220,12 @@
 | `core/policy/step/fail-closed.mjs` | policy/step/fail-closed: 没有压着的条目了——旧账本没点名 / 点名的放弃了 / 已经重新交付。 |
 | `core/policy/step/fail-stuck.mjs` | policy/step/fail-stuck: 不合格压着还没重新交付的条目。延后不是放弃：说"先重新交付"才是实话。 |
 | `core/policy/step/fail.mjs` | policy/step/fail: 不合格还在案——先看有没有压着的条目，再看清单，最后看账本上还有什么可结。 |
-| `core/policy/step/judgement.mjs` | policy/step/judgement: 审查通过只把这一段交回来：此刻轮到人判，它不是签收，也不是再审。 |
 | `core/policy/step/missing.mjs` | policy/step/missing: 这一段还没有结论。清单在身上就落它，不在就等人按「开始审查」。 |
 | `core/policy/step/named.mjs` | policy/step/named: 不合格点名的条目——按 id 从账本里找回那几条（找不到的就不是这一期的事）。 |
 | `core/policy/step/opening.mjs` | policy/step/opening: 还没有段——范围说完就在清单里写第一条任务，段跟着条目开出来。 |
 | `core/policy/step/period.mjs` | policy/step/period: 段都关了——还没人判这一期做成的样子时，下一步是期审，不是签收。 |
 | `core/policy/step/pin.mjs` | policy/step/pin：这一步已经撤掉。 |
-| `core/policy/step/review.mjs` | policy/step/review: 段审这一段该轮到谁——清单在身上、等清单、还是免审封存。 |
+| `core/policy/step/review.mjs` | policy/step/review: 段审这一段该轮到谁——清单在审查者手上，还是该出一份新的。 |
 | `core/policy/step/sign.mjs` | policy/step/sign: 段都关了——下一步把话交给签收的人；拦住他的是哪几句由 sign/ 说。 |
 | `core/policy/task.mjs` | policy/task: 条目的查询与排序——这一期有哪些、各在什么状态、上一次交给了什么。 |
 | `core/replay/index.mjs` | replay: 把账本里的一行变成"文档现在是什么"。 |
@@ -242,6 +239,7 @@
 | `core/replay/reducers/talk.mjs` | talk 域：谁说了什么。原文两半（人说的 turn / 我说的 reply），以及从原文里挑出来的要点。 |
 | `core/replay/reducers/topic-confirm.mjs` | topic 域（两次确认）：人先按成立（正文成文），再按出口（锁定之后才能变成条目）。 |
 | `core/replay/reducers/topic-create.mjs` | topic 域（创建）：改正文或新建议题——议题号、替换哪一份正文、统合哪些要点。 |
+| `core/replay/reducers/undo.mjs` | work 域（三）：撤回。一条活从「做完了」回到桌面——撤一条交付、撤一条放弃/延后、 |
 | `core/replay/reducers/verdict.mjs` | review 域（二）：结论落下与被推翻。清单的发出与撤回在 brief.mjs。 |
 | `core/replay/reducers/work-carry.mjs` | replay/work/carry: 把没做完的条目改到下一段——以及把它拿回来。 |
 | `core/replay/reducers/work.mjs` | work 域（一）：条目怎么立、怎么改说法、怎么在段之间挪。 |

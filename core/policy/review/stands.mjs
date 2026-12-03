@@ -1,4 +1,4 @@
-// policy/review/stands: 这句结论能不能拿来判决。
+// policy/review/stands: 这句结论能不能拿来给这一段落结论。
 // 它只问「它那份清单上的条目都判过了没有」——清单是一份固定的卷子：
 // 清单之外新加的条目不在这次判定里，不该把已经落下的结论顶掉。
 // 也不问「之后文件动过没有」：文件一直在变，每个任务都会被下一个任务的改动弄旧，
@@ -12,7 +12,7 @@ export const verdictStands = (session, segment) => {
   if (!segment || segment.verdict !== "pass") return false;
   const review = reviewOf(session, segment);
   if (!review) return false;
-  // 还有没交付的条目：这一段还没做完，判决不该落（pass 说的是"这一段做成这样就够了"）。
+  // 还有没交付的条目：这一段还没做完，结论不该落（pass 说的是"这一段做成这样就够了"）。
   if (tasksIn(session, segment).some((one) => one.status === "todo")) return false;
   // 这份结论回答的是哪份清单：清单记了它要判哪几条（含义第 36 版起）；没记的老清单当整段。
   const handed = review.brief

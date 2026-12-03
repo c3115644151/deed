@@ -3,9 +3,8 @@
 // 它管的是「手上那份清单里列的条目」：审查者正在读的字节不许在他眼下换掉，
 // 别的条目照收（它们进的是下一份清单）。三句话本身在 policy/phrase/segment；这里只决定用哪一句。
 //
-// 从前「等你判决」也冻：那时段的结论已经落了，冻的是那份清单上的字节。
-// 现在不冻了——按 D11，通过之后追加的活仍落在这一段，只是它们要再走一次审查；
-// 判决的前提因此多一问（见 gates/judgement.mjs），不靠冻来挡。
+// 结论落下之后不再冻：审查是回头看的工具，它不锁段——通过之后追加的活仍落在这一段，
+// 只是它们还没被任何一份结论判过，下一份清单只判它们（policy/review/unjudged.mjs）。
 import { noway } from "../../facts/errors.mjs";
 import { currentSession, sessionById } from "../session.mjs";
 import { queuedRefusal } from "./queued.mjs";

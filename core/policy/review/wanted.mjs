@@ -6,6 +6,5 @@ import { standing } from "./standing.mjs";
 
 export const wanted = (session, segment, config) => {
   const one = standing(config, session, segment);
-  if (!one.needed) return null;
   return one.judgeable ? "judgeable" : null;
 };

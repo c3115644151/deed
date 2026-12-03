@@ -4,7 +4,7 @@ import { nextAction } from "../../core/policy/step.mjs";
 import { configDrift } from "../../core/policy/review/drift.mjs";
 import { DEFAULT_CONFIG, changedPaths, ensureDirs, readConfigFile, writeConfig, writeSnapshot } from "../../lib/store.mjs";
 import { BLOCK as AGENTS_BLOCK } from "../../lib/words.mjs";
-import { ROOT, sameJson, parse, load, transact, fail, split, show, optionalBlock } from "../session.mjs";
+import { ROOT, sameJson, parse, load, transact, fail, optionalBlock } from "../session.mjs";
 import { neighborLines } from "../init/neighbors.mjs";
 import { ensureGit } from "../init/git.mjs";
 
@@ -31,30 +31,24 @@ export default function init(argv) {
       if (drift.length > 0)
         console.log("  注意：磁盘上的审查设置和账本不一致（" + drift.map((one) => one.key).join("、") + "）；规则只认账本，deed state 也会提这一句报出来。");
       console.log("  要收下磁盘上的值：deed init --force --why \"为什么改\"");
-      console.log("  要改审查设置：deed init --force --review \"…\" --exempt \"…\" --why \"为什么改\"（改动会记进账本）");
+      console.log("  要改审查设置：deed init --force --port 7317 --why \"为什么改\"（改动会记进账本）");
       for (const line of optionalBlock(ledger ?? disk ?? DEFAULT_CONFIG)) console.log(line);
       return;
     }
     // 这一次没写的开关，就还是工作区原来那个：--force 不许悄悄清掉审查设置或门。
     // 值从磁盘上的草稿、账本、默认值里依次取。
     const base = disk ?? ledger;
+    // 「哪些路径必须审」这一条声明已经撤掉（§17.4）：审查没有门，声明没有读者。
+    // 旧账本里 config.change 的 review 格照读，只是不再有新的。
     const config = {
-      review: {
-        required: split(flags.review ?? (base?.review?.required ?? DEFAULT_CONFIG.review.required).join(",")),
-        exempt: split(flags.exempt ?? (base?.review?.exempt ?? DEFAULT_CONFIG.review.exempt).join(",")),
-      },
       gates: base?.gates ?? DEFAULT_CONFIG.gates,
       board: { port: Number(flags.port ?? base?.board?.port ?? DEFAULT_CONFIG.board.port) },
     };
-    // 空审查设置不是"没配置"：它的意思是"任何改动都要审"。deed 不替你猜目录名，
-    // 所以第一次 init 之后要说清楚这层意思是哪来的、要免审该怎么声明。
-    if (config.review.required.length === 0 && config.review.exempt.length === 0)
-      console.log("  审查设置是空的：任何改动都要审。要免审就声明你自己项目的路径：deed init --force --review \"…\" --exempt \"…\" --why \"为什么\"");
     if (!Number.isInteger(config.board.port) || config.board.port < 0 || config.board.port > 65535)
       fail("端口要写成 0–65535 的整数：" + String(flags.port) + "；例如 --port 7317");
     // A ledger with no threshold yet has nothing to compare against: the first
     // init records the baseline, and every change after it has to say why.
-    for (const key of ["review", "gates", "board"]) {
+    for (const key of ["gates", "board"]) {
       const from = ledger?.[key] ?? null;
       const to = config[key];
       if (sameJson(from, to)) continue;
@@ -82,8 +76,7 @@ export default function init(argv) {
     // 执行层从「能不能拍出检查点」开始：没有仓库就没有范围（§17.1）。
     if (repo.note) console.log("  " + repo.note);
     console.log("deed: 建好 " + path.relative(ROOT, p.dir) + "/（账本、审查清单、配置）");
-    console.log("  要审的路径：" + show(config.review.required));
-    console.log("  免审的路径：" + show(config.review.exempt));
+
     const said = flags.said ?? words.join(" ");
     if (said) {
       const { doc } = transact(flags, () => ({ k: "turn", s: null, who: flags.who ?? "user", said }));

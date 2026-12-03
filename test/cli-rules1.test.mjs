@@ -23,10 +23,11 @@ test("init binds the workspace and records the first turn", () => {
   const first = deed(cwd, "init", "--said", "开始");
   assert.equal(first.status, 0);
   const config = JSON.parse(fs.readFileSync(path.join(cwd, ".deed", "config.json"), "utf8"));
-  // 审查设置不替工作区猜目录：空着的意思就是"任何改动都要审"，要免审由工作区自己声明。
-  assert.deepEqual(config.review, { required: [], exempt: [] });
-  assert.match(first.stdout, /审查设置是空的：任何改动都要审/);
-  assert.deepEqual(kinds(cwd), ["config.change", "config.change", "config.change", "turn"], "审查设置的基线也落在账本里");
+  // 「哪些路径必须审」这一条声明撤掉了（§17.4）：审查没有门之后它没有读者。
+  // 账本里留下的是门与端口两格，加上第一轮。
+  assert.equal(config.review, undefined, "不再往配置里写审查路径");
+  assert.deepEqual(config.gates, { commit: [], check: [] });
+  assert.deepEqual(kinds(cwd), ["config.change", "config.change", "turn"], "审查设置的基线也落在账本里");
 });
 
 
@@ -77,8 +78,7 @@ test("a period with fewer than three segments signs without a period judgement",
   assert.equal(readEvents(cwd).filter((one) => one.k === "review.brief").length, 0, "被拒的一个字都不写");
   startReview(cwd, "S01.1");
   assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
-  assert.match(deed(cwd, "state").stdout, /下一步 · user · 判决/, "审查通过之后轮到你判这一段");
-  assert.equal(judgeHere(cwd, "S01.1").status, 0);
+  assert.match(deed(cwd, "state").stdout, /下一步 · user · 签收/, "审查通过、活都有着落：这一段自己关了，下一步是签收");
 
   // 补到三段：这时才谈「这一期做成的样子」。
   for (const [title, id, seg] of [["乙", "T2", "S01.2"], ["丙", "T3", "S01.3"]]) {
@@ -87,7 +87,6 @@ test("a period with fewer than three segments signs without a period judgement",
     assert.equal(deliverTask(cwd, id, "写完了", { file: "core/" + seg + ".mjs" }).status, 0);
     assert.equal(startReview(cwd, seg).status, 0);
     assert.equal(deed(cwd, "review", "--segment", seg, "--verdict", "pass", "--result-all", "met").status, 0);
-    assert.equal(judgeHere(cwd, seg).status, 0);
   }
   assert.match(deed(cwd, "state").stdout, /下一步 · agent · 开始期审/, "三段之后轮到这一期做成的样子（agent 自己出清单）");
   assert.match(deed(cwd, "state").stdout, /deed review --all/u, "期审有它自己的命令");
@@ -113,11 +112,10 @@ test("a turn cannot record a did it never wrote", () => {
 
 test("a closed period cannot be written into, and no verb invents a new one", () => {
   const cwd = workspace("closed");
-  deed(cwd, "init", "--said", "开始", "--exempt", "docs/**");
+  deed(cwd, "init", "--said", "开始");
   addTask(cwd, "写文档", "读完能上手");
-  // 交付落在免审路径上，这一段才封得掉（审查设置只 exempt docs/**）。
+  // 交付之后活都有着落，这一段自己关上——审查是可选的，跳过不用写理由。
   assert.equal(deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" }).status, 0);
-  assert.equal(deed(cwd, "review", "--skip", "--why", "只改了文档").status, 0);
   growToThree(cwd);
   assert.equal(startPeriodReview(cwd).status, 0, "三段起：期审清单出得来");
   assert.equal(judged(cwd, "review", "--all", "--verdict", "pass").status, 0);
@@ -146,23 +144,18 @@ test("the file on disk is a mirror: judgments read the threshold out of the ledg
   assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
   const configFile = path.join(cwd, ".deed", "config.json");
   const config = JSON.parse(fs.readFileSync(configFile, "utf8"));
-  config.review.required = [];
-  config.review.exempt = ["**"];
+  config.board.port = 7318;
   fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
   addTask(cwd, "改重放", "同账本同文档", "--files", "core/fold.mjs");
   deliverTask(cwd, "T1", "node --test");
   // 改文件不改变规则：板子上那句「文件与账本不一致」是这一条唯一的说法。
-  const skipped = deed(cwd, "review", "--skip", "--why", "只改了文档");
-  assert.equal(skipped.status, 0, "封存不问要不要审（审查可选）");
   assert.match(deed(cwd, "state").stdout, /审查设置 文件与账本不一致/, "文件与账本不一致由 state 说出来");
-  assert.equal(deed(cwd, "init", "--force", "--why", "全部免审，只留文档").status, 0);
+  assert.equal(deed(cwd, "init", "--force", "--why", "换个端口").status, 0);
   assert.doesNotMatch(deed(cwd, "state").stdout, /审查设置 文件与账本不一致/, "收进账本之后文件与账本一致");
   const last = readEvents(cwd).filter((one) => one.k === "config.change").at(-1);
-  assert.equal(last.key, "review");
-  assert.equal(last.why, "全部免审，只留文档");
-  assert.deepEqual(last.to.required, [], "账本记的是改成什么样");
-  assert.deepEqual(last.to.exempt, ["**"]);
-  assert.equal(deed(cwd, "review", "--skip", "--why", "再封一次").status, 1, "段已经封过：再封被拒，不是因为设置");
+  assert.equal(last.key, "board");
+  assert.equal(last.why, "换个端口");
+  assert.equal(last.to.port, 7318, "账本记的是改成什么样");
 });
 
 

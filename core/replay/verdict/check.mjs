@@ -5,14 +5,12 @@ import { noway } from "../../facts/errors.mjs";
 import { segmentById } from "../../facts/segment.mjs";
 import { taskOf } from "../../facts/task.mjs";
 import { checkResults } from "./results.mjs";
-import { sealedVerdict, undelivered } from "../../policy/review/shape.mjs";
+import { undelivered } from "../../policy/review/shape.mjs";
 
 export function checkVerdict(session, ev, meaning) {
         // 它看的是这一期全部任务；它通过时所有还没封的段一起封。
         const scope = ev.scope === "session" ? "session" : "segment";
         const segment = scope === "session" ? null : segmentById(session, ev.segment);
-        const shut = sealedVerdict({ segment });
-        if (!shut.ok) noway(shut.why, shut.code);
         const subject = segment ? `段 ${segment.id}` : `这一期 ${session.id}`;
         const inScope = segment ? session.tasks.filter((one) => one.segment === segment.id) : session.tasks;
         // 结论回答的是它那份清单："卷子上列出的条目都交完了"就够。

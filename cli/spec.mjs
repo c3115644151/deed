@@ -4,11 +4,11 @@
 // usage 是给人看的那几行，按 HELP 原来的样子抄下来——帮助不再另写一份，从这里出。
 export const SPEC = {
   init: {
-    flags: ["print-agents", "force", "said", "review", "exempt", "port", "why"],
+    flags: ["print-agents", "force", "said", "port", "why"],
     booleans: ["print-agents", "force"],
     usage: [
       'deed init --print-agents         打印一段可粘贴的 AGENTS.md 规则，不改工作区',
-      'deed init [--said "…"] [--review "src/**,…"] [--exempt "docs/**"] [--port 7317]',
+      'deed init [--said "…"] [--port 7317]',
     ],
   },
   reply: {
@@ -70,14 +70,13 @@ export const SPEC = {
     ],
   },
   review: {
-    flags: ["segment", "verdict", "finding", "result", "result-all", "rework", "why", "withdraw", "session", "all", "skip", "due", "rebut", "on"],
+    flags: ["segment", "verdict", "finding", "result", "result-all", "rework", "why", "withdraw", "session", "all", "due", "rebut", "on"],
     repeat: ["finding", "result"],
-    booleans: ["withdraw", "all", "skip", "due"],
+    booleans: ["withdraw", "all", "due"],
     usage: [
       "deed review [--segment S01.1]          发审查清单与角色包（记一条 review.brief），打印两份路径",
       'deed review --segment S01.1 --rebut R66 --on T71 --why "为什么这样做的"   执行者对着一条判定的解释：不改那条判定，下一次清单印在那一条下面',
-      'deed review --segment S01.1 --skip --why "…"   封一个免审段（没人审过，落款留着）',
-      'deed review --segment S01.1 --verdict pass --result T1=met [--result T2=met]   审查通过：把这一段交回给用户判决',
+      'deed review --segment S01.1 --verdict pass --result T1=met [--result T2=met]   审查通过：结论落下，不关段也不挡签收',
       'deed review --segment S01.1 --verdict fail --rework T1,T2 --why "…" [--finding "…"]',
       "                 --result 逐条写判定（met／unmet／unknown:说明）；--result-all met 是这一句话的省写",
       "                 pass 要求这一段每条都判过：逐条写，或用 --result-all 统一说一句",
@@ -86,13 +85,6 @@ export const SPEC = {
       'deed review --segment S01.1 --withdraw --why "…"   撤回这份还没被回答的清单，这一段回到执行态',
       "deed review --due     只读：现在该谁审、清单在哪，机器读的一行 JSON（宿主插件用它决定起不起审查者）",
       "                 段审过了才谈期审：各段都关了之后，还有一份期审清单要判（deed review --all）；签收等它",
-    ],
-  },
-  judge: {
-    flags: ["said", "session"],
-    usage: [
-      'deed judge S01.1 --said "可以"     审查通过之后人判的那一下：人在对话里答了，把原话记下来（via:ask）',
-      "                  面板上按的那一下仍然是另一个入口（via:panel）；这一条只是把「问过、答了」留在账上",
     ],
   },
   sign: {
@@ -154,7 +146,7 @@ export const SPEC = {
 export const GROUPS = [
   { title: "讨论 · 把讨论说清", verbs: ["say", "reply", "brief", "decide"] },
   { title: "执行 · 把说清的做出来", verbs: ["plan", "submit"] },
-  { title: "验收 · 判它过没过", verbs: ["review", "judge", "sign"] },
+  { title: "验收 · 判它过没过", verbs: ["review", "sign"] },
   { title: "管理 · 装它、看它、声明它", verbs: ["init", "project", "map", "state", "check", "diff", "panel"] },
 ];
 

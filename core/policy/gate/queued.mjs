@@ -8,7 +8,7 @@ export const notYet = (id, take) =>
   "段 " + id + " 还没轮到：现在收活的是 " + take + "，它关闭之后才轮到这一段";
 
 // 清单预排的段只记条目：前面那段判过、关闭之后它才接过活。
-// 这一期的目的是「段可预排、不可跨段执行」；「等判决时下一段可以先做」那条
+// 这一期的目的是「段可预排、不可跨段执行」；「前一段等结论时下一段可以先做」那条
 // 与它直接冲突（期审判过这一条，见 S03-period-12012333.md 第 1 条发现），撤回到这里。
 export const queuedRefusal = (task, home, session) => {
   const take = takingSegment(session);

@@ -39,7 +39,7 @@ export const HANDLERS = {
   "verdict.pass": (doc, ev) => {        const session = sessionOf(doc, ev);
         const home = session.segments.find((one) => one.id === ev.segment);
         if (!home) noway(`这个会话里没有段 ${ev.segment}`, "not-here");
-        if (home.closedAt !== null) noway(`${home.id} 已经判过了（${home.closedAt}）：账本不往回改`, "twice");
+        if (home.judgedAt !== null) noway(`${home.id} 已经判过了（${home.judgedAt}）：账本不往回改`, "twice");
         if (home.verdict !== "pass") noway(`${home.id} 还没有审查通过：判决在审查通过之后才按得下去`, "too-early");
         for (const task of session.tasks)
           acceptIn(task, home.id);

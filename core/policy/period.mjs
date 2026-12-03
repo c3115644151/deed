@@ -1,6 +1,6 @@
 // policy/period: 期审——这一期做成的样子该不该判、判过之后还成不成立。
 import { MEANING } from "../events/index.mjs";
-import { sealed } from "../facts/segment.mjs";
+import { sealed, settledStatus } from "../facts/segment.mjs";
 import { unsettledSheet } from "../facts/review.mjs";
 
 
@@ -20,13 +20,14 @@ export const periodReviewOf = (session) =>
     .at(-1) ?? null;
 
 
-// 什么时候该期审：段都关了，没有未做、没有已交付未判。没开过段的一期不需要。
+// 什么时候该期审：段都关了，每条活都有着落。没开过段的一期不需要。
 // 只有三段以上的期才另出期审：一段的期，那一段的结论回答的就是「这一期做成的样子」；
 // 两段也拿不出「各段之间说不说得通」以外的信息——同一批字节再读一遍。
 // （实测：一份 24 行的期审清单全部内容就是「S03.1 · 审查通过 · 9 条」。）
 export const needsPeriodReview = (session) => {
   if (!session || session.segments.length < 3) return false;
-  if (session.tasks.some((one) => one.status === "todo" || one.status === "done")) return false;
+  // 交付就是有着落：审查是可选工具，不再要求「判过」（§17.3）。
+  if (session.tasks.some((one) => !settledStatus(one))) return false;
   return session.segments.every((one) => one.closedAt !== null);
 };
 

@@ -27,7 +27,11 @@ export const OWNERS = {
   verdict: ["facts/segment-state.mjs"],
   judgedAt: ["facts/segment-state.mjs"],
   judgedBy: ["facts/segment-state.mjs"],
-  closedAt: ["facts/segment-state.mjs", "facts/session-state.mjs", "facts/ask-state.mjs"],
+  // closedAt 有三个写者，各写自己那一种东西：段的关闭由「这一段还有没有活挂着」算出来
+  // （facts/segment.mjs 的 settleSegments，每读一行重算一次）；旧行里的封存/判决那两条路
+  // 也写它（facts/segment-state.mjs，含义第 50 版及以前的行按当时的样子读）；
+  // 会话与题的关闭时刻同名，由它们自己的 state 模块写。
+  closedAt: ["facts/segment-state.mjs", "facts/segment.mjs", "facts/session-state.mjs", "facts/ask-state.mjs"],
   // 会话
   goal: ["facts/session-state.mjs"],
   closeKind: ["facts/session-state.mjs"],

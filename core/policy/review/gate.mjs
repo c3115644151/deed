@@ -16,7 +16,7 @@ export const reviewable = (session, segment) => {
 };
 
 
-// 有活、可一条交付都没有（条目全放弃了/全退回）：没有可判的东西，它的结局是封存。
+// 有活、可一条交付都没有（条目全放弃了/全退回）：没有可判的东西，跳过就行。
 // 刚开的那一段不算——它还没有条目，正在收活；两者都不是「缺一份清单」。
 export const emptySegment = (session, segment) => {
   if (!segment) return false;

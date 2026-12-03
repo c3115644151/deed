@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { workspace } from "./support/lib.mjs";
-import { deed, addTask, deliverTask , startReview, startPeriodReview} from "./support/cli.mjs";
+import { deed, addTask, deliverTask, startReview, startPeriodReview, writeLines } from "./support/cli.mjs";
 import { newVerdicts, pollVerdicts, wakeMessage } from "../adapters/dsh/verdicts.mjs";
 import { readSince } from "../lib/store.mjs";
 
@@ -59,12 +59,23 @@ test("while the author is running, the verdict goes into the next step", async (
 test("several rows landing together become one turn, and the message says what happened", () => {
   const message = wakeMessage([
     { k: "review.log", verdict: "pass", segment: "S01.2", at: "2026-01-01T00:00:00Z" },
-    { k: "verdict.pass", segment: "S01.2", at: "2026-01-01T00:00:01Z" },
+    { k: "sign", s: "S01", words: "可以", at: "2026-01-01T00:00:01Z" },
   ], null);
   const text = message.content.map((one) => one.text).join("\n");
   assert.match(text, /通过/u);
-  assert.match(text, /判决通过/u);
+  assert.match(text, /签收 · S01 · 期已结束/u, "签收也是「事情有了结果」的一行");
   assert.equal(text.split("\n").filter((one) => one.startsWith("· ")).length, 2);
+});
+
+// 判决退场（§17.3）：旧账本里的 verdict.pass 照读，但它不再叫醒作者。
+// 叫醒认的是"事情有了结果"：结论、推翻（旧行）、签收（policy/phrase/outcome 的 WAKES）。
+test("a retired verdict.pass row is read but does not wake the author", () => {
+  const cwd = workspace("adapter-verdicts-retired");
+  deed(cwd, "init", "--said", "开始");
+  writeLines(cwd, [{ v: 50, at: new Date().toISOString(), k: "verdict.pass", s: "S01", segment: "S01.1", by: "user" }]);
+  assert.deepEqual(newVerdicts(cwd, null), [], "判决不再是叫醒的事");
+  writeLines(cwd, [{ v: 50, at: new Date().toISOString(), k: "review.log", s: "S01", segment: "S01.1", by: "qa", verdict: "pass", brief: "b.md", findings: [], results: [] }]);
+  assert.deepEqual(newVerdicts(cwd, null).map((one) => one.k), ["review.log"], "结论照旧叫");
 });
 
 // 结论落到作者眼前时是完整的那一份：为什么、每条怎么判的、发现、清单在哪。

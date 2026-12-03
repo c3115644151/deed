@@ -192,7 +192,7 @@ test("the two shapes the draft no longer prints are still read", () => {
 // 排好的下一段还没轮到：清单里那一节要说清现在收活的是谁，人别把活往那里放。
 test("a queued segment in the draft says who is taking work now", () => {
   const cwd = workspace("plan-queued-line");
-  deed(cwd, "init", "--said", "开始", "--exempt", "docs/**");
+  deed(cwd, "init", "--said", "开始");
   addTask(cwd, "写文档", "读完能上手");
   // 这一段还开着，下一条活本该仍落它：清单却把 S01.2 排在后面。
   append(cwd, { k: "segment.plan", segment: "S01.2", at: new Date().toISOString(), v: 36 });
@@ -210,11 +210,10 @@ test("a queued segment in the draft says who is taking work now", () => {
 // 账本里没有任何一条事件能把它关掉，最后挡住期审与签收。
 test("a pre-arranged segment with no items is still shown, and takes the next one", () => {
   const cwd = workspace("plan-empty-segment");
-  deed(cwd, "init", "--said", "开始", "--exempt", "docs/**");
+  deed(cwd, "init", "--said", "开始");
   addTask(cwd, "写文档", "读完能上手");
   deliverTask(cwd, "T1", "写了：读完能上手", { file: "docs/a.md" });
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--skip", "--why", "只改文档").status, 0);
-  // 清单排下一段：账本上有一条 segment.plan，但这一段还没有条目。
+  // 交付之后活都有着落，S01.1 自己关了；清单排下一段：账本上有一条 segment.plan，但这一段还没有条目。
   append(cwd, { k: "segment.plan", segment: "S01.2", at: new Date().toISOString(), v: 36 });
   const one = fold(readEvents(cwd)).sessions.at(-1);
   const text = draft(one);

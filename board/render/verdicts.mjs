@@ -8,12 +8,11 @@ import { reviewOf } from "../../core/policy/review/verdict.mjs";
 import { reviewState } from "../../core/policy/review/state.mjs";
 import { queuedSegments } from "../../core/policy/segment.mjs";
 import { verdictStands } from "../../core/policy/review/stands.mjs";
-import { judgeReady } from "../../core/policy/gates/judgement.mjs";
 import { STAMP, esc, when } from "./parts.mjs";
 import { findingList } from "./findings.mjs";
 import { verdictHistory } from "./verdict-history.mjs";
 
-export function verdictCard(session, segment, config, zone, gates = null) {
+export function verdictCard(session, segment, config, zone) {
   const review = reviewOf(session, segment);
   const state = reviewState(config, session, segment);
   const count = countIn(session, segment);
@@ -21,23 +20,17 @@ export function verdictCard(session, segment, config, zone, gates = null) {
   const sheets = session.briefs.filter((one) => (one.segment ?? null) === segment.id);
   const logs = session.reviews.filter((one) => one.scope === "segment" && one.segment === segment.id);
   // 「等前面」只指清单预排、还没轮到的那几段（policy/segment.mjs 的 queuedSegments）。
-  // 从前写成"没关、又不是收活的那一段"——等判决的段也因此被说成"等前面"，
-  // 而它等的其实是你按判决那一下。
   const queued = queuedSegments(session).some((one) => one.id === segment.id);
-  // 判决按钮只画在"那份结论判的还是现在这份内容"的段上：结论过期了，
-  // 该做的是重审，不是让人去判一份已经不对的内容。
-  const waiting = judgeReady(session, segment);
+  // 结论过期了（这一段又动过）说的是"要重审"——审查是可选工具，不说谁在等谁。
   const outgrown = segment.verdict === "pass" && !verdictStands(session, segment) && segment.closedAt === null;
   const word = queued
     ? "等前面"
-    : waiting
-    ? "等判决"
     : outgrown
     ? "要重审"
     : review
       ? review.verdict === "pass" ? "审查通过" : "不合格"
       : segment.verdict === "exempt" ? "免审" : STAMP[state] ?? "要审";
-  const kind = queued ? "quiet" : waiting ? "grit" : review ? (review.verdict === "pass" ? "pass" : "fail") : segment.verdict === "exempt" ? "quiet" : "grit";
+  const kind = queued ? "quiet" : review ? (review.verdict === "pass" ? "pass" : "fail") : segment.verdict === "exempt" ? "quiet" : "grit";
   return (
     '<article class="vcard" id="' + esc(segment.id) + '" data-kind="' + kind + '">' +
     '<div class="vhead"><span class="vid">' + esc(segment.id) + "</span>" +
@@ -57,16 +50,11 @@ export function verdictCard(session, segment, config, zone, gates = null) {
       : "") +
     (logs.length > 1 || sheets.length > 1 ? verdictHistory(logs, sheets, zone) : "") +
     (review && review.findings.length ? '<div class="fds">' + findingList(review.findings) + "</div>" : "") +
-    (gates?.judgement?.open === true && gates.judgement.segment === segment.id
-      ? '<form class="gate small" data-gate="judgement" data-segment="' + esc(segment.id) + '">' +
-        '<span class="gask">这一段过不过？</span>' +
-        '<button class="gpress" type="submit">判决通过 ' + esc(segment.id) + "</button></form>"
-      : "") +
     "</article>"
   );
 }
 
-// 期审的结论回答的是这一期，它没有自己那一段卡片：单独摆一张，推翻那一下也在这里。
+// 期审的结论回答的是这一期，它没有自己那一段卡片：单独摆一张。
 export function periodVerdictCard(session, zone) {
   const period = session ? periodReviewOf(session) : null;
   return period

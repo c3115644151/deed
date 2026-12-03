@@ -14,13 +14,6 @@ const open = (one) => one.status !== "dropped" && one.status !== "deferred";
 const owed = ({ session, inScope, sheet }) =>
   inScope.filter(open).filter((one) => sheet === null || sheet.has(one.id));
 
-// 一份结论落在一个已经封存的段上：账本不往回改，要补的开新一期。
-// 命令面在写之前问它，重放在读的时候问它——同一句话，同一个条件。
-export const sealedVerdict = ({ segment }) =>
-  segment && segment.closedAt !== null
-    ? { ok: false, code: "not-now", why: "段 " + segment.id + " 已经封存，结论不能再落" }
-    : { ok: true };
-
 // 结论读不读得动的前一问：卷子上还有没有没交付的条目。
 // （判一个还有活没交的段，等于让审查者回答一份没有答案的卷子。）
 export const undelivered = ({ subject, inScope, sheet = null }) => {

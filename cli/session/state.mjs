@@ -92,15 +92,15 @@ export function printState(doc, events) {
     if (aim) console.log("  " + (multi ? "整期审的尺子 · " : "目的 · ") + aim);
     else if (multi)
       console.log('  整期审的尺子 · 还没有（写在清单第一行「# 这一期要做成什么」下面，deed submit 记账）：多段的期审与签收拿它当尺子');
-    // 手上有两段时（一段等判决、一段在收活）两段都要露脸：只印"当前那一段"，
-    // 读者会以为后来的活没地方去。等判决的那一段排在前面说一句，收活的那一段照旧细印。
+    // 手上有两段时（一段在审、一段在收活）两段都要露脸：只印"当前那一段"，
+    // 读者会以为后来的活没地方去。在审的那一段排在前面说一句，收活的那一段照旧细印。
     const unclosed = open.segments.filter((one) => one.closedAt === null);
     // 收活的是哪一段只问 policy：这一屏从前自己按 verdict 与位置猜了一遍（还取最后一个），
     // 与交付真正落点不是同一段时，屏上说"正在收活"的地方与活实际去的地方对不上。
     const taking = takingSegment(open);
     const shown = taking ?? seg ?? open.segments[open.segments.length - 1];
     // 一段只印一遍：shown 之外的段才走这一句概述（从前每段按 verdict 猜标签，
-    // 同一个等判决的段会既当概述又当正文，印两遍）。
+    // 同一个在审的段会既当概述又当正文，印两遍）。
     for (const other of unclosed.filter((one) => one !== shown)) {
       const c = countIn(open, other);
       // 这一段此刻是什么样只问 policy 的 stageOf：卡片上叫"在判"，这里叫"清单发出去、等结论"，
@@ -109,15 +109,13 @@ export function printState(doc, events) {
       const label =
         stage === "queued"
           ? "还没轮到、只记条目"
-          : stage === "waiting"
-            ? "审查通过、等你判决"
-            : stage === "stale"
-              ? "结论旧了、要重审"
-              : stage === "judging"
-                ? "清单发出去、等结论"
-                : stage === "sealed" || other.verdict === "exempt"
-                  ? "免审（没经过审查）"
-                  : "收活";
+          : stage === "judging"
+            ? "清单发出去、等结论"
+            : stage === "judgeable"
+              ? "有可判的东西（审查可选）"
+              : other.verdict === "exempt"
+                ? "免审（旧账本的封存）"
+                : "收活";
       console.log(
         "  段 " + other.id + " · " + label + " · " + c.total + " 条（未做 " + c.todo + " · 已交付 " + (c.done + c.accepted) + "）",
       );
@@ -169,6 +167,6 @@ export function optionalBlock(config) {
     "   面板     deed panel                → 本机 http://127.0.0.1:" + port + "（只读 + 签收与推翻两个闸）",
     "   体检     deed check --ledger       → 账本坏在哪、接入还缺什么",
     "   审查设置     deed check --gates        → 跑这个工作区的门（没有门时它会说没有，并给一行写法）",
-    "   改审查设置   deed init --force --review \"…\" --exempt \"…\" --port " + port + " --why \"为什么改\"",
+    "   改审查设置   deed init --force --port " + port + " --why \"为什么改\"",
   ];
 }

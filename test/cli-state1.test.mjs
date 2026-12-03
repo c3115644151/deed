@@ -214,7 +214,7 @@ test("init refuses to overwrite a workspace that is already bound", () => {
   assert.equal(again.status, 0);
   assert.match(again.stdout, /已经接过钩子/);
   assert.match(again.stdout, /deed panel/, "已经接过的也要说一次剩下的可选项");
-  assert.equal(kinds(cwd).length, 4);
+  assert.equal(kinds(cwd).length, 3, "首次 init 记两格审查设置（门、端口）与第一轮；再 init 不落新行");
 });
 
 
@@ -281,7 +281,7 @@ test("a file too large to weigh still counts as a change", () => {
 // The slip the review found: an action that fold refuses must leave nothing behind.
 test("a refused action never reaches the ledger, and the workspace keeps working", () => {
   const cwd = workspace("refused");
-  deed(cwd, "init", "--said", "开始", "--exempt", "docs/**");
+  deed(cwd, "init", "--said", "开始");
   addTask(cwd, "写文档", "读完能上手", "--files", "docs/a.md");
   deliverTask(cwd, "T1", "一次");
   const before = readEvents(cwd).length;
@@ -336,7 +336,7 @@ test("a refusal leaves no ledger line, and no side record either", () => {
 // 多段的期才把它按尺子的名字印出来，缺席也只在真要用的地方说。
 test("the goal line shows up as a ruler only when a period has more than one segment", () => {
   const cwd = workspace("goal-ruler");
-  deed(cwd, "init", "--said", "开始", "--review", "core/**");
+  deed(cwd, "init", "--said", "开始");
   // 单段、没写目的：不催。
   addTask(cwd, "只做一条", "跑得通");
   const one = deed(cwd, "state").stdout;
