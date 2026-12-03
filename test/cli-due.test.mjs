@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
 import { fold } from "../core/fold.mjs";
-import { CLI, OFF, deed, addTask, deliverTask, setGoal, proof, briefs , startReview, startPeriodReview, growToThree } from "./support/cli.mjs";
+import { CLI, OFF, deed, addTask, deliverTask, setGoal, proof, briefs, startReview, answer } from "./support/cli.mjs";
 
 
 const due = (cwd, ...args) => {
@@ -76,8 +76,9 @@ test("the due query says what needs a reviewer, and never asks the person", () =
   assert.equal(then.hand, "r-s01-1", "复用的是同一个名字");
   assert.ok(fs.existsSync(path.join(cwd, then.brief)), "due 报的清单路径真的在盘上");
   assert.ok(fs.existsSync(path.join(cwd, then.guide)), "角色包也在盘上");
+  assert.ok(fs.existsSync(path.join(cwd, then.answer)), "结论文件也在盘上：审查者改的是它");
 
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
+  assert.equal(answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] }).status, 0);
   assert.deepEqual(due(cwd), { kind: null }, "审查通过之后在等人签收：那不是审查者的活");
 });
 
@@ -92,27 +93,6 @@ test("a segment with something to judge is reported, and nobody is forced to rev
   const one = due(cwd);
   assert.equal(one.segment, "S01.1", "有交付的段会被点名");
   assert.equal(one.kind, "segment", "它只是说「这有一段可以审」");
-});
-
-
-// 期审：各段都有结局之后才谈，且每次一个新名字。
-test("the period asks for a fresh reviewer, and only after every segment has an ending", () => {
-  const cwd = workspace("review-due-period");
-  deed(cwd, "init", "--said", "开始");
-  setGoal(cwd, "把文档写完");
-  addTask(cwd, "写文档", "读完能上手");
-  deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" });
-  // 段由活自己关；期审要三段起：先把这一期补到三段，才谈「这一期做成的样子」。
-  growToThree(cwd);
-  const want = due(cwd);
-  assert.equal(want.kind, "period", "三段之后：轮到这一期的样子");
-  assert.equal(want.needs, "brief");
-  assert.equal(want.hand, "r-period-s01");
-  assert.equal(deed(cwd, "review", "--all", "--auto").status, 1, "期审清单也只在面板上按");
-  assert.equal(startPeriodReview(cwd).status, 0);
-  assert.equal(due(cwd).needs, "verdict");
-  assert.equal(deed(cwd, "review", "--all", "--verdict", "pass").status, 0);
-  assert.deepEqual(due(cwd), { kind: null }, "期审过了：下一步是签收，不是再审");
 });
 
 

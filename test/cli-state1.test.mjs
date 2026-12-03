@@ -292,12 +292,13 @@ test("a refused action never reaches the ledger, and the workspace keeps working
   assert.equal(unknown.status, 1, "点名不存在的条目要被拒");
   assert.match(unknown.stderr, /没有这条|账本里没有|T9/u);
   assert.equal(readEvents(cwd).length, before, "被拒的动作一个字节也没写进去");
-  deed(cwd, "review", "--skip", "--why", "只改了文档");
-  const afterSeal = readEvents(cwd).length;
-  const sealed = deliverTask(cwd, "T1", "封过之后又改", { keep: true });
-  assert.equal(sealed.status, 1, "封过的段不能再往任务上写");
-  assert.match(sealed.stderr, /已封存|没有要落的改动|已经交付过/u);
-  assert.equal(readEvents(cwd).length, afterSeal, "封存之后那一次交付被拒，账本一个字都没多");
+  // 交完最后一条，这一段由活自己关上（D54）：再往那一条上写一版，账本要拒。
+  assert.equal(fold(readEvents(cwd)).sessions[0].segments[0].closedAt !== null, true, "交完就关了");
+  const afterClose = readEvents(cwd).length;
+  const sealed = deliverTask(cwd, "T1", "关过之后又改", { keep: true });
+  assert.equal(sealed.status, 1, "关上的段不能再往这条任务上写");
+  assert.match(sealed.stderr, /已经交付过|没有要落的改动/u);
+  assert.equal(readEvents(cwd).length, afterClose, "那一次交付被拒，账本一个字都没多");
   assert.equal(deed(cwd, "state").status, 0, "工作区没被写坏");
   assert.equal(deed(cwd, "check", "--ledger").status, 0);
 });
@@ -332,8 +333,8 @@ test("a refusal leaves no ledger line, and no side record either", () => {
   assert.equal(fs.existsSync(path.join(cwd, ".deed", "debug")), false, "被拒就是被拒，不留观察行");
 });
 
-// T93：一期的目的是期审与签收的尺子。单段的期只有一次审，不该天天催「还没有」；
-// 多段的期才把它按尺子的名字印出来，缺席也只在真要用的地方说。
+// T93：一期的目的是签收的尺子。单段的期只有一次审，不该天天催「还没有」；
+// 多段的期才把它按尺子的名字印出来，缺席也只在真要用的地方说（期审退场后名字是「整期的目的」）。
 test("the goal line shows up as a ruler only when a period has more than one segment", () => {
   const cwd = workspace("goal-ruler");
   deed(cwd, "init", "--said", "开始");
@@ -345,18 +346,18 @@ test("the goal line shows up as a ruler only when a period has more than one seg
   assert.equal(moved.status, 1);
   assert.match(moved.stderr, /清单第一行/u, "goal 已并入清单，指路指到那一行");
   assert.doesNotMatch(one, /目的 · 还没有/, "单段不催目的");
-  assert.doesNotMatch(one, /整期审的尺子/, "单段不把它当尺子");
+  assert.doesNotMatch(one, /整期的目的/, "单段不把它当尺子");
   // 单段、写了目的：照常印出来，但不改名字。
   const plan = readPlan(cwd).replace("（还没写：一句话说清这一期要做成什么）", "只做一件事");
   writePlan(cwd, plan);
   assert.equal(deed(cwd, "submit").status, 0);
   const single = deed(cwd, "state").stdout;
   assert.match(single, /目的 · 只做一件事/u);
-  assert.doesNotMatch(single, /整期审的尺子/u);
+  assert.doesNotMatch(single, /整期的目的/u);
   // 多段：印成尺子。
   const more = readPlan(cwd) + "\n## 段\n- [?] 下一段的活\n  标准：看：跑得通（命令退出 0）\n";
   writePlan(cwd, more);
   assert.equal(deed(cwd, "submit").status, 0);
   const multi = deed(cwd, "state").stdout;
-  assert.match(multi, /整期审的尺子 · 只做一件事/u, "多段才按尺子的名字印");
+  assert.match(multi, /整期的目的 · 只做一件事/u, "多段才按尺子的名字印");
 });

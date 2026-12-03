@@ -15,7 +15,7 @@ export const signGate = (root, action) => {
     root,
     (doc, at) => {
       const session = sessionOf(doc, action.session ?? null);
-      // 锁里再问一次：签收差的条件（议题、期审、未结项）在这段时间里可能变了。
+      // 锁里再问一次：签收差的条件（议题、未结项）在这段时间里可能变了。
       recheck(doc, (one) => gatesOf(one, one.config).sign, null);
       return {
         k: "sign",

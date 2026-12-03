@@ -16,6 +16,7 @@ export const dueSheet = (session, segment, hand) => {
       hand,
       brief: handed.brief,
       guide: handed.guide ?? null,
+      answer: handed.answer ?? null,
       nth,
       // 这一份清单要判的条目：账本上记着（brief.tasks）。宿主问这一句就不用去解清单的
       // Markdown，也不必猜「### T…」这种排版——排版会改，账本不会。

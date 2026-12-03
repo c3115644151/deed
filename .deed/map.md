@@ -9,13 +9,12 @@
 | `adapters/dsh/prompt.mjs` | adapters/dsh/prompt：要交给审查者的那几行字，以及 --due 答案里那三个小问题的读法。 |
 | `adapters/dsh/spawn.mjs` | adapters/dsh/spawn：起一个审查者。三个构建的 API 名字不一样，这里按能力挑，挑不到就换下一个。 |
 | `adapters/dsh/verdicts.mjs` | （没有首句：补一句它回答什么） |
-| `board/gate/period-review.mjs` | board/gate/period-review：面板上「整期审」那一下——出一份期审清单。 |
 | `board/gate/review-start.mjs` | board/gate/review-start：面板上「开始审查」那一下——出一份段审清单。 |
 | `board/gate/shared.mjs` | board/gate/shared：六个闸共用的四件小事——重放、认期、递清单、拒人。 |
 | `board/gate/sign.mjs` | board/gate/sign：面板上签收那一下——一个人为一整期签下的那句话。 |
 | `board/gates.mjs` | 人只在面板上出手：命令行那条路关掉了，因为「人按的」与「程序跑的」必须在账本上分得开： |
 | `board/page.mjs` | page: 一页 HTML 自带的样式与浏览器脚本——两段都是纯字符串，服务端不在这里判断。 |
-| `board/render/accept.mjs` | accept: 验收屏——每段的结论卡、期审、以及签收要做的那几条。 |
+| `board/render/accept.mjs` | accept: 验收屏——每段的结论卡，以及签收要做的那几条。 |
 | `board/render/archive.mjs` | archive: 以前的期怎么结束的——签收还是归档，各段最后落在哪一格。 |
 | `board/render/decide.mjs` | decide: 讨论的四格——主线、已定、未定、已否。 |
 | `board/render/directive.mjs` | directive: 页面顶上那一块「下一步是谁、要做什么」——指令原文、谁欠着、 |
@@ -50,17 +49,18 @@
 | `cli/pins.mjs` | 一条交付指着哪些路径：它碰过的那些、此刻还是普通文件的。 |
 | `cli/plan.mjs` | plan: the one file both sides edit. A person or an agent reads the draft, |
 | `cli/project/shape.mjs` | cli/project/shape：项目声明里那三格的写法——分层、子路径的类、项目区。 |
-| `cli/review/period-answer.mjs` | cli/review/period-answer.mjs |
-| `cli/review/period-sheet.mjs` | cli/review/period-sheet.mjs |
-| `cli/review/period.mjs` | cli/review/period.mjs |
+| `cli/review/answer.mjs` | cli/review/answer.mjs |
+| `cli/review/answer/blocks.mjs` | cli/review/answer/blocks.mjs：逐行走一遍结论文件——认标题、跳注释、把行分进头／每条的判定／补充／为什么。 |
+| `cli/review/answer/row.mjs` | cli/review/answer/row.mjs：一行判断怎么读——把「- T<号> 标题 达成／没达成：为什么／看不出：缺什么」拆成一条。 |
 | `cli/review/rebut.mjs` | cli/review/rebut: 执行者对着一条判定写一句解释。 |
 | `cli/review/refusal.mjs` | cli/review/refusal.mjs |
-| `cli/review/results.mjs` | cli/review/results.mjs |
+| `cli/review/report.mjs` | cli/review/report.mjs：结论落定后印给人看的那几句——通过、不通过、跳过，各一段。 |
 | `cli/review/route.mjs` | cli/review/route.mjs |
-| `cli/review/segment-answer.mjs` | cli/review/segment-answer.mjs |
 | `cli/review/segment-door.mjs` | cli/review/segment-door.mjs |
 | `cli/review/segment-sheet.mjs` | cli/review/segment-sheet.mjs |
-| `cli/review/segment.mjs` | cli/review/segment.mjs |
+| `cli/review/submit.mjs` | cli/review/submit.mjs |
+| `cli/review/submit/check.mjs` | cli/review/submit/check.mjs：读结论文件、解析、逐条对账，把问题拼成一句人话（整批拒）。 |
+| `cli/review/submit/find.mjs` | cli/review/submit/find.mjs：--submit 先找对象——哪一段、哪一份清单，多段时把候选列出来拒绝。 |
 | `cli/review/withdraw.mjs` | cli/review/withdraw.mjs |
 | `cli/session.mjs` | The command surface. Every verb appends an event; none of them edit state |
 | `cli/session/base.mjs` | cli/session/base.mjs：所有 cli 模块都要用的四样——工作目录、比较两行是否同一份、时刻、拒绝一句话。 |
@@ -169,23 +169,19 @@
 | `core/policy/gate/queued.mjs` | policy/gate/queued：清单预排的段只记条目——前面那段判过、关闭之后它才接过活。 |
 | `core/policy/gate/write.mjs` | policy/gate/write：一行要进账本之前，先过这扇门。 |
 | `core/policy/gates.mjs` | policy/gates：人该在哪儿出手——哪一格开着、为什么关着。 |
-| `core/policy/gates/period.mjs` | policy/gates/period：期审这一格——各段都关了、没有未做与未判，才谈这一期做成的样子。 |
 | `core/policy/gates/review.mjs` | policy/gates/review：开始审查这一格——有一段有可判的东西、手上没有一份在判，才由人按下。 |
 | `core/policy/gates/shared.mjs` | policy/gates/shared：这一层共用的两件小事——哪一期、这一期叫什么。 |
 | `core/policy/gates/sign.mjs` | policy/gates/sign：签收这一格——这一期该结的都结了，才轮到人说那句话。 |
-| `core/policy/period.mjs` | policy/period: 期审——这一期做成的样子该不该判、判过之后还成不成立。 |
 | `core/policy/phrase/brief.mjs` | phrase/brief: 讨论阶段该落一格了，说成人话。 |
 | `core/policy/phrase/fail.mjs` | policy/phrase/fail: 不合格还在案那几句——点名压着、清单在身上、账本上已经没有可结的。 |
 | `core/policy/phrase/index.mjs` | policy/phrase: 每种状态那段人话的表。这里只查表，不判——判断全在 step/（它一个字也不读）。 |
 | `core/policy/phrase/outcome-review.mjs` | policy/phrase/outcome-review：一段审查结论该怎么念。 |
 | `core/policy/phrase/outcome.mjs` | policy/phrase/outcome：一条已经落进账本的结论，该怎么说给作者听。 |
-| `core/policy/phrase/period.mjs` | policy/phrase/period: 期审的四句——落期审结论、重新开始期审、结清点名的那几段、开始期审。 |
 | `core/policy/phrase/review.mjs` | policy/phrase/review: 段审那几句——清单在身上、还没有结论、清单旧了要另出一份。 |
 | `core/policy/phrase/segment.mjs` | policy/phrase/segment: 段上那几句人话——签收、交付、补文件、在审。 |
 | `core/policy/phrase/start.mjs` | policy/phrase/start: 还没有会话 / 还没有段。两句都是「先写进账本」，不是「先想清楚」。 |
 | `core/policy/review/brief.mjs` | policy/review/brief: 审查者手上那份清单是哪一份、还新不新鲜。 |
 | `core/policy/review/drift.mjs` | policy/review/drift: 账本里的审查设置与磁盘上写的是不是同一回事。 |
-| `core/policy/review/due-period.mjs` | policy/review/due-period: 期审该不该开始、手上有没有一份没人回答的期审清单。 |
 | `core/policy/review/due-segment.mjs` | policy/review/due-segment: 段审该不该开始——手上那份还没人回答就先落它，否则问 target 该审哪一段， |
 | `core/policy/review/due-sheet.mjs` | policy/review/due-sheet: 这一段的清单发不发——手上那份还算数就落结论，否则另出一份。 |
 | `core/policy/review/due.mjs` | policy/review/due: 「现在该谁审、清单在哪」。宿主插件拿这一句决定起不起一个审查者， |
@@ -208,7 +204,6 @@
 | `core/policy/sign/exempt.mjs` | policy/sign/exempt: 没经过审查就结束的段。签收时要把它们摆出来，别让「跳过审查」变成没人知道。 |
 | `core/policy/sign/notes.mjs` | policy/sign/notes：签收那一刻要说出来的几句话——不是拦，是让「这一次签收放过了什么」在眼前。 |
 | `core/policy/sign/open-stop.mjs` | policy/sign/open-stop: 手上还开着的那一段为什么还不能封。 |
-| `core/policy/sign/period-stop.mjs` | policy/sign/period-stop: 段都关了还不算这一期过完——要有人判「这一期做成的样子」。签收压在期审后面。 |
 | `core/policy/sign/pin-stop.mjs` | policy/sign/pin-stop：这一步已经撤掉。 |
 | `core/policy/sign/topic-stop.mjs` | policy/sign/topic-stop: 讨论域还等你按的那几下——议题没出口就不该变成任务。 |
 | `core/policy/sign/work-stop.mjs` | policy/sign/work-stop: 开着的段之外还欠着的活——那是段级视角看不见的；段里的由这一段自己说。 |
@@ -223,7 +218,6 @@
 | `core/policy/step/missing.mjs` | policy/step/missing: 这一段还没有结论。清单在身上就落它，不在就等人按「开始审查」。 |
 | `core/policy/step/named.mjs` | policy/step/named: 不合格点名的条目——按 id 从账本里找回那几条（找不到的就不是这一期的事）。 |
 | `core/policy/step/opening.mjs` | policy/step/opening: 还没有段——范围说完就在清单里写第一条任务，段跟着条目开出来。 |
-| `core/policy/step/period.mjs` | policy/step/period: 段都关了——还没人判这一期做成的样子时，下一步是期审，不是签收。 |
 | `core/policy/step/pin.mjs` | policy/step/pin：这一步已经撤掉。 |
 | `core/policy/step/review.mjs` | policy/step/review: 段审这一段该轮到谁——清单在审查者手上，还是该出一份新的。 |
 | `core/policy/step/sign.mjs` | policy/step/sign: 段都关了——下一步把话交给签收的人；拦住他的是哪几句由 sign/ 说。 |
@@ -260,7 +254,7 @@
 | `lib/tree.mjs` | ---- 同形函数体：拆开之后，同一条逻辑被抄到第二处，靠它对账 ---- |
 | `lib/version.mjs` | 版本：账本可能比手上的程序新。这不是猜想——每一行都记着两样东西： |
 | `lib/words.mjs` | words: what the workspace tells a person or an agent about deed. |
-| `test/adapter-review.test.mjs` | T153：适配器的两条审查路——同一段复用同一个审查者，整期审另开一个。 |
+| `test/adapter-review.test.mjs` | 适配器的审查路：同一段复用同一个审查者，新的一份清单只发增量。 |
 | `test/adapter-verdicts.test.mjs` | 结论落进账本之后，得有人把作者叫回来：这条盯账本的线自己不能猜，也不能重播。 |
 | `test/board.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/checks.test.mjs` | （没有首句：补一句它回答什么） |

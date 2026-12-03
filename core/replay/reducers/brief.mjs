@@ -27,6 +27,8 @@ export const HANDLERS = {
     
           guide: ev.guide ?? null,
           guideDigest: ev.guideDigest ?? null,
+          // 结论文件的路径：结论从文件里交回来（含义第 52 版起），旧清单没有这一格。
+          answer: ev.answer ?? null,
           at: ev.at,
           by: ev.by ?? null,
           // 从哪条通道交出去的：人按面板（via:"panel"）与 agent 敲命令（null）在这件事上

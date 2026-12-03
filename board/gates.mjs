@@ -9,7 +9,6 @@ import { JUDGEMENT_RETIRED } from "../core/events/shape.mjs";
 import { gatesOf } from "../core/policy/gates.mjs";
 import { queuedSegments } from "../core/policy/segment.mjs";
 import { demand } from "./gate/shared.mjs";
-import { periodReview } from "./gate/period-review.mjs";
 import { reviewStart } from "./gate/review-start.mjs";
 import { signGate } from "./gate/sign.mjs";
 
@@ -19,13 +18,11 @@ import { readEvents } from "../lib/store.mjs";
 // 这里把两者对上，别处不再另排。
 const GATE = {
   "review-start": "review",
-  "period-review": "periodReview",
   sign: "sign",
 };
 
 const WRITE = {
   "review-start": reviewStart,
-  "period-review": periodReview,
   sign: signGate,
 };
 

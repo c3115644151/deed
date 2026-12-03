@@ -2,7 +2,6 @@
 import { begin, openSegmentSay } from "./start.mjs";
 import { brief } from "./brief.mjs";
 
-import { periodFail, periodRestart, periodStart, periodVerdict } from "./period.mjs";
 import { deliver, pinFiles, signBlocked, signClear } from "./segment.mjs";
 import { missingFresh, missingRetry, missingStart } from "./review.mjs";
 import { failDropped, failFresh, failNewPeriod, failRestart, failStuck, failStuckDeferred } from "./fail.mjs";
@@ -11,10 +10,6 @@ const SAY = {
   begin,
   brief,
   "open-segment": openSegmentSay,
-  "period-verdict": periodVerdict,
-  "period-restart": periodRestart,
-  "period-fail": periodFail,
-  "period-start": periodStart,
   "sign-clear": signClear,
   "sign-blocked": signBlocked,
   deliver,

@@ -3,7 +3,6 @@
 // 走过几份清单、判过几次的那段来路在 verdict-history.mjs。
 
 import { countIn } from "../../core/policy/task.mjs";
-import { periodReviewOf } from "../../core/policy/period.mjs";
 import { reviewOf } from "../../core/policy/review/verdict.mjs";
 import { reviewState } from "../../core/policy/review/state.mjs";
 import { queuedSegments } from "../../core/policy/segment.mjs";
@@ -28,9 +27,9 @@ export function verdictCard(session, segment, config, zone) {
     : outgrown
     ? "要重审"
     : review
-      ? review.verdict === "pass" ? "审查通过" : "不合格"
+      ? review.verdict === "pass" ? "审查通过" : review.verdict === "skip" ? "跳过" : "不合格"
       : segment.verdict === "exempt" ? "免审" : STAMP[state] ?? "要审";
-  const kind = queued ? "quiet" : review ? (review.verdict === "pass" ? "pass" : "fail") : segment.verdict === "exempt" ? "quiet" : "grit";
+  const kind = queued ? "quiet" : review ? (review.verdict === "pass" ? "pass" : review.verdict === "skip" ? "quiet" : "fail") : segment.verdict === "exempt" ? "quiet" : "grit";
   return (
     '<article class="vcard" id="' + esc(segment.id) + '" data-kind="' + kind + '">' +
     '<div class="vhead"><span class="vid">' + esc(segment.id) + "</span>" +
@@ -52,19 +51,4 @@ export function verdictCard(session, segment, config, zone) {
     (review && review.findings.length ? '<div class="fds">' + findingList(review.findings) + "</div>" : "") +
     "</article>"
   );
-}
-
-// 期审的结论回答的是这一期，它没有自己那一段卡片：单独摆一张。
-export function periodVerdictCard(session, zone) {
-  const period = session ? periodReviewOf(session) : null;
-  return period
-    ? '<article class="vcard" data-kind="' + (period.verdict === "pass" ? "pass" : "fail") + '">' +
-      '<div class="vhead"><span class="vid">' + esc(session.id) + " 期审</span>" +
-      '<span class="vword">' + (period.verdict === "pass" ? "放行" : "不合格") + "</span>" +
-      '<span class="vmeta">' + esc(period.by) + " · " + when(period.at, zone) + "</span>" +
-      '<span class="vcount">' + esc(String(period.brief).split(/[\\/]/).pop()) + "</span></div>" +
-      (period.rework && period.rework.length ? '<p class="vbrief"><span class="k">退回</span>' + esc(period.rework.join("、")) + "</p>" : "") +
-      (period.findings.length ? '<div class="fds">' + findingList(period.findings) + "</div>" : "") +
-      "</article>"
-    : "";
 }

@@ -5,8 +5,8 @@
 export const missingFresh = (seat) => ({
   who: "reviewer",
   what: "落结论",
-  text: `${seat.segment.id} 的清单与角色包已经交出去了：${seat.brief}（${seat.total} 条都交付了）`,
-  command: `deed review --segment ${seat.segment.id} --verdict pass`,
+  text: `${seat.segment.id} 的清单、角色包与结论文件已经交出去了：${seat.brief}（${seat.total} 条都交付了）；结论写进同名 -answer.md，再 --submit`,
+  command: `deed review --segment ${seat.segment.id} --submit`,
 });
 
 

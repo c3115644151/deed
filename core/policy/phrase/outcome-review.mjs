@@ -19,9 +19,11 @@ const resultsOf = (row) => {
   ];
 };
 
+const VERDICT = { pass: "通过", fail: "不合格", skip: "跳过" };
+
 export const reviewOutcome = (row) => [
-  "审查结论 · " + scopeOf(row) + (row.verdict === "pass" ? " · 通过" : " · 不合格") +
-    (row.verdict !== "pass" && (row.rework ?? []).length > 0 ? " · 点名 " + row.rework.join(" ") : ""),
+  "审查结论 · " + scopeOf(row) + " · " + (VERDICT[row.verdict] ?? String(row.verdict ?? "")) +
+    (row.verdict === "fail" && (row.rework ?? []).length > 0 ? " · 退回 " + row.rework.join(" ") : ""),
   ...(row.why ? ["  为什么：" + clip(row.why, 600)] : []),
   ...resultsOf(row),
   ...(row.findings ?? []).map((one) => "  发现 · " + clip(one, 600)),

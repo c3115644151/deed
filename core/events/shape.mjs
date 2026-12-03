@@ -1,7 +1,7 @@
 // events/shape: 事件行的形状——含义版本表、写者版本、校验用的小工具。
 // 校验只查形状：写得对不对由 fold 判；这里的每一句都在回答"这一行能不能读"。
 
-export const EVENT_VERSION = 51;
+export const EVENT_VERSION = 52;
 export const WHO = ["user"];
 
 export const MEANING = {
@@ -94,6 +94,10 @@ export const MEANING = {
   // 不合格也要逐条给判定：它退的是哪几条，其余的那些在这一判里是什么结论，得写下来——
   // 不然下一次重审没有可沿用的判定，只能把整段重判一遍。旧行没有逐条判定，照读。
   resultsOnFail: 35,
+  // 审查的结论由文件交回（`-answer.md`），三种：pass／fail／skip。skip 写一句为什么、
+  // 不要求逐条判定；fail 由 unmet 的条目推出要退回的条目，不再单独写 rework。
+  // 清单那一行同时记下结论文件的路径（answer）。
+  skipVerdict: 52,
 };
 
 // 判决与封存退场之后，写这两类事件得到的同一句话：命令面、面板、重放都说这一句。

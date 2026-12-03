@@ -7,8 +7,8 @@
  *      不是冒充用户说的话）。
  *   3. 审查——两个时候各问一句 `deed review --due`：一轮开头，以及账本动过之后的那次节拍
  *      （作者交完最后一条就再没有"下一轮开头"，只靠轮次开头会让该审的那一步一直挂着）。
- *      有该审的就起一个审查者（同一个段复用同一个，期审每次新开），材料是清单与角色包；
- *      结论由那个审查者自己敲命令落账，这里不代写。
+ *      有该审的就起一个审查者（同一段复用同一个），交给他清单、角色包与结论文件；
+ *      结论由他写进结论文件、自己敲 deed review --submit，这里不代写。
  *
  * 边界（写在代码里，不是写在文档里）：
  *   - 钩子里任何异常都吞掉：适配器不能把这一轮带下来。
@@ -308,7 +308,7 @@ export function apply(ctx, config = {}) {
     pendingInfo = "hmr=读不到（" + String(err?.message ?? err).slice(0, 60) + "）";
   }
 
-  // 重载了就留一行：这是"存盘即生效"唯一能被验证的证据。
+  // 重载了就留一行：这是"存盘即生效"唯一能被验证的痕迹。
   ctx.on("hmr/reload", () => {
     if (!lastRoot) return;
     try {
@@ -416,11 +416,9 @@ export function apply(ctx, config = {}) {
   };
 
   const deliverOnce = async (root, due, key, { subagents, agent }) => {
-    // 期审原来在这里一律 known = null（"期审每次新开一个审查者"），于是连"这一份还在他手上"
-    // 也一起扔了：同一份期审清单在 6 秒里被交给五个审查者，最后撞上 subagent 上限。
-    // 期审要的是「新的一份清单换一双手」，不是「同一份清单发五遍」——防重照旧，只是不走增量那条路。
+    // 同一段的重审交给同一个人：他手上还留着上一份，第二份起只发增量。
+    // 期审（--all）整层撤掉了，due 只回答段：这里不再有"换一双手"的分支。
     const known = hands.get(key);
-    const incremental = due.kind !== "period";
     // 这一段已经出过几份清单：第二份起只发增量（角色包不再重发）。
     // 数盘上的清单文件（S02.20-<时刻>.md），不新造一条命令去问账本。
     const which = countBriefs(due);
@@ -431,16 +429,16 @@ export function apply(ctx, config = {}) {
 
     if (known && known.brief === due.brief) {
       // 这一份已经在他手上：再发一遍只是让他把同一段话再读一次。
-      note(root, "这一份还在他手上 · " + (due.segment ?? "整期"));
+      note(root, "这一份还在他手上 · " + String(due.segment));
       return;
     }
-    if (incremental && known && typeof subagents.sendMessage === "function") {
+    if (known && typeof subagents.sendMessage === "function") {
       // 同一个人接着判新的一份：只发增量（角色包不再重发），并把这一份记在他名下。
       try {
         await subagents.sendMessage(agent, known.childId, prompt, { signal });
         hands.set(key, { ...known, brief: due.brief });
         saveHands(root);
-        note(root, "重审交给 " + known.childId.slice(0, 12) + " · " + (due.segment ?? "整期"));
+        note(root, "重审交给 " + known.childId.slice(0, 12) + " · " + String(due.segment));
         return;
       } catch (err) {
         note(root, "重审没送到，另起一个 · " + clip(err?.message ?? err, 160));
@@ -452,7 +450,7 @@ export function apply(ctx, config = {}) {
     const started = await spawnChild(subagents, agent, prompt, signal, key);
     hands.set(key, { childId: started.childId, brief: due.brief });
     saveHands(root);
-    note(root, "起了审查者 · " + started.api + " · " + String(started.childId).slice(0, 12) + " · " + (due.segment ?? "整期"));
+    note(root, "起了审查者 · " + started.api + " · " + String(started.childId).slice(0, 12) + " · " + String(due.segment));
     started.result?.then?.(
       (result) => {
         note(root, "审查者收工 · " + clip(result?.stopReason ?? "?", 80));
@@ -501,8 +499,7 @@ export function apply(ctx, config = {}) {
       if (due.needs === "brief") {
         // 第 42 版起出清单是 agent 的判断（人按不再是唯一入口）：钩子只说出来，
         // 由这一步的 agent 自己敲 deed review --segment；拿不准时它会来问人。
-        note(root, "该出清单了 · " + String(due.segment ?? due.kind) + " · deed review " +
-          (due.kind === "period" ? "--all" : "--segment " + String(due.segment)));
+        note(root, "该出清单了 · " + String(due.segment ?? due.kind) + " · deed review --segment " + String(due.segment));
         return;
       }
       if (!hand) {

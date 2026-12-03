@@ -13,11 +13,11 @@ import { panelRecord, buildNow, watchedFiles } from "../lib/panel.mjs";
 import { applyGate } from "../board/gates.mjs";
 import { gatesOf } from "../core/policy/gates.mjs";
 import {
-  CLI, OFF, deed, later, gate, judgeAll, signHere, judged, kinds, briefs, proof,
+  CLI, OFF, deed, later, gate, judgeAll, signHere, kinds, briefs, proof,
   freshPlan,
 
   addTask, deliverTask, undoDelivery, dropTask, writeLines, planFile, writePlan, readPlan,
-  setGoal,startReview, startPeriodReview, growToThree } from "./support/cli.mjs";
+  setGoal, startReview, answer, answerPath, moreSegments } from "./support/cli.mjs";
 
 // 名字由通道决定：命令写的行是 agent 做的，命令行上没有名字可填；写下的名字不靠谁自报。
 test("a verdict is written by the channel, and no name goes on the command line", () => {
@@ -26,11 +26,11 @@ test("a verdict is written by the channel, and no name goes on the command line"
   addTask(cwd, "改重放", "总账能重放");
   deliverTask(cwd, "T1", "跑了 16 条", { file: "core/fold.mjs" });
   assert.equal(startReview(cwd, "S01.1").status, 0, "先把清单交出去");
-  const named = deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met", "--by", "qa");
+  const named = deed(cwd, "review", "--segment", "S01.1", "--by", "qa");
   assert.equal(named.status, 1, "命令面不再收名字");
   assert.match(named.stderr, /不认 --by/);
   assert.equal(kinds(cwd).filter((one) => one === "review.log").length, 0, "被拒的结论不进账本");
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
+  assert.equal(answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] }).status, 0);
   const row = readEvents(cwd).filter((one) => one.k === "review.log").pop();
   assert.equal(row.by, "agent", "命令写下的那条结论按通道记成 agent 做的");
 });
@@ -44,7 +44,12 @@ test("a failed review hands the named work back, and nobody is asked to sign off
   deliverTask(cwd, "T1", "交了", { file: "proof.txt" });
   const brief = startReview(cwd, "S01.1");
   assert.equal(brief.status, 0);
-  const log = deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--rework", "T1", "--why", "交付记录只说了半句", "--finding", "依据只说了半句");
+  const log = answer(cwd, "S01.1", {
+    verdict: "不通过",
+    rows: [{ id: "T1", verdict: "unmet", note: "交付记录只说了半句" }],
+    extra: ["依据只说了半句"],
+    why: "交付记录只说了半句",
+  });
   assert.equal(log.status, 0, log.stderr);
   const state = deed(cwd, "state");
   assert.match(state.stdout, /deed submit/, "被点名的那条回到未做，下一步是在清单里再勾一次");
@@ -73,7 +78,7 @@ test("new work lands in the next segment, and a brief only ages when its own seg
   assert.equal(session.tasks.find((one) => one.id === "T2").segment, "S01.2", "送审之后的新活开下一段");
   assert.notEqual(session.segments[0].closedAt, null, "活都有着落：这一段已经由活关着（审查不冻它）");
 
-  const pass = deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met");
+  const pass = answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] });
   assert.equal(pass.status, 0, pass.stderr);
   assert.match(pass.stdout, /结论已落/);
 
@@ -91,7 +96,7 @@ test("new work lands in the next segment, and a brief only ages when its own seg
   assert.equal(undoDelivery(cwd, "T2", "上一版作废，按新的一版重交").status, 0);
   assert.equal(deliverTask(cwd, "T2", "又做了一遍", { file: "proof.txt" }).status, 0, "撤回之后这一段回到执行态");
   assert.equal(startReview(cwd, "S01.2").status, 0, "撤回之后要重出一份清单");
-  const older = deed(cwd, "review", "--segment", "S01.2", "--verdict", "fail", "--result", "T2=unmet", "--rework", "T2", "--why", "再看法");
+  const older = answer(cwd, "S01.2", { verdict: "不通过", rows: [{ id: "T2", verdict: "unmet", note: "再看法" }], why: "再看法" });
   assert.equal(older.status, 0, older.stdout + older.stderr);
 });
 
@@ -106,33 +111,54 @@ test("a verdict is per item, and the next brief stops asking for ones already ju
   deliverTask(cwd, "T2", "node --test 2/2", { file: "b.mjs" });
   assert.equal(startReview(cwd, "S01.1").status, 0);
 
-  const bare = deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass");
+  const file = answerPath(cwd, "S01.1");
+  const template = fs.readFileSync(file, "utf8");
+  // 一条都没判：把预填的那些「达成」删掉，结论文件就成了一张空卷子。
+  fs.writeFileSync(file, template.split("\n").filter((line) => !/^- T\d+ /u.test(line)).join("\n"));
+  const bare = answer(cwd, "S01.1", { verdict: "通过" });
   assert.equal(bare.status, 1, "一条都没判就 pass，等于替审查者签字");
   assert.match(bare.stderr, /pass 要每条都判过/, "缺了哪几条要说出来");
   assert.match(bare.stderr, /T1、T2/);
 
-  const half = deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result", "T1=met");
+  // 只判一条：T2 那一行没写，pass 仍然不成立。
+  fs.writeFileSync(file, template.split("\n").filter((line) => !/^- T2 /u.test(line)).join("\n"));
+  const half = answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] });
   assert.equal(half.status, 1, "只判一条也不行");
   assert.match(half.stderr, /T2 还没有判定/);
 
-  // 一条达成、一条没达成：结论带 results，打回点名没达成的那条。
-  const failed = deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=met", "--result", "T2=unmet:跑不起来", "--rework", "T2", "--why", "第二条不行");
+  // 一条达成、一条没达成：结论按条落下，要退回的那条由「没达成」推出来。
+  fs.writeFileSync(file, template);
+  const failed = answer(cwd, "S01.1", {
+    verdict: "不通过",
+    rows: [{ id: "T1", verdict: "met" }, { id: "T2", verdict: "unmet", note: "跑不起来" }],
+    why: "第二条不行",
+  });
   assert.equal(failed.status, 0, failed.stdout + failed.stderr);
   const ledger = readEvents(cwd).find((one) => one.k === "review.log");
   assert.deepEqual(ledger.results.map((one) => one.id + "=" + one.verdict), ["T1=met", "T2=unmet"], "账本上按条落下");
   assert.equal(ledger.results[0].files, undefined, "每条判定只留结论，不再带字节");
+  assert.deepEqual(fold(readEvents(cwd)).sessions[0].reviews[0].rework, ["T2"], "要退回的那条由「没达成」推出来");
 
   // 补完被点名的那条，再出清单：判过又没变的 T1 不再要人重判。
   deliverTask(cwd, "T2", "node --test 3/3", { file: "b.mjs" });
   assert.equal(startReview(cwd, "S01.1").status, 0);
-  const sheet = briefs(cwd)
-    .filter((one) => !one.endsWith("-reviewer.md"))
-    .map((one) => ({ one, at: fs.statSync(path.join(cwd, ".deed", "review", one)).mtimeMs }))
-    .sort((a, b) => a.at - b.at)
-    .pop().one;
-  const text = fs.readFileSync(path.join(cwd, ".deed", "review", sheet), "utf8");
-  assert.doesNotMatch(text, /## 判过了、这次不再判/, "清单每次列全部条目，不再分「判过的」一节");
-  assert.match(text.split("## 要审的任务")[1] ?? "", /T1/, "判过的条目也在这一份里：改过没有要人当场看");
+  const handed = fold(readEvents(cwd)).sessions[0].briefs.at(-1);
+  assert.deepEqual(handed.tasks, ["T2"], "这一份只判重交的那条");
+  const text = fs.readFileSync(path.join(cwd, handed.brief), "utf8");
+  assert.match(text, /- T1 · 甲 · 上次 met[^\n]*判定沿用/u, "判过又没动过的那条只留一行");
+  assert.doesNotMatch(text, /### T1 · 甲/u, "它不再展开");
+  assert.match(text, /## 要重判的/u);
+  // 结论文件也只列要重判的那条：T1 的 met 不必再判一遍。
+  const answerText = fs.readFileSync(path.join(cwd, handed.answer), "utf8");
+  assert.match(answerText, /^- T2 乙 达成$/mu);
+  assert.doesNotMatch(answerText, /^- T1 /mu);
+  // 只判重交的那条，整段照样通过：判过又没变的沿用上一份。
+  // rows 留空：这一份的结论文件本来就只列着 T2，提交的就是账本上等结论的那一份。
+  const reuse = answer(cwd, "S01.1", { verdict: "通过" });
+  assert.equal(reuse.status, 0, reuse.stdout + reuse.stderr);
+  const live = fold(readEvents(cwd)).sessions[0].reviews.at(-1);
+  assert.deepEqual(live.results.map((one) => one.id), ["T2"], "这一份只落下 T2 的判定");
+  assert.equal(live.verdict, "pass");
 });
 
 // 清单没被回答之前这一段冻结；撤回是唯一的出路，账本上留着谁、为什么。
@@ -201,8 +227,8 @@ test("a brief handed out before the ledger moved is replaced, not answered", () 
   const third = startReview(cwd, "S01.1");
   assert.match(third.stdout, /第 2 份/, "撤回之后重出，是这一段的第二份");
   const fresh = briefs(cwd).filter((one) => !seen.has(one));
-  assert.equal(fresh.length, 2, "只该多出一对：清单与角色包");
-  const sheet = fresh.find((one) => !one.endsWith("-reviewer.md"));
+  assert.equal(fresh.length, 3, "只该多出一组：清单、角色包与结论文件");
+  const sheet = fresh.find((one) => !one.endsWith("-reviewer.md") && !one.endsWith("-answer.md"));
   const text = fs.readFileSync(path.join(cwd, ".deed", "review", sheet), "utf8");
   assert.match(text, /第二次交付/);
   assert.match(text, /撤回的交付：那条交付说错了话/);
@@ -215,19 +241,12 @@ test("a review may carry more than one finding, and all of them land", () => {
   addTask(cwd, "改文件", "改完");
   deliverTask(cwd, "T1", "改完", { file: "core/a.mjs" });
   startReview(cwd, "S01.1");
-  const one = deed(
-    cwd,
-    "review",
-    "--segment",
-    "S01.1",
-    "--verdict", "fail", "--result", "T1=unmet", "--rework", "T1",
-    "--why",
-    "两条都得改",
-    "--finding",
-    "第一条",
-    "--finding",
-    "第二条",
-  );
+  const one = answer(cwd, "S01.1", {
+    verdict: "不通过",
+    rows: [{ id: "T1", verdict: "unmet", note: "两条都得改" }],
+    extra: ["第一条", "第二条"],
+    why: "两条都得改",
+  });
   assert.equal(one.status, 0, one.stdout + one.stderr);
   const log = readEvents(cwd).filter((event) => event.k === "review.log").pop();
   assert.deepEqual(log.findings, ["第一条", "第二条"], "写好的一条都不能丢");
@@ -239,15 +258,41 @@ test("a pass names the segment it settled, and the next step is the signature", 
   addTask(cwd, "交一条", "交了");
   deliverTask(cwd, "T1", "交了", { file: "proof.txt" });
   startReview(cwd, "S01.1");
-  const pass = deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met");
+  const pass = answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] });
   assert.match(pass.stdout, /S01\.1 .*结论已落/);
   const state = deed(cwd, "state");
   assert.equal(state.status, 0);
   assert.match(state.stdout, /签收/, "结论落下之后下一步就是签收：没有谁在等判决");
   assert.doesNotMatch(state.stdout, /判决/);
-  const again = deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--rework", "T1", "--why", "再看");
+  // 判的还是现在这份内容：同一批字节上不能再落一份——不出新清单，也没有可回答的清单。
+  const again = startReview(cwd, "S01.1");
   assert.equal(again.status, 1, "判的还是现在这份内容：不能再落一份");
-  assert.match(again.stderr, /结论已经落过/);
+  assert.match(again.stderr, /没有可判的段|再出一份只会在同一批字节上判第二遍/);
+  const resubmit = deed(cwd, "review", "--segment", "S01.1", "--submit");
+  assert.equal(resubmit.status, 1, "没有在等的清单：同一份不能落第二遍");
+  assert.match(resubmit.stderr, /没有等结论的清单/);
+});
+
+// 跳过是一种结论，不是一种判断：它不改任何任务状态、不算在案 pass，理由要写下来。
+test("a skipped review leaves every task where it was, and must say why", () => {
+  const cwd = workspace("skip-verdict");
+  deed(cwd, "init", "--said", "开始");
+  addTask(cwd, "改文档", "读得懂");
+  deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" });
+  startReview(cwd, "S01.1");
+  const silent = answer(cwd, "S01.1", { verdict: "跳过" });
+  assert.equal(silent.status, 1, "跳过也要写一句为什么");
+  assert.match(silent.stderr, /「为什么」里要写一句/u);
+  const skipped = answer(cwd, "S01.1", { verdict: "跳过", why: "只改了文档，没什么可判的" });
+  assert.equal(skipped.status, 0, skipped.stderr);
+  assert.match(skipped.stdout, /审查跳过 · S01\.1/u);
+  const one = fold(readEvents(cwd)).sessions[0];
+  assert.equal(one.reviews.at(-1).verdict, "skip");
+  assert.deepEqual(one.reviews.at(-1).results, [], "跳过不要求逐条判定");
+  assert.equal(one.tasks.find((task) => task.id === "T1").status, "done", "跳过不改任何任务状态");
+  assert.equal(one.segments[0].reviewVerdict, "skip", "段头上记着它，但它不是 pass");
+  assert.doesNotMatch(deed(cwd, "state").stdout, /审查通过/);
+  assert.match(deed(cwd, "state").stdout, /签收/, "跳过之后下一步还是签收：不算在案 pass，也不催新清单");
 });
 
 // 规模规则得在真工作区里说得通：一次只碰两份小文档的交付免审，一份大文档就要审。
@@ -328,8 +373,8 @@ test("the second and third brief of one segment say how many there have been", (
 });
 
 // 一份清单交出去就等结论：不回答就再出一份只是重写一张没人读过的卷子；
-// 段由活关着；期审要等各段都关了才谈，而签收只问那两条（§17.3）。
-test("a handed-out brief waits for its verdict, and the period review comes after every segment", () => {
+// 期审整层撤掉了（D58）：签收只问「各段关了没有、每条有没有下落」。
+test("a handed-out brief waits for its verdict, and the signature does not wait for a period review", () => {
   const cwd = workspace("review-order");
   deed(cwd, "init", "--said", "开始");
   fs.mkdirSync(path.join(cwd, "core"), { recursive: true });
@@ -342,55 +387,15 @@ test("a handed-out brief waits for its verdict, and the period review comes afte
   assert.doesNotMatch(first.stdout, /--by/, "印出来的命令不带名字");
   const again = startReview(cwd, "S01.1");
   assert.match(again.stdout, /已经出过清单，正在判/, "同一份清单继续等结论，不重出");
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
+  assert.equal(answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] }).status, 0);
 
-  growToThree(cwd);
-  const period = startPeriodReview(cwd);
-  assert.equal(period.status, 0, period.stderr);
-  assert.match(period.stdout, /S01 的第 1 份/);
-  assert.equal(judged(cwd, "review", "--all", "--verdict", "pass").status, 0);
-  assert.equal(signHere(cwd, "可以").status, 0, "段都关了、每条都有着落：签得下来");
-});
-
-// 期审不合格点名的是段：那一段的结论不再在案，条目保持交付；段仍由活关着，也不挡签收。
-test("a period verdict that names a segment replaces its conclusion, and its items stay delivered", () => {
-  const cwd = workspace("period-fail");
-  deed(cwd, "init", "--said", "开始");
-  fs.mkdirSync(path.join(cwd, "core"), { recursive: true });
-  fs.writeFileSync(path.join(cwd, "core", "a.mjs"), "a\n");
-  addTask(cwd, "写 a", "a 在");
-  deliverTask(cwd, "T1", "写了 a", { file: "core/a.mjs" });
-  startReview(cwd, "S01.1");
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
-  fs.writeFileSync(path.join(cwd, "core", "b.mjs"), "b\n");
-  // S01.1 审查通过，但它由活关着：新活排到 S01.2。
-  freshPlan(cwd);
-  const periodLines = readPlan(cwd).replace(/\s*$/u, "").split("\n");
-  const periodAt = periodLines.findIndex((one) => /^## （/u.test(one));
-  writePlan(cwd, [...periodLines.slice(0, periodAt), "", "## ", "", "- ? 写 b", "  标准：看：b 在（命令退出 0）"].join("\n") + "\n");
-  assert.equal(deed(cwd, "submit").status, 0);
-  deliverTask(cwd, "T2", "写了 b", { file: "core/b.mjs" });
-  startReview(cwd, "S01.2");
-  assert.equal(deed(cwd, "review", "--segment", "S01.2", "--verdict", "pass", "--result-all", "met").status, 0);
-
-  growToThree(cwd);
-  assert.equal(startPeriodReview(cwd).status, 0);
-  const failed = judged(cwd, "review", "--all", "--verdict", "fail", "--result", "S01.1=unmet", "--rework", "S01.1", "--why", "这一段的结论没对上这一期");
-  assert.equal(failed.status, 0, failed.stderr);
-  const doc = fold(readEvents(cwd));
-  const one = doc.sessions[0];
-  assert.notEqual(one.segments.find((each) => each.id === "S01.1").closedAt, null, "段仍由活关着：期审不合格不把它重开");
-  assert.equal(one.tasks.filter((each) => each.segment === "S01.1").every((each) => each.status === "done"), true, "被点名段里的条目保持交付");
-  assert.notEqual(one.reviews.find((each) => each.id === "R1").voidedAt, null, "那一段的结论不再在案");
-  const config = JSON.parse(fs.readFileSync(path.join(cwd, ".deed", "config.json"), "utf8"));
-  assert.equal(gatesOf(fold(readEvents(cwd)), config).sign.open, true, "期审不合格不挡签收：签收只看各段关没关、每条有没有着落");
-
-  assert.equal(startReview(cwd, "S01.1").status, 0, "被点名的段另出一份清单");
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
-  assert.equal(startPeriodReview(cwd).status, 0, "重判之后期审再出清单");
-  assert.equal(judged(cwd, "review", "--all", "--verdict", "pass").status, 0);
+  // 期审没了：各段关完之后没有人要先审这一期，签收直接成立。
+  moreSegments(cwd, 3);
+  const all = deed(cwd, "review", "--all");
+  assert.equal(all.status, 1, "期审整层撤掉了");
+  assert.match(all.stderr, /期审（--all）整层撤掉了/);
   const signed = signHere(cwd, "可以");
-  assert.equal(signed.status, 0, signed.stderr);
+  assert.equal(signed.status, 0, signed.stdout + signed.stderr, "段都关了、每条都有着落：签得下来");
 });
 
 test("a delivery with no command behind it says so in the brief", () => {
@@ -410,7 +415,7 @@ test("a delivery with no command behind it says so in the brief", () => {
   startReview(cwd, "S01.1");
   const brief = fs
     .readdirSync(path.join(cwd, ".deed", "review"))
-    .filter((one) => !one.endsWith("-reviewer.md"))
+    .filter((one) => /\.md$/u.test(one) && !/-reviewer\.md$/u.test(one) && !/-answer\.md$/u.test(one))
     .map((one) => fs.readFileSync(path.join(cwd, ".deed", "review", one), "utf8"))
     .at(-1);
   // 没有命令核过的交付在清单上只算说法：审查者看得到它和「跑过」「核过」的区别
@@ -448,16 +453,20 @@ test("a second brief only expands what has to be judged again", () => {
   assert.equal(deliverTask(cwd, "T1", "跑：跑得通").status, 0);
   assert.equal(deliverTask(cwd, "T2", "跑：跑得通").status, 0);
   assert.equal(startReview(cwd, "S01.1").status, 0);
-  const bare = deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T2=unmet", "--rework", "T2", "--why", "第二条没做到");
+  const file = answerPath(cwd, "S01.1");
+  const template = fs.readFileSync(file, "utf8");
+  // 不合格也要逐条判定，不然重审没有可沿用的东西：T1 那一行没写，只剩 T2 没达成。
+  fs.writeFileSync(file, template.split("\n").filter((line) => !/^- T1 /u.test(line)).join("\n"));
+  const bare = answer(cwd, "S01.1", { verdict: "不通过", rows: [{ id: "T2", verdict: "unmet", note: "没做到" }], why: "第二条没做到" });
   assert.equal(bare.status, 1, "不合格也要逐条判定，不然重审没有可沿用的东西");
   assert.match(bare.stderr, /要每条都判过/u);
-  const wrong = deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--rework", "T2", "--why", "x",
-    "--result", "T1=met", "--result", "T2=met");
-  assert.equal(wrong.status, 1, "退回的那条不能判成 met");
-  assert.match(wrong.stderr, /要判成 unmet/u);
-  const ok = deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--rework", "T2", "--why", "第二条没做到",
-    "--result", "T1=met", "--result", "T2=unmet");
-  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(bare.stderr, /T1/u, "缺了哪条要说出来");
+  // 结论是不通过、每条的判定却都是达成：没有一条要退回的活，这不算一次不合格。
+  fs.writeFileSync(file, template);
+  const wrong = answer(cwd, "S01.1", { verdict: "不通过", rows: [{ id: "T1", verdict: "met" }, { id: "T2", verdict: "met" }], why: "x" });
+  assert.equal(wrong.status, 1, "一条没达成的「不通过」没有可退回的活");
+  assert.match(wrong.stderr, /没有一条「没达成」/u);
+  const ok = answer(cwd, "S01.1", { verdict: "不通过", rows: [{ id: "T1", verdict: "met" }, { id: "T2", verdict: "unmet", note: "没做到" }], why: "第二条没做到" });
   assert.equal(ok.status, 0, ok.stderr);
   // 被点名的那条重新交付之后，再出一份清单：它要重判，T1 的判定沿用。
   assert.equal(deliverTask(cwd, "T2", "又跑一遍").status, 0);
@@ -495,13 +504,12 @@ test("the reviewer's scratch sits outside the workspace and the pack says no com
     "不能提交",
     "别替作者修",
     "每条结论与发现都要配复现路径",
-    "有没达成的：",
+    "不通过 = 至少一条没达成",
   ])
     assert.ok(guide.includes(one), "角色包里少了这一句：" + one);
 
   // 结论一落，临时区连同里面的一切一起没了。
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet",
-    "--rework", "T1", "--why", "没做到").status, 0);
+  assert.equal(answer(cwd, "S01.1", { verdict: "不通过", rows: [{ id: "T1", verdict: "unmet", note: "没做到" }], why: "没做到" }).status, 0);
   assert.equal(fs.existsSync(scratch), false, "结论落地时临时区被删掉");
 });
 
@@ -514,7 +522,7 @@ test("the review sheet carries the claim, not the byte counts or fingerprints", 
   assert.equal(startReview(cwd, "S01.1").status, 0);
   const sheet = fs
     .readdirSync(path.join(cwd, ".deed", "review"))
-    .filter((one) => !one.endsWith("-reviewer.md"))
+    .filter((one) => /\.md$/u.test(one) && !/-reviewer\.md$/u.test(one) && !/-answer\.md$/u.test(one))
     .map((one) => fs.readFileSync(path.join(cwd, ".deed", "review", one), "utf8"))
     .pop();
   assert.doesNotMatch(sheet, /sha256|[0-9a-f]{16}/u, "清单里没有指纹");
@@ -532,7 +540,7 @@ test("a fail verdict is asked of the sheet's items, not of everything in the per
   addTask(cwd, "后来的一条", "也算跑通");
   fs.writeFileSync(path.join(cwd, "core.mjs"), "x2\n");
   deliverTask(cwd, "T2", "跑：也行", { file: "core.mjs" });
-  const fail = deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--rework", "T1", "--why", "没做到");
+  const fail = answer(cwd, "S01.1", { verdict: "不通过", rows: [{ id: "T1", verdict: "unmet", note: "没做到" }], why: "没做到" });
   assert.equal(fail.status, 0, fail.stdout + fail.stderr);
 });
 
@@ -547,7 +555,7 @@ test("a fail reopens what it named, and the next sheet does not re-expand the re
   fs.writeFileSync(path.join(cwd, "core.mjs"), "y\n");
   deliverTask(cwd, "T2", "跑：T2", { file: "core.mjs" });
   assert.equal(startReview(cwd, "S01.1").status, 0);
-  const fail = deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=met", "--result", "T2=unmet", "--rework", "T2", "--why", "T2 没做到");
+  const fail = answer(cwd, "S01.1", { verdict: "不通过", rows: [{ id: "T1", verdict: "met" }, { id: "T2", verdict: "unmet", note: "T2 没做到" }], why: "T2 没做到" });
   assert.equal(fail.status, 0, fail.stdout + fail.stderr);
 
   fs.writeFileSync(path.join(cwd, "core.mjs"), "y2\n");

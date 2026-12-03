@@ -48,6 +48,9 @@ export function parse(argv, verb) {
     const equals = body.indexOf("=");
     const name = equals > 0 ? body.slice(0, equals) : body;
     if (!spec.flags.includes(name)) {
+      // 撤掉的开关指到它现在该去的地方：静默忽略会让人以为结论已经落了。
+      const retired = spec.retired?.[name];
+      if (retired) throw new Error("deed " + verb + " 不认 --" + name + " 这个开关：" + retired);
       const guess = closest(name, spec.flags);
       throw new Error(
         "deed " + verb + " 不认 --" + name + " 这个开关" +

@@ -22,8 +22,8 @@ export const failStuck = (seat) => ({
 export const failFresh = (seat) => ({
   who: "reviewer",
   what: "落结论",
-  text: `${seat.segment.id} 的不合格（${seat.review.by}）还在案；新的一份清单已经交出去了：${seat.brief}`,
-  command: `deed review --segment ${seat.segment.id} --verdict pass`,
+  text: `${seat.segment.id} 的不合格（${seat.review.by}）还在案；新的一份清单已经交出去了：${seat.brief}；结论写进同名 -answer.md，再 --submit`,
+  command: `deed review --segment ${seat.segment.id} --submit`,
 });
 
 

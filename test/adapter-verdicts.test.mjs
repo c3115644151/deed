@@ -4,12 +4,18 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { workspace } from "./support/lib.mjs";
-import { deed, addTask, deliverTask, startReview, startPeriodReview, writeLines } from "./support/cli.mjs";
+import { deed, addTask, deliverTask, startReview, answer, writeLines } from "./support/cli.mjs";
 import { newVerdicts, pollVerdicts, wakeMessage } from "../adapters/dsh/verdicts.mjs";
 import { readSince } from "../lib/store.mjs";
 
+// 结论走结论文件：审查者写「不通过」，被退回的条目由「没达成」那几行推出来。
 const verdict = (root, extra = []) =>
-  deed(root, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--rework", "T1", "--why", "没做到", ...extra);
+  answer(root, "S01.1", {
+    verdict: "不通过",
+    rows: [{ id: "T1", verdict: "unmet", note: "没做到" }],
+    why: "没做到",
+    extra,
+  });
 
 test("a verdict on the ledger is what wakes the author, once", async () => {
   const cwd = workspace("adapter-verdicts");
@@ -79,6 +85,7 @@ test("a retired verdict.pass row is read but does not wake the author", () => {
 });
 
 // 结论落到作者眼前时是完整的那一份：为什么、每条怎么判的、发现、清单在哪。
+// 第 52 版起「不通过」不再单独写退回名单：作者读那几行「没达成」就是会被退回去的条目。
 test("the wake message carries the verdict in full, not just the names", () => {
   const message = wakeMessage([
     {
@@ -86,7 +93,6 @@ test("the wake message carries the verdict in full, not just the names", () => {
       verdict: "fail",
       segment: "S02.20",
       why: "两条在这一份字节上不成立：一个是注释撞了守卫，一个是标准自己写错",
-      rework: ["T143", "T153"],
       results: [
         { id: "T97", verdict: "met", note: "三条断言都对" },
         { id: "T143", verdict: "unmet", note: "交付记录还带 sha" },
@@ -126,7 +132,7 @@ test("a sheet going out does not wake the author; a verdict does", async () => {
   await pollVerdicts({ root: cwd, agent, state });
   assert.equal(said.length, 0, "清单出门不叫人");
 
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--rework", "T1", "--why", "没做到").status, 0);
+  assert.equal(verdict(cwd).status, 0);
   await pollVerdicts({ root: cwd, agent, state });
   assert.equal(said.length, 1, "结论写进账本才叫人");
   await pollVerdicts({ root: cwd, agent, state });
@@ -143,7 +149,7 @@ test("a verdict written while the watcher is starting is news, not history", asy
   assert.equal(startReview(cwd, "S01.1").status, 0);
 
   const since = new Date().toISOString();
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--rework", "T1", "--why", "没做到").status, 0, "结论在起这条线之后才落");
+  assert.equal(verdict(cwd).status, 0, "结论在起这条线之后才落");
 
   const said = [];
   const agent = { status: "idle", followup: (message) => said.push(message) };
@@ -164,7 +170,7 @@ test("every wake line says when it happened in the ledger", async () => {
   const state = { watermark: null };
   await pollVerdicts({ root: cwd, agent, state });
   assert.equal(startReview(cwd, "S01.1").status, 0);
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--rework", "T1", "--why", "没做到").status, 0);
+  assert.equal(verdict(cwd).status, 0);
   await pollVerdicts({ root: cwd, agent, state });
   const text = said[0].content.map((one) => one.text).join("\n");
   assert.match(text, /（\d{2}:\d{2}:\d{2}Z）/u, "带了账本上的时刻");
@@ -184,13 +190,13 @@ test("a sheet going out does not speak to the author; a verdict does", async () 
   assert.equal(startReview(cwd, "S01.1").status, 0, "清单出去");
   await pollVerdicts({ root: cwd, agent, state });
   assert.equal(spoke.length, 0, "清单出门不说话");
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--rework", "T1", "--why", "没做到").status, 0);
+  assert.equal(verdict(cwd).status, 0);
   await pollVerdicts({ root: cwd, agent, state });
   assert.equal(spoke.length, 1, "一条结论送到下一步");
   // 同一轮里又落一条（另一份清单的结论）：再送一条，各自带自己的时间，不合并成串。
   deliverTask(cwd, "T1", "跑：改了一版", { file: "a.md" });
   assert.equal(startReview(cwd, "S01.1").status, 0);
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
+  assert.equal(answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] }).status, 0);
   await pollVerdicts({ root: cwd, agent, state });
   assert.equal(spoke.length, 2, "两条结论各送一次");
 });

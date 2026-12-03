@@ -9,6 +9,8 @@ import { reviewOf } from "./verdict.mjs";
 export const unjudgedIn = (session, segment) => {
   const review = reviewOf(session, segment);
   if (!review) return [];
+  // 跳过是「看过了，这次不判」：它不留下需要补判的条目，也不再催一份新清单。
+  if (review.verdict === "skip") return [];
   return tasksIn(session, segment)
     .filter((one) => one.status === "done" || one.status === "accepted")
     .filter((one) => !(review.results ?? []).some((each) => each.id === one.id) && !settledSince(session, one))

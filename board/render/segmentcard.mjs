@@ -34,7 +34,7 @@ export function segmentBlock(session, segment, index, config, zone, anchors, gat
     stage === "judging" ? tag("grit", STAGE.judging) :
     stage === "taking" ? tag("grit", STAGE.taking) :
     stage === "queued" ? tag("quiet", STAGE.queued) :
-    segment.verdict === "rework" ? tag("fail", "打回") : tag(state === "pass" ? "quiet" : "grit", STAMP[state] ?? "要审");
+    segment.verdict === "rework" ? tag("fail", "打回") : tag(state === "pass" || state === "skip" ? "quiet" : "grit", STAMP[state] ?? "要审");
   const tasks = byOrder(session.tasks.filter((task) => task.segment === segment.id));
   return (
     // 一段一折：当前这一段默认展开，别的收起——几十段铺开时，找一段要翻很久。

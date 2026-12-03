@@ -32,17 +32,13 @@
 | `cli/panel.mjs` | 面板跟着命令走，不跟着开机走 |
 | `cli/pins.mjs` | 一条交付记下的两样东西 |
 | `cli/plan.mjs` | plan |
-| `cli/review/period-answer.mjs` | cli/review/period-answer.mjs |
-| `cli/review/period-sheet.mjs` | cli/review/period-sheet.mjs |
-| `cli/review/period.mjs` | cli/review/period.mjs |
+| `cli/review/answer.mjs` | 结论文件读成什么：结论一行、每条的判定、补充、为什么 |
 | `cli/review/rebut.mjs` | cli/review/rebut.mjs |
 | `cli/review/refusal.mjs` | cli/review/refusal.mjs |
-| `cli/review/results.mjs` | cli/review/results.mjs |
+| `cli/review/submit.mjs` | --submit 走文档：找清单、读结论文件、校验、交回 plan |
 | `cli/review/route.mjs` | cli/review/route.mjs |
-| `cli/review/segment-answer.mjs` | cli/review/segment-answer.mjs |
 | `cli/review/segment-door.mjs` | cli/review/segment-door.mjs |
 | `cli/review/segment-sheet.mjs` | cli/review/segment-sheet.mjs |
-| `cli/review/segment.mjs` | cli/review/segment.mjs |
 | `cli/review/withdraw.mjs` | cli/review/withdraw.mjs |
 | `cli/refusal.mjs` | 拒绝的哨兵：一句话 + 一个码，不写盘 |
 | `cli/session.mjs` | The command surface. Every verb appends an eve |
@@ -133,19 +129,16 @@
 | `core/facts/turns.mjs` | facts/turns |
 | `core/fold.mjs` | fold |
 | `core/policy/gate/write.mjs` | policy/gate/write |
-| `core/policy/period.mjs` | policy/period |
 | `core/policy/phrase/fail.mjs` | policy/phrase/fail |
 | `core/policy/phrase/index.mjs` | policy/phrase |
 | `core/policy/phrase/brief.mjs` | phrase/brief |
 | `core/policy/phrase/outcome-review.mjs` | policy/phrase/outcome-review |
 | `core/policy/phrase/outcome.mjs` | policy/phrase/outcome |
-| `core/policy/phrase/period.mjs` | policy/phrase/period |
 | `core/policy/phrase/review.mjs` | policy/phrase/review |
 | `core/policy/phrase/segment.mjs` | policy/phrase/segment |
 | `core/policy/phrase/start.mjs` | policy/phrase/start |
 | `core/policy/review/brief.mjs` | policy/review/brief |
 | `core/policy/review/drift.mjs` | policy/review/drift |
-| `core/policy/review/due-period.mjs` | policy/review/due-period |
 | `core/policy/review/due-segment.mjs` | policy/review/due-segment |
 | `core/policy/review/due-sheet.mjs` | policy/review/due-sheet |
 | `core/policy/review/sheet-now.mjs` | policy/review/sheet-now |
@@ -169,7 +162,6 @@
 | `core/policy/sign/debt.mjs` | policy/sign/debt |
 | `core/policy/sign/exempt.mjs` | policy/sign/exempt |
 | `core/policy/sign/open-stop.mjs` | policy/sign/open-stop |
-| `core/policy/sign/period-stop.mjs` | policy/sign/period-stop |
 | `core/policy/sign/pin-stop.mjs` | policy/sign/pin-stop |
 | `core/policy/sign/topic-stop.mjs` | policy/sign/topic-stop |
 | `core/policy/sign/work-stop.mjs` | policy/sign/work-stop |
@@ -182,7 +174,6 @@
 | `core/policy/step/missing.mjs` | policy/step/missing |
 | `core/policy/step/named.mjs` | policy/step/named |
 | `core/policy/step/opening.mjs` | policy/step/opening |
-| `core/policy/step/period.mjs` | policy/step/period |
 | `core/policy/step/pin.mjs` | policy/step/pin |
 | `core/policy/step/review.mjs` | policy/step/review |
 | `core/policy/step/brief.mjs` | step/brief |
@@ -225,7 +216,6 @@
 | `adapters/dsh/spawn.mjs` | 起一个审查者：三种 API 按能力挑 |
 | `board/gate/shared.mjs` | 六个闸共用的四件小事 |
 | `board/gate/review-start.mjs` | 面板上「开始审查」：出一份段审清单 |
-| `board/gate/period-review.mjs` | 面板上「整期审」：出一份期审清单 |
 | `board/gate/sign.mjs` | 面板上签收：一个人为一整期签下的那句话 |
 | `board/routes/shared.mjs` | 几条路由共用：重放、读不动的说法、时区与指纹 |
 | `board/routes/page.mjs` | GET / 整页 |
@@ -252,4 +242,3 @@
 | `core/policy/gates/shared.mjs` | 这一层共用的两件小事：哪一期、这一期叫什么 |
 | `core/policy/gates/sign.mjs` | 签收这一格：该结的都结了才轮到人说那句话 |
 | `core/policy/gates/review.mjs` | 开始审查这一格：收活的那一段有新改动、没人在判 |
-| `core/policy/gates/period.mjs` | 期审这一格：各段都关了才谈这一期做成的样子 |

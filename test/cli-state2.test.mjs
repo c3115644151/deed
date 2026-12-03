@@ -17,7 +17,7 @@ import {
   writeLines, planFile, writePlan, readPlan,
   freshPlan,
 
-  addTask, deliverTask, undoDelivery, dropTask,startReview, startPeriodReview} from "./support/cli.mjs";
+  addTask, deliverTask, undoDelivery, dropTask, startReview, answer } from "./support/cli.mjs";
 
 
 test("naming a segment the ledger does not have lists the ones it does", () => {
@@ -52,14 +52,14 @@ test("--session that names no period is refused by every verb that takes one", (
   const cwd = workspace("session-matrix");
   deed(cwd, "init", "--said", "开始");
   addTask(cwd, "写文档", "读完能上手", "--files", "docs/a.md");
-  for (const args of [
-    ["submit", "--session", "S99"],
-    ["review", "--segment", "S01.1", "--session", "S99"],
-  ]) {
-    const refused = deed(cwd, ...args);
-    assert.equal(refused.status, 1, args.join(" ") + " 要点名真存在的会话");
-    assert.match(refused.stderr, /没有这个会话|S99/);
-  }
+  const refused = deed(cwd, "submit", "--session", "S99");
+  assert.equal(refused.status, 1, "submit 要点名真存在的会话");
+  assert.match(refused.stderr, /没有这个会话|S99/);
+  // 审查不再收 --session：审哪一段由 --segment 说。这条开关退场了，拒绝要指到新写法。
+  const retired = deed(cwd, "review", "--segment", "S01.1", "--session", "S99");
+  assert.equal(retired.status, 1, "review 的 --session 已经退场");
+  assert.match(retired.stderr, /--session 撤掉了/u);
+  assert.match(retired.stderr, /--segment/u);
   // 签收在面板上按，它也只认账本里真有的会话。
   const nameless = signHere(cwd, "可以", { session: "S99" });
   assert.equal(nameless.status, 1);
@@ -189,7 +189,7 @@ test("the draft keeps a closed segment's entry out of the todo list", () => {
   writePlan(cwd, readPlan(cwd).replace("- [ ] T1 写一句话", "- [x] T1 写一句话").replace("  标准：看：docs/a.md 有一句话（命令退出 0）", "  标准：看：docs/a.md 有一句话（命令退出 0）\n  交付：写下 docs/a.md"));
   assert.equal(deed(cwd, "submit").status, 0);
   assert.equal(startReview(cwd, "S01.1").status, 0);
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
+  assert.equal(answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] }).status, 0);
   const draft = freshPlan(cwd);
   assert.equal(draft.status, 0, draft.stderr);
   // 段已关闭：条目折进「最近封存」那一行（号还在），草稿不再逐条印；下一次 submit 仍不会把它当没做。
@@ -356,7 +356,14 @@ test("a fail whose named work was given up settles into signing, not another she
   assert.equal(deliverTask(cwd, "T2", "跑：跑得通").status, 0);
   assert.equal(startReview(cwd, "S01.1").status, 0);
   assert.equal(
-    deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--result", "T2=unmet", "--rework", "T1,T2", "--why", "没做到").status,
+    answer(cwd, "S01.1", {
+      verdict: "不通过",
+      rows: [
+        { id: "T1", verdict: "unmet", note: "没做到" },
+        { id: "T2", verdict: "unmet", note: "没做到" },
+      ],
+      why: "没做到",
+    }).status,
     0,
   );
   dropTask(cwd, "T1", "改主意了");

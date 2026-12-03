@@ -16,7 +16,7 @@ import {
   CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof,
   writeLines, planFile, writePlan, readPlan,
   setGoal, addTask, deliverTask, undoDelivery, dropTask,
-  startReview, startPeriodReview, growToThree } from "./support/cli.mjs";
+  startReview } from "./support/cli.mjs";
 
 test("a line this deed cannot read, written by the same version, is told apart by what it means", () => {
   // 真事：加了 task.undo 但没升版本号，正在跑的老进程（同一个 0.2.0）把它读成坏账，

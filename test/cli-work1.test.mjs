@@ -12,7 +12,7 @@ import { EVENT_VERSION, validateEvent } from "../core/events/index.mjs";
 import { panelRecord, buildNow, watchedFiles } from "../lib/panel.mjs";
 import { applyGate } from "../board/gates.mjs";
 import { gatesOf } from "../core/policy/gates.mjs";
-import { CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof, writeLines, planFile, writePlan, readPlan, freshPlan, addTask, deliverTask, undoDelivery, dropTask, startReview, startPeriodReview, writeEntry } from "./support/cli.mjs";
+import { CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof, writeLines, planFile, writePlan, readPlan, freshPlan, addTask, deliverTask, undoDelivery, dropTask, startReview, answer, writeEntry } from "./support/cli.mjs";
 
 
 test("an entry needs a standard of done, and the plan says so instead of recording it", () => {
@@ -33,17 +33,24 @@ test("a fail sends the named work back, so a pass cannot land until it is delive
   addTask(cwd, "改重放", "同账本同文档", "--files", "core/fold.mjs");
   deliverTask(cwd, "T1", "node --test");
   startReview(cwd, "S01.1");
-  const failed = deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--rework", "T1", "--why", "没有并发记录");
+  // 不通过就是结论文件里有一条「没达成」：退回的条目由它推出来，没有单独的 --rework。
+  const failed = answer(cwd, "S01.1", {
+    verdict: "不通过",
+    rows: [{ id: "T1", verdict: "unmet", note: "没有并发记录" }],
+    why: "没有并发记录",
+  });
   assert.equal(failed.status, 0, failed.stderr);
+  assert.match(failed.stdout, /退回 T1/u);
   const back = deed(cwd, "state");
   assert.match(back.stdout, /deed submit/, "点名的那条回到未做，下一步是在清单里再勾一次");
-  const early = deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met");
-  assert.equal(early.status, 1, "在案的不合格不能被一条 pass 顶掉");
-  assert.match(early.stderr, /还有没交付的（T1）/);
+  // 那一条还没交：这一段出不了清单，也就落不下一份 pass。
+  const early = startReview(cwd, "S01.1");
+  assert.equal(early.status, 1, "在案的不合格不能被一份新清单顶掉");
+  assert.match(early.stderr, /还有没交付的条目/u);
   assert.equal(readEvents(cwd).filter((one) => one.k === "review.log").length, 1, "被拒的那条不进账本");
   assert.equal(deliverTask(cwd, "T1", "跑了 8 个并发").status, 0);
   startReview(cwd, "S01.1");
-  const after = deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met");
+  const after = answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] });
   assert.equal(after.status, 0, "重新交付、重新审过才放行");
   assert.match(after.stdout, /结论已落/, "审查通过只落结论，不再等第二个人的判决");
   assert.match(deed(cwd, "state").stdout, /下一步 · user · 签收/, "活都有着落：下一步是签收");
@@ -59,8 +66,16 @@ test("a fail names every task it sends back", () => {
   deliverTask(cwd, "T1", "写完了");
   deliverTask(cwd, "T2", "写完了");
   startReview(cwd, "S01.1");
-  const back = deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--result", "T2=unmet", "--rework", "T1,T2", "--why", "两处都要补");
+  const back = answer(cwd, "S01.1", {
+    verdict: "不通过",
+    rows: [
+      { id: "T1", verdict: "unmet", note: "两处都要补" },
+      { id: "T2", verdict: "unmet", note: "两处都要补" },
+    ],
+    why: "两处都要补",
+  });
   assert.equal(back.status, 0, back.stdout + back.stderr);
+  assert.match(back.stdout, /退回 T1、T2/u);
   const state = deed(cwd, "state");
   assert.match(state.stdout, /○ T1/);
   assert.match(state.stdout, /○ T2/);
@@ -173,22 +188,32 @@ test("taking back a delivery that never landed is refused, and nothing is writte
 
 
 
-test("a fail that names nobody is refused, and a pass cannot carry a rework", () => {
+// 不通过就是结论文件里至少一条「没达成」：一条都没有的「不通过」没人能接。
+// 跳过与不通过都还要一句为什么；通过不要求。
+test("a failing conclusion that names nobody is refused, and nothing lands", () => {
   const cwd = workspace("fail-names");
   deed(cwd, "init", "--said", "开始");
   addTask(cwd, "交一条", "交了", "--files", "proof.txt");
   deliverTask(cwd, "T1", "交了");
   startReview(cwd, "S01.1");
-  const nameless = deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--why", "不行");
+  // 每条都判「达成」却说不过：退回的条目一条也写不出来，整批拒。
+  const nameless = answer(cwd, "S01.1", { verdict: "不通过", rows: [{ id: "T1", verdict: "met" }], why: "不行" });
   assert.equal(nameless.status, 1, "不点名的结论没人能接");
-  assert.match(nameless.stderr, /--rework/);
-  const unclear = deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--rework", "T1");
-  assert.equal(unclear.status, 1, "点名要说为什么");
-  assert.match(unclear.stderr, /--why/);
-  const mixed = deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met", "--rework", "T1");
-  assert.equal(mixed.status, 1, "放行不负责任何重做");
-  assert.match(mixed.stderr, /--rework 只跟|只跟 --verdict fail/);
+  assert.match(nameless.stderr, /没有一条「没达成」/u);
   assert.equal(readEvents(cwd).filter((one) => one.k === "review.log").length, 0, "被拒的结论一条都不写");
+
+  // 点名了却不写为什么：接着补的人不知道补什么。另起一个工作区，拿一份没被改过的结论文件。
+  const again = workspace("fail-no-why");
+  deed(again, "init", "--said", "开始");
+  addTask(again, "交一条", "交了", "--files", "proof.txt");
+  deliverTask(again, "T1", "交了");
+  startReview(again, "S01.1");
+  const unclear = answer(again, "S01.1", { verdict: "不通过", rows: [{ id: "T1", verdict: "unmet", note: "不行" }] });
+  assert.equal(unclear.status, 1, "不通过要说为什么");
+  assert.match(unclear.stderr, /「为什么」里要写一句/u);
+  // 写得完整的那一份才落得下去。
+  const ok = answer(again, "S01.1", { verdict: "不通过", rows: [{ id: "T1", verdict: "unmet", note: "不行" }], why: "不行" });
+  assert.equal(ok.status, 0, ok.stderr);
 });
 
 

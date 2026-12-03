@@ -56,11 +56,22 @@ export function checkVerdict(session, ev, meaning) {
               `${subject} 在案的不合格（${latest.by}）还没结清：${stuck.join("、")} 得先重新交付，交付不了就放弃并写理由`,
             );
         }
+        // 按条落下：判了几条、每条的判定与它判的那几份字节。缺了哪条 pass 就不成立。
+        const results = (ev.results ?? []).map((one) => ({
+          id: one.id,
+          verdict: one.verdict,
+          note: one.note ?? null,
+          files: (one.files ?? []).map((file) => ({ path: file.path })),
+        }));
+        // 第 52 版起，要退回的那几条由 unmet 推出来，不另写 rework；更早的行照读 ev.rework。
+        const rework =
+          meaning >= MEANING.skipVerdict && ev.verdict === "fail"
+            ? results.filter((one) => one.verdict === "unmet").map((one) => one.id)
+            : ev.rework ?? [];
         // 点名要重做的条目：记录落盘之前先确认它们都在这一段里，否则一条
         // 打回会写到别的段的任务上，而账本只说"已打回"。
-        const rework = ev.rework ?? [];
         if (ev.verdict === "fail" && meaning >= 3 && rework.length === 0)
-          noway(`${subject} 判不合格要点名重做的条目（--rework T1,T2）：不点名的结论没人能接`);
+          noway(`${subject} 判不合格要有没达成的条目：没有一条 unmet，就没有可退回的活`);
         const sessionRework = meaning >= MEANING.segmentRework;
         for (const id of rework) {
           // 整体审点的是段里的条目；签收核对点的是段本身——它看的就是各段的结论，
@@ -75,14 +86,7 @@ export function checkVerdict(session, ev, meaning) {
             noway(`签收核对点名的是段（${id} 不是段）：段里的条目由那一段的审查者点名`);
           }
         }
-        // 按条落下：判了几条、每条的判定与它判的那几份字节。缺了哪条 pass 就不成立。
-        const results = (ev.results ?? []).map((one) => ({
-          id: one.id,
-          verdict: one.verdict,
-          note: one.note ?? null,
-          files: (one.files ?? []).map((file) => ({ path: file.path })),
-        }));
-  checkResults({ session, ev, segment, meaning, inScope, sheet, results });
+  checkResults({ session, ev, segment, meaning, inScope, sheet, results, rework: meaning >= MEANING.skipVerdict ? null : rework });
   const id = `R${session.reviews.length + 1}`;
   return { segment, scope, sheet, live, meaning, rework, sessionRework, results, id };
 }

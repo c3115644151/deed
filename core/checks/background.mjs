@@ -11,7 +11,7 @@ export const check = {
     judge: ({ project }) => {
       if (!project) return { verdict: "na", detail: "没有声明成项目" };
       const text = String(project.background ?? "").trim();
-      if (text === "") return { verdict: "fail", detail: "背景是空的：签收与期审没有尺子可用" };
+      if (text === "") return { verdict: "fail", detail: "背景是空的：签收没有尺子可用" };
       return { verdict: "pass", detail: text.length + " 字" };
     },
   };

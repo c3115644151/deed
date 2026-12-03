@@ -10,7 +10,6 @@ import { verdictStands } from "../core/policy/review/stands.mjs";
 import { reviewable } from "../core/policy/review/gate.mjs";
 import { reviewOf } from "../core/policy/review/verdict.mjs";
 import { reviewState } from "../core/policy/review/state.mjs";
-import { stalePeriod } from "../core/policy/period.mjs";
 import { nextAction } from "../core/policy/step.mjs";
 import { frontOf, reading } from "../core/policy/session.mjs";
 import { settledSegment } from "../core/facts/segment.mjs";
@@ -19,11 +18,6 @@ import { pinStop as pinStopFull } from "../core/policy/sign/pin-stop.mjs";
 import { draft } from "../cli/plan.mjs";
 
 const config = { review: { required: ["src/**", "core/**", "apps/**"], exempt: ["docs/**", "*.md"] } };
-// 期审：段都关了之后，这一期做成的样子还要有人判。它记在整期上，判的不是条目。
-const periodPass = (n, by = "period-1") => [
-  { v: 20, at: T(n), k: "review.brief", s: null, scope: "session", goal: "这一期做成什么", by, brief: "period-1.md", briefDigest: "e".repeat(64) },
-  { v: 20, at: T(n + 1), k: "review.log", s: null, scope: "session", by, verdict: "pass", brief: "period-1.md", briefDigest: "e".repeat(64), findings: [] },
-];
 
 const T = (n) => new Date(Date.UTC(2026, 10, 22, 10, n)).toISOString();
 const turn = (n) => ({ v: 1, at: T(n), k: "turn", s: null, who: "user", said: "x" });
@@ -134,23 +128,8 @@ test("a brief handed out after the last change is answered, not replaced", () =>
   // 板面按 kind 决定开哪一屏：拿中文名词当枚举，改一个字的说法就会让屏静悄悄开错。
   assert.equal(step.kind, "verdict-missing-fresh");
   assert.match(step.text, /S01\.1-2\.md/);
-  assert.match(step.command, /--verdict pass/);
-});
-
-// 期审不重判条目：段里的每条标准只判一次。期审的清单列的是各段的结局与这一期的目的，
-// 它要的是另一个问题，不是把段审再过一遍。
-test("the period judgement asks a different question, not a second pass over the items", () => {
-  const doc = fold([
-    turn(1), goal(2),
-    add(3, "T1", ["core/a.mjs"]), done(4, "T1"), sealed(5),
-    ...periodPass(6),
-  ]);
-  const session = doc.sessions[0];
-  assert.equal(session.reviews.filter((one) => one.scope === "session").length, 1);
-  assert.equal(session.reviews.filter((one) => one.scope === "segment").length, 1);
-  const period = session.reviews.find((one) => one.scope === "session");
-  assert.deepEqual(period.results ?? [], [], "期审没有按条判定");
-  assert.equal(nextAction(doc, config).what, "签收");
+  // 结论从结论文件交回来：下一步指到 --submit，不再是一串判决开关。
+  assert.match(step.command, /--submit/u);
 });
 
 // 段审的启动权归 agent：条件满足就自己出清单，拿不准才问人。第 51 版起审查是可选工具，
@@ -186,24 +165,18 @@ test("the next step names one actor and one action", () => {
   assert.equal(nextAction(unreviewed, config).who, "user");
   assert.equal(nextAction(unreviewed, config).what, "签收");
   assert.match(nextAction(unreviewed, config).command, /deed sign /);
-  // 一段的期不另出期审：那一段的结论就是这一期的样子，下一步直接签收。
+  // 一段的期判过就走签收：期审整层撤掉了（D58），段的结论就是这一期的样子。
   const judged = fold([turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1"), pass(4)]);
   assert.equal(nextAction(judged, config).what, "签收", "一段的期判过就走签收");
-  // 三段起才有「这一期做成的样子」可以判。
+  // 三段也一样：各段关了、每条都有着落，下一步就是签收——不再有人要出期审清单。
   const big = fold([
     turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1"), pass(4),
     add(5, "T2", ["docs/b.md"]), done(6, "T2"), pass(7, "S01.2"),
     add(8, "T3", ["docs/c.md"]), done(9, "T3"), pass(10, "S01.3"),
   ]);
-  assert.equal(nextAction(big, config).what, "开始期审", "三段了，下一步是这一期做成的样子");
-  assert.equal(nextAction(big, config).who, "agent", "出期审清单也是 agent 的判断（第 43 版）");
-  assert.match(nextAction(big, config).command, /deed review --all/u);
-  const afterPeriod = fold([
-    turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1"), pass(4),
-    add(5, "T2", ["docs/b.md"]), done(6, "T2"), pass(7, "S01.2"),
-    add(8, "T3", ["docs/c.md"]), done(9, "T3"), pass(10, "S01.3"), ...periodPass(12),
-  ]);
-  assert.equal(nextAction(afterPeriod, config).what, "签收");
+  assert.equal(nextAction(big, config).what, "签收", "三段都关了：下一步还是签收，不是期审");
+  assert.equal(nextAction(big, config).who, "user", "签收是人的那一手；agent 没有别的活要出");
+  assert.match(nextAction(big, config).command, /deed sign /u);
 });
 
 // 守卫的语义要直接写下来：只删东西的交付指着它动过的那条路径，不算「什么也没指着」。
@@ -218,10 +191,10 @@ test("a delivery that points at nothing is told apart from one that points at a 
 });
 
 // 旧账本里那句整期上的不合格照读：它点名的段重新打开，段里的条目保持交付。
-// 但它回答的是当年那道"签收核对"，不是今天的期审：它挡不了签收，也不算期审过。
+// 但它回答的是当年那道"签收核对"：它挡不了签收，也不算这一期有过结论。
 test("signing does not wait for a period review: the segments closing is the whole condition", () => {
   const doc = fold([turn(1), goal(2), add(3, "T1", ["docs/a.md"]), done(4, "T1", "docs/a.md"), sealed(5, "S01.1")]);
-  assert.deepEqual(signBlockers(doc, doc.sessions[0], config), [], "各段都关了、每条都有着落，就签得动；期审是可选的");
+  assert.deepEqual(signBlockers(doc, doc.sessions[0], config), [], "各段都关了、每条都有着落，就签得动；审查是可选的");
 });
 
 test("an old period verdict is history: the segment it named reopens, nothing else", () => {
@@ -242,8 +215,8 @@ test("an old period verdict is history: the segment it named reopens, nothing el
     whole(12, "fail", ["S01.1"])],
     { v: 18, at: T(13), k: "review.log", s: null, segment: "S01.1", by: "qa2", verdict: "pass", brief: "b.md", briefDigest: "a".repeat(64), findings: [] },
   ]);
-  assert.deepEqual(signBlockers(reopened, reopened.sessions[0], config), [], "段重新判过就够了：期审是可选的，不挡签收");
-  assert.equal(nextAction(reopened, config).what, "开始期审");
+  assert.deepEqual(signBlockers(reopened, reopened.sessions[0], config), [], "段重新判过就够了：签收只看段关没关、每条有没有着落");
+  assert.equal(nextAction(reopened, config).what, "签收", "旧账本里那条整期结论不产生下一步：期审那一层没有了");
 });
 
 // 清单、state 与面板印的是同一个顺序：先按 先后，没写的排后面。
@@ -254,34 +227,6 @@ test("tasks are read in the order they were given, and the ones without one come
     { id: "T2", order: 1 },
   ];
   assert.deepEqual(byOrder(tasks).map((one) => one.id), ["T2", "T3", "T1"]);
-});
-
-// T97：期审清单发出那一刻已有的段才算它的范围；之后预备段里新加的活、新的交付不让它过期。
-test("a period brief goes stale only for segments that existed when it went out", () => {
-  const at = "2026-01-02T01:00:00Z";
-  const make = () => ({
-    segments: [
-      { id: "S01.1", openedAt: "2026-01-01T00:00:00Z", closedAt: "2026-01-01T12:00:00Z" },
-      { id: "S01.2", plannedAt: "2026-01-02T02:00:00Z", openedAt: "2026-01-02T02:00:00Z", closedAt: null },
-    ],
-    briefs: [{ scope: "session", at, answeredBy: null }],
-    reviews: [{ scope: "session", at, v: 20, verdict: "pass", voidedAt: null }],
-    tasks: [
-      { id: "T1", segment: "S01.1", status: "done" },
-      { id: "T2", segment: "S01.2", status: "done" },
-    ],
-  });
-  assert.equal(stalePeriod(make()), false, "发出之后什么都没动：结论还是这一期的");
-
-  // 发出之后预备段（S01.2，发出那一刻还不存在）里又加活、又交付：不让这一期作废。
-  const later = make();
-  later.tasks.push({ id: "T3", segment: "S01.2", status: "done" });
-  assert.equal(stalePeriod(later), false, "新段里的新活不算这一期变了");
-
-  // 但那一份结论若是对**当时已有**的段下的（且在这之后），这一期就变了。
-  const touched = make();
-  touched.reviews.push({ scope: "segment", segment: "S01.1", at: "2026-01-02T03:00:00Z" });
-  assert.equal(stalePeriod(touched), true, "已有段在发出之后又落了结论");
 });
 
 // 判过之后这一段又有了新活：那份结论判的不是现在的内容，"等你判决"这句话就不成立——

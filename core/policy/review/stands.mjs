@@ -12,6 +12,8 @@ export const verdictStands = (session, segment) => {
   if (!segment || segment.verdict !== "pass") return false;
   const review = reviewOf(session, segment);
   if (!review) return false;
+  // 跳过不是 pass：最新那一份结论不是通过时，段头上旧的 pass 不再代表现状。
+  if (review.verdict !== "pass") return false;
   // 还有没交付的条目：这一段还没做完，结论不该落（pass 说的是"这一段做成这样就够了"）。
   if (tasksIn(session, segment).some((one) => one.status === "todo")) return false;
   // 这份结论回答的是哪份清单：清单记了它要判哪几条（含义第 36 版起）；没记的老清单当整段。

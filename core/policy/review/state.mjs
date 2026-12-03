@@ -9,6 +9,8 @@ import { standing } from "./standing.mjs";
 export function reviewState(config, session, segment) {
   const one = standing(config, session, segment);
   if (one.verdict === "fail") return "fail";
+  // 跳过是审查者看过之后的选择：它不是 pass，也不再催一份新清单。
+  if (one.verdict === "skip") return "skip";
   // 没有可判的东西：这一段不用审（旧账本里封存过的结论读成 exempt）。
   if (!one.judgeable) return one.verdict === "pass" ? "pass" : "exempt";
   if (one.empty) return "empty";

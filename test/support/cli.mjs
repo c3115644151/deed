@@ -38,7 +38,18 @@ export const gate = (cwd, action) => {
 };
 // 出清单也一样：只在面板上按。用例走同一个入口（只是不经过 HTTP）。
 export const startReview = (cwd, segment) => gate(cwd, { action: "review-start", segment });
-export const startPeriodReview = (cwd) => gate(cwd, { action: "period-review" });
+// 期审这一层撤掉了（D58）：想在账本里凑出「好几段」的用例自己补段，不再有人审它们。
+export const moreSegments = (cwd, n = 3) => {
+  const doc = fold(readEvents(cwd));
+  const have = doc.sessions.at(-1).segments.length;
+  for (let k = have; k < n; k += 1) {
+    addTask(cwd, "第" + (k + 1) + "段的事", "能跑");
+    fs.mkdirSync(path.join(cwd, "src"), { recursive: true });
+    fs.writeFileSync(path.join(cwd, "src", "s" + k + ".txt"), "x" + k + String.fromCharCode(10));
+    const id = fold(readEvents(cwd)).sessions.at(-1).tasks.at(-1).id;
+    deliverTask(cwd, id, "写完了", { file: "src/s" + k + ".txt" });
+  }
+};
 // 判决退场了（§17.3）：段由活自己关，不再有人要按那一下。
 // 这个助手留着只是为了让一批旧用例还能读到出口；它什么也不做。
 export const judgeAll = () => 0;
@@ -50,6 +61,50 @@ export const judged = (cwd, ...args) => {
   judgeAll(cwd);
   return deed(cwd, ...args);
 };
+// 结论文件：系统出清单时一起写的那一份 <段>-<时间戳>-answer.md。
+export const answerPath = (cwd, segment) => {
+  // 按账本取，不按目录序：同一秒出两份清单时目录序会把 -2-answer.md 排在 -answer.md 前面，
+  // 那样改的是上一份已经答过的文件（而 --submit 读的是等结论的那一份）。
+  const session = fold(readEvents(cwd)).sessions.at(-1);
+  const handed = session.briefs
+    .filter((one) => one.scope === "segment" && one.segment === segment && one.answeredBy === null)
+    .at(-1);
+  if (!handed?.answer) throw new Error("这一段没有等结论的清单：" + segment);
+  return path.join(cwd, handed.answer);
+};
+// 填结论：verdict 写「通过 / 不通过 / 跳过」，rows 是 [{id, verdict: met|unmet|unknown, note}]，
+// extra 是补充那几行，why 是为什么。写完调 --submit。
+export const answer = (cwd, segment, { verdict = "通过", rows = [], extra = [], why = "" } = {}) => {
+  const file = answerPath(cwd, segment);
+  const lines = fs.readFileSync(file, "utf8").split("\n");
+  const said = lines.map((line) => (line.startsWith("结论：") ? "结论：" + verdict : line));
+  const judged = new Map(rows.map((one) => [one.id, one]));
+  const filled = [];
+  let zone = null;
+  for (const line of said) {
+    if (line.startsWith("## ")) zone = line.slice(3).trim();
+    const hit = zone === "每条的判定" && /^- (T\d+) /u.exec(line);
+    if (hit && judged.has(hit[1])) {
+      const one = judged.get(hit[1]);
+      const body = line.slice(0, line.length - "达成".length).trimEnd();
+      filled.push(body + (one.verdict === "met" ? " 达成" : one.verdict === "unmet" ? " 没达成：" + (one.note ?? "没做到") : " 看不出：" + (one.note ?? "缺一份能核的交付")));
+      continue;
+    }
+    filled.push(line);
+  }
+  if (extra.length > 0) {
+    const at = filled.findIndex((line) => line.trim() === "## 补充");
+    filled.splice(at + 2, 0, ...extra.map((one) => "- " + one));
+  }
+  if (why) {
+    const at = filled.findIndex((line) => line.trim() === "## 为什么");
+    filled.splice(at + 2, 0, why);
+  }
+  fs.writeFileSync(file, filled.join("\n"), "utf8");
+  const out = deed(cwd, "review", "--segment", segment, "--submit");
+  return out;
+};
+
 export const kinds = (cwd) => readEvents(cwd).map((one) => one.k);
 export const briefs = (cwd) => fs.readdirSync(path.join(cwd, ".deed", "review"));
 // A delivery that pins nothing cannot be checked afterwards, so the tests pin a
@@ -161,25 +216,7 @@ export const dropTask = (cwd, id, why) => {
 };
 
 
-// 期审要三段起：用它把手上这一期补到三段——每段一条、交付（段自己关）、审一遍落个结论。
-// 期审问的是「这一期做成的样子」，一两段时那几段的结论已经回答过了。
-export const growToThree = (cwd) => {
-  const doc = fold(readEvents(cwd));
-  const session = doc.sessions.at(-1);
-  const have = session.segments.length;
-  const titles = ["再一件", "又一件"];
-  for (let n = have; n < 3; n += 1) {
-    const title = titles[n - have] ?? "第" + (n + 1) + "件";
-    addTask(cwd, title, "能跑", "--files", "src/" + n + ".txt");
-    fs.mkdirSync(path.join(cwd, "src"), { recursive: true });
-    fs.writeFileSync(path.join(cwd, "src", n + ".txt"), "x" + n + String.fromCharCode(10));
-    const id = fold(readEvents(cwd)).sessions.at(-1).tasks.at(-1).id;
-    deliverTask(cwd, id, "写完了", { file: "src/" + n + ".txt" });
-    const seg = fold(readEvents(cwd)).sessions.at(-1).segments.at(-1).id;
-    startReview(cwd, seg);
-    judged(cwd, "review", "--segment", seg, "--verdict", "pass", "--result-all", "met");
-  }
-};
+
 export const setGoal = (cwd, text) => {
   const file = planFile(cwd);
   if (!fs.existsSync(file)) {

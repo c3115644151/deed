@@ -1,4 +1,5 @@
-// T153：适配器的两条审查路——同一段复用同一个审查者，整期审另开一个。
+// 适配器的审查路：同一段复用同一个审查者，新的一份清单只发增量。
+// 起审查者时把结论文件与「写完之后 --submit」一起交给他，适配器不代写结论。
 // 不起真子代理：把宿主给的那几个服务换成记账的替身，断言适配器伸手要了哪一条路。
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -8,7 +9,7 @@ import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
 import { fold } from "../core/fold.mjs";
 import { reviewDue } from "../core/policy/review/due.mjs";
-import { deed, addTask, deliverTask, startReview, startPeriodReview, growToThree } from "./support/cli.mjs";
+import { deed, addTask, deliverTask, startReview, answer } from "./support/cli.mjs";
 
 // 一个够用的宿主：把钩子收进来，服务用替身。
 const host = (root, services) => {
@@ -48,7 +49,7 @@ const logText = (root) => {
   }
 };
 
-test("the same segment's review goes back to the same agent; a period review gets its own", async () => {
+test("the same segment's review goes back to the same agent", async () => {
   const cwd = workspace("adapter-review");
   assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
   addTask(cwd, "做一", "跑得通");
@@ -94,7 +95,11 @@ test("the same segment's review goes back to the same agent; a period review get
 
   // 判一份不合格、修完再交：这才真的出了第二份清单。同一个人接着判，但只发增量。
   assert.equal(
-    deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--rework", "T1", "--why", "没做到").status,
+    answer(cwd, "S01.1", {
+      verdict: "不通过",
+      rows: [{ id: "T1", verdict: "unmet", note: "没做到" }],
+      why: "没做到",
+    }).status,
     0,
   );
   fs.writeFileSync(path.join(cwd, "a.md"), "改动 · 第二版\n");
@@ -111,55 +116,9 @@ test("the same segment's review goes back to the same agent; a period review get
   assert.doesNotMatch(messaged[0].text, /角色包（怎么审）/u, "复审不重发角色包");
   assert.match(messaged[0].text, /第 \d+ 份清单/u, "复审说清这是第几份");
   assert.match(messaged[0].text, /只判：T1/u, "复审点名要判哪几条");
-  assert.ok(messaged[0].text.split("\n").length <= 4, "复审就是几行，不是一份新的说明");
-});
-
-test("a period review opens its own agent, not the segment's", async () => {
-  const cwd = workspace("adapter-period");
-  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
-  addTask(cwd, "做一", "跑得通");
-  fs.writeFileSync(path.join(cwd, "a.md"), "改动\n");
-  deliverTask(cwd, "T1", "跑：跑得通");
-
-  const started = [];
-  const messaged = [];
-  const services = {
-    agents: { get: () => ({ session: sessionOf(cwd) }) },
-    subagents: {
-      startContinuable: async (args) => {
-        started.push(args.label);
-        return { childId: "child-" + started.length };
-      },
-      sendMessage: async (agent, childId) => {
-        messaged.push(childId);
-      },
-      listChildren: async () => [],
-    },
-  };
-  const { ctx, handlers } = host(cwd, services);
-  const mod = await import("../adapters/dsh/index.js");
-  mod.apply(ctx, {});
-
-  // 先让段审起一个审查者（清单由人按下才出）：它留在内存里，正是"期审别把清单与角色包发给他"要防的那一个。
-  assert.equal(startReview(cwd, "S01.1").status, 0);
-  handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
-  assert.ok(await waitFor(() => started.length === 1), "段审起了一个审查者");
-  const segmentHand = started[0];
-
-  // 段审通过；最后一条活交完，这一段自己就关了（判决退场，§17.3）：此刻轮到期审
-  // （期审要三段起，先把这一期补到三段）。
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result", "T1=met").status, 0);
-  growToThree(cwd);
-  const doc0 = fold(readEvents(cwd));
-  assert.ok(doc0.sessions[0].segments.every((one) => one.closedAt !== null), "段都关了");
-  assert.equal(reviewDue(doc0, doc0.config).kind, "period", "轮到期审");
-
-  assert.equal(startPeriodReview(cwd).status, 0, "期审清单也由人按下才出");
-  handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
-  assert.ok(await waitFor(() => started.length === 2), "期审另起了一个");
-  assert.equal(messaged.length, 0, "没有把期审清单与角色包发给段审那个审查者");
-  assert.notEqual(started[1], segmentHand, "期审的名字与段审不同：" + started[1]);
-  assert.match(logText(cwd), /整期/u, "日志里说的是整期那一次");
+  // 增量里多了一行「每行行尾补 达成／没达成／看不出」：结论现在写在文件里，这五个字得说一次。
+  assert.doesNotMatch(messaged[0].text, /你是 deed 的审查者/u, "复审不重发开场的整段说明");
+  assert.ok(messaged[0].text.split("\n").length <= 6, "复审就是几行，不是一份新的说明");
 });
 
 // 收工的审查者收不到新消息（host 那边 sendMessage 照样返回，人已经不在了）：
@@ -202,7 +161,11 @@ test("a reviewer that already settled does not get the next brief", async () => 
 
   // 判一份、修完再交，出第二份清单。
   assert.equal(
-    deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--rework", "T1", "--why", "没做到").status,
+    answer(cwd, "S01.1", {
+      verdict: "不通过",
+      rows: [{ id: "T1", verdict: "unmet", note: "没做到" }],
+      why: "没做到",
+    }).status,
     0,
   );
   fs.writeFileSync(path.join(cwd, "a.md"), "改动 · 第二版\n");
@@ -224,7 +187,7 @@ test("work added after a pass lands in the next segment, and the hook starts no 
   deliverTask(cwd, "T1", "跑：跑得通");
   assert.equal(startReview(cwd, "S01.1").status, 0, "第一份清单");
   assert.equal(
-    deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result", "T1=met").status,
+    answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] }).status,
     0,
     "审查通过",
   );
@@ -322,15 +285,6 @@ test("a reviewer that cannot start leaves no hand behind, and the next ask still
   assert.equal(deed(cwd, "say", "再试一次").status, 0, "账本动一下");
   assert.ok(await waitFor(() => attempts === 2, 12000), "第二次照常伸手");
   assert.ok(await waitFor(() => Object.keys(roster()).length === 1), "这一次记下了");
-});
-
-// 期审同一份清单只发一次：adapters 里 deliverOnce 原来写着 due.kind === "period" ? null，
-// 于是「这一份还在他手上」对期审永不生效——同一份清单在 6 秒里被交给五个审查者，
-// 最后撞上 subagent 上限。这条用例读源码记下那句判断（adapters 不在 deed 的重放范围内）。
-test("a period sheet handed out once is not handed out again", async () => {
-  const source = fs.readFileSync(new URL("../adapters/dsh/index.js", import.meta.url), "utf8");
-  assert.doesNotMatch(source, /due\.kind === "period" \? null/u, "期审的防重不能整条扔掉");
-  assert.match(source, /const incremental = due\.kind !== "period";/u, "只有段审走增量，期审新的一份换一双手");
 });
 
 

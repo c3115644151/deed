@@ -12,6 +12,9 @@ export const VALIDATE = {
       // 一次「汇总」，是另一个问题（这一期做成的样子、各段之间说不说得通）。
       if (ev.scope === "session" && meaningOf(ev) >= MEANING.noWholeReview && meaningOf(ev) < MEANING.periodReview)
         throw new Error("审查清单落在段上：那一版里整期上不出清单（签收只看各段的结论与条件）");
+      // 第 52 版起期审整层撤掉：整期清单只读历史，不再产生新的。
+      if (ev.scope === "session" && meaningOf(ev) >= MEANING.skipVerdict)
+        throw new Error("审查清单只落在段上：期审（--all）已经撤掉，旧行照读");
       if (ev.scope === "session") need(ev, "goal");
       else need(ev, "segment");
       // 第 20 版起清单写明谁在看（那时是自述的名字）；现在出清单一律在面板上按，
@@ -29,6 +32,8 @@ export const VALIDATE = {
       need(ev, "brief");
       // 角色包和清单成对交出去：两份一起给审查者，结论回答的是这两份。
       if (ev.guide !== undefined) need(ev, "guide");
+      // 第 52 版起结论从文件里交回来：清单那一条记下那份结论文件的路径。
+      if (meaningOf(ev) >= MEANING.skipVerdict) need(ev, "answer");
       return;
   },
   "review.withdraw": (ev, meaning) => {

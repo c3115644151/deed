@@ -9,7 +9,6 @@ import { decided, refuse } from "./refusal.mjs";
 
 export const withdrawPlan = ({ flags, session, seg }) =>
   decided(() => {
-    if (flags.verdict) refuse("--withdraw 与 --verdict 是两件事：撤回这份清单，或者回答它，一次只做一件");
     if (!flags.why) refuse('撤回要说清为什么：--why "…"（这条会留在账本上，读的人靠它知道当时怎么回事）');
     const handed = lastBrief(session, seg.id);
     if (!handed) refuse("段 " + seg.id + " 还没有发过清单：没有可撤回的那一份");

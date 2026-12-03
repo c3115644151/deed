@@ -3,7 +3,7 @@
 // 闸的正文在 board/gate/<动作>.mjs，一个文件一个动作；这里只有它们共同脚下的那几行。
 import { fold } from "../../core/fold.mjs";
 import { readEvents } from "../../lib/store.mjs";
-import { hintOf, noticeOf, planBrief, planWhole, removeScratch, writeBrief } from "../../lib/brief.mjs";
+import { hintOf, noticeOf, planBrief, removeScratch, writeBrief } from "../../lib/brief.mjs";
 import { record } from "../../lib/record.mjs";
 import { rel } from "../../lib/store.mjs";
 
@@ -43,4 +43,4 @@ export const recheck = (doc, gateOf, made) => {
   demand(gate.why);
 };
 
-export { hintOf, noticeOf, planBrief, planWhole, removeScratch, rel };
+export { hintOf, noticeOf, planBrief, removeScratch, rel };

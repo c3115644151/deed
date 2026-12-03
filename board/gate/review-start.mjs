@@ -26,6 +26,7 @@ export const reviewStart = (root, action) => {
       segment: id,
       brief: rel(root, made.file),
       guide: rel(root, made.guideFile),
+      answer: rel(root, made.answerFile),
       tasks: made.todo,
       by: "user",
       via: "panel",
@@ -38,7 +39,8 @@ export const reviewStart = (root, action) => {
   const said = [
     ...noticeOf(action.notice ?? "none", prior?.brief ?? ""),
     "审查清单 · " + rel(root, made.file) + "（审什么）· " + id + " 的第 " + nth + " 份",
-    "  角色包 · " + rel(root, made.guideFile) + "（怎么审）· 两份一起交给审查者",
+    "  角色包 · " + rel(root, made.guideFile) + "（怎么审）",
+    "  结论文件 · " + rel(root, made.answerFile) + "（改这一份，然后 deed review --submit）",
     ...hintOf(nth),
   ].join("\n");
   return { ...written, ok: true, said };

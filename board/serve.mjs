@@ -131,7 +131,7 @@ export function start(root, port, onFatal = null, options = {}) {
     recordPanel(root, { pid: process.pid, port: actual, build: buildNow() });
     lastRequest = Date.now();
     console.log(`契约页 http://127.0.0.1:${actual}`);
-    console.log("  只读 + 三个闸：命令由人执行；页面上只有签收与推翻能写账本，按下去记下谁、什么时候");
+    console.log("  只读 + 两个闸：命令由人执行；页面上只有开始审查与签收能写账本，按下去记下谁、什么时候");
   };
   server.listen(port, "127.0.0.1", ready);
   return server;

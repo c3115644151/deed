@@ -2,8 +2,6 @@
 import { segmentStop } from "./open-stop.mjs";
 import { workStop } from "./work-stop.mjs";
 import { topicStop } from "./topic-stop.mjs";
-import { periodStop } from "./period-stop.mjs";
-import { pinStop } from "./pin-stop.mjs";
 
 
 export function signBlockers(doc, session, config = null) {

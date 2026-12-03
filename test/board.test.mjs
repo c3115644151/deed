@@ -22,7 +22,7 @@ import { settledSince } from "../core/policy/review/settled-result.mjs";
 import { recheck } from "../board/gate/shared.mjs";
 import { buildNow } from "../lib/panel.mjs";
 import { workspace } from "./support/lib.mjs";
-import { addTask, deed, deliverTask, startReview, judgeAll, startPeriodReview } from "./support/cli.mjs";
+import { addTask, answer, deed, deliverTask, startReview } from "./support/cli.mjs";
 import { spawnSync } from "node:child_process";
 import { readEvents } from "../lib/store.mjs";
 
@@ -406,15 +406,14 @@ test("the one write the panel accepts is a gate, and signing happens there", asy
       env: { ...process.env, DEED_NO_PANEL: "1" },
     });
   run("init", "--said", "开始");
-  let segs = 2;
   addTask(root, "改重放", "同账本同文档");
   fs.mkdirSync(path.join(root, "core"), { recursive: true });
   fs.writeFileSync(path.join(root, "core", "a.mjs"), "a\n");
   assert.equal(deliverTask(root, "T1", "写完了", { file: "core/a.mjs" }).status, 0, "勾上就是交付");
-  // 审查通过只把这一段交回来：判决那一按才是它的结局。
+  // 结论写进结论文件，--submit 记账；命令面本身不再有结论开关。
   assert.equal(run("review", "--segment", "S01.1").status, 0, "命令面自己就能出清单（第 42 版起）");
   assert.equal(readEvents(root).filter((one) => one.k === "review.brief").length, 1, "账本上只有一份");
-  assert.equal(run("review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
+  assert.equal(answer(root, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] }).status, 0);
 
   const server = start(root, 0);
   await new Promise((resolve) => server.once("listening", resolve));
@@ -445,30 +444,16 @@ test("the one write the panel accepts is a gate, and signing happens there", asy
     assert.equal(gone.status, 400, "判决退场了");
     assert.match(gone.body.why, /退场了：段由活有没有着落自己关/u, "拒绝的理由与写侧同一句");
 
+    // 写入只剩「开始审查」与「签收」两次：期审那一格整层撤掉了，按下来是「不认这个闸」。
+    const period = await post({ action: "period-review", segment: "S01.1" });
+    assert.equal(period.status, 400, "期审的闸不在了");
+    assert.match(period.body.why, /面板不认这个闸/u, "面板只认 review-start 与 sign");
+
     const closed = fold(readEvents(root)).sessions[0].segments[0];
     assert.equal(closed.closedAt !== null, true, "交完最后一条活，这一段自己关了");
     assert.equal(closed.verdict, "pass", "审查的结论在案");
-    // 期审清单第 43 版起两条路都通：命令行出（by:agent via:cmd）与面板按（by:user via:panel）
-    // 问的是同一张闸表。这里走命令行那一路，面板那一格仍然在（同一个闸）。
-    // 期审要三段起：一段的期，判决完这一步就该看到签收的闸。再补两段之后才谈期审。
-    const twoMore = [
-      ["再改一处", "core/b.mjs", "S01.2"],
-      ["第三处", "core/c.mjs", "S01.3"],
-    ];
-    for (const [title, file, seg] of twoMore) {
-      addTask(root, title, "同账本同文档");
-      fs.writeFileSync(path.join(root, file), "x\n");
-      assert.equal(deliverTask(root, "T" + (segs++), "写完了", { file }).status, 0);
-      assert.equal(run("review", "--segment", seg).status, 0);
-      assert.equal(run("review", "--segment", seg, "--verdict", "pass", "--result-all", "met").status, 0);
-    }
-    const periodSheet = run("review", "--all");
-    assert.equal(periodSheet.status, 0, periodSheet.stderr);
-    assert.match(periodSheet.stdout, /期审清单/u);
-    assert.equal(run("review", "--all", "--verdict", "pass").status, 0);
-
     const open = await get(port, "/");
-    assert.match(open.body, /data-gate="sign"/, "段都判过、期审也过了：签收的闸开在这里");
+    assert.match(open.body, /data-gate="sign"/, "段都判过、每条都有着落：签收的闸开在这里");
 
     const pressed = await post({ action: "sign", words: "可以，就这样" });
     assert.equal(pressed.status, 200, JSON.stringify(pressed.body));
@@ -612,6 +597,39 @@ test("a segment whose sheet is out says it is being judged", () => {
   const seg = page.slice(page.indexOf('id="S01.1"'));
   assert.match(seg.slice(0, 400), /在判/u, "清单出去了，这一段在判");
   assert.doesNotMatch(seg.slice(0, 400), /tag[^>]*>要审/u, "印花不是「要审」");
+});
+
+// D58：期审整层撤掉了——验收屏只有每段一张结论卡。第 39 版留下的整期结论是账本里的历史，
+// 不再长成第二张卡；审查卡自己说三种结论（通过／不合格／跳过），跳过不是通过，也不再催一份新清单。
+test("the accept screen shows one card per segment, with pass, fail or skip on it", () => {
+  const T = (n) => new Date(Date.UTC(2026, 10, 22, 10, n)).toISOString();
+  const ledger = (verdict) => [
+    { v: 1, at: T(1), k: "turn", s: null, who: "user", said: "做一件事" },
+    { v: 1, at: T(2), k: "task.add", s: null, id: "T1", title: "做", criteria: "做成", files: ["a.md"] },
+    { v: 1, at: T(3), k: "task.done", s: null, id: "T1", evidence: "跑过了", by: "agent" },
+    // 整期结论只读历史：它不产生第三步，也不在验收屏上单独占一张卡。
+    { v: 39, at: T(4), k: "review.log", scope: "session", s: "S01", by: "agent", verdict: "pass", brief: "p.md", why: "整期对得上" },
+    { v: 52, at: T(5), k: "review.brief", s: "S01", segment: "S01.1", brief: "b.md", guide: "g.md", answer: "a.md", tasks: ["T1"], by: "agent", via: "cmd" },
+    {
+      v: 52, at: T(6), k: "review.log", s: "S01", segment: "S01.1", by: "agent", verdict, brief: "b.md",
+      ...(verdict === "pass"
+        ? { results: [{ id: "T1", verdict: "met", note: null }] }
+        : verdict === "skip"
+          ? { why: "这次不判" }
+          : { why: "没做到", results: [{ id: "T1", verdict: "unmet", note: "还差一步" }] }),
+    },
+  ];
+  for (const [verdict, word, kind] of [["pass", "审查通过", "pass"], ["fail", "不合格", "fail"], ["skip", "跳过", "quiet"]]) {
+    const one = ledger(verdict);
+    const html = renderBoard(fold(one), config, { zone, events: one.length });
+    assert.equal((html.match(/class="vcard"/gu) ?? []).length, 1, verdict + "：一页只有这一段一张卡");
+    assert.doesNotMatch(html, /期审/u, "整期结论不再有自己的一格");
+    assert.match(
+      html,
+      new RegExp('<article class="vcard" id="S01\\.1" data-kind="' + kind + '"><div class="vhead"><span class="vid">S01\\.1</span><span class="vword">' + word + "</span>", "u"),
+      verdict + "：卡上说的是这一种结论",
+    );
+  }
 });
 
 // 什么时候收摊是一个判断，不是一段等待：把它抽出来直接验，免得靠真实时间卡线。
@@ -769,7 +787,6 @@ test("every gate the rules say is open is a button on the page, and no other", (
   // 这张表就是那一层映射，两边改名字，这里先红。
   const ATTR = {
     review: "review-start",
-    periodReview: "period-review",
     sign: "sign-clear",
   };
   const agree = (key) => {
@@ -786,7 +803,7 @@ test("every gate the rules say is open is a button on the page, and no other", (
   agree("review");
   assert.equal(startReview(cwd, "S01.1").status, 0);
   agree("review");
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
+  assert.equal(answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] }).status, 0);
   agree("review");
 });
 
@@ -865,7 +882,7 @@ test("the gate and the duty ask one question about handing out a sheet", () => {
   addTask(cwd, "先做一条", "做完能用");
   deliverTask(cwd, "T1", "跑了：能用");
   assert.equal(startReview(cwd, "S01.1").status, 0);
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
+  assert.equal(answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] }).status, 0);
   // 审查通过之后又添了一条还没做的活：那段内容不再"做成这样就够了"，可清单里写的东西还没成形。
   append(cwd, { v: EVENT_VERSION, at: new Date().toISOString(), k: "task.add", s: "S01", id: "T2", title: "又想到一条", criteria: "还没做" });
   const doc = fold(readEvents(cwd));
@@ -874,32 +891,6 @@ test("the gate and the duty ask one question about handing out a sheet", () => {
   assert.equal(gate.open, false, "闸不开");
   assert.match(gate.why, /没有交付|没交付|不用审/u, "理由说清是哪一条");
   assert.equal(dueSegment(session, doc.config), null, "谁该起审查者那边也不该有活");
-});
-
-// 期审判过之后这一格要关：due 与下一步早就说"没有期审"，只有闸表还说"可以按"。
-// 按下去的后果是一份没人会被叫来判的期审清单（duePeriod 仍给 null）。
-test("a period that has been judged closes the period gate as well", () => {
-  const cwd = workspace("gate-period-judged");
-  const started = deed(cwd, "init", "--said", "开始");
-  assert.equal(started.status, 0, started.stderr);
-
-  // 期审要三段起：一两段的期由那几段的结论回答，不另出清单。
-  for (const [n, path] of [["写文档", "docs/a.md"], ["再写一份", "docs/b.md"], ["第三份", "docs/c.md"]]) {
-    addTask(cwd, n, "读完能上手");
-    deliverTask(cwd, path === "docs/a.md" ? "T1" : path === "docs/b.md" ? "T2" : "T3", "写完了", { file: path });
-    const seg = path === "docs/a.md" ? "S01.1" : path === "docs/b.md" ? "S01.2" : "S01.3";
-    assert.equal(startReview(cwd, seg).status, 0);
-    assert.equal(deed(cwd, "review", "--segment", seg, "--verdict", "pass", "--result-all", "met").status, 0);
-    judgeAll(cwd);
-  }
-  const before = fold(readEvents(cwd));
-  assert.equal(gatesOf(before, before.config).periodReview.open, true, "段都关了、没有结论时这一格开着");
-  assert.equal(startPeriodReview(cwd).status, 0);
-  // 期审清单交出去、有人回答（判过）之后：
-  const handed = fold(readEvents(cwd)).sessions[0].briefs.filter((one) => one.scope === "session").at(-1);
-  append(cwd, { k: "review.log", scope: "session", verdict: "pass", by: "agent", at: new Date().toISOString(), brief: handed.brief, why: "这一期做成的样子对得上", v: 39 });
-  const after = fold(readEvents(cwd));
-  assert.equal(gatesOf(after, after.config).periodReview.open, false, "判过的期审不该还有一格能按");
 });
 
 // 卡片上那句「这条之后改过，判定说的是旧内容」不许自己算一遍：它是 policy 的 settledSince
@@ -911,7 +902,7 @@ test("the badge on a task asks the same question the rules ask", () => {
   fs.writeFileSync(path.join(cwd, "a.txt"), "改动\n");
   deliverTask(cwd, "T1", "跑：跑得通", { file: "a.txt" });
   assert.equal(startReview(cwd, "S01.1").status, 0);
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
+  assert.equal(answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] }).status, 0);
   const done = fold(readEvents(cwd)).sessions[0];
   const task = done.tasks.find((one) => one.id === "T1");
   assert.equal(judgementOf(done, task).outgrown, false, "刚判完、之后没动过：徽章照旧");

@@ -1,10 +1,10 @@
-// accept: 验收屏——每段的结论卡、期审、以及签收要做的那几条。
-// 结论卡与期审卡的字面在 verdicts.mjs；这里管怎么摆、什么时候给按钮。
+// accept: 验收屏——每段的结论卡，以及签收要做的那几条。
+// 结论卡的字面在 verdicts.mjs；这里管怎么摆、什么时候给按钮。
 
 import { goalOf } from "../../core/policy/session.mjs";
 import { exemptSegments } from "../../core/policy/sign/exempt.mjs";
 import { check, esc, screenHead, screenNav, when } from "./parts.mjs";
-import { periodVerdictCard, verdictCard } from "./verdicts.mjs";
+import { verdictCard } from "./verdicts.mjs";
 
 export function acceptScreen(doc, session, config, zone, on, gates) {
   const segments = session ? session.segments : [];
@@ -22,15 +22,7 @@ export function acceptScreen(doc, session, config, zone, on, gates) {
     .reverse()
     .map((segment) => verdictCard(session, segment, config, zone))
     .join("");
-  const periodCard = periodVerdictCard(session, zone);
-  // 期审同样可以按：按钮只在该期审、又没人在判的时候亮；不按也不挡签收。
-  const periodAsk = (() => {
-    // 只问闸表：期审该不该开，这件事在 policy 说，页面不自己判一遍。
-    if (!gates?.periodReview?.open) return "";
-    return '<form class="gate small" data-gate="period-review">' +
-      '<span class="gask">这一期做成的样子，可以在这看一眼（可选）</span>' +
-      '<button class="gpress" type="submit">开始期审</button></form>';
-  })();
+
   const signed = session && session.sign;
   const goal = session ? goalOf(session) : null;
   return (
@@ -44,7 +36,7 @@ export function acceptScreen(doc, session, config, zone, on, gates) {
     (goal ? '<p class="goal"><span class="k">这一期要做成什么</span>' + esc(goal) + "</p>" : "") +
     '<div class="cols">' +
     '<div class="col">' +
-    '<h3 class="colh">结论</h3>' + (periodAsk || "") + (periodCard || "") + (cards || '<p class="quiet">还没有审查结论</p>') +
+    '<h3 class="colh">结论</h3>' + (cards || '<p class="quiet">还没有审查结论</p>') +
     "</div>" +
     '<aside class="col side">' +
     '<h3 class="colh">签收</h3>' +

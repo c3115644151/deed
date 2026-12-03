@@ -12,7 +12,7 @@ import { EVENT_VERSION, validateEvent } from "../core/events/index.mjs";
 import { panelRecord, buildNow, watchedFiles } from "../lib/panel.mjs";
 import { applyGate } from "../board/gates.mjs";
 import { gatesOf } from "../core/policy/gates.mjs";
-import { CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof, writeLines, planFile, writePlan, readPlan, freshPlan, addTask, deliverTask, undoDelivery, dropTask, startReview, startPeriodReview, writeEntry } from "./support/cli.mjs";
+import { CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof, writeLines, planFile, writePlan, readPlan, freshPlan, addTask, deliverTask, undoDelivery, dropTask, startReview, answer, writeEntry } from "./support/cli.mjs";
 
 
 test("quotes around what you expect are syntax, not the words themselves", () => {
@@ -552,7 +552,7 @@ test("the plan can line up several segments, and only the first takes work", () 
   // 第一段交付、审过、判过之后，第二段才接过活。
   assert.equal(deliverTask(cwd, "T1", "做完了").status, 0);
   assert.equal(startReview(cwd, "S01.1").status, 0);
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
+  assert.equal(answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] }).status, 0);
   // 交付就是有着落：段自己关了，S01.2 接过活（判决那一行退场了）。
   assert.match(deed(cwd, "state").stdout, /S01\.2/);
   assert.equal(deliverTask(cwd, "T2", "轮到它了").status, 0);
@@ -658,7 +658,11 @@ test("a verdict redraws the draft so a reworked entry is no longer ticked", () =
   assert.match(readPlan(cwd), /最近封存 · S01\.1：T1/u, "交付之后活都有着落，段关上，条目折进最近封存那一行");
   assert.equal(startReview(cwd, "S01.1").status, 0);
   assert.equal(
-    deed(cwd, "review", "--segment", "S01.1", "--verdict", "fail", "--result", "T1=unmet", "--rework", "T1", "--why", "没做到").status,
+    answer(cwd, "S01.1", {
+      verdict: "不通过",
+      rows: [{ id: "T1", verdict: "unmet", note: "没做到" }],
+      why: "没做到",
+    }).status,
     0,
   );
   assert.match(readPlan(cwd), /- \[ \] T1 /u, "打回之后文件里也回到未做");

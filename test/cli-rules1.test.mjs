@@ -15,7 +15,7 @@ import { gatesOf } from "../core/policy/gates.mjs";
 import {
   CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof,
   writeLines, planFile, writePlan, readPlan,
-  addTask, deliverTask, undoDelivery, dropTask,startReview, startPeriodReview, growToThree } from "./support/cli.mjs";
+  addTask, deliverTask, undoDelivery, dropTask, startReview, answer, moreSegments } from "./support/cli.mjs";
 
 
 test("init binds the workspace and records the first turn", () => {
@@ -63,41 +63,32 @@ test("a turn must say what was said", () => {
 });
 
 
-// 三段以下的期不另出期审：那几段的结论回答的就是「这一期做成的样子」。
-// （S03 实测过一份 24 行的期审清单，全部内容就是「S03.1 · 审查通过 · 9 条」。）
-test("a period with fewer than three segments signs without a period judgement", () => {
+// 期审整层撤掉了（D58）：各段的结论就是「这一期做成的样子」。一段也好、三段也好，
+// 下一步都是签收——不再有人出一份只复述各段结局的期审清单。
+test("a period signs on its segments' verdicts, with no period judgement to hand out", () => {
   const cwd = workspace("single-whole");
   deed(cwd, "init", "--said", "开始");
   fs.mkdirSync(path.join(cwd, "core"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "core", "a.mjs"), "a\n");
   addTask(cwd, "甲", "能跑", "--files", "core/a.mjs");
   deliverTask(cwd, "T1", "node --test");
-  const alone = startPeriodReview(cwd);
-  assert.equal(alone.status, 1, "一段的期不另出期审");
-  assert.match(alone.stderr, /不到期审的时候|只在面板上按/);
-  assert.equal(readEvents(cwd).filter((one) => one.k === "review.brief").length, 0, "被拒的一个字都不写");
-  startReview(cwd, "S01.1");
-  assert.equal(deed(cwd, "review", "--segment", "S01.1", "--verdict", "pass", "--result-all", "met").status, 0);
+  assert.equal(startReview(cwd, "S01.1").status, 0);
+  assert.equal(
+    answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] }).status,
+    0,
+    "结论写在结论文件里，--submit 记账",
+  );
   assert.match(deed(cwd, "state").stdout, /下一步 · user · 签收/, "审查通过、活都有着落：这一段自己关了，下一步是签收");
 
-  // 补到三段：这时才谈「这一期做成的样子」。
-  for (const [title, id, seg] of [["乙", "T2", "S01.2"], ["丙", "T3", "S01.3"]]) {
-    addTask(cwd, title, "能跑", "--files", "core/" + seg + ".mjs");
-    fs.writeFileSync(path.join(cwd, "core", seg + ".mjs"), "x\n");
-    assert.equal(deliverTask(cwd, id, "写完了", { file: "core/" + seg + ".mjs" }).status, 0);
-    assert.equal(startReview(cwd, seg).status, 0);
-    assert.equal(deed(cwd, "review", "--segment", seg, "--verdict", "pass", "--result-all", "met").status, 0);
-  }
-  assert.match(deed(cwd, "state").stdout, /下一步 · agent · 开始期审/, "三段之后轮到这一期做成的样子（agent 自己出清单）");
-  assert.match(deed(cwd, "state").stdout, /deed review --all/u, "期审有它自己的命令");
-  assert.equal(startPeriodReview(cwd).status, 0);
-  const sheet = briefs(cwd)
-    .filter((one) => one.startsWith("S01-period-") && !one.endsWith("-reviewer.md"))
-    .map((one) => fs.readFileSync(path.join(cwd, ".deed", "review", one), "utf8")).at(-1);
-  assert.match(sheet, /各段的结局/u, "期审清单列的是各段结局");
-  assert.doesNotMatch(sheet, /## 要审的任务/u, "期审不重判段里的条目");
-  assert.equal(judged(cwd, "review", "--all", "--verdict", "pass").status, 0);
-  assert.match(deed(cwd, "state").stdout, /下一步 · user · 签收/, "期审过了才剩一句话");
+  // 补到三段：这时也没有「这一期做成的样子」要另判，下一步仍旧是签收。
+  moreSegments(cwd, 3);
+  const state = deed(cwd, "state").stdout;
+  assert.match(state, /下一步 · user · 签收/, "三段之后也还是签收");
+  assert.doesNotMatch(state, /开始期审|deed review --all/u, "下一步不再指到期审");
+  const gone = deed(cwd, "review", "--all");
+  assert.equal(gone.status, 1, "期审的命令面退场了");
+  assert.match(gone.stderr, /--all/u);
+  assert.match(gone.stderr, /撤掉/u);
   assert.equal(signHere(cwd, "可以").status, 0);
 });
 
@@ -116,9 +107,7 @@ test("a closed period cannot be written into, and no verb invents a new one", ()
   addTask(cwd, "写文档", "读完能上手");
   // 交付之后活都有着落，这一段自己关上——审查是可选的，跳过不用写理由。
   assert.equal(deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" }).status, 0);
-  growToThree(cwd);
-  assert.equal(startPeriodReview(cwd).status, 0, "三段起：期审清单出得来");
-  assert.equal(judged(cwd, "review", "--all", "--verdict", "pass").status, 0);
+  moreSegments(cwd);
   signHere(cwd, "可以");
   const after = readEvents(cwd).length;
   const stray = addTask(cwd, "又一件", "x");
@@ -176,7 +165,9 @@ test("a lock left by a dead process is taken at once, not after ten seconds", ()
   const began = Date.now();
   const added = addTask(cwd, "写服务", "能推事件", "--files", "core/serve.mjs");
   assert.equal(added.status, 0, "持有者不在了，锁就是一个残留文件");
-  assert.ok(Date.now() - began < 3000, "不该为一把死锁等满等待预算");
+  // 等待预算本身是 10 秒（lib/store.mjs 的 LOCK_WAIT_MS）。这里量的是墙钟，含子进程启动：
+  // 几个测试文件并行跑时启动会被算进来，留到 8 秒仍分得清「一进来就接手」与「等满预算」。
+  assert.ok(Date.now() - began < 8000, "不该为一把死锁等满等待预算（10 秒）");
   assert.deepEqual(
     kinds(cwd).filter((one) => one !== "config.change" && one !== "segment.plan"),
     ["turn", "task.add"],

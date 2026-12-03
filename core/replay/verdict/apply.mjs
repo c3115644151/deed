@@ -19,7 +19,9 @@ export function applyVerdict({ session, ev, segment, scope, meaning, id, rework,
         // 拿今天的规矩重放旧账本，等于把已经发生过的事判成没发生。
         if (ev.verdict === "pass" && meaning >= MEANING.judgement) {
           if (segment) reviewedPass(segment, ev.at, ev.by);
-        } else if (segment && meaning >= MEANING.judgement) {
+        } else if (ev.verdict === "skip") {
+          // 跳过不是一种判断：段头的 reviewVerdict 记成 skip，任务与段的状态一个都不动。
+        } else if (ev.verdict === "fail" && segment && meaning >= MEANING.judgement) {
           // 不合格把这一段交回执行：它不再"等你判决"。少了这一步，先判 pass 再判 fail，
           // 段头上会一直挂着 pass——冻结、判决按钮、签收差三处全说错话。
           if (segment) unsettle(segment);
