@@ -19,17 +19,6 @@ export const VALIDATE = {
         if (layer.mayImport !== undefined && !Array.isArray(layer.mayImport))
           throw new Error("project.declare 的 mayImport 要是数组：" + JSON.stringify(layer.mayImport));
       }
-      // 合格标准：这个项目自己说「怎么算合格」。它是一条命令与要看到的那个结果，
-      // 交付与结论要对它回答——deed 不替项目定标准，只记「跑过没有、结果是什么」。
-      if (ev.checks !== undefined) {
-        if (!Array.isArray(ev.checks)) throw new Error("project.declare 的 checks 要是数组：" + JSON.stringify(ev.checks));
-        for (const one of ev.checks) {
-          if (!one || typeof one.command !== "string" || one.command.trim() === "")
-            throw new Error("checks 的每一条都要写 command：收到 " + JSON.stringify(one));
-          if (one.want !== undefined && typeof one.want !== "string")
-            throw new Error("checks 的 want 要是一句话：" + JSON.stringify(one.want));
-        }
-      }
       // 子路径的类：一层的类可以细分（core 里既有脊柱 core/replay，也有实体 core/policy）。
       for (const part of ev.parts ?? []) {
         if (!part || typeof part.dir !== "string" || part.dir.trim() === "")

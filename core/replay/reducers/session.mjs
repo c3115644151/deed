@@ -33,8 +33,8 @@ export const HANDLERS = {
             };
           }),
           extras: (ev.extras ?? []).map((one) => String(one).replace(/^\/+|\/+$/gu, "")),
-          // 合格标准：项目自己说的那几条命令。旧声明里没有这一项，读成空数组——
-          // 「没声明」与「声明了但空」在门那里要分开：前者不要求交付带结果，后者也不用（都是空的）。
+          // 合格标准（project.checks）已经下线：逼每条交付去跑一个可能与这条活无关的命令，
+          // 跑不了就要编。旧账本里的声明照读成 checks，新声明收不到它（§17.4）。
           checks: (ev.checks ?? []).map((one) => ({ command: String(one.command), ...(one.want === undefined ? {} : { want: String(one.want) }) })),
           // 子路径的类（可选）：一层的类可以细分。
           ...((ev.parts ?? []).length

@@ -216,26 +216,23 @@ test("an entry that is new cannot be ticked in the same submit", () => {
   assert.equal(kinds(cwd).filter((one) => one.startsWith("task.")).length, 0, "整批不记账");
 });
 
-// 勾上就要指着点什么：没改动、也没文件可指时，写下去是一条谁也核不了的空话，
-// 而后面的交付一记就把它盖住——审计永远看不见它。
-
-test("a submit with nothing to point at refuses to write the delivery", () => {
+// 一个字节都没动的交付照样落得下去：范围由检查点量出来，0 也是量出来的一个数。
+// 从前这条被当成「空话」拒掉——现在它只是一条「这条活没改任何文件」的事实。
+test("a delivery that changed nothing is still a delivery, and its range says zero", () => {
   const cwd = workspace("empty-delivery");
   deed(cwd, "init", "--said", "开始");
   deed(cwd, "say", "写一份说明");
-  writePlan(cwd, ["# 这一期要做成什么", "把说明写完。", "", "- ? 写一份说明", "  标准：看：docs/a.md 有一句话（命令退出 0）"].join("\n"));
+  writePlan(cwd, ["# 这一期要做成什么", "把说明写完。", "", "- ? 写一份说明", '  标准：看：docs/a.md 里有 "一"'].join("\n"));
   assert.equal(deed(cwd, "submit").status, 0, "新条目先记账");
   writePlan(
     cwd,
-    ["# 这一期要做成什么", "把说明写完。", "", "- [x] T1 写一份说明", "  标准：看：docs/a.md 有一句话（命令退出 0）", "  交付：写了（可工作区里什么都没动）"].join("\n"),
+    ["# 这一期要做成什么", "把说明写完。", "", "- [x] T1 写一份说明", '  标准：看：docs/a.md 里有 "一"', "  交付：把文档写完了（工作区里没动代码）"].join("\n"),
   );
-  const before = readEvents(cwd).length;
-  const refused = deed(cwd, "submit");
-  assert.equal(refused.status, 1, "什么都没动就不算交付");
-  assert.match(refused.stderr, /没有量到任何改动/u);
-  assert.equal(readEvents(cwd).length, before, "一个字都没落");
+  const said = deed(cwd, "submit");
+  assert.equal(said.status, 0, "没动文件不是空话，是范围里 0 个文件");
+  const done = readEvents(cwd).find((one) => one.k === "task.done");
+  assert.ok(done.ck && /^[0-9a-f]{40}$/u.test(done.ck.sha), "交付照样落下它的终点检查点");
 });
-
 
 test("removing a file in a submit counts as a change", () => {
   const cwd = workspace("delete-is-not-small-submit");
@@ -631,25 +628,22 @@ test("a criteria that still names live commands is not rewritten through the pla
   assert.equal(doc.sessions[0].tasks.find((one) => one.id === "T2").criteria, "看：说成一句话就落一行（命令退出 0）");
 });
 
-// 能力已经在的条目（没有字节可改）不能只剩「放弃」一条路：一条当场跑得出来的期望，
-// 就是它指着的东西——记账前真跑一遍，跑出来了才收。
-test("a delivery proves itself with a command instead of a change", () => {
+// 一条当场跑得出来的期望仍然有用：它记下「这条活跑过什么」，但它不再是交付的通行证——
+// 通行证是检查点。两种都收，账本分开记。
+test("a delivery may carry a command, and the command is recorded as it ran", () => {
   const cwd = workspace("deliver-by-proof");
   deed(cwd, "init", "--said", "开始");
   addTask(cwd, "看一眼", "印得出 hi");
   const file = path.join(cwd, ".deed", "plan.md");
-  const bare = fs.readFileSync(file, "utf8").replace(/- \[ \] T1 (.+)\n/u, "- [x] T1 $1\n  交付：这条什么都指不到\n");
-  fs.writeFileSync(file, bare, "utf8");
-  const refused = deed(cwd, "submit");
-  assert.equal(refused.status, 1, "什么都不指的交付照旧拒");
-  assert.match(refused.stderr, /期望：/u, "要说清另一条路怎么走");
-
-  const proved = bare.replace("这条什么都指不到", '这条什么都指不到；期望：node -e "console.log(12345)" => 12345');
+  const proved = fs
+    .readFileSync(file, "utf8")
+    .replace(/- \[ \] T1 (.+)\n/u, '- [x] T1 $1\n  交付：看一眼的输出；期望：node -e "console.log(12345)" => 12345\n');
   fs.writeFileSync(file, proved, "utf8");
   const accepted = deed(cwd, "submit");
   assert.equal(accepted.status, 0, accepted.stdout + accepted.stderr);
   const first = readEvents(cwd).find((one) => one.k === "task.done");
-  assert.deepEqual(first.expects, [{ command: 'node -e "console.log(12345)"', want: "12345" }]);
+  assert.deepEqual(first.expects, [{ command: 'node -e "console.log(12345)"', want: "12345" }], "跑过什么、看到什么，都在账本里");
+  assert.ok(first.ck && /^[0-9a-f]{40}$/u.test(first.ck.sha), "范围还是检查点量的");
 });
 
 // 清单是账本画出来的：结论一落，打回的条目在文件里也要回到未做。

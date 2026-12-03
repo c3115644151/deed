@@ -28,20 +28,20 @@ export const deliver = (ctx, item, task) => {
   const queued = queuedRefusal(task, home, one);
   if (queued) refuse(queued);
   if (!item.claim) refuse(item.id + " 勾上了，但没有写一行 交付：——勾上就是交付，得写清跑了什么、结果几比几");
-  // 一条交付总要指着点什么，否则就是一条谁也核不了的空话。指着什么有两种：
-  //   1. 这一批真的量到了改动（改了一个文件、或删了一个文件——删也算动）；
-  //   2. 或者这条记录自己带着当场能跑出来的现象（期望：命令 => 要看到的话），
-  //      记账前刚真跑过、跑出来了。
-  // 第二种是给"能力已经在、只是没有字节可改"的条目留的路：它比伪造一次改动诚实，
-  // 也比"只能放弃"多一条出路。
-  // 这条规矩在事实层一处（core/events/work-done.mjs 的 pointsAt），这里只是把它翻译成人话，
-  // 并且在记账之前就说——重放那边同一句话是英文的"这一行读不过去"。
-  const shape = { changed, files: changed.map((one) => ({ path: one })), expects: expectsOf.get(item.id) ?? [] };
+  // 一条交付指着什么：现在由检查点回答——它开工那一棵到现在这一棵之间的差就是范围。
+  // 一个字节都没动的交付（写计划、改文档）也照样成立：范围是 0 不是假话，它就是没动。
+  // 旧账本里没有检查点的行照旧由 files/changed/expects 回答（core/events/work-done.mjs 的 pointsAt）。
+  const shape = {
+    ck: { sha: ctx.snap.sha },
+    changed,
+    files: changed.map((one) => ({ path: one })),
+    expects: expectsOf.get(item.id) ?? [],
+  };
   if (!pointsAt(shape))
     refuse(
       item.id +
-        " 勾上了，但这一批没有量到任何改动，记录里也没有一条当场能跑出来的 期望：——交付总得指着点什么：" +
-        "要么先真的动过一个文件，要么在 交付： 后面写一行 期望：<命令> => <要看到的话>，它会当场跑一遍",
+        " 勾上了，但这一条既拍不出检查点、也没有一条当场能跑出来的 期望：——交付总得指着点什么：" +
+        "要么补上 期望：<命令> => <要看到的话>（记账前会真跑一遍），要么先有个自己的 git 仓库",
     );
   ctx.specs.push({
     k: "task.done",

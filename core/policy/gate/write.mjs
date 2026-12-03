@@ -6,7 +6,6 @@
 //
 // 它只回答「能不能写」，不印字、不落盘；说给谁听由通道自己决定（fail / refuse）。
 import { noway } from "../../facts/errors.mjs";
-import { reproducible } from "../task.mjs";
 import { frozenRefusal } from "./frozen.mjs";
 
 const BOUND = "这个目录还没接 deed：先 deed init（没有审查设置的账本，读不出状态，也判不了任何一段）";
@@ -31,26 +30,10 @@ const deliveryRefusal = (evs) => {
   );
 };
 
-// 项目声明了合格标准（project.checks），交付就不能只是一句话：
-// 要么带着跑过的命令与它的结果，要么带着一条当场能跑出来、结果对得上的期望。
-// 没声明时不拦——小项目先跑起来，比先立标准重要；标准一立，交付立刻变硬。
-const evidenceRefusal = (doc, evs) => {
-  const checks = doc.project?.checks ?? [];
-  if (checks.length === 0) return;
-  const bare = evs.filter((one) => one.k === "task.done" && !reproducible(one));
-  if (bare.length === 0) return;
-  noway(
-    "这个项目声明了合格标准（" + checks.map((one) => one.command).join("；") + "）：交付要带着它的结果，" +
-      bare.map((one) => one.id).join("、") + " 只有一句话。改成「交付：跑了什么；期望：<命令> => <要看到的话>」（记账前会真跑一遍），或者整批加 --run \"<命令>\"",
-    "no-evidence",
-  );
-};
-
 // 门本身：没接过的目录只能由 init 落基线（mayBind 只有 init 用）。
 export const writable = (doc, evs, { mayBind = false } = {}) => {
   const binding = evs.some((one) => one.k === "config.change");
   if (!mayBind && !doc.config && !binding) noway(BOUND, "not-here");
   deliveryRefusal(evs);
-  evidenceRefusal(doc, evs);
   frozenRefusal(doc, evs);
 };

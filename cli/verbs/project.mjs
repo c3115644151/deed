@@ -24,15 +24,6 @@ const layersOf = (text) =>
       };
     });
 
-// "npm test => 847 passing" → {command, want}；只写命令就是 {command}。
-const checksOf = (list) =>
-  list.map((one) => {
-    const [command, want] = String(one).split("=>");
-    const cmd = command.trim();
-    if (!cmd) throw new Error("合格标准要写成 命令 或 命令 => 要看到的话：" + one);
-    return want === undefined ? { command: cmd } : { command: cmd, want: want.trim() };
-  });
-
 export default write("project", {
   build: (doc0, flags) => {
     // 工作区可以是项目，也可以只是干活的地方。声明是账本事实：可以改，旧的留在历史里。
@@ -53,23 +44,21 @@ export default write("project", {
           return { dir: dir.trim().replace(/\/+$/u, ""), class: klass.trim() };
         });
     const parts = flags.parts === undefined ? before?.parts ?? [] : partsOf(flags.parts);
-    const checks = flags.check === undefined ? before?.checks ?? [] : checksOf(Array.isArray(flags.check) ? flags.check : [flags.check]);
     const extras =
       flags.extras === undefined
         ? before?.extras ?? []
         : String(flags.extras).split(",").map((one) => one.trim()).filter(Boolean);
-    return { k: "project.declare", shape, background, layers, parts, extras, checks, by: "agent" };
+    return { k: "project.declare", shape, background, layers, parts, extras, by: "agent" };
   },
   say: (ev, doc) => {
     // 通过率照着这一条声明当场算：压着的目录与空背景都在这两句里说出口。
     const after = projectState(
-      { ...doc, project: { shape: ev.shape, background: ev.background, layers: ev.layers, parts: ev.parts, extras: ev.extras, checks: ev.checks } },
+      { ...doc, project: { shape: ev.shape, background: ev.background, layers: ev.layers, parts: ev.parts, extras: ev.extras } },
       treeOf(ROOT),
     );
     console.log("项目 · " + ev.shape + " · " + after.passed + "/" + after.total + " 条通过");
     if (ev.background.trim() === "") console.log('  背景还空着：deed project --background "这个项目是什么、为谁、不做什么"');
     if (ev.layers.length === 0) console.log('  分层还空着：deed project --layers "core=core:,app=cli:core+lib"');
-    if ((ev.checks ?? []).length === 0) console.log('  合格标准还空着：deed project --check "npm test" —— 定了它，交付就不再只是一句话');
     if (after.missing.length > 0) console.log("  未通过：" + after.missing.join("、"));
     const step = nextAction(doc, doc.config);
     console.log("  下一步 · " + step.who + " · " + step.what + "：" + step.text);
