@@ -1,9 +1,0 @@
-{
-  "gates": {
-    "commit": [],
-    "check": []
-  },
-  "board": {
-    "port": 7317
-  }
-}
