@@ -21,6 +21,16 @@ export const hasOwnGit = (root) => {
 // 返回 { ok, note }：ok 为 false 时 init 要停住——那不是「降级使用」，
 // 是这个目录还没达到能记账的要求（拍不出检查点，落下的每一条范围都是假的）。
 export const ensureGit = (root) => {
+  // git 是硬前提，不是「有更好」：检查点就是一个 commit 对象（lib/checkpoint.mjs），
+  // 没有 git 就没有范围。这一步只**问**，没有 git 就停在这里说清，不做别的。
+  const probe = git(root, ["--version"]);
+  if (probe.error?.code === "ENOENT" || probe.status === null)
+    return {
+      ok: false,
+      note:
+        "这台机器上没有 git：deed 量一次交付动了什么，靠的是 git 的对象（检查点就是一个 commit 对象），" +
+        "没有 git 就量不出来。先装上 git 再来",
+    };
   const top = topOf(root);
   if (top && !hasOwnGit(root))
     return {
@@ -29,13 +39,24 @@ export const ensureGit = (root) => {
         "这个目录被外层仓库 " + top + " 罩着：检查点会把外层的文件一起收进去，量出来的范围是别人的。" +
         "把它挪到仓库外，或者在这里 git init 一个自己的，再来 deed init",
     };
-  if (hasOwnGit(root)) return { ok: true, note: null };
-  const one = git(root, ["init", "-q"]);
-  if (one.status !== 0) return { ok: false, note: "git init 没成功：" + (one.stderr || "").trim() + "；先有一个自己的仓库再来" };
-  // 检查点要能落成 commit 对象：没有身份就落不了。只在这个仓库里补一份，不动全局配置。
-  if (git(root, ["config", "user.email"]).status !== 0) git(root, ["config", "user.email", "deed@local"]);
-  if (git(root, ["config", "user.name"]).status !== 0) git(root, ["config", "user.name", "deed"]);
-  return { ok: true, note: "建了一个 git 仓库（检查点要它）" };
+  let note = null;
+  if (!hasOwnGit(root)) {
+    const one = git(root, ["init", "-q"]);
+    if (one.status !== 0) return { ok: false, note: "git init 没成功：" + (one.stderr || "").trim() + "；先有一个自己的仓库再来" };
+    note = "建了一个 git 仓库（检查点要它）";
+  }
+  // 身份是 git 自己的事：检查点要作者与提交者，但配不配、配成什么，归 git，不归 deed。
+  // 这里只问一句「能不能落成对象」，不能就停下并指回 git——deed 不替你写 git 的配置。
+  const ident = git(root, ["var", "GIT_COMMITTER_IDENT"]);
+  if (ident.status !== 0)
+    return {
+      ok: false,
+      note:
+        "git 还没有身份（user.name / user.email）：检查点要它，而这一步归 git，不归 deed。" +
+        "配好再来（比如 git config --global user.name/user.email）。git 说的是：" +
+        ((ident.stderr || "").trim().split(/\r?\n/u)[0] || "（没有输出）"),
+    };
+  return { ok: true, note };
 };
 
 // 已经记过账的工作区，每一条命令都先问一次仓库还在不在：检查点拍不出来，

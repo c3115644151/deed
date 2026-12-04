@@ -50,6 +50,36 @@ test("a check leaves no trace, before or after the workspace is connected", () =
 });
 
 
+// git 是硬前提，不是「有更好」：没有它，deed 量不出一次交付动了什么。
+// 这一步只问，不替人装、不替人配。
+test("init says git is missing, instead of pretending git ran and failed", () => {
+  const cwd = workspace("no-git", { git: false });
+  const out = spawnSync(process.execPath, [CLI, "init"], {
+    cwd,
+    encoding: "utf8",
+    env: { ...OFF, PATH: "C:/Windows/System32;C:/Windows" },
+  });
+  assert.equal(out.status, 1);
+  assert.match(out.stderr, /没有 git/);
+  assert.equal(fs.existsSync(path.join(cwd, ".deed")), false, "停在这一步，什么都不建");
+});
+
+
+// 身份是 git 自己的事：检查点要作者与提交者，但配不配、配成什么归 git。
+// deed 只问一句能不能落成对象，不能就停下——它不替人往仓库里写 user.name/user.email。
+test("init refuses a git without identity, and does not write one itself", () => {
+  const cwd = workspace("no-identity", { git: false });
+  const iso = { GIT_CONFIG_GLOBAL: path.join(cwd, "empty-global"), GIT_CONFIG_SYSTEM: path.join(cwd, "empty-system") };
+  spawnSync("git", ["init", "-q"], { cwd, encoding: "utf8", env: { ...OFF, ...iso } });
+  const out = spawnSync(process.execPath, [CLI, "init", "--said", "开始"], { cwd, encoding: "utf8", env: { ...OFF, ...iso } });
+  assert.equal(out.status, 1);
+  assert.match(out.stderr, /身份/u);
+  const email = spawnSync("git", ["config", "user.email"], { cwd, encoding: "utf8", env: { ...OFF, ...iso } });
+  assert.notEqual(email.status, 0, "deed 不替 git 写身份");
+  assert.equal(fs.existsSync(path.join(cwd, ".deed")), false);
+});
+
+
 test("init says what else can be done, so one round can finish it", () => {
   const cwd = workspace("init-optional");
   const out = deed(cwd, "init", "--said", "开始", "--port", "7420");

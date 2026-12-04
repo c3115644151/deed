@@ -6,7 +6,8 @@ deed 只有一个程序和一叠纯文本。装=让 `deed` 这个命令能在任
 ## 需要什么
 
 - Node ≥ 22（`package.json` 的 `engines`），纯 ESM，运行时零依赖。
-- 一个 git 仓库（不必是 git 仓库也能跑，但没有 git 就少了「这一交付实际动了哪些路径」的便利）。
+- **git（硬前提）**：deed 量一次交付动了什么，靠的是 git 的对象——检查点就是一个 commit 对象，挂在 `refs/deed/ck/*`，不碰你的暂存区与历史。没有 git 就没有范围，`deed init` 会停在这一步并说清。
+- **git 的身份**（`user.name` / `user.email`）：检查点要作者与提交者。这是 git 自己的事——deed 只检查它配没配，不替你写。
 - 没有 npm 包（名字还没定），所以下面的装法都不来自 registry。
 
 ## 装上
