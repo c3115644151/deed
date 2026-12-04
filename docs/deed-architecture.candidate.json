@@ -3,7 +3,7 @@
   "diagram_type": "architecture",
   "meta": {
     "title": "deed：规则执行层",
-    "subtitle": "每条机制替 AGENTS.md 里的一句话：能判的做成闸，判不了的留在文档里。三条主线各对一条真实失败，底下是一本只追加的账。",
+    "subtitle": "一个会话就是一个目标：讨论、执行、验收是它的三段，底下是一本只追加的账。能判的做成闸，判不了的留在文档里。",
     "output": "docs/deed-architecture.html",
     "quality_profile": "standard",
     "locale": "zh-CN",
@@ -14,7 +14,7 @@
       "url": "https://github.com/c3115644151/deed",
       "provider": "github",
       "link_mode": "web",
-      "revision": "966e5b9c40ff6d80e7e7ad35d5ab9c8de2ddd2cc"
+      "revision": "a1605cd78fdd1f05a7c8f956e9cb6a738ff1bd34"
     }
   },
   "components": [
@@ -40,60 +40,60 @@
       ]
     },
     {
-      "id": "d-say",
-      "type": "messagebus",
-      "label": "原文",
-      "sublabel": "一轮一行，人说什么就是什么",
-      "tag": "先落下来",
-      "pos": [
-        90,
-        190
-      ],
-      "size": [
-        250,
-        74
-      ],
-      "sources": [
-        {
-          "path": "cli/verbs/say.mjs",
-          "line": 1
-        }
-      ]
-    },
-    {
-      "id": "d-goal",
+      "id": "shelf",
       "type": "database",
-      "label": "目标与名字",
-      "sublabel": "一句能判的话 · 档案的名字",
-      "tag": "痕迹 · 写不写随人",
+      "label": "档案库 · .deed/sessions/",
+      "sublabel": "一个会话一个文件夹：名字 · 主人 · 三段",
+      "tag": "活跃 / 等签收 / 归档",
       "pos": [
-        90,
-        300
+        270,
+        150
       ],
       "size": [
-        250,
-        74
+        500,
+        64
       ],
       "sources": [
         {
-          "path": "core/events/session.mjs",
+          "path": "core/facts/session.mjs",
           "line": 1
         }
       ]
     },
     {
-      "id": "d-brief",
-      "type": "frontend",
-      "label": "重载",
-      "sublabel": "目标、名字、轮到哪了：一屏读完好接着做",
+      "id": "sess",
+      "type": "backend",
+      "label": "会话 = 一个目标（像 issue）",
+      "sublabel": "一个目标句 · 一个名字 · 一个主人",
+      "tag": "走完就归档，随时可以回来查",
+      "pos": [
+        270,
+        246
+      ],
+      "size": [
+        500,
+        78
+      ],
+      "sources": [
+        {
+          "path": "core/policy/session.mjs",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "st-discuss",
+      "type": "messagebus",
+      "label": "讨论 · 防的是丢主线",
+      "sublabel": "原文 · 目标句 · 名字",
       "tag": "痕迹 · 不必翻原文",
       "pos": [
-        90,
-        410
+        110,
+        496
       ],
       "size": [
-        250,
-        74
+        240,
+        80
       ],
       "sources": [
         {
@@ -103,102 +103,39 @@
       ]
     },
     {
-      "id": "e-check",
-      "type": "security",
-      "label": "项目区",
-      "sublabel": "哪些路径算这个项目：diff 只算区内",
-      "tag": "范围 · 项目自己说",
-      "pos": [
-        390,
-        190
-      ],
-      "size": [
-        250,
-        74
-      ],
-      "sources": [
-        {
-          "path": "cli/verbs/project.mjs",
-          "line": 1
-        }
-      ]
-    },
-    {
-      "id": "e-plan",
+      "id": "st-execute",
       "type": "frontend",
-      "label": "清单",
-      "sublabel": "一条活：标题 / 标准 / 依据",
-      "tag": "痕迹 · 改它再 submit",
+      "label": "执行 · 防的是缺斤少两",
+      "sublabel": "清单 · 交付（两个检查点）",
+      "tag": "闸 · 写入那一刻",
       "pos": [
-        390,
-        300
+        380,
+        496
       ],
       "size": [
-        250,
-        74
+        240,
+        80
       ],
       "sources": [
         {
-          "path": "cli/plan.mjs",
+          "path": "cli/submit-body.mjs",
           "line": 1
         }
       ]
     },
     {
-      "id": "e-do",
-      "type": "backend",
-      "label": "交付",
-      "sublabel": "两个检查点之间动过的东西",
-      "tag": "范围是量出来的",
-      "pos": [
-        390,
-        410
-      ],
-      "size": [
-        250,
-        74
-      ],
-      "sources": [
-        {
-          "path": "lib/checkpoint.mjs",
-          "line": 1
-        }
-      ]
-    },
-    {
-      "id": "a-sheet",
-      "type": "frontend",
-      "label": "审查清单",
-      "sublabel": "这一段做了什么 · 一份材料 + 一份结论文件",
-      "tag": "可选 · 跳过写一句为什么",
-      "pos": [
-        690,
-        190
-      ],
-      "size": [
-        250,
-        74
-      ],
-      "sources": [
-        {
-          "path": "lib/brief.mjs",
-          "line": 1
-        }
-      ]
-    },
-    {
-      "id": "a-verdict",
+      "id": "st-accept",
       "type": "security",
-      "label": "结论",
-      "sublabel": "结论文件里写：通过／不通过／跳过 + 补充",
-      "tag": "可选 · 结论不关段",
+      "label": "验收 · 防的是放过去",
+      "sublabel": "审查清单与结论 · 签收（人）",
+      "tag": "闸 · 只有人能按",
       "pos": [
-        690,
-        300
+        650,
+        496
       ],
       "size": [
-        250,
-        74
+        240,
+        80
       ],
       "sources": [
         {
@@ -208,35 +145,14 @@
       ]
     },
     {
-      "id": "a-sign",
-      "type": "backend",
-      "label": "签收",
-      "sublabel": "一句原话，人按的那一下",
-      "tag": "闸 · 段关了、每条有着落",
-      "pos": [
-        690,
-        410
-      ],
-      "size": [
-        250,
-        74
-      ],
-      "sources": [
-        {
-          "path": "board/gate/sign.mjs",
-          "line": 1
-        }
-      ]
-    },
-    {
       "id": "log",
       "type": "database",
       "label": "账本",
-      "sublabel": ".deed/log/YYYY-MM.jsonl · 一次动作一行 · 只追加",
+      "sublabel": ".deed/sessions/<名字>/log · 一次动作一行 · 只追加",
       "tag": "唯一事实：状态全从它算出来",
       "pos": [
         90,
-        560
+        672
       ],
       "size": [
         850,
@@ -257,7 +173,7 @@
       "tag": "事件 + 重放 + 当前",
       "pos": [
         90,
-        690
+        824
       ],
       "size": [
         195,
@@ -278,7 +194,7 @@
       "tag": "能不能 / 谁动 / 说什么",
       "pos": [
         300,
-        690
+        824
       ],
       "size": [
         195,
@@ -299,7 +215,7 @@
       "tag": "命令 / 面板 / 钩子",
       "pos": [
         510,
-        690
+        824
       ],
       "size": [
         195,
@@ -320,7 +236,7 @@
       "tag": "默认 4 条 · 其余 --all",
       "pos": [
         720,
-        690
+        824
       ],
       "size": [
         195,
@@ -340,7 +256,7 @@
       "sublabel": "项目自己的机械对错",
       "pos": [
         1000,
-        200
+        244
       ],
       "size": [
         200,
@@ -354,7 +270,7 @@
       "sublabel": "AI 不需要 sprint",
       "pos": [
         1000,
-        272
+        316
       ],
       "size": [
         200,
@@ -368,7 +284,7 @@
       "sublabel": "harness 的活",
       "pos": [
         1000,
-        344
+        388
       ],
       "size": [
         200,
@@ -382,7 +298,7 @@
       "sublabel": "不挡任何动作",
       "pos": [
         1000,
-        416
+        460
       ],
       "size": [
         200,
@@ -393,33 +309,13 @@
   "boundaries": [
     {
       "kind": "region",
-      "label": "讨论 · 防的是丢主线",
+      "label": "会话内部 · 讨论 → 执行 → 验收（可来回跳，顺序不变）",
       "wraps": [
-        "d-say",
-        "d-goal",
-        "d-brief"
+        "st-discuss",
+        "st-execute",
+        "st-accept"
       ],
-      "pad": 40
-    },
-    {
-      "kind": "region",
-      "label": "执行 · 防的是缺斤少两",
-      "wraps": [
-        "e-check",
-        "e-plan",
-        "e-do"
-      ],
-      "pad": 40
-    },
-    {
-      "kind": "region",
-      "label": "验收 · 防的是放过去",
-      "wraps": [
-        "a-sheet",
-        "a-verdict",
-        "a-sign"
-      ],
-      "pad": 40
+      "pad": 104
     },
     {
       "kind": "region",
@@ -430,7 +326,7 @@
         "l-chan",
         "l-checks"
       ],
-      "pad": 44
+      "pad": 76
     },
     {
       "kind": "region",
@@ -441,91 +337,81 @@
         "out-ctx",
         "out-meter"
       ],
-      "pad": 34
+      "pad": 62
     }
   ],
   "connections": [
     {
-      "id": "src-discuss",
+      "id": "src-sess",
       "from": "src",
-      "to": "d-say",
+      "to": "sess",
       "variant": "dashed"
     },
     {
-      "id": "src-execute",
-      "from": "src",
-      "to": "e-check",
+      "id": "shelf-sess",
+      "from": "shelf",
+      "to": "sess"
+    },
+    {
+      "id": "sess-discuss",
+      "from": "sess",
+      "to": "st-discuss"
+    },
+    {
+      "id": "sess-execute",
+      "from": "sess",
+      "to": "st-execute"
+    },
+    {
+      "id": "sess-accept",
+      "from": "sess",
+      "to": "st-accept"
+    },
+    {
+      "id": "discuss-log",
+      "from": "st-discuss",
+      "to": "log"
+    },
+    {
+      "id": "execute-log",
+      "from": "st-execute",
+      "to": "log"
+    },
+    {
+      "id": "accept-log",
+      "from": "st-accept",
+      "to": "log"
+    },
+    {
+      "id": "track-shelf",
+      "from": "out-track",
+      "to": "shelf",
       "variant": "dashed"
     },
     {
-      "id": "src-accept",
-      "from": "src",
-      "to": "a-sheet",
+      "id": "lint-accept",
+      "from": "out-lint",
+      "to": "st-accept",
       "variant": "dashed"
-    },
-    {
-      "id": "discuss-1",
-      "from": "d-say",
-      "to": "d-goal"
-    },
-    {
-      "id": "discuss-2",
-      "from": "d-goal",
-      "to": "d-brief"
-    },
-    {
-      "id": "execute-1",
-      "from": "e-check",
-      "to": "e-plan"
-    },
-    {
-      "id": "execute-2",
-      "from": "e-plan",
-      "to": "e-do"
-    },
-    {
-      "id": "accept-1",
-      "from": "a-sheet",
-      "to": "a-verdict"
-    },
-    {
-      "id": "accept-2",
-      "from": "a-verdict",
-      "to": "a-sign"
-    },
-    {
-      "id": "d-brief-log",
-      "from": "d-brief",
-      "to": "log"
-    },
-    {
-      "id": "e-do-log",
-      "from": "e-do",
-      "to": "log"
-    },
-    {
-      "id": "a-sign-log",
-      "from": "a-sign",
-      "to": "log"
     }
   ],
   "cards": [
     {
       "dot": "amber",
-      "title": "它替的是哪句话",
+      "title": "一个会话就是一个目标",
       "items": [
-        "每一格都对应 AGENTS.md 里一句常写的规则：改完跑测试、做完要有人判、先写计划",
-        "强度分三级：文档（靠读记）→ 痕迹（做了才留）→ 闸（不满足不许过）",
-        "deed 只做能做成闸的；判不了的那几句（拿不准就问一句、注意保持简洁）继续留在文档里"
+        "会话像 issue：一个目标、一个名字、一个主人（客户端会话号），走完就归档；档案库是这些会话的合集",
+        "讨论、执行、验收不是三种彼此独立的系统状态，是同一个会话里的三段",
+        "档案库只分三种看法：活跃（手上有活）、等签收（活做完了，等人一句话）、归档（签收过，随时回来查）"
       ]
     },
     {
       "dot": "emerald",
-      "title": "三条主线，三条真失败",
+      "title": "三段各治一条真失败",
       "items": [
         "讨论 ← 聊着聊着丢主线：目标句是这一期的重载点，原文只回答「怎么走到这里的」",
         "执行 ← 缺斤少两、长程丢细节：清单与检查点卡在写入那一刻",
-        "验收 ← 顺理成章地放过去：签收只问「各段关了没有、每条有没有下落」，审查是可选的、写在文件里"
+        "验收 ← 顺理成章地放过去：审查可选、写在文件里；签收只问各段关没关、每条有没有下落"
       ]
     },
     {
