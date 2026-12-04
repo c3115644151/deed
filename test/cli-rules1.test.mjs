@@ -32,8 +32,8 @@ test("init binds the workspace and records the first turn", () => {
 
 
 // 一条只读的问句不该在这个工作区里留下任何东西：.deed/ 出现就等于「已经接过了」，
-// 而接入只属于 init 这一步。体检的历史只在接过之后才写。
-test("a check in a workspace that was never connected leaves no trace", () => {
+// 而接入只属于 init 这一步。接过之后也一样——体检是问句，不是事实。
+test("a check leaves no trace, before or after the workspace is connected", () => {
   const cwd = workspace("check-no-deed");
   const out = deed(cwd, "check");
   assert.equal(out.status, 0);
@@ -41,6 +41,12 @@ test("a check in a workspace that was never connected leaves no trace", () => {
   const all = deed(cwd, "check", "--all");
   assert.equal(all.status, 0);
   assert.equal(fs.existsSync(path.join(cwd, ".deed")), false, "连 --all 也一样");
+  deed(cwd, "init", "--said", "开始");
+  assert.equal(deed(cwd, "check", "--all").status, 0);
+  // .deed/tmp/ 是系统自己的临时根（交付的运行缓存、审查者的临时区），init 会建它；
+  // 这里说的是体检不往里写：接过之后也不该多出一份体检的历史。
+  assert.equal(fs.existsSync(path.join(cwd, ".deed", "tmp", "checks.jsonl")), false);
+  assert.equal(fs.existsSync(path.join(cwd, ".deed")), true, "但 init 建的 .deed/ 要在");
 });
 
 
