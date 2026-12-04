@@ -31,6 +31,19 @@ test("init binds the workspace and records the first turn", () => {
 });
 
 
+// 一条只读的问句不该在这个工作区里留下任何东西：.deed/ 出现就等于「已经接过了」，
+// 而接入只属于 init 这一步。体检的历史只在接过之后才写。
+test("a check in a workspace that was never connected leaves no trace", () => {
+  const cwd = workspace("check-no-deed");
+  const out = deed(cwd, "check");
+  assert.equal(out.status, 0);
+  assert.equal(fs.existsSync(path.join(cwd, ".deed")), false, "问一句不该长出 .deed/");
+  const all = deed(cwd, "check", "--all");
+  assert.equal(all.status, 0);
+  assert.equal(fs.existsSync(path.join(cwd, ".deed")), false, "连 --all 也一样");
+});
+
+
 test("init says what else can be done, so one round can finish it", () => {
   const cwd = workspace("init-optional");
   const out = deed(cwd, "init", "--said", "开始", "--port", "7420");

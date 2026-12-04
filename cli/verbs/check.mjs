@@ -11,6 +11,8 @@ const MARK = { pass: "✓", fail: "✗", na: "—" };
 // 体检的历史：每跑一次追加一行（带的还是逐条结论，不是摘要）。它不进账本——账本记工作区发生过的事，
 // 体检是我问过它一次；也不进 git。有这条线，「这条红了多久」「修过以后还红不红」才答得出来。
 const keepHistory = (rows, standing) => {
+  // 没接入的工作区不该因为「问了一句」就长出 .deed/：建那一步只属于 init。
+  if (!fs.existsSync(path.join(ROOT, ".deed", "config.json"))) return;
   try {
     const dir = path.join(ROOT, ".deed", "tmp");
     fs.mkdirSync(dir, { recursive: true });
