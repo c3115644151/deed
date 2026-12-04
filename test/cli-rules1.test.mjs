@@ -35,8 +35,9 @@ test("init says what else can be done, so one round can finish it", () => {
   const cwd = workspace("init-optional");
   const out = deed(cwd, "init", "--said", "开始", "--port", "7420");
   assert.equal(out.status, 0);
-  for (const one of ["deed init --print-agents", "deed panel", "deed check --ledger", "deed check --gates", "deed init --force"])
+  for (const one of ["deed init --print-agents", "deed panel", "deed check --all", "deed check --ledger", "deed check --gates", "deed init --force"])
     assert.ok(out.stdout.includes(one), one + " 应该出现在 init 的反馈里");
+  assert.match(out.stdout, /项目体检 13 条/, "认证那一条要说清它问的是 13 条：过了才算这个项目被 deed 认证");
   assert.match(out.stdout, /127\.0\.0\.1:7420/, "面板地址用这个工作区的端口");
   assert.match(out.stdout, /都可选/, "说清楚不做也不会坏");
 });
@@ -52,7 +53,7 @@ test("init lays out the specs the host already has, and says which ones deed lea
   assert.match(out.stdout, /这个目录里已经有的规范（deed 不读、不改，也不重复管）/);
   assert.match(out.stdout, /AGENTS\.md/, "宿主已有的规则文件要点名");
   assert.match(out.stdout, /package\.json scripts/, "脚本要点名");
-  assert.match(out.stdout, /deed project --check/, "并指出哪一条能换成机制");
+  assert.match(out.stdout, /期望：npm test => /, "并指出哪一条能换成机制（原来的 deed project --check 已经不在命令面上）");
 });
 
 

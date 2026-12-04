@@ -167,3 +167,17 @@ test("a legacy sealed segment with no reason written says what it is, without em
   assert.doesNotMatch(signed.stdout, /（）|undefined/u, "没有理由就不该有括号，也不该露出 undefined");
 });
 
+// 项目区是整批替换的：写一个盘上没有的目录，等于把一条边界声明成空话——要在写的这一刻就拒。
+test("a declared area that is not on disk is refused instead of silently kept", () => {
+  const cwd = workspace("project-area-typo");
+  deed(cwd, "init", "--said", "开始");
+  fs.mkdirSync(path.join(cwd, "core"), { recursive: true });
+  fs.writeFileSync(path.join(cwd, "core", "x.mjs"), "export const x = 1;\n", "utf8");
+  const bad = deed(cwd, "project", "--shape", "software", "--area", "core|source");
+  assert.equal(bad.status, 1, bad.stdout + bad.stderr);
+  assert.match(bad.stderr, /这个目录在盘上不存在：core\|source/u);
+  const good = deed(cwd, "project", "--shape", "software", "--area", "core:source,node_modules:source");
+  assert.equal(good.status, 1, "一次只写一条会把别的区冲掉，所以写错的目录同样要拒");
+  assert.match(good.stderr, /node_modules/u);
+  assert.equal(deed(cwd, "project", "--shape", "software", "--area", "core:source").status, 0);
+});

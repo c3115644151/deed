@@ -49,7 +49,7 @@ export const neighbors = (root) => {
   const scripts = scriptsOf(root);
   if (scripts !== null) {
     const named = ["test", "lint", "typecheck", "build"].filter((one) => scripts.includes(one));
-    out.push({ where: "package.json scripts", what: named.length > 0 ? named.join("、") : "（没有 test/lint/typecheck）", note: "deed project --check \"npm test\" 之后，交付必须带着它的结果" });
+    out.push({ where: "package.json scripts", what: named.length > 0 ? named.join("、") : "（没有 test/lint/typecheck）", note: "要让账本认它，写进交付：期望：npm test => <要看到的话>" });
   }
   for (const [rel, what] of [
     [".eslintrc", "代码规则"],

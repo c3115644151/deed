@@ -9,7 +9,7 @@ export const check = {
     title: "文件树符合范式",
     capability: "结构约束",
     fix: '缺的格补上目录并用 deed project 声明它是哪一格（role）；盘上多出来的顶层目录认领成一格或写进 extras',
-    judge: ({ project, tree }) => {
+    judge: ({ project, tree, doc }) => {
       if (!project) return { verdict: "na", detail: "没有声明成项目" };
       if (project.shape === "free" || project.shape === "none")
         return { verdict: "na", detail: "这个项目声明不用结构：范式在这里不适用" };
@@ -29,8 +29,19 @@ export const check = {
       // 允许改名不等于允许消掉一格：① 仍然要求每一格都在，④ 仍然要求每个目录都有归属。
       const renamed = layers.filter((one) => one.role !== one.dir && (PARADIGM[project.shape] ?? []).includes(one.role));
 
+      // 还没开工的一期：清单是第一条任务落下来时才有的事，拿它当入场券等于把因果倒过来
+      // （初始化那一步本来就卡在这）。没开工时，下面两处只把不对的地方印出来，不判红。
+      const working = (doc?.sessions ?? []).some((one) => (one.tasks ?? []).length > 0);
+
       // ③ 声明的目录得在盘上（空目录不算：结构的意义是里面真放了东西）。
       const missing = layers.filter((one) => !tree.files.some((file) => file === one.dir || file.startsWith(one.dir + "/")));
+      if (missing.length > 0 && !working)
+        return {
+          verdict: "pass",
+          detail:
+            "格都声明了，盘上还没有：" + missing.map((one) => one.dir).join("、") +
+            "——第一份清单落下来之后这一项才开判（deed plan 写第一条）",
+        };
       if (missing.length > 0)
         return { verdict: "fail", detail: "这些目录在盘上找不到：" + missing.map((one) => one.dir).join("、") };
 
@@ -62,7 +73,16 @@ export const check = {
 
       // ⑥ 格里的东西要真成立：目前只有两份能被机械判——
       // 清单（系统每次 submit 都读它）与测试（tests 格里得有测试文件，不能只是个空壳）。
-      if (!tree.plan) return { verdict: "fail", detail: "清单不成立：.deed/plan.md 没有或有空（deed plan 出草稿）" };
+      if (!tree.plan) {
+        if (working) return { verdict: "fail", detail: "清单不成立：有任务却没有可读的 .deed/plan.md（deed plan 出草稿）" };
+        return {
+          verdict: "pass",
+          detail:
+            layers.length + " 个目录，格都在、都有归属、方向都对" +
+            (renamed.length > 0 ? "（偏离：" + renamed.map((one) => one.role + " 用 " + one.dir).join("、") + "）" : "") +
+            "；清单还没写：第一条任务落下来之后再看这一项",
+        };
+      }
       const testsLayer = layers.find((one) => one.role === "tests");
       const hasTest = testsLayer && tree.files.some((file) => file.startsWith(testsLayer.dir + "/") && /\.(?:test|spec)\./u.test(file));
       if (!hasTest) return { verdict: "fail", detail: "tests 格里没有一个测试文件：这一格是空的" };

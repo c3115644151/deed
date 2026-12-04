@@ -164,9 +164,10 @@ export function optionalBlock(config) {
   return [
     " 接下来这几件都能现在做完（都可选，不做也不会坏）：",
     "   规则     deed init --print-agents  → 原样粘进 AGENTS.md 或 CLAUDE.md（deed 不写那个文件）",
-    "   面板     deed panel                → 本机 http://127.0.0.1:" + port + "（只读 + 签收与推翻两个闸）",
-    "   体检     deed check --ledger       → 账本坏在哪、接入还缺什么",
-    "   审查设置     deed check --gates        → 跑这个工作区的门（没有门时它会说没有，并给一行写法）",
-    "   改审查设置   deed init --force --port " + port + " --why \"为什么改\"",
+    "   认证     deed check --all         → 项目体检 13 条：过了才算这个项目被 deed 认证（差哪条它给修法）",
+    "   面板     deed panel                → 本机 http://127.0.0.1:" + port + "（只读 + 两个闸：开始审查、签收）",
+    "   查账本   deed check --ledger      → 逐行重放：坏账在哪一行、怎么修",
+    "   门       deed check --gates       → 按账本里 gates 的顺序跑这个工作区的门（没有门时它会说没有，并给一行写法）",
+    "   改设置   deed init --force --port " + port + " --why \"为什么改\"",
   ];
 }

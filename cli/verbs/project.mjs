@@ -1,6 +1,8 @@
 import { projectState } from "../../core/checks.mjs";
 import { nextAction } from "../../core/policy/step.mjs";
 import { treeOf } from "../../lib/tree.mjs";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { ROOT, fail } from "../session.mjs";
 import { write } from "../command.mjs";
 import { areasOf, layersOf, partsOf } from "../project/shape.mjs";
@@ -19,6 +21,12 @@ export default write("project", {
         ? before?.extras ?? []
         : String(flags.extras).split(",").map((one) => one.trim()).filter(Boolean);
     const areas = flags.area === undefined ? before?.areas ?? [] : areasOf(flags.area);
+    // 区是「diff 算哪些路径」：写一个盘上没有的目录名，等于把一条边界声明成空话。
+    // 一次只写一条时最容易漏掉别的区（这一条是整批替换），所以两次都先说清。
+    for (const one of areas) {
+      if (!existsSync(path.join(ROOT, one.dir)))
+        fail('这个目录在盘上不存在：' + one.dir + '（区要写成 目录:类型，一次写全——它整批替换现有的区）');
+    }
     return { k: "project.declare", shape, background, layers, parts, extras, areas, by: "agent" };
   },
   say: (ev, doc) => {

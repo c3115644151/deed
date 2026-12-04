@@ -224,11 +224,12 @@ test("the declaration decides the direction, not the built-in table", () => {
 
 test("a declared layer that is not on disk fails, and says which one", () => {
   const list = checkAll(
-    doc(declared({ layers: [
+    // 开了工才谈得上「声明的目录在不在盘上」：没开工的仓库连文件都没有，那一项只印出来不判红。
+    { ...doc(declared({ layers: [
       { role: "core", dir: "core", mayImport: [] },
       { role: "app", dir: "app", mayImport: ["core"] },
       { role: "tests", dir: "tests", mayImport: ["core", "app"] },
-    ] })),
+    ] })), sessions: [{ id: "S01", turns: [], tasks: [{ id: "T1" }] }] },
     tree(["core/a.mjs", "tests/c.test.mjs"]),
   );
   const shape = list.find((one) => one.id === "shape");
@@ -345,10 +346,11 @@ test("a paradigm role cannot be swept into extras either", () => {
 });
 
 test("the structure is not a set of empty folders: the plan and the tests must really exist", () => {
-  const noPlan = checkAll(doc(software()), tree(["core/a.mjs", "app/b.mjs", "tests/c.test.mjs"], [], false)).find((one) => one.id === "shape");
+  const started = { ...doc(software()), sessions: [{ id: "S01", turns: [], tasks: [{ id: "T1" }] }] };
+  const noPlan = checkAll(started, tree(["core/a.mjs", "app/b.mjs", "tests/c.test.mjs"], [], false)).find((one) => one.id === "shape");
   assert.equal(noPlan.verdict, "fail");
   assert.match(noPlan.detail, /清单不成立/u);
-  const noTest = checkAll(doc(software()), tree(["core/a.mjs", "app/b.mjs", "tests/c.mjs"])).find((one) => one.id === "shape");
+  const noTest = checkAll(started, tree(["core/a.mjs", "app/b.mjs", "tests/c.mjs"])).find((one) => one.id === "shape");
   assert.equal(noTest.verdict, "fail");
   assert.match(noTest.detail, /tests 格里没有一个测试文件/u);
 });
@@ -437,4 +439,24 @@ test("unregistered fields are listed, not judged; registered ones are judged har
   assert.match(one.detail, /zzz_unknown/u, "并点名");
   const wrong = tree(["core/a.mjs"], [], true, { freeNames: {}, writes: { "core/policy/x.mjs": ["status"] } });
   assert.equal(checkAll(doc(software()), wrong).find((x) => x.id === "state-owners").verdict, "fail", "登记过的字段写错人照旧红");
+});
+
+// 还没开工的一期不该被判不过：清单是第一条任务落下来时才有的事，拿它当入场券等于把因果倒过来。
+// （初始化那一步就卡在这：干净仓库怎么都过不了 13 条的一条。）
+test("a new project with nothing started yet passes the structure check", () => {
+  const files = ["core/x.mjs", "app/y.mjs", "tests/x.test.mjs"];
+  const fresh = { v: 1, sessions: [{ id: "S01", turns: [], tasks: [] }], changes: [], config: null, project: software() };
+  const empty = tree(files, [], false);
+  const one = checkAll(fresh, empty).find((it) => it.id === "shape");
+  assert.equal(one.verdict, "pass", one.detail);
+  assert.match(one.detail, /清单还没写/u);
+  // 有任务却没清单，仍然要红：那才是「系统读不到自己那份清单」。
+  const working = { ...fresh, sessions: [{ id: "S01", turns: [], tasks: [{ id: "T1" }] }] };
+  const red = checkAll(working, empty).find((it) => it.id === "shape");
+  assert.equal(red.verdict, "fail");
+  assert.match(red.detail, /有任务却没有可读/u);
+  // 一个什么文件都还没写的仓库：格子还没落盘，也不该红——否则干净的起点永远过不了认证。
+  const bare = checkAll(fresh, tree([], [], false)).find((it) => it.id === "shape");
+  assert.equal(bare.verdict, "pass", bare.detail);
+  assert.match(bare.detail, /盘上还没有：core、app、tests/u);
 });
