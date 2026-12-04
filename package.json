@@ -1,6 +1,6 @@
 {
   "name": "deed",
-  "version": "0.47.0",
+  "version": "0.47.1",
   "private": true,
   "description": "A workspace as an append-only ledger: facts in, judgment and the next step out.",
   "license": "MIT",
@@ -15,6 +15,17 @@
   "engines": {
     "node": ">=22"
   },
+  "files": [
+    "cli",
+    "lib",
+    "core",
+    "board",
+    "adapters",
+    "docs",
+    "README.md",
+    "AGENTS.md",
+    "test"
+  ],
   "scripts": {
     "test": "node --test",
     "test:fast": "node test/support/affected.mjs --run",

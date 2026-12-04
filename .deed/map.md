@@ -276,6 +276,7 @@
 | `test/docs.test.mjs` | docs: the paste block in the README is the one the command prints. |
 | `test/fold.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/heartbeat.test.mjs` | （没有首句：补一句它回答什么） |
+| `test/pack.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/plan.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/refusal.test.mjs` | 拒绝带着位置：同一个 not-now 可能来自冻结、排队、已关闭三道闸，类别分不开它们， |
 | `test/rules.test.mjs` | （没有首句：补一句它回答什么） |

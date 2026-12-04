@@ -32,6 +32,7 @@ deed help
 ```
 
 `npm link` 建的是符号链接：更新仓库就更新命令，不必重装。Windows 上需要管理员或开启开发者模式（建 symlink 的权限）。
+**但拿 deed 管 deed 自己这个仓库时不要用这一条**：命令等于工作树，一次未提交的修改就能改变它给出的判断——见下面「自己管自己」。
 
 ### 三、拷一份进别人的仓库（vendor）
 
@@ -49,6 +50,18 @@ node tools/deed/cli/deed.mjs help        # 用相对路径调用，不占全局
 npm pack                     # 产出 deed-0.8.0.tgz（private 只挡发布，不挡打包）
 npm i -g ./deed-0.8.0.tgz    # 装到这台机器上
 ```
+
+### 自己管自己（自托管）
+
+这个仓库自己也用 deed，而它同时又是 deed 的源码：所以它用的那份命令必须是**装出来的复制件**，不能指回工作树——否则同一份文件既是被管的对象，又是在下判断的工具。
+
+```bash
+npm uninstall -g deed                                   # 先把软链摘掉（如果是 npm link 装的）
+npm pack --pack-destination .tmp/deploy
+npm i -g .tmp/deploy/deed-<版本>.tgz                     # 复制件，不指回源码
+```
+
+之后这个工作区里的 `deed`（init、认证、交付、审查）都跑这一份。**改完源码要重新打包安装**（版本跟着变），不然账本说的事和盘上跑的不是一回事；核对一句：`deed --version` 应当等于装的那一版。
 
 ## 接进一个工作区
 
@@ -114,7 +127,7 @@ deed init --print-agents
 cd /path/to/deed && git pull && npm test
 ```
 
-`npm link` 装的会立刻生效；vendor 的要重新拷。升级前后都跑一次 `deed check --ledger`：
+`npm link` 装的会立刻生效；vendor 的要重新拷；**自托管的那一份要重新 `npm pack` + `npm i -g`**，再核对 `deed --version`。升级前后都跑一次 `deed check --ledger`：
 
 - **账本比 deed 新**（每条事件都记着事件含义的版本 `v` 与写它的版本 `w`，先比 `v`）：`state`／`check`／面板都说「升级 deed 就能读」。**别删也别挪**，那一行是有效事实，不是坏账。
 - **deed 比账本新**：安全，事件类型只做加法，老事件照样折。
