@@ -5381,8 +5381,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="fine" x="770" y="568" class="t-security" font-size="7" text-anchor="middle">闸 · 只有人能按</text>
         </g>
 
-        <g id="node-log" data-node-id="log" data-node-label="账本" tabindex="0" role="button" aria-label="聚焦账本，.deed/sessions/&lt;名字&gt;/log · 一次动作一行 · 只追加, 架构组件" aria-pressed="false" data-node-kind="database" data-node-sublabel=".deed/sessions/&lt;名字&gt;/log · 一次动作一行 · 只追加" data-node-tag="唯一事实：状态全从它算出来" data-node-context="架构组件">
-          <title>账本 · .deed/sessions/&lt;名字&gt;/log · 一次动作一行 · 只追加 · 架构组件 · 唯一事实：状态全从它算出来</title>
+        <g id="node-log" data-node-id="log" data-node-label="账本" tabindex="0" role="button" aria-label="聚焦账本，.deed/log/YYYY-MM.jsonl · 一次动作一行 · 只追加, 架构组件" aria-pressed="false" data-node-kind="database" data-node-sublabel=".deed/log/YYYY-MM.jsonl · 一次动作一行 · 只追加" data-node-tag="唯一事实：状态全从它算出来" data-node-context="架构组件">
+          <title>账本 · .deed/log/YYYY-MM.jsonl · 一次动作一行 · 只追加 · 架构组件 · 唯一事实：状态全从它算出来</title>
           <rect x="90" y="672" width="850" height="64" rx="8" class="c-mask"/>
           <rect x="90" y="672" width="850" height="64" rx="8" class="c-database" data-animate="node" style="--step:6" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(96 678) scale(0.6875)">
@@ -5390,7 +5390,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="515" y="702" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">账本</text>
-        <text data-detail="context" x="515" y="718" class="t-muted" font-size="9" text-anchor="middle">.deed/sessions/&lt;名字&gt;/log · 一次动作一行 · 只追加</text>
+        <text data-detail="context" x="515" y="718" class="t-muted" font-size="9" text-anchor="middle">.deed/log/YYYY-MM.jsonl · 一次动作一行 · 只追加</text>
         <text data-detail="fine" x="515" y="728" class="t-database" font-size="7" text-anchor="middle">唯一事实：状态全从它算出来</text>
         </g>
 
@@ -5737,6 +5737,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <li>会话像 issue：一个目标、一个名字、一个主人（客户端会话号），走完就归档；档案库是这些会话的合集</li>
           <li>讨论、执行、验收不是三种彼此独立的系统状态，是同一个会话里的三段</li>
           <li>档案库只分三种看法：活跃（手上有活）、等签收（活做完了，等人一句话）、归档（签收过，随时回来查）</li>
+          <li>目录按会话分成格（每个会话一个文件夹）是还没落地的那一步：现在仍是一份按月切的账本</li>
         </ul>
       </div>
 

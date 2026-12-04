@@ -140,12 +140,13 @@ export function apply(ctx, config = {}) {
     } catch {}
   };
 
-  const runDeed = (root, args, input) => {
+  // 主人由客户端这一侧给：它已经知道自己是哪个会话，不必让 agent 自述名字（D67）。
+  const runDeed = (root, args, input, extraEnv) => {
     const { command, prefix } = deedInvocation(root, config);
     const run = spawnSync(command, [...prefix, ...args], {
       cwd: root,
       encoding: "utf8",
-      env: { ...process.env, DEED_NO_PANEL: "1" },
+      env: { ...process.env, DEED_NO_PANEL: "1", ...(extraEnv ?? {}) },
       timeout: 30_000,
       input,
     });
@@ -272,7 +273,7 @@ export function apply(ctx, config = {}) {
         const mid = typeof event.data?.id === "string" ? event.data.id : null;
         if (!text || !mid) return;
         askPoint.add(session.id);
-        const run = runDeed(root, ["say", "--from", "dsh:" + session.id + ":" + mid], text);
+        const run = runDeed(root, ["say", "--from", "dsh:" + session.id + ":" + mid], text, { DEED_OWNER: "dsh:" + session.id });
         if (run.code !== 0) note(root, "say 失败 · " + clip(run.why || run.err || run.out, 200));
         return;
       }
@@ -285,7 +286,7 @@ export function apply(ctx, config = {}) {
         const text = textOf(message.content);
         const mid = typeof message.id === "string" ? message.id : null;
         if (!text || !mid) return;
-        const run = runDeed(root, ["reply", "--from", "dsh:" + session.id + ":" + mid], text);
+        const run = runDeed(root, ["reply", "--from", "dsh:" + session.id + ":" + mid], text, { DEED_OWNER: "dsh:" + session.id });
         if (run.code !== 0) note(root, "reply 失败 · " + clip(run.why || run.err || run.out, 200));
         return;
       }
