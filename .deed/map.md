@@ -43,7 +43,7 @@
 | `cli/init/git.mjs` | cli/init/git.mjs：这个工作区有没有自己的仓库。 |
 | `cli/init/neighbors.mjs` | cli/init/neighbors.mjs：这个目录里已经有的规范——摊开给人看，逐条说 deed 不重复管哪一件。 |
 | `cli/ledger.mjs` | （没有首句：补一句它回答什么） |
-| `cli/panel.mjs` | （没有首句：补一句它回答什么） |
+| `cli/panel.mjs` | panel: 面板——手动一按就起一格；自动跟随是显式开关（DEED_PANEL=1），默认不起。 |
 | `cli/pins.mjs` | 一条交付指着哪些路径：它碰过的那些、此刻还是普通文件的。 |
 | `cli/plan.mjs` | plan: the one file both sides edit. A person or an agent reads the draft, |
 | `cli/project/shape.mjs` | cli/project/shape：项目声明里那三格的写法——分层、子路径的类、项目区。 |

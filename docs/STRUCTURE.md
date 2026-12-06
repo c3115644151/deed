@@ -29,7 +29,7 @@
 | `cli/init/neighbors.mjs` | 接入时摊开宿主已有的规范 |
 | `cli/init/config.mjs` | 这一次 init 收下的审查设置是哪一份：没写的开关沿用磁盘或账本 |
 | `cli/ledger.mjs` | 账本校验 |
-| `cli/panel.mjs` | 面板跟着命令走，不跟着开机走 |
+| `cli/panel.mjs` | 面板：手动起一格；自动跟随要显式 DEED_PANEL=1（默认不起） |
 | `cli/pins.mjs` | 一条交付记下的两样东西 |
 | `cli/plan.mjs` | plan |
 | `cli/review/answer.mjs` | 结论文件读成什么：结论一行、每条的判定、补充、为什么 |

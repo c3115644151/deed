@@ -81,10 +81,10 @@ const emptyPort = () =>
   });
 
 
-// 面板跟着命令走：你不必记得先跑 serve，也不必在 dsh 重启之后手动把它拉回来。
+// 显式要了「跟着命令走」（DEED_PANEL=1）：你不必记得先跑 serve，也不必在 dsh 重启之后手动把它拉回来。
 test("a panel comes up with the first command, and the next one leaves it alone", async () => {
   const cwd = workspace("panel");
-  const env = { ...process.env };
+  const env = { ...process.env, DEED_PANEL: "1" };
   delete env.DEED_NO_PANEL;
   const run = (...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
   // 声明号现挑一格空号：一个工作区只有一个面板，撞上机器上真在跑的那一条就不是在测这段代码了。
@@ -121,7 +121,7 @@ test("a panel comes up with the first command, and the next one leaves it alone"
 // 按原端口重启：一条命令，地址不变，pid 换了。中间那一步是旧的把号让出来（不是被杀）。
 test("the panel can be replaced in place, on the same address", async () => {
   const cwd = workspace("panel-restart");
-  const env = { ...process.env };
+  const env = { ...process.env, DEED_PANEL: "1" };
   delete env.DEED_NO_PANEL;
   const run = (...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
   const port = await emptyPort();
@@ -144,7 +144,7 @@ test("the panel can be replaced in place, on the same address", async () => {
 
 test("a taken port is named, and the panel appears there once it is free", async () => {
   const cwd = workspace("panel-port");
-  const env = { ...process.env };
+  const env = { ...process.env, DEED_PANEL: "1" };
   delete env.DEED_NO_PANEL;
   const run = (...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
   const url = (out) => Number(out.match(/127\.0\.0\.1:(\d+)/)[1]);
@@ -177,11 +177,33 @@ test("a taken port is named, and the panel appears there once it is free", async
 });
 
 
-test("the panel stays out of the way when it is told to", () => {
+// 默认就不起：开发 deed 的时候，一条命令顺手拉起一个常驻页面是净负担。
+test("no panel comes up unless it is asked for", () => {
+  const cwd = workspace("panel-manual");
+  const env = { ...process.env };
+  delete env.DEED_NO_PANEL;
+  delete env.DEED_PANEL;
+  const run = (...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
+  assert.equal(run("init", "--said", "起点").status, 0);
+  const said = run("say", "随手一条命令");
+  assert.equal(said.status, 0, said.stderr);
+  assert.doesNotMatch(said.stdout, /面板 · /, "没要过就不许自己起");
+  assert.equal(readPanel(cwd), null, "连记号都不该有：起了才有记号");
+  const asked = run("panel");
+  assert.equal(asked.status, 0, asked.stderr);
+  assert.match(asked.stdout, /127\.0\.0\.1:\d+/, "deed panel 手动一按就起来");
+  run("panel", "--stop");
+});
+
+// 关的开关仍然一票否决：DEED_PANEL=1 加 DEED_NO_PANEL=1 时一条都不起。
+test("the off switch still wins over the auto switch", () => {
   const cwd = workspace("panel-off");
-  deed(cwd, "init", "--said", "起点");
-  const run = deed(cwd, "state");
-  assert.doesNotMatch(run.stdout, /面板 · /, "DEED_NO_PANEL=1 时一条都不许起");
+  const env = { ...process.env, DEED_PANEL: "1", DEED_NO_PANEL: "1" };
+  const run = (...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
+  assert.equal(run("init", "--said", "起点").status, 0);
+  const said = run("state");
+  assert.doesNotMatch(said.stdout, /面板 · /, "DEED_NO_PANEL=1 时一条都不许起");
+  assert.equal(readPanel(cwd), null);
 });
 
 

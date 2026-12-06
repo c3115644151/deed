@@ -1,3 +1,5 @@
+// panel: 面板——手动一按就起一格；自动跟随是显式开关（DEED_PANEL=1），默认不起。
+// 开发 deed 本身的时候，一条命令顺手拉起一个常驻页面是净负担，面板还会随代码改动换代。
 import { launch } from "../lib/proc.mjs";
 import fs from "node:fs";
 import net from "node:net";
@@ -6,9 +8,6 @@ import { fileURLToPath } from "node:url";
 import { answers, buildNow, clearPanel, readPanel, recordPanel } from "../lib/panel.mjs";
 import { DEFAULT_CONFIG } from "../lib/store.mjs";
 
-// 面板跟着命令走，不跟着开机走：这条系统不是开机就要用的，但你要用它的那一下
-// 页面应该在。所以每条命令先问一句"那一条页面是谁"，不在就把它拉起来。
-//
 // 一个工作区只有一个面板，一个面板只占一格端口。这条规矩以前不成立：号被占着就
 // 挨着往后试（+1、+2…），于是同一份账本同时开着两条页面，你看的是哪一条全靠记忆——
 // 屏幕上写着旧渲染，命令算的却是新的。现在只剩一条路：号被占着就问清是谁，
@@ -17,6 +16,12 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const entry = path.join(here, "deed.mjs");
 
 export const panelOff = () => process.env.DEED_NO_PANEL === "1";
+
+// 面板不是默认行为。它在最初设计里「跟着命令走」——那是在一个人边用边看的时候方便；
+// 但开发 deed 本身的时候，一条命令就拉起一个常驻页面是净负担，重构期间更是随时会坏的东西。
+// 所以要「跟着命令」的那种用法得显式打开：DEED_PANEL=1（DEED_NO_PANEL=1 仍然一票否决）。
+// 手动起永远可以：deed panel。
+export const panelAuto = () => process.env.DEED_PANEL === "1" && !panelOff();
 
 // 端口只有一个默认值，写在 lib/store.mjs 的 DEFAULT_CONFIG.board.port：这里从前把 7317
 // 写死两遍，改了默认值就有两个数要对上。

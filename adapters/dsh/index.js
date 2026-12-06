@@ -219,7 +219,8 @@ export function apply(ctx, config = {}) {
     }
   };
   const ensurePanelSoon = (root) => {
-    if (process.env.DEED_NO_PANEL === "1") return;
+    // 与命令面同一条规矩：页面只有显式要的时候才起（DEED_PANEL=1），关的开关一票否决。
+    if (process.env.DEED_NO_PANEL === "1" || process.env.DEED_PANEL !== "1") return;
     rememberRoot(root);
     const now = Date.now();
     // 五分钟一次就够了：面板自己在没人看时 30 分钟才退场；它真要是不在了，最晚五分钟回来。

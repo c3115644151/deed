@@ -5,7 +5,7 @@
 // 所以一次手滑（交付两遍、判一个已封的段）不会把工作区写死。
 import { currentVersion } from "../lib/version.mjs";
 
-import { ensurePanel, panelOff } from "./panel.mjs";
+import { ensurePanel, panelAuto } from "./panel.mjs";
 
 import { ROOT, guard, reject } from "./session.mjs";
 import { fail } from "./session/report.mjs";
@@ -91,10 +91,10 @@ if (verb === "--version" || verb === "-v" || verb === "version") {
   console.log(currentVersion());
   process.exit(0);
 }
-// 面板跟着命令走，不跟着开机走：你要用它的那一下，页面应该在；没人用它的时候
-// 它没有理由占着一格端口。serve 与 panel 自己不算（它们就是在做这件事）；
-// 还没接 deed 的目录由 ensurePanel 自己放过（没账本就没页面），不在这里另立一条。
-if (!panelOff() && verb !== "serve" && verb !== "panel") {
+// 面板默认不起：一条命令顺手拉起一个常驻页面，在开发 deed 的时候是净负担，
+// 重构期间更是随时会坏的东西。要旧行为（跟着命令走）就显式打开 DEED_PANEL=1；
+// serve 与 panel 自己不算（它们就是在做这件事）；还没接 deed 的目录由 ensurePanel 放过。
+if (panelAuto() && verb !== "serve" && verb !== "panel") {
   try {
     const one = await ensurePanel(ROOT);
     if (one && one.started) console.log("面板 · http://127.0.0.1:" + one.port);
