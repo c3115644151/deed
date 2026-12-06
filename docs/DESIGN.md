@@ -799,3 +799,31 @@ deed 有四个层。一条逻辑该住哪层，看它**什么时候生效**：�
 | 一份按月分片的账本装下一切 | 全局（按月）＋每份档案一本（单文件） |
 | 钩子每轮都注一段规则 | 讨论态不注；其余三阶段注"插话该判什么" |
 
+## 19 与既有系统的对照
+
+这张表回答一个问题：同一件事别人怎么做的、差在哪一格。它不是竞品清单，是给自己定位用的——每条都要能指到原文。
+
+| 系统 | 有哪几件 | 差在哪一步 |
+| --- | --- | --- |
+| **Gerrit** | 四件齐全：票绑 patch set（"Votes that are not copied to the new patch set, are called outdated"）、`ignoreSelfApproval`、submit requirements 谓词求值、Attention Set 算「现在谁该动」 | 真相在服务端数据库；对象是 diff 不是交付物；没有签收；离线不可用 |
+| **GitHub 保护分支** | stale approval、`approval from someone other than the last person to push`、CODEOWNERS | 账在平台；粒度是 PR；dismiss stale approvals 是可选开关；没有签收；离线不可用 |
+| **Fossil** | 同构最强：票据变更即 artifact、当前状态 = 重放、内容寻址 | 票据的「当前状态」是它自己的私事，不回答「谁能判、下一步谁动」 |
+| **NIST SP 800-53 CM-3** | 变更控制记录四件（申请／评估／批准／实施） | 记录在 GRC 里、靠开会推进、不可重算、不随代码走 |
+| **21 CFR Part 11** | 11.10(e) 不可擦除、11.10(f) 顺序强制、11.70 签名必须与电子记录绑定 | 是法规不是工具；deed 不声称合规 |
+| **in-toto / SLSA** | 证明的形态逐条对上：`subject[{name,digest}]`，"matched purely by digest" | 管供应链，不产「下一步」；没有判决与签收 |
+| **Beads** | 形态最像：git、离线、纯数据 | Compaction 会改写历史；已把真相从 JSONL 迁到 Dolt |
+| **git-appraise** | 评审即 git 对象、离线（Google，已归档） | 无状态投影、无「这一份」绑定、无下一步 |
+| **cc-sdd** | 独立 implementer + 独立 reviewer | 判决是 `tasks.md` 里的字符串：审的是当前工作区，判决没有对象 |
+| **OpenSpec / Spec Kit** | 规格、任务、阶段关卡 | 真相是一份可反复改写的人维护文档；完成 = 文档里的勾；历史交给 git |
+| **acc / agent-change-control** | four-eyes、离线、digest、stale approval | 真相是 API 快照（自述 "best-effort snapshot, not an atomic historical archive"）；没有「结论绑定交出去那一份」 |
+
+一句话分界：规格工具告诉 agent 该造什么；deed 记下交出去的是哪一份、谁判的、接下来谁动。
+三条反驳（票据换存储／流程引擎子集／CI gate）在上面那张表的「差在哪一步」一列里各有一句。
+
+**不声称的事**（说清楚比藏起来便宜）：
+
+- **不防篡改**：账本随仓库走，有 push 权限的人能重写历史并让它自洽。deed 给的是协作纪律：命令写的行是 agent 做的，面板按的行是人按的；它不证明「说的人是谁」。
+- **不声称合规**：不提供认证、不做保留期、不是电子签名法规意义上的签名。
+- **不派活、不鉴权、不多工作区**：派活是宿主能力，接不上就由 `state` 说「派活未接」；不建账号、不签发证书；一份账本一个工作区。
+- **审查会退化成盖章**：所以可复算的交给确定性校验（`fold`／`check`），人的判断只留风险取舍。
+
