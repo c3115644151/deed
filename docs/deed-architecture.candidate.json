@@ -1,9 +1,12 @@
 {
   "schema_version": 1,
   "diagram_type": "architecture",
+  "layout": {
+    "mode": "auto"
+  },
   "meta": {
-    "title": "deed：规则执行层",
-    "subtitle": "一个档案就是一个目标：讨论、执行、验收是它的三段，状态与阶段各算一轴，签收只归档。底下是一本只追加的账：能判的做成闸，判不了的留在文档里。",
+    "title": "deed：机制驱动规范",
+    "subtitle": "规范不是供 agent 阅读的文件，而是程序认识的结构。三层单向依赖：入口只收动作、规则只算不写、记录只存事实；四条入口条件把每一步判定落在一次写入上。",
     "output": "docs/deed-architecture.html",
     "quality_profile": "standard",
     "locale": "zh-CN",
@@ -14,24 +17,16 @@
       "url": "https://github.com/c3115644151/deed",
       "provider": "github",
       "link_mode": "web",
-      "revision": "4ef591f32cdae7537e8a8b2d2d878b7935f0367a"
+      "revision": "f7f1935fe547f4d34d4e28f9b1ce7fa8d9e0e37d"
     }
   },
   "components": [
     {
-      "id": "src",
+      "id": "agent",
       "type": "external",
-      "label": "AGENTS.md 里常写的那几句",
-      "sublabel": "改完跑测试 · 做完要有人判 · 先写计划",
-      "tag": "deed 只把能判的那几条变成形状",
-      "pos": [
-        290,
-        56
-      ],
-      "size": [
-        460,
-        62
-      ],
+      "label": "你的 agent · 命令面",
+      "sublabel": "读 deed state 拿下一步，用命令写；唯一推进者",
+      "tag": "机制驱动规范",
       "sources": [
         {
           "path": "lib/words.mjs",
@@ -40,187 +35,24 @@
       ]
     },
     {
-      "id": "shelf",
-      "type": "database",
-      "label": "档案库 · .deed/sessions/",
-      "sublabel": "一份档案一个文件夹：名字 · 主人 · 三段文档（.deed/sessions/S01--名字/）",
-      "tag": "活跃 / 等签收 / 归档",
-      "pos": [
-        270,
-        150
-      ],
-      "size": [
-        500,
-        64
-      ],
+      "id": "human",
+      "type": "external",
+      "label": "人 · 面板",
+      "sublabel": "两个动作：开口给目标与标准，按下签收",
+      "tag": "by: user · via: panel",
       "sources": [
         {
-          "path": "core/facts/session.mjs",
+          "path": "cli/verbs/sign.mjs",
           "line": 1
         }
       ]
     },
     {
-      "id": "sess",
-      "type": "backend",
-      "label": "档案 = 一个目标（像 issue）",
-      "sublabel": "一个目标句 · 一个名字 · 一个主人",
-      "tag": "走完就归档，随时可以回来查",
-      "pos": [
-        270,
-        246
-      ],
-      "size": [
-        500,
-        78
-      ],
-      "sources": [
-        {
-          "path": "core/policy/session.mjs",
-          "line": 1
-        }
-      ]
-    },
-    {
-      "id": "st-discuss",
-      "type": "messagebus",
-      "label": "讨论 · 防的是丢主线",
-      "sublabel": "原文 · 目标句 · 名字",
-      "tag": "痕迹 · 不必翻原文",
-      "pos": [
-        110,
-        496
-      ],
-      "size": [
-        240,
-        80
-      ],
-      "sources": [
-        {
-          "path": "cli/verbs/brief.mjs",
-          "line": 1
-        }
-      ]
-    },
-    {
-      "id": "st-execute",
+      "id": "cli",
       "type": "frontend",
-      "label": "执行 · 防的是缺斤少两",
-      "sublabel": "清单 · 交付（两个检查点）",
-      "tag": "闸 · 写入那一刻",
-      "pos": [
-        380,
-        496
-      ],
-      "size": [
-        240,
-        80
-      ],
-      "sources": [
-        {
-          "path": "cli/submit-body.mjs",
-          "line": 1
-        }
-      ]
-    },
-    {
-      "id": "st-accept",
-      "type": "security",
-      "label": "验收 · 防的是放过去",
-      "sublabel": "审查清单与结论 · 签收（人）",
-      "tag": "闸 · 只有人能按",
-      "pos": [
-        650,
-        496
-      ],
-      "size": [
-        240,
-        80
-      ],
-      "sources": [
-        {
-          "path": "cli/review/answer.mjs",
-          "line": 1
-        }
-      ]
-    },
-    {
-      "id": "log",
-      "type": "database",
-      "label": "账本",
-      "sublabel": ".deed/ledger/global/YYYY-MM.jsonl 与 .deed/ledger/S01.jsonl · 一次动作一行 · 只追加",
-      "tag": "唯一事实：状态全从它算出来",
-      "pos": [
-        90,
-        672
-      ],
-      "size": [
-        850,
-        64
-      ],
-      "sources": [
-        {
-          "path": "lib/store.mjs",
-          "line": 1
-        }
-      ]
-    },
-    {
-      "id": "l-facts",
-      "type": "database",
-      "label": "事实层",
-      "sublabel": "只记不改",
-      "tag": "事件 + 重放 + 当前",
-      "pos": [
-        90,
-        824
-      ],
-      "size": [
-        195,
-        66
-      ],
-      "sources": [
-        {
-          "path": "core/fold.mjs",
-          "line": 1
-        }
-      ]
-    },
-    {
-      "id": "l-policy",
-      "type": "backend",
-      "label": "判断层",
-      "sublabel": "只算不写",
-      "tag": "能不能 / 谁动 / 说什么",
-      "pos": [
-        300,
-        824
-      ],
-      "size": [
-        195,
-        66
-      ],
-      "sources": [
-        {
-          "path": "core/policy/gates.mjs",
-          "line": 1
-        }
-      ]
-    },
-    {
-      "id": "l-chan",
-      "type": "frontend",
-      "label": "执行层",
-      "sublabel": "只翻译与拦",
-      "tag": "命令 / 面板 / 钩子",
-      "pos": [
-        510,
-        824
-      ],
-      "size": [
-        195,
-        66
-      ],
+      "label": "入口 · 命令面 cli/",
+      "sublabel": "每个动词先重放账本，再过判定",
+      "tag": "收动作，不作判断",
       "sources": [
         {
           "path": "cli/deed.mjs",
@@ -229,210 +61,276 @@
       ]
     },
     {
-      "id": "l-checks",
-      "type": "security",
-      "label": "体检层",
-      "sublabel": "只报不拦",
-      "tag": "默认 4 条 · 其余 --all",
-      "pos": [
-        720,
-        824
-      ],
-      "size": [
-        195,
-        66
-      ],
+      "id": "panel",
+      "type": "frontend",
+      "label": "入口 · 面板 board/",
+      "sublabel": "只读页面 + 两个闸：开始审查、签收",
+      "tag": "只收人的动作",
       "sources": [
         {
-          "path": "core/checks.mjs",
+          "path": "board/serve.mjs",
           "line": 1
         }
       ]
     },
     {
-      "id": "out-lint",
-      "type": "external",
-      "label": "lint / CI",
-      "sublabel": "项目自己的机械对错",
-      "pos": [
-        1000,
-        244
-      ],
-      "size": [
-        200,
-        52
+      "id": "replay",
+      "type": "backend",
+      "label": "重放 core/replay/",
+      "sublabel": "把账本折成档案、段、任务、交付、结论",
+      "tag": "纯函数，只读记录",
+      "sources": [
+        {
+          "path": "core/fold.mjs",
+          "line": 1
+        }
       ]
     },
     {
-      "id": "out-track",
-      "type": "external",
-      "label": "issue / 排期",
-      "sublabel": "AI 不需要 sprint",
-      "pos": [
-        1000,
-        316
-      ],
-      "size": [
-        200,
-        52
+      "id": "policy",
+      "type": "backend",
+      "label": "判定 core/policy/",
+      "sublabel": "阶段、下一步、能不能开工与签收",
+      "tag": "纯函数，不读时钟",
+      "sources": [
+        {
+          "path": "core/policy/gates.mjs",
+          "line": 1
+        }
       ]
     },
     {
-      "id": "out-ctx",
-      "type": "external",
-      "label": "上下文压缩",
-      "sublabel": "harness 的活",
-      "pos": [
-        1000,
-        388
-      ],
-      "size": [
-        200,
-        52
+      "id": "write",
+      "type": "security",
+      "label": "写入闸",
+      "sublabel": "判定不过就整批退回，账本一个字不动",
+      "tag": "唯一能拒的地方",
+      "sources": [
+        {
+          "path": "cli/session/write.mjs",
+          "line": 1
+        }
       ]
     },
     {
-      "id": "out-meter",
+      "id": "ledger",
+      "type": "database",
+      "label": "账本 · .deed/ledger/",
+      "sublabel": "global/YYYY-MM.jsonl 与 S01.jsonl，一次动作一行",
+      "tag": "只追加，不修改",
+      "sources": [
+        {
+          "path": "lib/store.mjs",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "archive",
+      "type": "database",
+      "label": "一份档案 · sessions/S01--名字/",
+      "sublabel": "discuss / execute / accept 三段文档",
+      "tag": "目录只放文档",
+      "sources": [
+        {
+          "path": "core/facts/session.mjs",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "ckpt",
+      "type": "security",
+      "label": "检查点 · git 对象",
+      "sublabel": "两次提交之间的差就是这条交付的范围",
+      "tag": "范围由系统量",
+      "sources": [
+        {
+          "path": "lib/checkpoint.mjs",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "host",
       "type": "external",
-      "label": "调用量仪表",
-      "sublabel": "不挡任何动作",
-      "pos": [
-        1000,
-        460
-      ],
-      "size": [
-        200,
-        52
+      "label": "宿主 harness",
+      "sublabel": "钩子代交两边原文，按阶段提醒",
+      "tag": "可选",
+      "sources": [
+        {
+          "path": "adapters/dsh/index.js",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "ci",
+      "type": "external",
+      "label": "项目自己的门",
+      "sublabel": "deed check --gates 按账本顺序跑",
+      "tag": "deed 只记结果",
+      "sources": [
+        {
+          "path": "cli/ledger.mjs",
+          "line": 1
+        }
       ]
     }
   ],
   "boundaries": [
     {
       "kind": "region",
-      "label": "会话内部 · 讨论 → 执行 → 验收（可来回跳，顺序不变）",
+      "label": "入口层 · 只收动作",
       "wraps": [
-        "st-discuss",
-        "st-execute",
-        "st-accept"
+        "cli",
+        "panel"
       ],
-      "pad": 104
+      "pad": 70
     },
     {
       "kind": "region",
-      "label": "四层 · 一条逻辑只住一层",
+      "label": "规则层 · 只算不写",
       "wraps": [
-        "l-facts",
-        "l-policy",
-        "l-chan",
-        "l-checks"
+        "replay",
+        "policy"
       ],
-      "pad": 76
+      "pad": 70
     },
     {
       "kind": "region",
-      "label": "外面 · 已有的工具",
+      "label": "记录层 · 只存事实",
       "wraps": [
-        "out-lint",
-        "out-track",
-        "out-ctx",
-        "out-meter"
+        "ledger",
+        "ckpt",
+        "archive"
       ],
-      "pad": 62
+      "pad": 80
+    },
+    {
+      "kind": "region",
+      "label": "外面 · 谁在推、谁在按",
+      "wraps": [
+        "agent",
+        "human",
+        "host",
+        "ci"
+      ],
+      "pad": 60
     }
   ],
   "connections": [
     {
-      "id": "src-sess",
-      "from": "src",
-      "to": "sess",
+      "id": "human-agent",
+      "from": "human",
+      "to": "agent",
+      "label": "目标与标准",
       "variant": "dashed"
     },
     {
-      "id": "shelf-sess",
-      "from": "shelf",
-      "to": "sess"
+      "id": "agent-cli",
+      "from": "agent",
+      "to": "cli",
+      "label": "一次动作"
     },
     {
-      "id": "sess-discuss",
-      "from": "sess",
-      "to": "st-discuss"
+      "id": "human-panel",
+      "from": "human",
+      "to": "panel",
+      "label": "签收"
     },
     {
-      "id": "sess-execute",
-      "from": "sess",
-      "to": "st-execute"
+      "id": "cli-replay",
+      "from": "cli",
+      "to": "replay"
     },
     {
-      "id": "sess-accept",
-      "from": "sess",
-      "to": "st-accept"
+      "id": "panel-replay",
+      "from": "panel",
+      "to": "replay"
     },
     {
-      "id": "discuss-log",
-      "from": "st-discuss",
-      "to": "log"
+      "id": "replay-policy",
+      "from": "replay",
+      "to": "policy",
+      "label": "折出的事实"
     },
     {
-      "id": "execute-log",
-      "from": "st-execute",
-      "to": "log"
+      "id": "policy-write",
+      "from": "policy",
+      "to": "write",
+      "label": "允许 / 退回"
     },
     {
-      "id": "accept-log",
-      "from": "st-accept",
-      "to": "log"
+      "id": "write-ledger",
+      "from": "write",
+      "to": "ledger",
+      "label": "追加一行"
     },
     {
-      "id": "track-shelf",
-      "from": "out-track",
-      "to": "shelf",
+      "id": "write-archive",
+      "from": "write",
+      "to": "archive"
+    },
+    {
+      "id": "write-ckpt",
+      "from": "write",
+      "to": "ckpt",
+      "label": "拍下这一刻"
+    },
+    {
+      "id": "host-cli",
+      "from": "host",
+      "to": "cli",
       "variant": "dashed"
     },
     {
-      "id": "lint-accept",
-      "from": "out-lint",
-      "to": "st-accept",
+      "id": "ci-policy",
+      "from": "ci",
+      "to": "policy",
+      "label": "门的结果",
       "variant": "dashed"
     }
   ],
   "cards": [
     {
       "dot": "amber",
-      "title": "一个档案就是一个目标",
+      "title": "范式：机制驱动规范",
       "items": [
-        "档案像 issue：一个目标、一个名字、一个主人（客户端会话号）；签收只是归档，归档的还能继续写",
-        "讨论、执行、验收不是三种彼此独立的系统状态，是同一份档案里的三段：阶段由事实算出来，目录只放文档",
-        "档案库只分三种看法：活跃（手上有活）、等签收（活做完了，等人一句话）、归档（签收过，随时回来查，也能接着写）",
-        "同时只聚焦一份档案：写入落在焦点上；一份档案一本账（.deed/ledger/S01.jsonl），全局另有按月分片的那本"
+        "规范不是供 agent 阅读的文件，而是程序认识的结构：每件事有固定位置、进入条件与可核的来源",
+        "工程习惯成为入口条件：先有目标、每条任务带能当场验的标准、交付说清动了哪些文件与跑了什么、活没着落就进不了下一段",
+        "视野按档案切分：一份档案对应一类工作，agent 每次只取此刻要的那一段，细节留成文件而不是摘要",
+        "档案长期留存，成为项目的记忆：返工时有记录可读，档案之间可互相参照，签收过的做法可沉淀复用，几份档案并行时交接读同一套记录"
       ]
     },
     {
       "dot": "emerald",
-      "title": "三段各治一条真失败",
+      "title": "三层单向依赖",
       "items": [
-        "讨论 ← 聊着聊着丢主线：目标句是这一期的重载点，原文只回答「怎么走到这里的」",
-        "执行 ← 缺斤少两、长程丢细节：清单与检查点卡在写入那一刻",
-        "验收 ← 顺理成章地放过去：审查可选、写在文件里；签收只问各段关没关、每条有没有下落"
+        "入口层只收动作、不作判断：命令面与面板都先重放账本，再问规则",
+        "规则层只算不写：折出档案与段，算出阶段与下一步；纯函数，不读时钟，不存第二份状态",
+        "记录层只存事实：一次动作一行，全局按月分片、每份档案一本，旧行按它自己那一版读",
+        "三层的顺序固定，所以同一份记录在任何时刻重放，得到的判断一致——换哪位 agent 来，答案一样"
       ]
     },
     {
       "dot": "slate",
-      "title": "四层各做一件事",
+      "title": "一个动作的旅程",
       "items": [
-        "事实层只记不改：账本只追加，老行按它自己那一版读",
-        "判断层只算不写：能不能、谁动、说什么，三个出口各一处",
-        "执行层只翻译与拦：三个入口共用同一条判断，写入闸是唯一能拒的地方",
-        "体检层只报不拦：默认四条，其余 --all"
+        "agent 读 deed state 拿到「下一步是谁、做什么、敲什么」，动一次手就是一条命令",
+        "命令先重放账本，把事实折出来，再让规则判一次：这一下允许不允许",
+        "允许才追加一行事件，并拍一个检查点（两次提交之间的差就是这条交付的范围）",
+        "不允许就整批退回，账本一个字不动；退回的理由留在记录里，下一次重放还看得到"
       ]
     },
     {
       "dot": "slate",
-      "title": "它不做什么",
+      "title": "四条入口条件与两道人的闸",
       "items": [
-        "不做 lint 与 CI：那是项目自己的工具，deed 只记「跑过没有、结果是什么」",
-        "不做排期与 issue 跟踪：AI 不需要 sprint，需要的是「这次改动能不能进」",
-        "不替 agent 管上下文：压缩、摘要、索引都是 harness 的活",
-        "不记自己的调用量：那种仪表不挡任何动作，也不属于项目治理"
+        "开工前先有目标：这一期要做成什么，一句话；没有它，任务拆不出来",
+        "每条任务必须带一个能当场验证的标准；写不出标准，这条任务收不进来",
+        "交付要说清动了哪些文件、跑了什么：文件由检查点量出来，数字由命令当场执行后采集",
+        "段的活没着落，这一段关不上；各段关闭、每条有下落，才轮得到人按下签收——签收与开始审查只在面板上，账本记 by 与 via"
       ]
     }
   ]
