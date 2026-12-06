@@ -39,7 +39,7 @@
 | `board/serve.mjs` | serve: the same page, live. GET only, one port, no writes, no build step. |
 | `cli/command.mjs` | cli/command.mjs：一条命令的样子只写一次。 |
 | `cli/deed.mjs` | !/usr/bin/env node |
-| `cli/init/config.mjs` | cli/init/config: 这一次 init 要收下的审查设置是哪一份——没写的开关沿用磁盘草稿或账本上的值。 |
+| `cli/init/config.mjs` | cli/init/config: 这一次 init 要收下的设置是哪一份——没写的开关沿用磁盘草稿或账本上的值。 |
 | `cli/init/git.mjs` | cli/init/git.mjs：这个工作区有没有自己的仓库。 |
 | `cli/init/neighbors.mjs` | cli/init/neighbors.mjs：这个目录里已经有的规范——摊开给人看，逐条说 deed 不重复管哪一件。 |
 | `cli/ledger.mjs` | （没有首句：补一句它回答什么） |
@@ -187,7 +187,7 @@
 | `core/policy/phrase/segment.mjs` | policy/phrase/segment: 段上那几句人话——签收、交付、补文件、在审。 |
 | `core/policy/phrase/start.mjs` | policy/phrase/start: 还没有聚焦的档案 / 还没有段。两句都是「先写进账本」，不是「先想清楚」。 |
 | `core/policy/review/brief.mjs` | policy/review/brief: 审查者手上那份清单是哪一份、还新不新鲜。 |
-| `core/policy/review/drift.mjs` | policy/review/drift: 账本里的审查设置与磁盘上写的是不是同一回事。 |
+| `core/policy/review/drift.mjs` | policy/review/drift: 账本里的设置与磁盘上写的是不是同一回事。 |
 | `core/policy/review/due-segment.mjs` | policy/review/due-segment: 段审该不该开始——手上那份还没人回答就先落它，否则问 target 该审哪一段， |
 | `core/policy/review/due-sheet.mjs` | policy/review/due-sheet: 这一段的清单发不发——手上那份还算数就落结论，否则另出一份。 |
 | `core/policy/review/due.mjs` | policy/review/due: 「现在该谁审、清单在哪」。宿主插件拿这一句决定起不起一个审查者， |

@@ -1,4 +1,4 @@
-// cli/init/config: 这一次 init 要收下的审查设置是哪一份——没写的开关沿用磁盘草稿或账本上的值。
+// cli/init/config: 这一次 init 要收下的设置是哪一份——没写的开关沿用磁盘草稿或账本上的值。
 // 它只算「收下什么、哪几格变了」，记不记账由 init 决定。
 import { DEFAULT_CONFIG } from "../../lib/store.mjs";
 import { sameJson } from "../session.mjs";
@@ -20,7 +20,7 @@ export const configOf = (flags, ledger, disk, fail) => {
     const from = ledger?.[key] ?? null;
     const to = config[key];
     if (sameJson(from, to)) continue;
-    if (ledger && !flags.why) fail("改审查设置要写清为什么：--why \"…\"（这一改会进账本，谁都能看到）");
+    if (ledger && !flags.why) fail("改设置要写清为什么：--why \"…\"（这一改会进账本，谁都能看到）");
     changes.push({ key, from, to });
   }
   return { config, changes };

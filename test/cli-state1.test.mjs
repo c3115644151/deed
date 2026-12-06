@@ -58,7 +58,7 @@ test("a config.json saved with a BOM reads the same as one without", () => {
   fs.writeFileSync(configFile, "\uFEFF" + fs.readFileSync(configFile, "utf8"));
   const state = deed(cwd, "state");
   assert.equal(state.status, 0);
-  assert.doesNotMatch(state.stdout, /审查设置 文件与账本不一致/);
+  assert.doesNotMatch(state.stdout, /设置 文件与账本不一致/);
   assert.equal(deed(cwd, "check", "--ledger").status, 0, "带 BOM 的那份照样读得动");
 });
 
@@ -237,7 +237,7 @@ test("init refuses to overwrite a workspace that is already bound", () => {
   assert.equal(again.status, 0);
   assert.match(again.stdout, /已经接过钩子/);
   assert.match(again.stdout, /deed panel/, "已经接过的也要说一次剩下的可选项");
-  assert.equal(kinds(cwd).length, 4, "首次 init 记两格审查设置（门、端口）、开一份档案、记第一轮；再 init 不落新行");
+  assert.equal(kinds(cwd).length, 4, "首次 init 记两格设置（门、端口）、开一份档案、记第一轮；再 init 不落新行");
 });
 
 

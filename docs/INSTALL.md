@@ -78,7 +78,7 @@ deed init --said "从哪件事开始"
 `deed` 把**当前目录**当工作区（往上找到 git 根或文件系统根为止）。`init` 只做一件事：在这个工作区里建
 
 ```
-.deed/config.json                  审查设置的镜像（事实在账本里）
+.deed/config.json                  设置的镜像（事实在账本里）
 .deed/memo.md                      全局备忘：装不进当前这件事的，先记一条
 .deed/ledger/global/2026-12.jsonl   全局账本（按月分片）：设置、开档、焦点、名字
 .deed/ledger/S01.jsonl             档案账本（一档一本）：原文、目标、段与条目、结论、签收
@@ -103,14 +103,14 @@ deed init --said "从哪件事开始"
 
 ### 已经接过一次之后
 
-再 `init` 不会覆盖你改过的审查设置；改审查设置要 `--force` 加 `--why`：
+再 `init` 不会覆盖你改过的设置；改设置要 `--force` 加 `--why`：
 
 ```bash
 deed init --force --port 7317 --why "换个端口"
 ```
 
-为什么必填：**审查设置的每一次改动都进账本**，下一个人能看到是谁、什么时候、为什么放宽了审查。
-`.deed/config.json` 只是账本的镜像；手改文件不改任何判断（规则只读账本），`deed check --ledger` 会报「审查设置对不上」，
+为什么必填：**设置的每一次改动都进账本**，下一个人能看到是谁、什么时候、为什么改。
+`.deed/config.json` 只是账本的镜像；手改文件不改任何判断（规则只读账本），`deed state` 会报「设置 文件与账本不一致」，
 `deed init --force --why "…"` 是把它收进账本的唯一方式。
 
 ### 让 agent 知道规矩
@@ -124,7 +124,7 @@ deed init --print-agents
 
 ### 门（可选）
 
-审查设置里的 `gates` 是一张「名字 → 命令数组」的表，`deed check --gates` 按顺序跑、第一条不过就停。
+设置里的 `gates` 是一张「名字 → 命令数组」的表，`deed check --gates` 按顺序跑、第一条不过就停。
 想用它结束提交，就在 `config.json` 里写，再用 `deed init --force --why "加门"` 记进账本：
 
 ```json
@@ -162,7 +162,7 @@ deed 没有守护进程、没有常驻的全局状态。面板默认**不**跟�
 | `deed: 已经有进程在写`（等 10 秒后） | 另一个进程正持有锁。看 `.deed/ledger/lock` 里的 pid：进程还在就等，没了直接重跑 |
 | 交付记下的文件后来又被改过 | 账本只记路径与字节数，它不会自己报「过期」。这条路径现在长什么样，自己跑 `deed state` 或 `deed check --ledger` 之外的办法核；对不上就在清单里重新交一次，或在审查里点名退回 |
 | `deed check --ledger` 报「对不上」 | 发出去那份清单或角色包被改过、丢了、或没被账本记过。另出一份、重新审 |
-| `deed check --ledger` 报「审查设置对不上」 | `.deed/config.json` 被手改。用 `deed init --force --why "…"` 收进账本，或把文件改回去 |
+| `deed state` 报「设置 文件与账本不一致」 | `.deed/config.json` 被手改。用 `deed init --force --why "…"` 收进账本，或把文件改回去 |
 
 ## 它不碰的东西
 

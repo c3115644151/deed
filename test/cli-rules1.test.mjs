@@ -27,7 +27,7 @@ test("init binds the workspace and records the first turn", () => {
   // 账本里留下的是门与端口两格，加上第一轮。
   assert.equal(config.review, undefined, "不再往配置里写审查路径");
   assert.deepEqual(config.gates, { commit: [], check: [] });
-  assert.deepEqual(kinds(cwd), ["config.change", "config.change", "session.open", "turn"], "审查设置的基线、开出来的那份档案、第一轮都落在账本里");
+  assert.deepEqual(kinds(cwd), ["config.change", "config.change", "session.open", "turn"], "设置的基线、开出来的那份档案、第一轮都落在账本里");
 });
 
 
@@ -182,9 +182,9 @@ test("the file on disk is a mirror: judgments read the threshold out of the ledg
   addTask(cwd, "改重放", "同账本同文档", "--files", "core/fold.mjs");
   deliverTask(cwd, "T1", "node --test");
   // 改文件不改变规则：板子上那句「文件与账本不一致」是这一条唯一的说法。
-  assert.match(deed(cwd, "state").stdout, /审查设置 文件与账本不一致/, "文件与账本不一致由 state 说出来");
+  assert.match(deed(cwd, "state").stdout, /设置 文件与账本不一致/, "文件与账本不一致由 state 说出来");
   assert.equal(deed(cwd, "init", "--force", "--why", "换个端口").status, 0);
-  assert.doesNotMatch(deed(cwd, "state").stdout, /审查设置 文件与账本不一致/, "收进账本之后文件与账本一致");
+  assert.doesNotMatch(deed(cwd, "state").stdout, /设置 文件与账本不一致/, "收进账本之后文件与账本一致");
   const last = readEvents(cwd).filter((one) => one.k === "config.change").at(-1);
   assert.equal(last.key, "board");
   assert.equal(last.why, "换个端口");

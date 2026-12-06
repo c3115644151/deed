@@ -344,7 +344,7 @@ test("a broken ledger turns the first check red and says where to look", () => {
   writeLines(cwd, [{ k: "no-such-kind", at: "2026-11-01T00:00:00.000Z", v: EVENT_VERSION }]);
   const run = deed(cwd, "check");
   assert.equal(run.status, 1, "账本读不动时退出码是 1，不是 0");
-  assert.match(run.stdout, /✗ 账本可读、审查设置已声明 · 账本读不动/u);
+  assert.match(run.stdout, /✗ 账本可读、设置已声明 · 账本读不动/u);
   assert.match(run.stdout, /deed check --ledger/u);
   assert.match(run.stdout, /先处理那一行/u);
 });

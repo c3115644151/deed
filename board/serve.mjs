@@ -71,7 +71,7 @@ export function start(root, port, onFatal = null, options = {}) {
     if (error.code !== "EADDRINUSE") throw error;
     const body = `deed: 端口 ${port} 被占着，面板不再换号（一个工作区只留一个面板）\n` +
       `  先看清它是谁：curl http://127.0.0.1:${port}/__deed\n` +
-      `  是旧面板：deed panel --stop   不是：把它关掉，或改审查设置里的 board.port\n`;
+      `  是旧面板：deed panel --stop   不是：把它关掉，或改设置里的 board.port\n`;
     // 有人在等这条消息（serve 动词、测试）：交给他，由他决定怎么收场；
     // 没人等（后台拉起来的进程）就自己退，别占着不走。
     if (onFatal) {

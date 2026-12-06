@@ -27,7 +27,7 @@
 | `cli/command.mjs` | cli/command.mjs |
 | `cli/deed.mjs` | 命令面只做一件事 |
 | `cli/init/neighbors.mjs` | 接入时摊开宿主已有的规范 |
-| `cli/init/config.mjs` | 这一次 init 收下的审查设置是哪一份：没写的开关沿用磁盘或账本 |
+| `cli/init/config.mjs` | 这一次 init 收下的设置是哪一份：没写的开关沿用磁盘或账本 |
 | `cli/ledger.mjs` | 账本校验 |
 | `cli/panel.mjs` | 面板：手动起一格；自动跟随要显式 DEED_PANEL=1（默认不起） |
 | `cli/pins.mjs` | 一条交付记下的两样东西 |
@@ -232,7 +232,7 @@
 | `board/routes/retire.mjs` | POST /__deed/retire 让位 |
 | `board/routes/meta.mjs` | GET /__deed 这个进程是谁 |
 | `core/checks/shared.mjs` | 体检层共用：范式、层方向、上限与豁免 |
-| `core/checks/workspace.mjs` | 账本读得动、审查设置已声明 |
+| `core/checks/workspace.mjs` | 账本读得动、设置已声明 |
 | `core/checks/shape.mjs` | 文件树符合范式 |
 | `core/checks/background.mjs` | 项目背景写没写 |
 | `core/checks/system-layers.mjs` | 依赖方向（声明优先，内置表兜底） |

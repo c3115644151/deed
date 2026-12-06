@@ -25,7 +25,7 @@
 
 ## 它是什么
 
-- **一份只能追加的记录**：`.deed/ledger/`（全局按月分片 + 每份档案一本）。一次动作一行；打回、作废、改审查设置也是行，没有删除。
+- **一份只能追加的记录**：`.deed/ledger/`（全局按月分片 + 每份档案一本）。一次动作一行；打回、作废、改设置也是行，没有删除。
 - **一套从记录里算出来的规则**：`core/replay/` 按域折出会话与段，`core/policy/` 算「能不能审、能不能签、下一步是谁」——一个文件只答一个问题。状态不手写，没有第二份草稿，也不读时钟。
 - **一次动作只有一处入口**：每个动词先重放一遍账本，放不过就什么都不写——「先写进去再崩」不会发生。
 - **结论记在那一份字节上**：审查清单是唯一交到账本外、又要给别人看的文件；发出去时记下那两份路径，结论只能回答发出去的那一份。
@@ -51,16 +51,17 @@ vendor、本地 tarball、升级与卸载见 [`docs/INSTALL.md`](docs/INSTALL.md
 
 ```bash
 cd /path/to/your/repo
-deed init --review "core/**,cli/**" --exempt "docs/**,*.md"
+deed init --said "第一句：这一期要做成什么（可选）"
+deed init --print-agents        # 打印要粘进 AGENTS.md 的那段规则
 ```
 
-审查设置里写的是**你这个工作区**的目录名。deed 不替你猜 `src/`、`app/` 这类名字：什么都不声明，就全部要审。
+它建三样：`.deed/config.json`（设置：门命令与面板端口）、`.deed/ledger/`（账本）、`.deed/sessions/`（档案：讨论、执行、验收三个目录）；
+第一次交付时再加 `.deed/workspace.json`（上一次交付时每个文件的**内容指纹**，用来算「这一交付实际动了哪些路径」）。
+git 是硬前提：没有自己的仓库、或没有 `user.name`/`user.email`，`deed init` 会停在那里说清，不替你配 git。
 
-它建三样：`.deed/config.json`（审查设置与端口）、`.deed/ledger/`（账本）、`.deed/sessions/`（档案：讨论、执行、验收三个目录）；
-第一次交付时再加 `.deed/workspace.json`（上一次交付时各路径的大小，用来算「这一交付实际动了哪些路径」）。
-
-审查设置不是冻住的：`deed init --force --exempt "docs/**" --why "为什么改"` 改得动，`--why` 必填，改动进账本。
-**那个文件是镜像不是事实源**：规则读的是账本里的审查设置，手改 `.deed/config.json` 不改任何判断，`deed state` 会标「审查设置 文件与账本不一致」。
+设置（`gates` 的门命令、`board.port`）先写在 `.deed/config.json` 里，再用
+`deed init --force --why "为什么改"` 收进账本——`--why` 必填，改动进账本。
+**那个文件是镜像不是事实源**：规则读的是账本里的设置，手改 `.deed/config.json` 不改任何判断，`deed state` 会标「设置 文件与账本不一致」。
 
 接完在宿主的规则文件里粘一段，让下一位 agent 知道规矩。`deed init --print-agents` 打印的就是下面这段，
 原样粘进 `AGENTS.md`（或 `CLAUDE.md`）：deed 不替你写那个文件，它属于管理这个仓库的人。
@@ -98,7 +99,7 @@ deed project --shape software --layers "core=core:,app=cli:core+lib" --extras "d
 deed check       # 体检：项目状态 + 逐条诊断（只读，不挡任何动作）
 deed check --ledger      # 账本能不能重放：事件形状、编号撞车、时刻对不上；读不动就 exit 1
 deed check --ledger      # 逐行校验账本；坏了报哪一行哪一条，并给出唯一人工修法。顺带两行：接入（规则文件里有没有 deed state）、心跳（认得的宿主配置里跑不跑 deed say，账本最后一条是几点的）
-deed check --gates   # 按账本里的审查设置顺序跑门命令，第一条不过就停，报名字与退出码
+deed check --gates   # 按账本里的设置顺序跑门命令，第一条不过就停，报名字与退出码
 deed panel       # 看它在不在；没在跑就拉起来，打印 URL。--restart 换一代、--stop 让它退场
 ```
 

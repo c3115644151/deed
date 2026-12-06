@@ -57,8 +57,8 @@ export function printState(doc, events) {
   // 没接过 deed 的目录不能看起来"一切正常"：状态里每个字都得有账本撑着。
   if (!config) {
     console.log("");
-    console.log("这个目录还没接 deed · 先 deed init（把审查设置基线记进账本）");
-    console.log("  账本 " + (events.length ? events.length + " 条，但没有审查设置：不知道哪些改动要审" : "还没有"));
+    console.log("这个目录还没接 deed · 先 deed init（把设置基线记进账本）");
+    console.log("  账本 " + (events.length ? events.length + " 条，但没有设置基线：读不出状态" : "还没有"));
     console.log("");
     return;
   }
@@ -140,11 +140,11 @@ export function printState(doc, events) {
         "  归档 · " + one.id + " · " + (one.name?.text ?? one.title ?? "未命名") + " · " + (one.closeKind === "signed" ? (one.sign?.forced ? "强制签收" : "签收") : "强制归档") + " · " + stamp0(one.closedAt) + "（deed focus " + one.id + " 接着用）",
       );
   for (const change of doc.changes)
-    console.log("  审查设置改过 · " + change.key + " · " + stamp0(change.at) + " · " + change.by + " · " + change.why);
+    console.log("  设置改过 · " + change.key + " · " + stamp0(change.at) + " · " + change.by + " · " + change.why);
   const drift = configDrift(doc.config, readConfigFile(ROOT));
   if (drift.length > 0)
     console.log(
-      "  审查设置 文件与账本不一致 · " + drift.map((one) => one.key).join("、") + "（规则只认账本；改审查设置用 deed init --force … --why）",
+      "  设置 文件与账本不一致 · " + drift.map((one) => one.key).join("、") + "（规则只认账本；改设置用 deed init --force … --why）",
     );
   const step = nextAction(doc, config);
   console.log("");

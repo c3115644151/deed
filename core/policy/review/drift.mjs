@@ -1,7 +1,9 @@
-// policy/review/drift: 账本里的审查设置与磁盘上写的是不是同一回事。
+// policy/review/drift: 账本里的设置与磁盘上写的是不是同一回事。
 // 阈值住在账本里，盘上那份是有人手打的；两者不一致本身就是一件该报出来的事实。
 
-const CONFIG_KEYS = ["review", "gates", "board"];
+// review 那一格在 §17.4 之后没有读者了，也不再写：旧账本里若有，交给它自己的历史，
+// 这里只比现在真的会被读到的两格。
+const CONFIG_KEYS = ["gates", "board"];
 const sameValue = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 

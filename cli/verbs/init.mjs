@@ -27,15 +27,15 @@ export default function init(argv) {
     if (!repo.ok) fail(repo.note);
     const p = ensureDirs(ROOT);
     const { doc: before } = load();
-    const ledger = before.config;             // 账本里的审查设置：规则只认这个
+    const ledger = before.config;             // 账本里的设置：规则只认这个
     const disk = readConfigFile(ROOT);        // 磁盘上的草稿：init 收下才算数
     const drift = configDrift(ledger, disk);
     if (ledger && !flags.force) {
       console.log("deed: 这个工作区已经接过钩子（.deed/config.json 在）");
       if (drift.length > 0)
-        console.log("  注意：磁盘上的审查设置和账本不一致（" + drift.map((one) => one.key).join("、") + "）；规则只认账本，deed state 也会提这一句报出来。");
+        console.log("  注意：磁盘上的设置和账本不一致（" + drift.map((one) => one.key).join("、") + "）；规则只认账本，deed state 也会提这一句报出来。");
       console.log("  要收下磁盘上的值：deed init --force --why \"为什么改\"");
-      console.log("  要改审查设置：deed init --force --port 7317 --why \"为什么改\"（改动会记进账本）");
+      console.log("  要改设置：deed init --force --port 7317 --why \"为什么改\"（改动会记进账本）");
       for (const line of optionalBlock(ledger ?? disk ?? DEFAULT_CONFIG)) console.log(line);
       return;
     }
@@ -51,15 +51,15 @@ export default function init(argv) {
           key,
           from,
           to,
-          why: flags.why ?? "init 收下的审查设置",
+          why: flags.why ?? "init 收下的设置",
           by: "agent",
         }),
         undefined,
-        true, // 审查设置落盘之前这个目录还不算接过：init 是唯一的例外
+        true, // 设置落盘之前这个目录还不算接过：init 是唯一的例外
       );
     }
     writeConfig(ROOT, config);
-    // 基线只在**第一次接这个目录**时抬一次：账本里还没有审查设置，说明工作区从此刻开始被记账。
+    // 基线只在**第一次接这个目录**时抬一次：账本里还没有设置，说明工作区从此刻开始被记账。
     // --force 改设置不是"从此刻开始"——无条件抬基线会把等着被交付的改动吃掉，
     // 下一条交付看起来什么都没动（cli/submit/after.mjs 那句「只有真交付过才刷新」是同一条道理）。
     if (ledger === null) writeSnapshot(ROOT, changedPaths(ROOT).now);

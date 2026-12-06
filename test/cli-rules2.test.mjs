@@ -50,7 +50,7 @@ test("a directory with no ledger cannot be written into, or read as if it were f
   const cwd = workspace("unbound");
   const tick = deed(cwd, "say", "我先说一句");
   assert.equal(tick.status, 1);
-  assert.equal(tick.stderr.trim(), "deed: 这个目录还没接 deed：先 deed init（没有审查设置的账本，读不出状态，也判不了任何一段）");
+  assert.equal(tick.stderr.trim(), "deed: 这个目录还没接 deed：先 deed init（没有设置基线的账本，读不出状态，也判不了任何一段）");
   assert.deepEqual(kinds(cwd), [], "被拒的那一轮一个字也不该落盘");
   // 被拒是"什么都没发生"：拿锁时顺手建出来的东西也得擦干净，否则明天有人
   // 看见 .deed/ 会以为这个目录接过了。
@@ -59,7 +59,7 @@ test("a directory with no ledger cannot be written into, or read as if it were f
   const state = deed(cwd, "state");
   assert.equal(state.status, 0);
   assert.equal(state.stdout.includes("这个目录还没接 deed · 先 deed init"), true);
-  assert.equal(/下一步/.test(state.stdout), false, "没有审查设置时不该给下一步");
+  assert.equal(/下一步/.test(state.stdout), false, "没有设置基线时不该给下一步");
 
   const doctor = deed(cwd, "check", "--ledger");
   assert.equal(doctor.status, 0, "医生在没有账本时只说这一句，不报错");

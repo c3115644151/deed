@@ -18,7 +18,7 @@ const bare = (name) => {
   return cwd;
 };
 
-// 没有审查设置就往里写：两个入口都拒，而且一个字都不落。
+// 没有设置基线就往里写：两个入口都拒，而且一个字都不落。
 test("a ledger that was never bound refuses both entries", () => {
   const cwd = bare("record-unbound");
   const before = readEvents(cwd).length;
@@ -28,7 +28,7 @@ test("a ledger that was never bound refuses both entries", () => {
     /还没接 deed/u,
   );
   assert.equal(readEvents(cwd).length, before, "被拒的动作一个字也不进账本");
-  // init 走的就是这一条：落审查设置是唯一允许在没接过的目录里写的东西。
+  // init 走的就是这一条：落设置是唯一允许在没接过的目录里写的东西。
   const written = record(cwd, () => ({ k: "config.change", s: null, key: "review", from: null, to: { required: [], exempt: [] }, why: "基线", by: "agent" }));
   assert.equal(written.ev.k, "config.change");
 });
