@@ -45,6 +45,6 @@ export { load, transact, transactMany } from "./session/write.mjs";
 
 export { session, targetSession, nextId, undoesOf, split, list, show, commandSurface } from "./session/look.mjs";
 
-export { printState, optionalBlock } from "./session/state.mjs";
+export { printState, optionalBlock, showState } from "./session/state.mjs";
 
 

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { launchSync } from "../lib/proc.mjs";
 import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
 import { fold } from "../core/fold.mjs";
@@ -10,7 +10,7 @@ import { CLI, OFF, deed, addTask, deliverTask, setGoal, proof, briefs, startRevi
 
 
 const due = (cwd, ...args) => {
-  const run = spawnSync(process.execPath, [CLI, "review", "--due", ...args], { cwd, encoding: "utf8", env: OFF });
+  const run = launchSync(process.execPath, [CLI, "review", "--due", ...args], { cwd, encoding: "utf8", env: OFF });
   const line = String(run.stdout ?? "").trim().split("\n").pop();
   assert.equal(run.status, 0, "问一句该不该审不该拒：" + run.stderr);
   return JSON.parse(line);
@@ -36,7 +36,7 @@ test("a host can hand the raw turn in, and the same message is recorded once", (
 test("a piped turn keeps its own quotes and line breaks", () => {
   const cwd = workspace("say-stdin");
   deed(cwd, "init", "--said", "开始");
-  const run = spawnSync(process.execPath, [CLI, "say"], {
+  const run = launchSync(process.execPath, [CLI, "say"], {
     cwd, encoding: "utf8", env: OFF, input: '第一行 "引号"\n第二行\n',
   });
   assert.equal(run.status, 0, run.stderr);
@@ -100,7 +100,7 @@ test("a segment with something to judge is reported, and nobody is forced to rev
 test("my own side of the conversation is raw text too, and it never counts as a round", () => {
   const cwd = workspace("reply-from");
   deed(cwd, "init", "--said", "开始");
-  const run = spawnSync(process.execPath, [CLI, "reply", "--from", "dsh:session-abc:a-1"], {
+  const run = launchSync(process.execPath, [CLI, "reply", "--from", "dsh:session-abc:a-1"], {
     cwd, encoding: "utf8", env: OFF, input: '我这边的一句话，带 "引号"\n与换行\n',
   });
   assert.equal(run.status, 0, run.stderr);
@@ -108,7 +108,7 @@ test("my own side of the conversation is raw text too, and it never counts as a 
   assert.deepEqual([row.via, row.origin, row.mid], ["hook", "dsh", "a-1"], "通道写着它怎么到的");
   assert.equal(row.text, '我这边的一句话，带 "引号"\n与换行', "一个字节没少");
   assert.equal(readEvents(cwd).filter((one) => one.k === "turn").length, 1, "回复不记成轮次");
-  const again = spawnSync(process.execPath, [CLI, "reply", "--from", "dsh:session-abc:a-1"], {
+  const again = launchSync(process.execPath, [CLI, "reply", "--from", "dsh:session-abc:a-1"], {
     cwd, encoding: "utf8", env: OFF, input: "同一句",
   });
   assert.match(again.stdout, /已经记过/, "同一个消息号不再记第二遍");
@@ -120,7 +120,7 @@ test("my own side of the conversation is raw text too, and it never counts as a 
 test("an empty reply is refused instead of becoming a blank fact", () => {
   const cwd = workspace("reply-empty");
   deed(cwd, "init", "--said", "开始");
-  const run = spawnSync(process.execPath, [CLI, "reply", "--from", "dsh:s:m"], { cwd, encoding: "utf8", env: OFF, input: "   \n" });
+  const run = launchSync(process.execPath, [CLI, "reply", "--from", "dsh:s:m"], { cwd, encoding: "utf8", env: OFF, input: "   \n" });
   assert.equal(run.status, 1, "空的那一句要被拒");
   assert.match(run.stdout + run.stderr, /说了什么要写下来/, "拒绝的话要说清怎么写");
   assert.equal(readEvents(cwd).filter((one) => one.k === "reply").length, 0, "账本上没有一条空话");

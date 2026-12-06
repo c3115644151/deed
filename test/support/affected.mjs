@@ -11,17 +11,17 @@
 //   node scripts/affected.mjs --all --run  语法 + 全量（发清单或推送前那一档）
 import fs from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { launchSync } from "../../lib/proc.mjs";
 import { treeOf } from "../../lib/tree.mjs";
 
 const root = process.cwd();
 const flags = new Set(process.argv.slice(2).filter((one) => one.startsWith("--")));
-const runNode = (args) => spawnSync("node", args, { cwd: root, stdio: "inherit", timeout: 900000 });
+const runNode = (args) => launchSync("node", args, { cwd: root, stdio: "inherit", timeout: 900000 });
 
 // 原样保留每一行：git status --porcelain 的前两格是状态（" M" 里第一格是空格），
 // 先 trim 再切会把路径切掉两个字符（这一版就是这么把 core/fold.mjs 读丢的）。
 const git = (args) => {
-  const out = spawnSync("git", args, { cwd: root, encoding: "utf8", timeout: 20000 });
+  const out = launchSync("git", args, { cwd: root, encoding: "utf8", timeout: 20000 });
   if (out.status !== 0) return [];
   return out.stdout.split("\n").map((one) => one.replace(/\r$/u, "")).filter(Boolean);
 };
@@ -85,7 +85,7 @@ const lint = () => {
   walk(dir);
   let bad = 0;
   for (const file of files) {
-    const out = spawnSync("node", ["--check", file], { encoding: "utf8", timeout: 20000 });
+    const out = launchSync("node", ["--check", file], { encoding: "utf8", timeout: 20000 });
     if (out.status !== 0) {
       bad += 1;
       console.log("✗ " + path.relative(root, file).replace(/\\/gu, "/"));

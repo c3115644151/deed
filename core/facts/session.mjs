@@ -1,12 +1,21 @@
 // facts/session: 一期（session）里的事实——谁开了它、它的原文、它手上有什么。
 // 纯函数：doc/session 进，值出；不读盘、不看时钟。
-export const blank = () => ({ v: 1, sessions: [], changes: [], config: null, project: null });
+// focus：现在聚焦的是哪一份档案（全局账本里的一条事实）。同时只有一个，写动作只落在它上面。
+export const blank = () => ({ v: 1, sessions: [], changes: [], config: null, project: null, focus: null });
 
 export const lastSession = (doc) => doc.sessions[doc.sessions.length - 1] ?? null;
 
-export function newSession(doc, at, own = null) {
+export const sessionById = (doc, id) => (id ? doc.sessions.find((one) => one.id === id) ?? null : null);
+
+// 没有焦点行时退到最后一份：旧账本（没有 session.new／focus）照读。
+export const focusedOf = (doc) => sessionById(doc, doc.focus) ?? lastSession(doc);
+
+// 下一个编号：由账本给（§4 第 7 条），不由进程各自数。
+export const nextSessionId = (doc) => `S${String(doc.sessions.length + 1).padStart(2, "0")}`;
+
+export function newSession(doc, at, own = null, id = null) {
   const session = {
-    id: `S${String(doc.sessions.length + 1).padStart(2, "0")}`,
+    id: id ?? nextSessionId(doc),
     openedAt: at,
     // 主人：发起这一期的那个客户端会话的号。由客户端层给（D67），不由 agent 自述名字。
     own: own ?? null,

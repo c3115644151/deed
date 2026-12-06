@@ -22,13 +22,15 @@ export const eventsRoute = ({ req, res, url, root, onStream }) => {
   // 没有这个，面板换代之后页面上还是旧代码（浏览器不会替你重新载入）。
   res.write(`event: hello\ndata: ${JSON.stringify({ at: when(new Date().toISOString(), zoneOfMachine()), build: buildCached() })}\n\n`);
   let timer = null;
-  // A workspace that was never initialised has no .deed/log yet: attach when
+  // A workspace that was never initialised has no ledger yet: attach when
   // it appears instead of dying with ENOENT on the first request.
+  // 账本分两本（ledger/global/*.jsonl 与 ledger/S01.jsonl），所以盯的是 ledger 这一层，
+  // 递归盖住按月份分片的全局账——只盯一个子目录会漏掉另一本里的写入。
   let watcher = null;
   const attach = () => {
     if (watcher) return;
     try {
-      watcher = fs.watch(path.join(root, ".deed", "log"), () => {
+      watcher = fs.watch(path.join(root, ".deed", "ledger"), { recursive: true }, () => {
         // Debounce: one append can arrive as several change notifications.
         if (timer) clearTimeout(timer);
         timer = setTimeout(() => {

@@ -5,10 +5,10 @@
 // （那条也有一条用例专门验它：不是仓库时 deed 拒掉并说清）。
 import fs from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { launchSync } from "../../lib/proc.mjs";
 import { scratchRoot } from "../../lib/tmp.mjs";
 
-const quiet = (cwd, args) => spawnSync("git", args, { cwd, encoding: "utf8", timeout: 60000 });
+const quiet = (cwd, args) => launchSync("git", args, { cwd, encoding: "utf8", timeout: 60000 });
 
 export function workspace(name, { git = true } = {}) {
   const base = path.join(scratchRoot("test"), "deed-test-" + name + "-" + process.pid + "-" + Date.now());

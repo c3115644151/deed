@@ -9,7 +9,7 @@ import { fail } from "./report.mjs";
 
 export const session = (doc) => {
   const found = currentSession(doc);
-  if (!found) fail("现在没有在推进的会话：先记一轮，会话自己开出来");
+  if (!found) fail("现在没有聚焦的档案：deed open 开一份，或 deed focus S01 指回已有的那一份");
   return found;
 };
 

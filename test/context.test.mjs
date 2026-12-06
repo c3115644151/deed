@@ -7,7 +7,8 @@ import { references, findStaleTasks } from "../core/stale.mjs";
 
 const at = "2026-11-27T00:00:00.000Z";
 const base = { v: EVENT_VERSION, at, s: null, by: "agent", w: "0.28.0" };
-// 第一条 turn 自己开会话；task 事件落在它开的会话里。
+// 第 55 版起档案是显式对象：一条 session.open 开出来，那一轮与任务都落在它上面。
+const opened = validateEvent({ ...base, at: "2026-11-25T23:59:00.000Z", k: "session.open", id: "S01" });
 const turn = validateEvent({ ...base, at: "2026-11-26T00:00:00.000Z", k: "turn", who: "user", said: "开一期" });
 
 // 任务只有三样该有的信息：标题（说人话，解决什么）、标准（怎么算完）、依据（出处）。
@@ -21,20 +22,20 @@ test("task.add carries a source; old rows without one still read", () => {
     source: "R3 的第 2 轮",
   });
   assert.equal(ev.source, "R3 的第 2 轮");
-  const doc = fold([turn, ev]);
+  const doc = fold([opened, turn, ev]);
   const t = doc.sessions[0].tasks[0];
   assert.equal(t.source, "R3 的第 2 轮");
 
   // 老账本没有依据：照旧读。
   const old = validateEvent({ ...base, v: 9, k: "task.add", id: "T2", title: "老任务", criteria: "旧标准" });
-  const t2 = fold([turn, ev, old]).sessions[0].tasks.find((one) => one.id === "T2");
+  const t2 = fold([opened, turn, ev, old]).sessions[0].tasks.find((one) => one.id === "T2");
   assert.equal(t2.source, null);
 });
 
 test("task.context fills in the source without touching title, criteria or status", () => {
   const add = validateEvent({ ...base, k: "task.add", id: "T1", title: "一件事", criteria: "标准" });
   const ctx = validateEvent({ ...base, at: "2026-11-27T02:00:00.000Z", k: "task.context", id: "T1", source: "R7" });
-  const t = fold([turn, add, ctx]).sessions[0].tasks[0];
+  const t = fold([opened, turn, add, ctx]).sessions[0].tasks[0];
   assert.equal(t.title, "一件事");
   assert.equal(t.criteria, "标准");
   assert.equal(t.status, "todo");
@@ -44,7 +45,7 @@ test("task.context fills in the source without touching title, criteria or statu
 test("task.title corrects a jargon title and keeps the old one in history", () => {
   const add = validateEvent({ ...base, k: "task.add", id: "T1", title: "放出那道闸", criteria: "标准" });
   const fix = validateEvent({ ...base, at: "2026-11-27T03:00:00.000Z", k: "task.title", id: "T1", title: "让人在面板上确认议题后才拆任务" });
-  const t = fold([turn, add, fix]).sessions[0].tasks[0];
+  const t = fold([opened, turn, add, fix]).sessions[0].tasks[0];
   assert.equal(t.title, "让人在面板上确认议题后才拆任务");
   assert.equal(t.criteria, "标准", "改标题不动标准");
   assert.equal(t.status, "todo");
@@ -97,7 +98,7 @@ test("staleness is measured only for open undone tasks, against the given surfac
 test("a criteria that names a command the surface no longer has can be corrected", () => {
   const add = validateEvent({ ...base, k: "task.add", id: "T1", title: "一件事", criteria: "deed ask answer A1 --decision 说定了" });
   const fix = validateEvent({ ...base, at: "2026-11-27T04:00:00.000Z", k: "task.criteria", id: "T1", criteria: "说成一句话就落一行", why: "ask 已经删了" });
-  const t = fold([turn, add, fix]).sessions[0].tasks[0];
+  const t = fold([opened, turn, add, fix]).sessions[0].tasks[0];
   assert.equal(t.criteria, "说成一句话就落一行");
   assert.equal(t.status, "todo", "改标准不改状态");
   assert.throws(() => validateEvent({ ...base, k: "task.criteria", id: "T1", criteria: "x" }), /为什么|why/u);

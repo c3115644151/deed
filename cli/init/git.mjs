@@ -4,9 +4,9 @@
 // 这个目录是不是**自己**的仓库——不是「能不能在某个仓库里」，是「上溯到的那个仓库是不是它」。
 // 被外层仓库罩着的情况必须报出来：那样拍出来的快照会连外层的文件一起收进去，
 // 而 agent 还以为自己在量自己的工作区。
-import { spawnSync } from "node:child_process";
+import { launchSync } from "../../lib/proc.mjs";
 
-const git = (root, args) => spawnSync("git", args, { cwd: root, encoding: "utf8", timeout: 60000 });
+const git = (root, args) => launchSync("git", args, { cwd: root, encoding: "utf8", timeout: 60000 });
 
 export const topOf = (root) => {
   const one = git(root, ["rev-parse", "--show-toplevel"]);

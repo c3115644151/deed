@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import net from "node:net";
-import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
@@ -15,7 +14,7 @@ import { gatesOf } from "../core/policy/gates.mjs";
 import {
   CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, kinds, briefs, proof,
   addTask, deliverTask, dropTask, writeLines, planFile, writePlan, readPlan, freshPlan, startReview,
-  answer, answerPath, moreSegments } from "./support/cli.mjs";
+  answer, answerPath, moreSegments, acceptDir, globalDir, relAccept } from "./support/cli.mjs";
 
 
 // 结论不锁段：一条活交完，段自己关；后来的事自己开一段，上一段的结论不因此变旧。
@@ -89,17 +88,17 @@ test("handing the brief out is a fact, and a verdict answers that document", () 
   const pack = first.find((name) => name.endsWith("-reviewer.md"));
   const answerFile = first.find((name) => name.endsWith("-answer.md"));
   assert.match(sheet, /^S01\.1-.*\.md$/);
-  assert.equal(out[0].brief, ".deed/review/" + sheet, "账本记的是审查者拿到的那一份");
+  assert.equal(out[0].brief, relAccept(cwd, sheet), "账本记的是审查者拿到的那一份");
   assert.equal(out[0].guide.endsWith(pack), true, "角色包记在同一个目录下");
   assert.equal(out[0].answer.endsWith(answerFile), true, "结论文件也记在那一行：结论从它读回来");
   assert.equal(out[0].guideDigest, undefined, "账本只记交出去的那几份文件，不再记指纹");
-  assert.match(fs.readFileSync(path.join(cwd, ".deed", "review", pack), "utf8"), /不信交付记录，逐条复跑/);
+  assert.match(fs.readFileSync(path.join(acceptDir(cwd), pack), "utf8"), /不信交付记录，逐条复跑/);
 
-  const text = fs.readFileSync(path.join(cwd, ".deed", "review", sheet), "utf8");
+  const text = fs.readFileSync(path.join(acceptDir(cwd), sheet), "utf8");
   assert.ok(text.includes("- 标准：看：能推事件"));
   assert.match(text, /- 交付†：curl 200/u, "没有可核的命令的交付带 †");
   assert.match(text, /deed review --submit/u, "清单自己说清怎么把结论写回来");
-  const template = fs.readFileSync(path.join(cwd, ".deed", "review", answerFile), "utf8");
+  const template = fs.readFileSync(path.join(acceptDir(cwd), answerFile), "utf8");
   assert.match(template, /结论：通过 \/ 结论：不通过 \/ 结论：跳过/u, "结论文件里预填了那三种写法");
   assert.match(template, /^- T1 写服务 达成$/mu, "每条的号与标题已经预填，行尾留一个判断");
   // 没人回答的那份还在手上：再要一次只是把路径再报一遍，不是再写一份。
@@ -120,7 +119,7 @@ test("handing the brief out is a fact, and a verdict answers that document", () 
   const logged = readEvents(cwd).find((one) => one.k === "review.log");
   assert.equal(logged.verdict, "fail");
   assert.equal(logged.segment, "S01.1");
-  assert.equal(logged.brief, ".deed/review/" + sheet);
+  assert.equal(logged.brief, relAccept(cwd, sheet));
   assert.equal(logged.briefDigest, undefined, "结论不再对清单的指纹");
   assert.deepEqual(logged.findings, ["没有并发记录"]);
   assert.deepEqual(fold(readEvents(cwd)).sessions[0].reviews[0].rework, ["T1"], "要退回的那条由「没达成」推出来");
@@ -157,7 +156,7 @@ test("a verdict needs a brief that was handed out first", () => {
   const early = deed(cwd, "review", "--segment", "S01.1", "--submit");
   assert.equal(early.status, 1, "没交出去过，就没有可回答的那一份");
   assert.match(early.stderr, /没有等结论的清单/);
-  const dir = path.join(cwd, ".deed", "review");
+  const dir = acceptDir(cwd);
   assert.equal(fs.existsSync(dir) ? fs.readdirSync(dir).length : 0, 0, "被拒的结论不留草稿");
 });
 
@@ -286,7 +285,7 @@ test("a verdict cannot answer work that has not been delivered yet", () => {
   const early = startReview(cwd, "S01.1");
   assert.equal(early.status, 1, "还有一条没交付，清单没有可判的对象");
   assert.match(early.stderr, /没交付/);
-  const dir = path.join(cwd, ".deed", "review");
+  const dir = acceptDir(cwd);
   assert.equal(fs.existsSync(dir) ? fs.readdirSync(dir).length : 0, 0, "被拒的清单不留草稿：没人会读的卷子不该躺在磁盘上");
 });
 
@@ -333,7 +332,7 @@ test("an overturned conclusion written into an old ledger still reads, and nothi
   assert.equal(answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] }).status, 0);
   assert.match(deed(cwd, "state").stdout, /签收/, "结论落下、活也有着落：下一步是签收");
   // 手工把一行旧事件写进账本：那时这条动作还在。
-  const logDir = path.join(cwd, ".deed", "log");
+  const logDir = globalDir(cwd);
   const name = fs.readdirSync(logDir).find((one) => one.endsWith(".jsonl"));
   const file = path.join(logDir, name);
   const old = fs.readFileSync(file, "utf8").split("\n").filter(Boolean);
@@ -376,7 +375,7 @@ test("the reviewer pack says how to work: experiments outside, zero change insid
   addTask(cwd, "改一条判断", "同样的账本折出同样的文档");
   assert.equal(deliverTask(cwd, "T1", "跑：跑得通").status, 0);
   assert.equal(startReview(cwd, "S01.1").status, 0);
-  const dir = path.join(cwd, ".deed", "review");
+  const dir = acceptDir(cwd);
   const pack = fs
     .readdirSync(dir)
     .filter((one) => one.endsWith("-reviewer.md"))
@@ -414,7 +413,7 @@ test("the sheet carries each entry's background and what the last verdict named"
 
   assert.equal(startReview(cwd, "S01.1").status, 0);
   const sheetsIn = (dir) => fs.readdirSync(dir).filter((one) => /\.md$/u.test(one) && !/-reviewer\.md$/u.test(one) && !/-answer\.md$/u.test(one));
-  const first = fs.readFileSync(path.join(cwd, ".deed", "review", sheetsIn(path.join(cwd, ".deed", "review")).at(-1)), "utf8");
+  const first = fs.readFileSync(path.join(acceptDir(cwd), sheetsIn(acceptDir(cwd)).at(-1)), "utf8");
   assert.match(first, /- 背景：这一处判断被两处调用/u, "清单上带着这一条的背景");
 
   const failed = answer(cwd, "S01.1", { verdict: "不通过", rows: [{ id: "T1", verdict: "unmet", note: "只改了左半边" }], why: "只改了左半边" });
@@ -426,12 +425,12 @@ test("the sheet carries each entry's background and what the last verdict named"
   // 两份清单按写盘先后取：名字里的"-2"是撞了同一秒才加的，满载机器上第二份常落到下一秒，
   // 按名字找 -2 会找不到（这套用例在并发里红过一次，正是这个原因）。
   const sheets = fs
-    .readdirSync(path.join(cwd, ".deed", "review"))
+    .readdirSync(acceptDir(cwd))
     .filter((one) => /\.md$/u.test(one) && !/-reviewer\.md$/u.test(one) && !/-answer\.md$/u.test(one))
-    .map((one) => ({ one, at: fs.statSync(path.join(cwd, ".deed", "review", one)).mtimeMs }))
+    .map((one) => ({ one, at: fs.statSync(path.join(acceptDir(cwd), one)).mtimeMs }))
     .sort((a, b) => a.at - b.at);
   assert.equal(sheets.length, 2, "这一段出了两份清单");
-  const second = fs.readFileSync(path.join(cwd, ".deed", "review", sheets.at(-1).one), "utf8");
+  const second = fs.readFileSync(path.join(acceptDir(cwd), sheets.at(-1).one), "utf8");
   assert.match(second, /## 上一份结论点了哪几条/u, "抬头说清接的是哪一句");
   assert.match(second, /点名：T1/u);
   assert.match(second, /只改了左半边/u, "带着它当时说的那句话");
@@ -445,7 +444,7 @@ test("a period can be force-signed with its mark, and then takes no more work", 
   const cwd = workspace("force-sign");
   deed(cwd, "init", "--said", "开始");
   assert.equal(deed(cwd, "plan").status, 0);
-  fs.writeFileSync(path.join(cwd, ".deed", "plan.md"), "# 这一期要做成什么\n\n## 段\n- ? 没做完的事\n  标准：看：跑得通（命令退出 0）\n", "utf8");
+  fs.writeFileSync(planFile(cwd), "# 这一期要做成什么\n\n## 段\n- ? 没做完的事\n  标准：看：跑得通（命令退出 0）\n", "utf8");
   assert.equal(deed(cwd, "submit").status, 0, "一条没做的条目开出了这一段");
 
   // 不写那句话就不收：账本上要留着当事人自己说的那一句。
@@ -514,10 +513,10 @@ test("the one who did the work may answer a verdict, and the answer stays beside
   assert.equal(next.status, 0, next.stdout + next.stderr);
   // 按写盘先后取最新那份：文件名里带 -2 的那种排在 .md 之前，按名字排不出先后。
   const files = fs
-    .readdirSync(path.join(cwd, ".deed", "review"))
+    .readdirSync(acceptDir(cwd))
     .filter((one) => /\.md$/u.test(one) && !/-reviewer\.md$/u.test(one) && !/-answer\.md$/u.test(one))
-    .map((one) => ({ one, at: fs.statSync(path.join(cwd, ".deed", "review", one)).mtimeMs }))
+    .map((one) => ({ one, at: fs.statSync(path.join(acceptDir(cwd), one)).mtimeMs }))
     .sort((a, b) => a.at - b.at);
-  const second = fs.readFileSync(path.join(cwd, ".deed", "review", files.at(-1).one), "utf8");
+  const second = fs.readFileSync(path.join(acceptDir(cwd), files.at(-1).one), "utf8");
   assert.match(second, /- 解释（对 R1）.*被调的那半边本来就不该动/u, "下一份清单带着这句话");
 });

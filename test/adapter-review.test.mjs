@@ -11,6 +11,10 @@ import { fold } from "../core/fold.mjs";
 import { reviewDue } from "../core/policy/review/due.mjs";
 import { deed, addTask, deliverTask, startReview, answer } from "./support/cli.mjs";
 
+// 钩子会顺手把面板拉起来（ensurePanelSoon）：那是有意留的常驻进程，这几条用例没有一处
+// 要它，起了也没人收——一轮跑完在机器上留一串页面，还占着 7317 这类号给下一个工作区制造假冲突。
+process.env.DEED_NO_PANEL = "1";
+
 // 一个够用的宿主：把钩子收进来，服务用替身。
 const host = (root, services) => {
   const handlers = new Map();

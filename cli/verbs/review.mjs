@@ -12,6 +12,7 @@ import path from "node:path";
 
 import { hintOf, noticeOf, planBrief, removeScratch, writeBrief } from "../../lib/brief.mjs";
 import { rel } from "../../lib/store.mjs";
+import { tasksOf } from "../../lib/session-dir.mjs";
 
 import { draft as planDraft } from "../plan.mjs";
 
@@ -27,9 +28,11 @@ import { ROOT, parse, load, transact, targetSession, fail, guard } from "../sess
 // 结论一落，这一段的样子就变了：清单是账本画出来的，文件里还勾着的那几条会让
 // 下一个读的人以为它们还交着。落完结论就重画一遍。
 const redraw = (after, id) => {
-  const file = path.join(ROOT, ".deed", "plan.md");
+  const home = after.sessions.find((one) => one.id === id);
+  if (!home) return;
+  const file = tasksOf(ROOT, home);
   if (!fs.existsSync(file)) return;
-  fs.writeFileSync(file, planDraft(after.sessions.find((one) => one.id === id)) + "\n", "utf8");
+  fs.writeFileSync(file, planDraft(home) + "\n", "utf8");
 };
 
 // 每种 plan.mode 一个执行处。判断不在这些函数里：它们只做"读盘 / 记账 / 印话"。

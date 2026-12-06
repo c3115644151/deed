@@ -3,6 +3,16 @@
 //
 // usage 是给人看的那几行，按 HELP 原来的样子抄下来——帮助不再另写一份，从这里出。
 export const SPEC = {
+  open: {
+    flags: ["goal"],
+    usage: [
+      'deed open [--goal "…"]           开一份新档案，并把焦点移过去（编号由账本给：S01、S02…）',
+    ],
+  },
+  focus: {
+    flags: ["session"],
+    usage: ["deed focus S02                   把焦点移到那份档案（同时只有一份；归档的也能指回来）"],
+  },
   init: {
     flags: ["print-agents", "force", "said", "port", "why"],
     booleans: ["print-agents", "force"],
@@ -116,7 +126,7 @@ export const SPEC = {
       'deed sign --shelve --why "为什么"      把这一期搁下：不签收，也不再往里加活，理由留在账本上',
     ],
   },
-  state: { flags: [], usage: ["deed state"] },
+  state: { flags: ["json"], usage: ["deed state", "deed state --json        同一份判断的机器读法（宿主钩子按阶段决定要不要提醒）"] },
   // 体检层：只读。它回答"这个工作区还是不是一个项目、差哪几条"，
   // 不产生行动，也不挡三种状态。
   map: {
@@ -167,7 +177,7 @@ export const GROUPS = [
   { title: "讨论 · 把讨论说清", verbs: ["say", "reply", "brief"] },
   { title: "执行 · 把说清的做出来", verbs: ["plan", "submit"] },
   { title: "验收 · 判它过没过", verbs: ["review", "sign"] },
-  { title: "管理 · 装它、看它、声明它", verbs: ["init", "project", "map", "state", "check", "diff", "panel"] },
+  { title: "管理 · 装它、看它、声明它", verbs: ["init", "open", "focus", "sessions", "project", "map", "state", "check", "diff", "panel"] },
 ];
 
 export const ORDER = GROUPS.flatMap((one) => one.verbs);

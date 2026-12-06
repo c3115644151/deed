@@ -1,10 +1,14 @@
 // events/shape: 事件行的形状——含义版本表、写者版本、校验用的小工具。
 // 校验只查形状：写得对不对由 fold 判；这里的每一句都在回答"这一行能不能读"。
 
-export const EVENT_VERSION = 54;
+export const EVENT_VERSION = 55;
 export const WHO = ["user"];
 
 export const MEANING = {
+  // 第 55 版：会话是档案，不是"一段轮次的区间"。档案由 session.open 显式开出来（全局账本），
+  // 焦点由 focus 指明（同时只有一份），签收只是归档、不再拒绝新的行。这一版之前的行按当时
+  // 的写法读：一轮就是出生证明，签收即终局。
+  archives: 55,
   // 段由「这一段还有没有活挂着」关：最后一条活有了着落，这一段就是关了，不需要谁下一个命令。
   // 之前那几版由封存与判决这两个事件关，那些行按当时的样子读。
   autoClose: 50,

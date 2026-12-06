@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import net from "node:net";
-import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
@@ -17,7 +16,7 @@ import {
   writeLines, planFile, writePlan, readPlan,
   freshPlan,
 
-  addTask, deliverTask, undoDelivery, dropTask, startReview, answer } from "./support/cli.mjs";
+  addTask, deliverTask, undoDelivery, dropTask, startReview, answer, globalDir } from "./support/cli.mjs";
 
 
 test("naming a segment the ledger does not have lists the ones it does", () => {
@@ -35,7 +34,7 @@ test("a lock that names no usable holder still gets its grace, not an instant st
   for (const body of [{ start: Date.now() }, { pid: 0, start: Date.now() }]) {
     const cwd = workspace("lock-blank-" + (body.pid ?? "none"));
     deed(cwd, "init", "--said", "开始");
-    const lockPath = path.join(cwd, ".deed", "log", "lock");
+    const lockPath = path.join(cwd, ".deed", "ledger", "lock");
     fs.writeFileSync(lockPath, JSON.stringify(body));
     const born = fs.statSync(lockPath).mtimeMs;
     const added = addTask(cwd, "写服务", "能推事件", "--files", "core/serve.mjs");
@@ -103,7 +102,8 @@ test("asking a verb that takes no arguments answers with its line, not the whole
   const cwd = workspace("usage-noargs");
   const run = deed(cwd, "state", "--help");
   assert.equal(run.status, 0);
-  assert.equal(run.stdout.trim(), "deed state", "state --help 只该打这一行");
+  assert.match(run.stdout, /^deed state$/m, "state --help 里那一行是它本身");
+  assert.match(run.stdout, /deed state --json/u, "新收的那一个开关也要印出来");
   assert.match(deed(cwd, "check", "--help").stdout, /deed check --ledger/u, "check 收开关：它的帮助是那几行");
   const plan = deed(cwd, "plan", "--help");
   assert.match(plan.stdout, /deed plan/);
@@ -158,7 +158,7 @@ test("a batch written into an old ledger still reads, and taking one back does n
     path: one,
     digest: createHash("sha256").update(fs.readFileSync(path.join(cwd, one))).digest("hex"),
   }));
-  const logDir = path.join(cwd, ".deed", "log");
+  const logDir = globalDir(cwd);
   const name = fs.readdirSync(logDir).find((one) => one.endsWith(".jsonl"));
   const file = path.join(logDir, name);
   const lines = fs.readFileSync(file, "utf8").split("\n").filter(Boolean);
@@ -228,7 +228,10 @@ test("a verb that takes no flags still says so instead of ignoring them", () => 
   const one = deed(cwd, "state", "--digset", "a.md");
   assert.equal(one.status, 1, "state 带了不认的开关却说没事：" + one.stdout);
   assert.match(one.stderr, /不认 --digset/);
-  assert.match(one.stderr, /不收开关/, "state 一个开关都不收，别去猜最接近的名字");
+  assert.match(one.stderr, /--json/u, "state 只收 --json，拒绝时要说清它认的是什么");
+  const bare = deed(cwd, "diff", "--digset");
+  assert.equal(bare.status, 1);
+  assert.match(bare.stderr, /不收开关/, "一个开关都不收的动词别去猜最接近的名字");
   const lost = deed(cwd, "check", "--digset", "a.md");
   assert.equal(lost.status, 1);
   assert.match(lost.stderr, /它认的是 --ledger、--gates/, "check 有开关，拒绝要把它认的列出来");
@@ -244,7 +247,7 @@ test("a red run cannot be handed in, and the refusal says what failed", () => {
   );
   addTask(cwd, "写一条测试", "跑得绿");
   deed(cwd, "plan");
-  const file = path.join(cwd, ".deed", "plan.md");
+  const file = planFile(cwd);
   fs.writeFileSync(
     file,
     fs.readFileSync(file, "utf8").replace(/- \[ \] T1 (.*)\n/, "- [x] T1 $1\n  交付：写了一条同名测试\n"),

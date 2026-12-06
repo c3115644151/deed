@@ -2,13 +2,22 @@
 // 只回答一个问题：现在这一期长什么样。下一步是谁不在这里（见 policy/step.mjs）。
 import { lastResultOf } from "../facts/task.mjs";
 import { openSegment } from "./segment.mjs";
+import { phaseOf } from "./status.mjs";
 import { byOrder, countIn, tasksIn } from "./task.mjs";
 
 
+// 现在聚焦的那一份。第 55 版起由全局账本的 focus 事实指明（session.open 时自动指过去）：
+// 归档不等于丢掉，还聚焦着就还是它——写动作落在它上面，它自己变回活跃。
+// 旧账本没有 focus 行，按当时的规矩读：最后那一期没关就是它。
 export const currentSession = (doc) => {
+  if (doc.focus) return sessionById(doc, doc.focus);
   const last = doc.sessions[doc.sessions.length - 1] ?? null;
   return last && !last.closedAt ? last : null;
 };
+
+// 状态与阶段是同两问，但答案只看事实、不读盘，另立一处（policy/status.mjs）；
+// 这里转出去，让读的一方不必知道它们具体住哪个文件。
+export { phaseOf, statusOf } from "./status.mjs";
 
 
 export const sessionById = (doc, id) => doc.sessions.find((one) => one.id === id) ?? null;
@@ -28,7 +37,9 @@ export function reading(doc) {
   const session = currentSession(doc);
   if (!session) return "idle";
   if (session.segments.length === 0) return "discuss";
-  return openSegment(session) ? "execute" : "accept";
+  const phase = phaseOf(session);
+  // 归档的档案不再"等签收"：它已经签过，只是还聚焦着。
+  return phase === "discuss" ? "execute" : phase;
 }
 
 

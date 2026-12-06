@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import net from "node:net";
-import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
@@ -12,7 +11,7 @@ import { EVENT_VERSION, validateEvent } from "../core/events/index.mjs";
 import { panelRecord, buildNow, watchedFiles } from "../lib/panel.mjs";
 import { applyGate } from "../board/gates.mjs";
 import { gatesOf } from "../core/policy/gates.mjs";
-import { CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof, writeLines, planFile, writePlan, readPlan, freshPlan, addTask, deliverTask, undoDelivery, dropTask, startReview, answer, writeEntry } from "./support/cli.mjs";
+import { CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof, writeLines, planFile, writePlan, readPlan, freshPlan, addTask, deliverTask, undoDelivery, dropTask, startReview, answer, writeEntry, acceptDir } from "./support/cli.mjs";
 
 
 test("an entry needs a standard of done, and the plan says so instead of recording it", () => {
@@ -102,7 +101,7 @@ test("a delivery that said the wrong thing is taken back, not rewritten", () => 
   assert.deepEqual(kinds(cwd).filter((one) => one.startsWith("task.")), ["task.add", "task.done", "task.undo", "task.done"]);
 
   assert.equal(startReview(cwd).status, 0);
-  const handed = briefs(cwd).map((one) => path.join(cwd, ".deed", "review", one)).sort().pop();
+  const handed = briefs(cwd).map((one) => path.join(acceptDir(cwd), one)).sort().pop();
   const text = fs.readFileSync(handed, "utf8");
   assert.equal(text.includes("说要被撤回的那条"), false, "撤回的那条不算数");
   assert.match(text, /- 撤回的交付：这条交付是我手滑打进去的乱码/, "清单要说清哪一条不算数");
@@ -131,7 +130,7 @@ test("a delivery that only removes a file still points at the change it made", (
   fs.rmSync(path.join(cwd, "gone.md"));
   freshPlan(cwd);
   fs.writeFileSync(
-    path.join(cwd, ".deed", "plan.md"),
+    planFile(cwd),
     ["# 这一期要做成什么", "把那份文件建出来，再删掉。", "", "- [x] T1 先把文件建出来", "  标准：看：它在（命令退出 0）", "  交付：建了 gone.md", "", "- [x] T2 再把它删掉", "  标准：看：它不在了（命令退出 0）", "  交付：gone.md 已删"].join("\n") + "\n",
   );
   const run = deed(cwd, "submit");
@@ -154,7 +153,7 @@ test("taking a delivery back from the plan records the bytes too", () => {
   assert.equal(deliverTask(cwd, "T1", "说要被撤回的那条", { file: pinned }).status, 0);
   freshPlan(cwd);
   fs.writeFileSync(
-    path.join(cwd, ".deed", "plan.md"),
+    planFile(cwd),
     ["# 这一期要做成什么", "先说一句要做的事。", "", "- [ ] T1 先说一句要做的事", "  标准：看：做完了（命令退出 0）", "  理由：这条交付是我手滑打进去的乱码"].join("\n") + "\n",
   );
   const run = deed(cwd, "submit");
@@ -289,10 +288,21 @@ test("a period can be put down instead of signed", () => {
   const session = fold(readEvents(cwd)).sessions[0];
   assert.equal(session.closeKind, "shelved");
   assert.notEqual(session.closedAt, null, "结束时刻落下了");
-  // 搁下之后这一期不再收活，但不挡下一轮：下一句自己开新一期（账本上多一段历史，不是续写）。
+  // 搁下只是把这一份归档：它还聚焦着，接着写就变回活跃；要另起一份是 deed open（显式）。
+  assert.match(deed(cwd, "sessions").stdout, /归档/u, "搁下的那一份列在归档里");
   const after = deed(cwd, "say", "下一件事");
   assert.equal(after.status, 0, after.stdout + after.stderr);
-  assert.equal(fold(readEvents(cwd)).sessions.length, 2, "另开了一期，没把话写回搁下那一期");
+  assert.equal(fold(readEvents(cwd)).sessions.length, 1, "记一轮不凭空另开一份档案");
+  assert.match(deed(cwd, "state").stdout, /状态 · 活跃/u, "写进新活，它自己从归档变回活跃");
+  assert.equal(deed(cwd, "open").status, 0, "另起一份要走 deed open");
+  assert.equal(fold(readEvents(cwd)).sessions.length, 2);
+  // 开档时目标已经说得清：一道命令把它记下，不必先 open 再 goal。
+  const aimed = deed(cwd, "open", "--goal", "把第二份做完");
+  assert.equal(aimed.status, 0, aimed.stdout + aimed.stderr);
+  assert.match(aimed.stdout, /目标 · 把第二份做完/u);
+  const born = fold(readEvents(cwd)).sessions.at(-1);
+  assert.equal(born.goal?.text, "把第二份做完", "目标句和开档落在同一份账上");
+  assert.equal(fold(readEvents(cwd)).focus, born.id, "焦点跟着新档案走");
 });
 
 // 一条任务只有标题与标准，读的人不知道它为什么在这儿——陌生人接手时只能猜。

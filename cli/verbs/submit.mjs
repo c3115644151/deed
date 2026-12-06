@@ -14,6 +14,8 @@ import { draft as planDraft, parse as parsePlan } from "../plan.mjs";
 
 
 import { ROOT, parse, load, transactMany, targetSession, nextId, fail, guard, undoesOf, commandSurface } from "../session.mjs";
+import { tasksOf } from "../../lib/session-dir.mjs";
+import { printNotices } from "../../lib/notices.mjs";
 
 import { numbersRefusal, planEvents } from "../submit-body.mjs";
 
@@ -38,7 +40,7 @@ import { runGate } from "../submit/gate.mjs";
 export default function submit(argv) {
     const { flags } = parse(argv, "submit");
     guard(() => {
-      const file = path.join(ROOT, ".deed", "plan.md");
+      const file = tasksOf(ROOT, targetSession(load().doc, flags));
       if (!fs.existsSync(file)) fail("还没有清单：先 deed plan 出一份草稿，改完再 deed submit");
       const plan = parsePlan(fs.readFileSync(file, "utf8"));
       if (plan.problems.length > 0)
@@ -81,8 +83,7 @@ export default function submit(argv) {
         flags,
         (doc0) => {
           const one = targetSession(doc0, flags);
-          if (one.closeKind)
-            fail("这一期已经" + (one.closeKind === "signed" ? (one.sign?.forced ? "强制签收" : "签收") : "搁下") + "：账本不往回改；要接着做就记一轮，会话自己开新一期");
+          // 签收只是归档：往归档的档案里接着加活是允许的，它自己就变回活跃（状态是算出来的）。
           // 清单到事件的那一半是纯的：给它清单、这一期的账本快照、以及这里量出来/跑出来的事实，
           // 它吐出 { events, refusals }。被拒的那一句仍在这个位置说出来——印、置退出码都是同一处。
           const outcome = planEvents({
@@ -109,6 +110,8 @@ export default function submit(argv) {
       // 会把同一个 ? 再加一条。文件里说过的话都已经在账本上，重写不丢东西。
       const after = sessionById(doc, evs[0].s ?? targetSession(doc, flags).id);
       fs.writeFileSync(file, planDraft(after) + "\n", "utf8");
+      // 离开讨论阶段还没有计划文档、档案还没有名字：各提一次（事件驱动的提醒，不挡任何一步）。
+      printNotices(ROOT, after, "submit");
       if (brokenAfter.length > 0) {
         console.log("记账之后核对 · 对不上就不算数：");
         for (const one of brokenAfter) console.log("  " + one);

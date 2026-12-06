@@ -22,7 +22,7 @@ test("a ledger written by a newer deed is not a broken ledger", () => {
   const hand = unknownKindNotice("task.block", null, "0.2.0");
   assert.equal(hand.newer, false);
   assert.match(hand.headline, /没有写者版本/);
-  assert.match(hand.advice, /\.deed\/log\/rejected/);
+  assert.match(hand.advice, /\.deed\/ledger\/rejected/);
 
   const older = unknownKindNotice("task.block", "0.1.0", "0.2.0");
   assert.equal(older.newer, false, "写者不比当前新，就不是版本差能解释的");
@@ -41,7 +41,7 @@ test("a line from a newer vocabulary is newer even when the version string match
 
   const same = unknownKindNotice("task.undo", "0.2.0", "0.2.0", EVENT_VERSION);
   assert.equal(same.newer, false, "含义版本不超前，才轮到「手写或被改过」这条解释");
-  assert.match(same.advice, /\.deed\/log\/rejected/);
+  assert.match(same.advice, /\.deed\/ledger\/rejected/);
   assert.match(same.headline, new RegExp(`含义第 ${EVENT_VERSION} 版，当前第 ${EVENT_VERSION} 版`));
 
   const old = unknownKindNotice("task.undo", "0.2.0", "0.2.0", 1);
@@ -58,7 +58,7 @@ test("an older line is read by the standard it was written under, not today's", 
     segment: "S01.1",
     by: "reviewer:old",
     verdict: "fail",
-    brief: ".deed/review/S01.1-1.md",
+    brief: ".deed/sessions/S01/accept/S01.1-1.md",
     briefDigest: "a".repeat(64),
     at: "2026-11-23T00:00:00.000Z",
   };

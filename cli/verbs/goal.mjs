@@ -2,7 +2,8 @@
 //
 // 与清单第一行写的是同一条事实（goal.set）；读的地方只有一处（deed brief 与验收屏）。
 // 不带参数就报现在那一句：问「目标是什么」不该逼着人先想起来怎么问。
-import { load, parse, targetSession, transact } from "../session.mjs";
+import { printNotices } from "../../lib/notices.mjs";
+import { ROOT, load, parse, targetSession, transact } from "../session.mjs";
 
 export default function goal(argv) {
   const { flags, words } = parse(argv, "goal");
@@ -30,4 +31,6 @@ export default function goal(argv) {
     ...(flags.why ? { why: flags.why } : {}),
   }));
   console.log("目标 · " + ev.s + " · " + text);
+  // 目标成立是「档案该定名了」的第一个节点：没定就提一次，不挡任何一步。
+  printNotices(ROOT, one, "goal");
 }

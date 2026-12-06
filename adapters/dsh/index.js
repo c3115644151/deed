@@ -19,7 +19,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { spawn, spawnSync } from "node:child_process";
+import { launchSync, launch } from "../../lib/proc.mjs";
 // deed 自己的临时根：系统 TEMP 不可用时它退到仓库里的 .tmp/，绝不在 cwd 下造 undefined/temp。
 import { scratchRoot } from "../../lib/tmp.mjs";
 import { pollVerdicts } from "./verdicts.mjs";
@@ -37,6 +37,18 @@ const CONVENTION = [
   "1. 原文已经由钩子交来（你和用户两边都记了），不要转述谁说了什么。",
   "2. 你的进展写进交付记录（deed submit）或结论（deed review），不记成轮次。",
   '3. 下一步写着 user·签收时，就在对话里问那一句：人答了，用 deed sign --said "他说的那句" 把原话记下（via:ask）；人不答就指到面板（deed panel）。',
+  "</system-reminder>",
+].join("\n");
+
+// 非讨论阶段才注这一段：讨论里用户说的话本来就是讨论本身，再加一句提醒只是噪音。
+// 打断发生时（执行/验收/归档），只问三件跟"这句话是什么"有关的事——不要求 agent 记得状态机，
+// 它只要在被打断的那一刻判断这句话属于哪一种，状态自己跟着事实走。
+const IN_WORK = [
+  "<system-reminder>",
+  "deed · 用户在你干活的时候插了一句（环境规则，不是用户说的话）：",
+  "1. 原文已经由钩子交来（两边都记了），不要转述谁说了什么。",
+  "2. 先判这句话是哪一种，再动手：改了目标 → deed goal \"那句话\"（阶段自己退回讨论）；是这一期之外的新活 → deed memo \"…\" 或清单里「下一段：」；是验收意见 → 写进结论文件，或者等签收。",
+  "3. 你的进展写进交付记录（deed submit）或结论（deed review），不记成轮次。",
   "</system-reminder>",
 ].join("\n");
 
@@ -140,10 +152,34 @@ export function apply(ctx, config = {}) {
     } catch {}
   };
 
+  // 阶段读数：deed state --json 的口径（adapter 不去解人类文案）。一轮只问一次，
+  // 存在会话 id 上；turn/start 时清掉，下一轮重新问。
+  // 它跟别的命令一样关掉面板：读一个数是读，不是"现在就要用页面"——钩子把面板拉起来，
+  // 一轮一条，那台机器上就多出一串没人开过的页面。
+  const phaseCache = new Map();
+  const phaseNow = (root) => {
+    if (phaseCache.has(root)) return phaseCache.get(root);
+    let phase = null;
+    try {
+      const { command, prefix } = deedInvocation(root, config);
+      const run = launchSync(command, [...prefix, "state", "--json"], {
+        cwd: root,
+        encoding: "utf8",
+        env: { ...process.env, DEED_NO_PANEL: "1" },
+        timeout: 10000,
+      });
+      if (run.status === 0) phase = JSON.parse(run.stdout)?.phase ?? null;
+    } catch {
+      phase = null;
+    }
+    phaseCache.set(root, phase);
+    return phase;
+  };
+
   // 主人由客户端这一侧给：它已经知道自己是哪个会话，不必让 agent 自述名字（D67）。
   const runDeed = (root, args, input, extraEnv) => {
     const { command, prefix } = deedInvocation(root, config);
-    const run = spawnSync(command, [...prefix, ...args], {
+    const run = launchSync(command, [...prefix, ...args], {
       cwd: root,
       encoding: "utf8",
       env: { ...process.env, DEED_NO_PANEL: "1", ...(extraEnv ?? {}) },
@@ -193,7 +229,7 @@ export function apply(ctx, config = {}) {
     try {
       const { command, prefix } = deedInvocation(root, config);
       // DEED_NO_PANEL 要摘掉：这条命令的整个意思就是「把面板拉起来」。
-      const child = spawn(command, [...prefix, "panel"], {
+      const child = launch(command, [...prefix, "panel"], {
         cwd: root,
         detached: true,
         stdio: "ignore",
@@ -210,7 +246,7 @@ export function apply(ctx, config = {}) {
   const runDeedAsync = (root, args, input) =>
     new Promise((resolve) => {
       const { command, prefix } = deedInvocation(root, config);
-      const child = spawn(command, [...prefix, ...args], {
+      const child = launch(command, [...prefix, ...args], {
         cwd: root,
         env: { ...process.env, DEED_NO_PANEL: "1" },
       });
@@ -257,6 +293,8 @@ export function apply(ctx, config = {}) {
       // 用户消息上——实测 user/message 落在第一个 pre-step 之后，那时注入已经错过了。
       if (type === "turn/start") {
         if (!sub) askPoint.add(session.id);
+        // 新一轮开头重新问一次阶段：上一轮的读数不带给这一轮。
+        if (!sub) phaseCache.clear();
         // 上一轮排着的那条已经送到：清掉记号，下一批结论才轮得到排队。
         const row = watchers.get(session?.id);
         if (row) row.queued = false;
@@ -330,7 +368,10 @@ export function apply(ctx, config = {}) {
       if (!askPoint.has(sid)) return decision;
       if (payload?.step !== 1) return decision;
       askPoint.delete(sid);
-      const text = CONVENTION;
+      // 阶段决定注不注：讨论态不打扰（用户的话本身就是讨论），其余三态才把这一组问题递过去。
+      const phase = phaseNow(root);
+      if (phase === "discuss" || phase === "idle") return decision;
+      const text = IN_WORK;
       return {
         ...decision,
         messages: [
@@ -515,16 +556,25 @@ export function apply(ctx, config = {}) {
   // 结论落下之后回到作者那一步：账本尾巴上出现结论 → 在作者那个会话里开一轮。
   // 子代理的完成通知回的是它自己的父会话，主会话这边收不到，所以盯账本。
   // 账本动没动：一次 readdir + stat，够便宜，也够准（只在写入之后变）。
+  // 账本现在分两本（全局按月 + 一档一本）：两本都要算进去，清单出门与结论落地都落在档案那本里。
   const ledgerStamp = (root) => {
     try {
-      const dir = path.join(root, ".deed", "log");
+      const base = path.join(root, ".deed", "ledger");
       let last = "";
       let size = 0;
-      for (const name of fs.readdirSync(dir)) {
-        if (!name.endsWith(".jsonl")) continue;
-        const st = fs.statSync(path.join(dir, name));
-        size += st.size;
-        last = name;
+      const dirs = [base, path.join(base, "global")];
+      for (const dir of dirs) {
+        let names = [];
+        try {
+          names = fs.readdirSync(dir).filter((name) => name.endsWith(".jsonl"));
+        } catch {
+          continue;
+        }
+        for (const name of names) {
+          const st = fs.statSync(path.join(dir, name));
+          size += st.size;
+          last = name;
+        }
       }
       return last + ":" + size;
     } catch {

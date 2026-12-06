@@ -18,7 +18,9 @@ deed 只有一个程序和一叠纯文本。装=让 `deed` 这个命令能在任
 
 ```bash
 git clone https://github.com/c3115644151/deed.git
-cd deed && npm test          # 全量，确认这台机器上跑得动（8 分钟，只在第一次与发清单前跑）
+cd deed && npm test          # 全量，确认这台机器上跑得动（约 3–4 分钟，只在第一次与发清单前跑）
+                             # 并发固定为 4：每个用例都起真的 node 进程，默认的「核数-1」在 20 核机器上
+                             # 会同时开 19 个测试进程，各自再起子进程——机器被抢空，也不更快
 node cli/deed.mjs state      # 就地可用，不装任何东西
 ```
 
@@ -76,12 +78,17 @@ deed init --said "从哪件事开始"
 `deed` 把**当前目录**当工作区（往上找到 git 根或文件系统根为止）。`init` 只做一件事：在这个工作区里建
 
 ```
-.deed/config.json     审查设置（要审/免审的路径、门命令、端口）与它们的镜像
-.deed/log/2026-11.jsonl   账本，按月份片，只追加
-.deed/plan.md         这一期的清单（deed plan 写，改完 deed submit 记账；记账后按账本重画）
-.deed/review/         审查清单、角色包与结论文件（发出去时才有文件）
-.deed/workspace.json  上一次交付的内容指纹（第一次交付时才有）
-.deed/log/lock        写锁，只在写的那一瞬间存在
+.deed/config.json                  审查设置的镜像（事实在账本里）
+.deed/memo.md                      全局备忘：装不进当前这件事的，先记一条
+.deed/ledger/global/2026-12.jsonl   全局账本（按月分片）：设置、开档、焦点、名字
+.deed/ledger/S01.jsonl             档案账本（一档一本）：原文、目标、段与条目、结论、签收
+.deed/sessions/S01/                档案目录（定名后变成 S01--名字）
+  discuss/notes.md                 速记：追这个目标的讨论过程
+  discuss/plan.md                  计划文档（可选）
+  execute/tasks.md                 清单：deed plan 写，deed submit 记账
+  accept/                          审查清单、角色包与结论文件（发出去时才有文件）
+.deed/workspace.json               上一次交付的内容指纹（第一次交付才有）
+.deed/ledger/lock                  写锁，只在写的那一瞬间存在
 ```
 
 **不写**你的 `AGENTS.md`、**不改** `.gitignore`、**不装**任何 git 钩子。
@@ -135,7 +142,7 @@ cd /path/to/deed && git pull && npm test
 - **账本比 deed 新**（每条事件都记着事件含义的版本 `v` 与写它的版本 `w`，先比 `v`）：`state`／`check`／面板都说「升级 deed 就能读」。**别删也别挪**，那一行是有效事实，不是坏账。
 - **deed 比账本新**：安全，事件类型只做加法，老事件照样折。
 
-账本是纯文本，崩了也不丢：`.deed/log/*.jsonl` 可以直接 `git diff` 看，`deed check --ledger` 是唯一的核对手段。
+账本是纯文本，崩了也不丢：`.deed/ledger/` 下的纯文本可以直接 `git diff` 看，`deed check --ledger` 是唯一的核对手段。
 
 ## 卸
 
@@ -151,8 +158,8 @@ deed 没有守护进程、没有常驻的全局状态。面板跟着命令起来
 | 症状 | 原因与修法 |
 | --- | --- |
 | `deed: 未知事件：x`，且写着「账本比 deed 新」 | 账本是更新的 deed 写的。升级 deed，不要动那一行 |
-| `deed check --ledger` 报「账本坏了 · 第 N 行」 | 那一行不是任何版本的 deed 写的。整行挪进 `.deed/log/rejected/`，并写下为什么 |
-| `deed: 已经有进程在写`（等 10 秒后） | 另一个进程正持有锁。看 `.deed/log/lock` 里的 pid：进程还在就等，没了直接重跑 |
+| `deed check --ledger` 报「账本坏了 · 第 N 行」 | 那一行不是任何版本的 deed 写的。整行挪进 `.deed/ledger/rejected/`，并写下为什么 |
+| `deed: 已经有进程在写`（等 10 秒后） | 另一个进程正持有锁。看 `.deed/ledger/lock` 里的 pid：进程还在就等，没了直接重跑 |
 | 交付记下的文件后来又被改过 | 账本只记路径与字节数，它不会自己报「过期」。这条路径现在长什么样，自己跑 `deed state` 或 `deed check --ledger` 之外的办法核；对不上就在清单里重新交一次，或在审查里点名退回 |
 | `deed check --ledger` 报「对不上」 | 发出去那份清单或角色包被改过、丢了、或没被账本记过。另出一份、重新审 |
 | `deed check --ledger` 报「审查设置对不上」 | `.deed/config.json` 被手改。用 `deed init --force --why "…"` 收进账本，或把文件改回去 |

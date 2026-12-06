@@ -1,6 +1,6 @@
 // cli/submit/run.mjs：真跑一条命令，并把它的数读出来（--run 与「期望：」都走这里）。
 // 它动的是真的工作区——这是 io 那一侧的东西，所以留在 cli 层，不进 core。
-import { spawnSync } from "node:child_process";
+import { launchSync } from "../../lib/proc.mjs";
 
 import fs from "node:fs";
 
@@ -34,7 +34,7 @@ export const runOnce = (command) => {
   // 已经不是"我要交的那份"了——记的是它跑之前站的那一版。
   const fingerprint = workspaceFingerprint(ROOT);
   const at = new Date().toISOString();
-  const r = spawnSync(command, { shell: true, cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 24, env: cleanEnv() });
+  const r = launchSync(command, { shell: true, cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 24, env: cleanEnv() });
   const text = (r.stdout ?? "") + (r.stderr ?? "");
   return { command, exit: r.status ?? -1, ...summary(text), fingerprint, at, tail: text.trim().split("\n").slice(-4).join(" / ") };
 };
@@ -84,7 +84,7 @@ export const runExpectations = (item) => {
   const done = [];
   if (list.length > 5) fail(item.id + " 写了 " + list.length + " 条期望：一次交付最多核 5 条，多的写进下一次的交付记录");
   for (const one of list) {
-    const r = spawnSync(one.command, { shell: true, cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 24, env: cleanEnv() });
+    const r = launchSync(one.command, { shell: true, cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 24, env: cleanEnv() });
     const text = (r.stdout ?? "") + (r.stderr ?? "");
     if (text.includes(one.want)) {
       done.push({ command: one.command, want: one.want });

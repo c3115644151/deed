@@ -17,7 +17,7 @@ import { treeOf } from "../../lib/tree.mjs";
 
 import { countIn } from "../../core/policy/task.mjs";
 
-import { currentSession, goalOf, nameOf, pressure, reading } from "../../core/policy/session.mjs";
+import { currentSession, goalOf, nameOf, phaseOf, pressure, reading, statusOf } from "../../core/policy/session.mjs";
 
 import { debt } from "../../core/policy/sign/debt.mjs";
 
@@ -72,18 +72,20 @@ export function printState(doc, events) {
           (standing.missing.length ? "（未通过：" + standing.missing.join("、") + "）" : "（已认可）")
       : "项目 · 没有声明（工作区模式：三种状态照常）",
   );
-  console.log("状态 · " + ({ idle: "没有在推进的会话", discuss: "讨论", execute: "执行", accept: "验收" }[reading(doc)]));
+  console.log("状态 · " + ({ idle: "没有在推进的会话", discuss: "讨论", execute: "执行", accept: "验收", archived: "归档（还聚焦着，接着写就变回活跃）" }[reading(doc)]));
   if (!open) {
     console.log(
       doc.sessions.length === 0
-        ? "（还没有会话；下一轮对话会开第一期）"
-        : "（上一期已结束；下一轮对话会自己开新期）",
+        ? "（还没有档案；deed open 开一份，或者 deed init --said \"…\" 记下第一轮）"
+        : "（没有聚焦的档案；deed sessions 看有哪些，deed focus S01 指回去）",
     );
   } else {
     const seg = openSegment(open);
     console.log(
-      "会话 " + open.id + " · " + nameOf(open) + " · 开于 " + stamp0(open.openedAt) + " · " + userTurns(open).length + " 轮 · " + open.segments.length + " 段",
+      "档案 " + open.id + (open.name?.text ? " · " + open.name.text : "") + " · 开于 " + stamp0(open.openedAt) + " · " + userTurns(open).length + " 轮 · " + open.segments.length + " 段",
     );
+    // 状态（生命周期）与阶段（在干什么）分开说：目录只是文档的住处，这两样都是算出来的。
+    console.log("  状态 · " + ({ active: "活跃", awaiting: "待签收", archived: "归档" }[statusOf(open)] ?? "—") + " · 阶段 · " + ({ discuss: "讨论", execute: "执行", accept: "验收", archived: "归档" }[phaseOf(open)] ?? "—"));
     // 这一期要做成什么，是签收的尺子，也是审查者回头看一眼时的背景。
     // 单段的期里它只是背景，不必天天催一句「还没有」；多段的期每段之后还要对着它说通不通，
     // 才把它按尺子的名字印出来。缺席只在它真的要用的地方说，其余时候不吭声。
@@ -135,7 +137,7 @@ export function printState(doc, events) {
   for (const one of doc.sessions)
     if (one.closedAt)
       console.log(
-        "  已结束 · " + one.id + " · " + (one.title ?? "未命名") + " · " + (one.closeKind === "signed" ? (one.sign?.forced ? "强制签收" : "签收") : "强制归档") + " · " + stamp0(one.closedAt),
+        "  归档 · " + one.id + " · " + (one.name?.text ?? one.title ?? "未命名") + " · " + (one.closeKind === "signed" ? (one.sign?.forced ? "强制签收" : "签收") : "强制归档") + " · " + stamp0(one.closedAt) + "（deed focus " + one.id + " 接着用）",
       );
   for (const change of doc.changes)
     console.log("  审查设置改过 · " + change.key + " · " + stamp0(change.at) + " · " + change.by + " · " + change.why);
@@ -149,10 +151,12 @@ export function printState(doc, events) {
   console.log("下一步 · " + step.who + " · " + step.what + "：" + step.text);
   console.log("  " + step.command);
   console.log("");
-  if (!fs.existsSync(paths(ROOT).log)) console.log("还没有账本 · deed init 之后才有");
-  else console.log("账本 " + events.length + " 条 · " + (path.relative(ROOT, paths(ROOT).log) || ".deed/log"));
+  if (!fs.existsSync(paths(ROOT).ledger)) console.log("还没有账本 · deed init 之后才有");
+  else console.log("账本 " + events.length + " 条 · " + (path.relative(ROOT, paths(ROOT).ledger) || ".deed/ledger"));
   console.log("");
 }
+
+export { showState } from "./machine.mjs";
 
 // The brief is the reviewer input: one file per verdict, never overwritten.
 // The bytes are decided here, written only once the event is on disk -- a

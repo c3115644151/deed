@@ -25,7 +25,6 @@ export default function say(argv) {
         return;
       }
     }
-    const before = load().doc.sessions.length;
     const { doc, ev } = transact(flags, () => ({
       k: "turn",
       s: flags.session ?? null,
@@ -35,12 +34,9 @@ export default function say(argv) {
       ...(process.env.DEED_OWNER ? { own: process.env.DEED_OWNER } : {}),
       ...(from ? { via: "hook", origin: from.origin, mid: from.mid } : {}),
     }));
-    const one = sessionById(doc, ev.s ?? doc.sessions[doc.sessions.length - 1].id);
-    console.log("已记一轮 · 会话 " + one.id + " · 第 " + userTurns(one).length + " 轮" + (from ? " · " + from.origin : ""));
-    // 新开一期的那一刻提一次备忘：这是唯一提它的地方（D69）。
-    if (doc.sessions.length > before) {
-      const line = memoReminder(ROOT);
-      if (line) console.log(line);
-    }
+    const one = sessionById(doc, ev.s);
+    console.log("已记一轮 · 档案 " + one.id + " · 第 " + userTurns(one).length + " 轮" + (from ? " · " + from.origin : ""));
+    // 备忘只在开档案、重新聚焦那两个时刻提一次（deed open / deed focus），记轮次这里不打扰。
+    void memoReminder;
   });
 }

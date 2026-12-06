@@ -1,5 +1,5 @@
 // board/routes/state：GET /state —— 这一屏的机器可读版（页面画的东西，同一套判断）。
-import { currentSession, pressure, reading } from "../../core/policy/session.mjs";
+import { currentSession, nameOf, phaseOf, pressure, reading, statusOf } from "../../core/policy/session.mjs";
 import { countIn } from "../../core/policy/task.mjs";
 import { openSegment } from "../../core/policy/segment.mjs";
 import { nextAction } from "../../core/policy/step.mjs";
@@ -21,10 +21,14 @@ export const stateRoute = ({ req, res, url, root }) => {
   const segment = openSegment(session);
   const body = {
     reading: reading(doc),
+    phase: session ? phaseOf(session) : "idle",
+    status: session ? statusOf(session) : "idle",
+    archives: doc.sessions.map((one) => ({ id: one.id, name: nameOf(one), status: statusOf(one), phase: phaseOf(one) })),
     next: nextAction(doc, config),
     session: session
       ? {
           id: session.id,
+          name: nameOf(session),
           opened: session.openedAt,
           turns: session.turns.length,
           segment: segment ? { id: segment.id, ...countIn(session, segment) } : null,

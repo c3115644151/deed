@@ -8,6 +8,7 @@ import { MEANING, meaningOf } from "../../events/shape.mjs";
 import { noway } from "../../facts/errors.mjs";
 
 import { sessionOf } from "../../facts/session-of.mjs";
+import { newSession } from "../../facts/session.mjs";
 import { settledStatus } from "../../facts/segment.mjs";
 
 
@@ -16,6 +17,20 @@ import { settledStatus } from "../../facts/segment.mjs";
 
 
 export const HANDLERS = {
+  // 开一份档案：编号来自行本身（调用方用 nextSessionId 取，账本给号），开出来就聚焦到它。
+  "session.open": (doc, ev) => {
+    if (doc.sessions.some((one) => one.id === ev.id)) noway(`会话 ${ev.id} 已经有了：编号不许撞车`);
+    const session = newSession(doc, ev.at, typeof ev.own === "string" ? ev.own : null, ev.id);
+    doc.focus = session.id;
+    return;
+  },
+  // 焦点：同时只有一份。归档的档案被指到，它自己就变回活跃（状态是算出来的，不是写出来的）。
+  "focus": (doc, ev) => {
+    const found = doc.sessions.find((one) => one.id === ev.id);
+    if (!found) noway(`账本里没有这个会话：${ev.id}`);
+    doc.focus = found.id;
+    return;
+  },
   "project.declare": (doc, ev) => {        doc.project = {
           at: ev.at,
           by: ev.by ?? null,

@@ -7,11 +7,11 @@ import path from "node:path";
 import { workspace } from "./support/lib.mjs";
 import { record, recordMany } from "../lib/record.mjs";
 import { readEvents } from "../lib/store.mjs";
-import { deed, addTask, deliverTask, startReview } from "./support/cli.mjs";
+import { deed, addTask, deliverTask, startReview, globalDir } from "./support/cli.mjs";
 
 const bare = (name) => {
   const cwd = workspace(name);
-  const dir = path.join(cwd, ".deed", "log");
+  const dir = globalDir(cwd);
   fs.mkdirSync(dir, { recursive: true });
   const turn = { v: 1, at: new Date().toISOString(), k: "turn", s: null, who: "user", said: "开始" };
   fs.writeFileSync(path.join(dir, "2026-11.jsonl"), JSON.stringify(turn) + "\n", "utf8");

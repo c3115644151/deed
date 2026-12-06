@@ -1,9 +1,9 @@
-// policy/phrase/start: 还没有会话 / 还没有段。两句都是「先写进账本」，不是「先想清楚」。
+// policy/phrase/start: 还没有聚焦的档案 / 还没有段。两句都是「先写进账本」，不是「先想清楚」。
 export const begin = () => ({
   who: "agent",
-  what: "记一轮",
-  text: "这个工作区还没有在推进的会话；把这一轮谁说了什么写进账本（deed say 一句，会话自己开出来）",
-  command: `deed say "…"`,
+  what: "开档案",
+  text: "这个工作区没有聚焦的档案：开一份新的（deed open），或者把焦点指回已有的那一份（deed sessions 看有哪些）",
+  command: "deed open",
 });
 
 

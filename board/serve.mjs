@@ -5,7 +5,7 @@
 // 这个文件只做两件事：认出这是哪一条路（下面六行），把端口看住（start）。
 // 每条路自己要做什么在 board/routes/<路>.mjs——拆的是路由，不是判断。
 import http from "node:http";
-import { spawn } from "node:child_process";
+import { launch } from "../lib/proc.mjs";
 import { buildNow, clearPanel, recordPanel } from "../lib/panel.mjs";
 import { buildCached } from "./routes/shared.mjs";
 import { retireRoute } from "./routes/retire.mjs";
@@ -93,7 +93,7 @@ export function start(root, port, onFatal = null, options = {}) {
     clearInterval(clock);
     server.close(() => {
       clearPanel(root, process.pid);
-      const child = spawn(process.execPath, [process.argv[1] ?? "", "serve", "--port", String(port)], {
+      const child = launch(process.execPath, [process.argv[1] ?? "", "serve", "--port", String(port)], {
         cwd: root,
         detached: true,
         stdio: "ignore",

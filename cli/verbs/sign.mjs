@@ -1,4 +1,7 @@
 import { parse, fail, guard, transact, targetSession, nextId, show } from "../session.mjs";
+import { currentSession } from "../../core/policy/session.mjs";
+import { printNotices } from "../../lib/notices.mjs";
+import { ROOT } from "../session.mjs";
 import { gatesOf } from "../../core/policy/gates.mjs";
 import { signNotes } from "../../core/policy/sign/notes.mjs";
 
@@ -43,7 +46,8 @@ export default function sign(argv) {
       });
       show(doc);
       console.log("签收 · 这一期到此为止：" + String(flags.said) + "（人在对话里答的）");
-      for (const note of signNotes(doc.sessions.at(-1))) console.log("  " + note);
+      for (const note of signNotes(currentSession(doc))) console.log("  " + note);
+      printNotices(ROOT, currentSession(doc), "sign");
       return;
     }
     if (!flags.shelve)

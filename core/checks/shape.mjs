@@ -74,7 +74,7 @@ export const check = {
       // ⑥ 格里的东西要真成立：目前只有两份能被机械判——
       // 清单（系统每次 submit 都读它）与测试（tests 格里得有测试文件，不能只是个空壳）。
       if (!tree.plan) {
-        if (working) return { verdict: "fail", detail: "清单不成立：有任务却没有可读的 .deed/plan.md（deed plan 出草稿）" };
+        if (working) return { verdict: "fail", detail: "清单不成立：有任务却没有可读的 sessions/<档案>/execute/tasks.md（deed plan 出草稿）" };
         return {
           verdict: "pass",
           detail:

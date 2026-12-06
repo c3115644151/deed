@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { workspace } from "./support/lib.mjs";
-import { deed, addTask, deliverTask, startReview, answer, writeLines } from "./support/cli.mjs";
+import { deed, addTask, deliverTask, startReview, answer, writeLines, globalDir } from "./support/cli.mjs";
 import { newVerdicts, pollVerdicts, wakeMessage } from "../adapters/dsh/verdicts.mjs";
 import { readSince } from "../lib/store.mjs";
 
@@ -99,7 +99,7 @@ test("the wake message carries the verdict in full, not just the names", () => {
         { id: "T153", verdict: "unmet", note: "全量 282 条里 1 红在 docs" },
       ],
       findings: ["T143 的放弃没有可核的依据", "T153 那句话改成审查清单就可绿"],
-      brief: ".deed/review/S02.20-11281045.md",
+      brief: ".deed/sessions/S02/accept/S02.20-11281045.md",
       at: "2026-01-01T00:00:00Z",
     },
   ], null);
@@ -110,7 +110,7 @@ test("the wake message carries the verdict in full, not just the names", () => {
   assert.match(text, /T143 · unmet · 交付记录还带 sha/u);
   assert.match(text, /T153 · unmet · 全量 282 条里 1 红在 docs/u);
   assert.match(text, /发现 · T143 的放弃没有可核的依据/u);
-  assert.match(text, /清单 · .deed\/review\/S02\.20-11281045\.md/u);
+  assert.match(text, /清单 · .deed\/sessions\/S02\/accept\/S02\.20-11281045\.md/u);
   assert.doesNotMatch(text, /T97 · met/u, "达成的只报数，不逐条念");
 });
 
@@ -206,7 +206,7 @@ test("a sheet going out does not speak to the author; a verdict does", async () 
 test("the tail read skips a broken line and counts it instead of throwing", () => {
   const cwd = workspace("read-since");
   deed(cwd, "init", "--said", "开始");
-  const dir = path.join(cwd, ".deed", "log");
+  const dir = globalDir(cwd);
   const good = { v: 1, at: "2026-11-29T00:00:00.000Z", k: "turn", s: "S01", who: "user", said: "第一句" };
   const later = { v: 1, at: "2026-11-29T01:00:00.000Z", k: "turn", s: "S01", who: "user", said: "第二句" };
   fs.appendFileSync(path.join(dir, "2026-11.jsonl"), JSON.stringify(good) + "\n" + "{这一行不是事件}\n" + JSON.stringify(later) + "\n", "utf8");

@@ -1,0 +1,45 @@
+// machine: `deed state --json` 的那一面——同一份判断的机器读法。
+// 宿主钩子按它决定要不要提醒、提醒哪一组；它只说算出来的东西（状态、阶段、下一步），
+// 不另算一套：印字那一面（state.mjs）读的也是同一批判断。
+import path from "node:path";
+import { currentSession, goalOf, phaseOf, statusOf } from "../../core/policy/session.mjs";
+import { nextAction } from "../../core/policy/step.mjs";
+import { userTurns } from "../../core/facts/turns.mjs";
+import { dirOf } from "../../lib/session-dir.mjs";
+import { ROOT } from "./base.mjs";
+
+// 同一份判断的机器读法：宿主钩子按它决定要不要提醒、提醒哪一组。
+// 它只说算出来的东西（状态、阶段、下一步），不另算一套——印字那一面读的也是这里。
+export function showState(doc) {
+  const home = currentSession(doc);
+  const step = nextAction(doc, doc.config);
+  const count = (one) => {
+    const total = one.tasks.length;
+    const todo = one.tasks.filter((task) => task.status === "todo").length;
+    return { total, todo, done: total - todo };
+  };
+  return {
+    phase: home ? phaseOf(home) : "idle",
+    status: home ? statusOf(home) : "idle",
+    session: home
+      ? {
+          id: home.id,
+          name: home.name?.text ?? null,
+          goal: goalOf(home),
+          dir: path.relative(ROOT, dirOf(ROOT, home)).split(path.sep).join("/"),
+          turns: userTurns(home).length,
+          segments: home.segments.length,
+          tasks: count(home),
+        }
+      : null,
+    next: { who: step.who, what: step.what, text: step.text, command: step.command },
+    archives: doc.sessions.map((one) => ({
+      id: one.id,
+      name: one.name?.text ?? null,
+      goal: goalOf(one),
+      status: statusOf(one),
+      phase: phaseOf(one),
+      closedAt: one.closedAt,
+    })),
+  };
+}

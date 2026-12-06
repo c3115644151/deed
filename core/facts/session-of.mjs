@@ -1,5 +1,6 @@
 // facts/session-of: 一行落在哪一期——点名的那期还活着没有；没有点名时交给 session-open。
 // 纯函数：doc/ev 进，session 出；它只把 ev.s 写成落点，不建会话、不改别的事实。
+import { MEANING, meaningOf } from "../events/shape.mjs";
 import { noway } from "./errors.mjs";
 import { openPeriodFor } from "./session-open.mjs";
 
@@ -18,7 +19,9 @@ const closeName = (one) => (one.closeKind === "signed" ? (one.sign?.forced ? "�
 const byId = (doc, ev) => {
   const found = doc.sessions.find((one) => one.id === ev.s);
   if (!found) noway(`账本里没有这个会话：${ev.s}`);
-  if (found.closedAt) noway(`会话 ${found.id} 已经结束（${closeName(found)}），不能再往里写`);
+  // 第 55 版起签收只是归档：档案不再拒绝新的行，状态自己变回「活跃」。
+  // 更早的行按当时的规矩读（那时签收是终局，账本里也不会有往关闭会话写的行）。
+  if (meaningOf(ev) < MEANING.archives && found.closedAt) noway(`会话 ${found.id} 已经结束（${closeName(found)}），不能再往里写`);
   return found;
 };
 

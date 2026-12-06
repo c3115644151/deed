@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { spawn, spawnSync } from "node:child_process";
+import { launchSync, launch } from "../../lib/proc.mjs";
 import { createHash } from "node:crypto";
 import net from "node:net";
 import { workspace } from "./lib.mjs";
@@ -16,10 +16,10 @@ import { gatesOf } from "../../core/policy/gates.mjs";
 export const CLI = path.join(import.meta.dirname, "..", "..", "cli", "deed.mjs");
 // 面板默认关掉：每条命令都去拉一个后台服务，测试就成了端口和进程的集合。
 export const OFF = { ...process.env, DEED_NO_PANEL: "1" };
-export const deed = (cwd, ...args) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env: OFF });
+export const deed = (cwd, ...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env: OFF });
 export const later = (cwd, ...args) =>
   new Promise((resolve) => {
-    const child = spawn(process.execPath, [CLI, ...args], { cwd, env: OFF });
+    const child = launch(process.execPath, [CLI, ...args], { cwd, env: OFF });
     let out = "";
     let err = "";
     child.stdout.on("data", (d) => (out += d));
@@ -106,7 +106,37 @@ export const answer = (cwd, segment, { verdict = "通过", rows = [], extra = []
 };
 
 export const kinds = (cwd) => readEvents(cwd).map((one) => one.k);
-export const briefs = (cwd) => fs.readdirSync(path.join(cwd, ".deed", "review"));
+
+// 焦点档案与它的三个目录：从全局账本的最后一条 session.open / focus 读出来，
+// 不去猜目录序——档案名一改，目录名就变了，按名字排序是靠不住的。
+export const focusedId = (cwd) => {
+  const dir = path.join(cwd, ".deed", "ledger", "global");
+  let id = null;
+  try {
+    for (const name of fs.readdirSync(dir).sort())
+      for (const line of fs.readFileSync(path.join(dir, name), "utf8").split("\n")) {
+        if (!line.trim()) continue;
+        const ev = JSON.parse(line);
+        if (ev.k === "session.open" || ev.k === "focus") id = ev.id;
+      }
+  } catch {
+    id = null;
+  }
+  return id;
+};
+export const sessionDir = (cwd, id = focusedId(cwd)) => {
+  const base = path.join(cwd, ".deed", "sessions");
+  const name = fs.readdirSync(base).find((one) => one === id || one.startsWith(id + "--")) ?? id;
+  return path.join(base, name);
+};
+export const briefs = (cwd) => {
+  const dir = path.join(sessionDir(cwd), "accept");
+  try {
+    return fs.readdirSync(dir);
+  } catch {
+    return [];
+  }
+};
 // A delivery that pins nothing cannot be checked afterwards, so the tests pin a
 // file the way a real run does before a reviewed segment can be judged.
 export const proof = (cwd, name = "proof.txt") => {
@@ -116,10 +146,15 @@ export const proof = (cwd, name = "proof.txt") => {
 
 // 账本可能比程序新：这一行是别人写下的真事，只是这本程序读不懂。
 export const writeLines = (cwd, extra) => {
-  const file = fs.readdirSync(path.join(cwd, ".deed", "log")).find((one) => one.endsWith(".jsonl"));
-  fs.appendFileSync(path.join(cwd, ".deed", "log", file), extra.map((one) => JSON.stringify(one) + "\n").join(""));
+  const dir = path.join(cwd, ".deed", "ledger", "global");
+  const file = fs.readdirSync(dir).find((one) => one.endsWith(".jsonl"));
+  fs.appendFileSync(path.join(dir, file), extra.map((one) => JSON.stringify(one) + "\n").join(""));
 };
-export const planFile = (cwd) => path.join(cwd, ".deed", "plan.md");
+export const planFile = (cwd) => path.join(sessionDir(cwd), "execute", "tasks.md");
+export const acceptDir = (cwd) => path.join(sessionDir(cwd), "accept");
+export const globalDir = (cwd) => path.join(cwd, ".deed", "ledger", "global");
+// 账本里记的是相对工作区的正斜杠路径：清单、角色包、结论都在这一份档案的 accept/ 下。
+export const relAccept = (cwd, name) => path.relative(cwd, path.join(acceptDir(cwd), name)).split(path.sep).join("/");
 export const writePlan = (cwd, text) => fs.writeFileSync(planFile(cwd), text, "utf8");
 export const readPlan = (cwd) => fs.readFileSync(planFile(cwd), "utf8");
 // 目的不再是独立动作：它写在清单第一行（# 这一期要做成什么 下面那句），submit 记账。
@@ -129,7 +164,7 @@ export const readPlan = (cwd) => fs.readFileSync(planFile(cwd), "utf8");
 // 重出一份草稿：清单是账本画出来的，所以"重画"就是把盘上那份扔掉再来一次。
 // submit 记账之后自己也会重画，这里只在测试要"一份没有编辑过的现行草稿"时用。
 export const freshPlan = (cwd) => {
-  const file = path.join(cwd, ".deed", "plan.md");
+  const file = planFile(cwd);
   if (fs.existsSync(file)) fs.rmSync(file);
   return deed(cwd, "plan");
 };

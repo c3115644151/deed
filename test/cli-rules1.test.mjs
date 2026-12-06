@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import net from "node:net";
-import { spawn, spawnSync } from "node:child_process";
+import { launchSync } from "../lib/proc.mjs";
 import { createHash } from "node:crypto";
 import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
@@ -27,7 +27,7 @@ test("init binds the workspace and records the first turn", () => {
   // 账本里留下的是门与端口两格，加上第一轮。
   assert.equal(config.review, undefined, "不再往配置里写审查路径");
   assert.deepEqual(config.gates, { commit: [], check: [] });
-  assert.deepEqual(kinds(cwd), ["config.change", "config.change", "turn"], "审查设置的基线也落在账本里");
+  assert.deepEqual(kinds(cwd), ["config.change", "config.change", "session.open", "turn"], "审查设置的基线、开出来的那份档案、第一轮都落在账本里");
 });
 
 
@@ -54,7 +54,7 @@ test("a check leaves no trace, before or after the workspace is connected", () =
 // 这一步只问，不替人装、不替人配。
 test("init says git is missing, instead of pretending git ran and failed", () => {
   const cwd = workspace("no-git", { git: false });
-  const out = spawnSync(process.execPath, [CLI, "init"], {
+  const out = launchSync(process.execPath, [CLI, "init"], {
     cwd,
     encoding: "utf8",
     env: { ...OFF, PATH: "C:/Windows/System32;C:/Windows" },
@@ -70,11 +70,11 @@ test("init says git is missing, instead of pretending git ran and failed", () =>
 test("init refuses a git without identity, and does not write one itself", () => {
   const cwd = workspace("no-identity", { git: false });
   const iso = { GIT_CONFIG_GLOBAL: path.join(cwd, "empty-global"), GIT_CONFIG_SYSTEM: path.join(cwd, "empty-system") };
-  spawnSync("git", ["init", "-q"], { cwd, encoding: "utf8", env: { ...OFF, ...iso } });
-  const out = spawnSync(process.execPath, [CLI, "init", "--said", "开始"], { cwd, encoding: "utf8", env: { ...OFF, ...iso } });
+  launchSync("git", ["init", "-q"], { cwd, encoding: "utf8", env: { ...OFF, ...iso } });
+  const out = launchSync(process.execPath, [CLI, "init", "--said", "开始"], { cwd, encoding: "utf8", env: { ...OFF, ...iso } });
   assert.equal(out.status, 1);
   assert.match(out.stderr, /身份/u);
-  const email = spawnSync("git", ["config", "user.email"], { cwd, encoding: "utf8", env: { ...OFF, ...iso } });
+  const email = launchSync("git", ["config", "user.email"], { cwd, encoding: "utf8", env: { ...OFF, ...iso } });
   assert.notEqual(email.status, 0, "deed 不替 git 写身份");
   assert.equal(fs.existsSync(path.join(cwd, ".deed")), false);
 });
@@ -150,7 +150,7 @@ test("a turn cannot record a did it never wrote", () => {
 });
 
 
-test("a closed period cannot be written into, and no verb invents a new one", () => {
+test("a signed archive still takes work, and no verb invents an archive", () => {
   const cwd = workspace("closed");
   deed(cwd, "init", "--said", "开始");
   addTask(cwd, "写文档", "读完能上手");
@@ -158,20 +158,15 @@ test("a closed period cannot be written into, and no verb invents a new one", ()
   assert.equal(deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" }).status, 0);
   moreSegments(cwd);
   signHere(cwd, "可以");
-  const after = readEvents(cwd).length;
-  const stray = addTask(cwd, "又一件", "x");
-  assert.equal(stray.status, 1, "签收之后不能靠清单开新期");
-  assert.match(stray.stderr, /没有在推进的会话|已经签收/u, "签收之后清单开不出新一期：得先有一轮");
-  assert.equal(readEvents(cwd).length, after);
-  assert.equal(deed(cwd, "say", "新的一轮").status, 0, "只有一轮对话能开新期");
-  assert.equal(addTask(cwd, "又一件", "x").status, 0);
-  // The turn that opens a period carries no pointer: it is the birth itself.
-  const events = readEvents(cwd);
-  const signAt = events.map((one) => one.k).lastIndexOf("sign");
-  const afterSign = events.slice(signAt + 1);
-  assert.deepEqual(afterSign.map((one) => one.k), ["turn", "segment.plan", "task.add"], "签收之后只多一轮与它开出的新条目（条目自己开一段）");
-  assert.equal(afterSign[0].s ?? "-", "-", "开新期的那一轮没有指向前一期");
-  assert.equal(afterSign.at(-1).s, "S02", "新活落在新一期");
+  // 签收只是归档：这一份还聚焦着，新活照收，它自己变回活跃（状态是算出来的）。
+  assert.equal(addTask(cwd, "又一件", "x").status, 0, "归档的档案指回来就能接着写");
+  assert.match(deed(cwd, "state").stdout, /状态 · 活跃/u, "写进新活，它自己从归档变回活跃");
+  // 没有任何动词会凭空开一份档案。
+  const fresh = workspace("virgin-step");
+  deed(fresh, "init");
+  const said = deed(fresh, "say", "开始");
+  assert.equal(said.status, 1, "没有聚焦的档案时，记一轮不替它开一份");
+  assert.match(said.stderr, /还没有聚焦的档案/u, "说清出口是 deed open / deed focus");
 });
 
 
@@ -197,20 +192,20 @@ test("the file on disk is a mirror: judgments read the threshold out of the ledg
 });
 
 
-test("a workspace that never had a session says that, not that the last one closed", () => {
+test("a workspace that never had an archive says that, not that the last one closed", () => {
   const cwd = workspace("virgin");
   assert.equal(deed(cwd, "init").status, 0, "接过 deed、但还一轮都没记");
   const run = deed(cwd, "state");
   assert.equal(run.status, 0);
-  assert.match(run.stdout, /还没有会话/);
-  assert.doesNotMatch(run.stdout, /上一期已结束/);
+  assert.match(run.stdout, /还没有档案/u);
+  assert.doesNotMatch(run.stdout, /上一期已结束/u);
 });
 
 
 test("a lock left by a dead process is taken at once, not after ten seconds", () => {
   const cwd = workspace("lock-dead");
   deed(cwd, "init", "--said", "开始");
-  fs.writeFileSync(path.join(cwd, ".deed", "log", "lock"), JSON.stringify({ pid: 999999, start: Date.now() }));
+  fs.writeFileSync(path.join(cwd, ".deed", "ledger", "lock"), JSON.stringify({ pid: 999999, start: Date.now() }));
   const began = Date.now();
   const added = addTask(cwd, "写服务", "能推事件", "--files", "core/serve.mjs");
   assert.equal(added.status, 0, "持有者不在了，锁就是一个残留文件");
@@ -218,7 +213,7 @@ test("a lock left by a dead process is taken at once, not after ten seconds", ()
   // 几个测试文件并行跑时启动会被算进来，留到 8 秒仍分得清「一进来就接手」与「等满预算」。
   assert.ok(Date.now() - began < 8000, "不该为一把死锁等满等待预算（10 秒）");
   assert.deepEqual(
-    kinds(cwd).filter((one) => one !== "config.change" && one !== "segment.plan"),
+    kinds(cwd).filter((one) => !["config.change", "segment.plan", "session.open"].includes(one)),
     ["turn", "task.add"],
     "锁被接手之后落下的还是那两条（条目自己开出来的那段先不算）",
   );

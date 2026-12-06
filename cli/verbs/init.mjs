@@ -1,5 +1,7 @@
 import path from "node:path";
 import { currentSession } from "../../core/policy/session.mjs";
+import { nextSessionId } from "../../core/facts/session.mjs";
+import { ensureSessionDirs } from "../../lib/session-dir.mjs";
 import { nextAction } from "../../core/policy/step.mjs";
 import { configDrift } from "../../core/policy/review/drift.mjs";
 import { DEFAULT_CONFIG, changedPaths, ensureDirs, readConfigFile, writeConfig, writeSnapshot } from "../../lib/store.mjs";
@@ -66,14 +68,20 @@ export default function init(argv) {
     console.log("deed: 建好 " + path.relative(ROOT, p.dir) + "/（账本、审查清单、配置）");
 
     const said = flags.said ?? words.join(" ");
+    // 第一份档案：有人在开场说了一句，才开出来（编号由账本给），再记第一轮。
+    // 没说就不开——一个空工作区不该凭空多出一份档案，deed open 随时能开。
     if (said) {
-      const { doc } = transact(flags, () => ({ k: "turn", s: null, who: flags.who ?? "user", said }));
-      console.log("  记下第一轮，会话 " + currentSession(doc).id + " 已经开出来");
-  // 开新会话那一刻提一次备忘（D69）：这是唯一提它的地方。
-  {
-    const line = memoReminder(ROOT);
-    if (line) console.log("  " + line);
-  }
+      let first = currentSession(before);
+      if (!first) {
+        const opened = transact(flags, (doc0) => ({ k: "session.open", s: null, id: nextSessionId(doc0) }), undefined, true);
+        first = currentSession(opened.doc);
+        ensureSessionDirs(ROOT, first);
+      }
+      transact(flags, () => ({ k: "turn", s: first.id, who: flags.who ?? "user", said }));
+      console.log("  记下第一轮，档案 " + first.id + " 已经开出来 · " + path.relative(ROOT, ensureSessionDirs(ROOT, first)).split(path.sep).join("/"));
+      // 开档案那一刻提一次备忘（D69）：这是唯一提它的地方。
+      const line = memoReminder(ROOT);
+      if (line) console.log("  " + line);
     }
     const after = load().doc;
     const step = nextAction(after, after.config);

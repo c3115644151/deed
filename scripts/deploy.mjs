@@ -9,17 +9,24 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { execSync } from "node:child_process";
+import { launchSync } from "../lib/proc.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
-const PREFIX = execSync("npm prefix -g", { cwd: ROOT, encoding: "utf8" }).trim();
+// 外部命令只走 lib/proc.mjs：Windows 上不传 windowsHide，这里每一条都会闪一次黑窗。
+const sh = (command, options = {}) => {
+  const run = launchSync(command, [], { cwd: ROOT, encoding: "utf8", shell: true, ...options });
+  if (run.status !== 0) throw new Error(command + " 失败：" + String(run.stderr ?? "").trim());
+  return String(run.stdout ?? "");
+};
+
+const PREFIX = sh("npm prefix -g").trim();
 const INSTALLED = path.join(PREFIX, "node_modules", "deed");
 const STAMP = path.join(PREFIX, ".deed-deploy", "stamp.json");
 
 const say = (line) => console.log(line);
-const sha = () => execSync("git rev-parse --short HEAD", { cwd: ROOT, encoding: "utf8" }).trim();
-const dirty = () => execSync("git status --porcelain", { cwd: ROOT, encoding: "utf8" }).trim() !== "";
+const sha = () => sh("git rev-parse --short HEAD").trim();
+const dirty = () => sh("git status --porcelain").trim() !== "";
 
 const kindOf = () => {
   if (!fs.existsSync(INSTALLED)) return "没有装";
@@ -74,9 +81,9 @@ const deploy = () => {
   }
   const dir = path.join(ROOT, ".tmp", "deploy");
   fs.mkdirSync(dir, { recursive: true });
-  const packed = execSync("npm pack --pack-destination " + JSON.stringify(dir), { cwd: ROOT, encoding: "utf8" }).trim().split(/\r?\n/u).pop();
+  const packed = sh("npm pack --pack-destination " + JSON.stringify(dir)).trim().split(/\r?\n/u).pop();
   const tarball = path.join(dir, packed);
-  execSync("npm i -g " + JSON.stringify(tarball), { cwd: ROOT, encoding: "utf8" });
+  sh("npm i -g " + JSON.stringify(tarball));
   const record = { version: VERSION, sha: sha(), dirty: dirty(), at: new Date().toISOString(), tarball: packed };
   fs.mkdirSync(path.dirname(STAMP), { recursive: true });
   fs.writeFileSync(STAMP, JSON.stringify(record, null, 2) + "\n", "utf8");

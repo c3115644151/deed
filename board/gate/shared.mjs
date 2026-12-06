@@ -1,6 +1,7 @@
 // board/gate/shared：六个闸共用的四件小事——重放、认期、递清单、拒人。
 //
 // 闸的正文在 board/gate/<动作>.mjs，一个文件一个动作；这里只有它们共同脚下的那几行。
+import { currentSession } from "../../core/policy/session.mjs";
 import { fold } from "../../core/fold.mjs";
 import { readEvents } from "../../lib/store.mjs";
 import { hintOf, noticeOf, planBrief, removeScratch, writeBrief } from "../../lib/brief.mjs";
@@ -10,7 +11,7 @@ import { rel } from "../../lib/store.mjs";
 export const foldEvents = (root) => fold(readEvents(root));
 
 export const sessionOf = (doc, id) =>
-  id ? doc.sessions.find((one) => one.id === id) ?? null : (doc.sessions.at(-1) ?? null);
+  id ? doc.sessions.find((one) => one.id === id) ?? null : currentSession(doc);
 
 // 拒人：消息就是面板上那句话。路由那边一律把它当 400——这些句子都是"这一次不成立"，
 // 没有一种是程序出错，所以不再留一个没人读的记号。
@@ -38,7 +39,7 @@ export const recheck = (doc, gateOf, made) => {
   const gate = gateOf(doc);
   if (gate.open) return gate;
   // 关着就把它那句话交回去，顺手把刚写下的那两份文件删掉：账本没记这一行，
-  // 文件不该留在 .deed/review 里。
+  // 文件不该留在这一份档案的 accept/ 里。
   if (made) removeScratch(made);
   demand(gate.why);
 };

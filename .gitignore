@@ -2,7 +2,8 @@ node_modules/
 
 # The ledger is a shared fact, not run data: it is committed.
 # Only the transient lock is ignored.
-.deed/log/lock
+.deed/ledger/lock
+.deed/ledger/*.lock
 
 # Screenshots of the board are working notes, not part of the deliverable.
 .shots/

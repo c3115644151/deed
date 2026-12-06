@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { launch } from "../lib/proc.mjs";
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
@@ -148,14 +148,16 @@ export async function startPanel(root) {
   const asked = portOf(root);
   // 只等这一格：等的是 TIME_WAIT，不是"换一格"。等不住就交给 serve 说清楚谁占着。
   await holdFor(asked, 800);
-  const child = spawn(process.execPath, [entry, "serve", "--port", String(asked)], {
+  const child = launch(process.execPath, [entry, "serve", "--port", String(asked)], {
     cwd: root,
     detached: true,
     stdio: "ignore",
     windowsHide: true,
   });
   child.unref();
-  const one = await waitFor(root, 3000);
+  // 等它站稳的这块时间不是给人看的耐心，是给负载的：一台在跑测试/构建的机器上，
+  // 起一个 node 加读一遍模块，三秒常常不够——不够就会被当成"起不来"，而它其实正起着。
+  const one = await waitFor(root, 8000);
   if (one) return { ...one, started: true };
   // 起不来只有两种：号被别人占着，或者进程自己没站稳。两种都不许另开一条。
   const who = await askPanel(asked);

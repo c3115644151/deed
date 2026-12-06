@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { draft, parse } from "../cli/plan.mjs";
 import { fold } from "../core/fold.mjs";
 import { workspace } from "./support/lib.mjs";
-import { deed, addTask, deliverTask } from "./support/cli.mjs";
+import { deed, addTask, deliverTask, planFile } from "./support/cli.mjs";
 import { append, readEvents } from "../lib/store.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -220,7 +220,7 @@ test("a pre-arranged segment with no items is still shown, and takes the next on
   assert.match(text, /## 段 S01\.2/u, "排好的空段也要印出来，人才看得见它");
 
   // 人在这一节里写一条新的，submit 之后它落在这个段里，而不是另开一段。
-  const file = path.join(cwd, ".deed", "plan.md");
+  const file = planFile(cwd);
   fs.writeFileSync(file, text + "\n- [?] T2 下一件事\n  标准：看：做成了（命令退出 0）\n", "utf8");
   const run = deed(cwd, "submit");
   assert.equal(run.status, 0, run.stderr);
@@ -245,7 +245,7 @@ test("a pre-arranged segment with no items is still shown, and takes the next on
 test("a session's goal has one fact and two doors", () => {
   const cwd = workspace("goal-doors");
   deed(cwd, "init", "--said", "开始");
-  const file = path.join(cwd, ".deed", "plan.md");
+  const file = planFile(cwd);
   fs.writeFileSync(file, "# 这一期要做成什么\n把清单写成一句话\n\n- [?] T1 写第一条\n  标准：看：写成了（第 1 行）\n", "utf8");
   assert.equal(deed(cwd, "submit").status, 0);
   assert.match(deed(cwd, "brief").stdout, /目标 · 把清单写成一句话/u, "清单第一行就是目标句");

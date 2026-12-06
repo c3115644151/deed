@@ -3,7 +3,7 @@
   "diagram_type": "architecture",
   "meta": {
     "title": "deed：规则执行层",
-    "subtitle": "一个会话就是一个目标：讨论、执行、验收是它的三段，底下是一本只追加的账。能判的做成闸，判不了的留在文档里。",
+    "subtitle": "一个档案就是一个目标：讨论、执行、验收是它的三段，状态与阶段各算一轴，签收只归档。底下是一本只追加的账：能判的做成闸，判不了的留在文档里。",
     "output": "docs/deed-architecture.html",
     "quality_profile": "standard",
     "locale": "zh-CN",
@@ -14,7 +14,7 @@
       "url": "https://github.com/c3115644151/deed",
       "provider": "github",
       "link_mode": "web",
-      "revision": "a1605cd78fdd1f05a7c8f956e9cb6a738ff1bd34"
+      "revision": "4ef591f32cdae7537e8a8b2d2d878b7935f0367a"
     }
   },
   "components": [
@@ -43,7 +43,7 @@
       "id": "shelf",
       "type": "database",
       "label": "档案库 · .deed/sessions/",
-      "sublabel": "一个会话一个文件夹：名字 · 主人 · 三段",
+      "sublabel": "一份档案一个文件夹：名字 · 主人 · 三段文档（.deed/sessions/S01--名字/）",
       "tag": "活跃 / 等签收 / 归档",
       "pos": [
         270,
@@ -63,7 +63,7 @@
     {
       "id": "sess",
       "type": "backend",
-      "label": "会话 = 一个目标（像 issue）",
+      "label": "档案 = 一个目标（像 issue）",
       "sublabel": "一个目标句 · 一个名字 · 一个主人",
       "tag": "走完就归档，随时可以回来查",
       "pos": [
@@ -148,7 +148,7 @@
       "id": "log",
       "type": "database",
       "label": "账本",
-      "sublabel": ".deed/log/YYYY-MM.jsonl · 一次动作一行 · 只追加",
+      "sublabel": ".deed/ledger/global/YYYY-MM.jsonl 与 .deed/ledger/S01.jsonl · 一次动作一行 · 只追加",
       "tag": "唯一事实：状态全从它算出来",
       "pos": [
         90,
@@ -398,12 +398,12 @@
   "cards": [
     {
       "dot": "amber",
-      "title": "一个会话就是一个目标",
+      "title": "一个档案就是一个目标",
       "items": [
-        "会话像 issue：一个目标、一个名字、一个主人（客户端会话号），走完就归档；档案库是这些会话的合集",
-        "讨论、执行、验收不是三种彼此独立的系统状态，是同一个会话里的三段",
-        "档案库只分三种看法：活跃（手上有活）、等签收（活做完了，等人一句话）、归档（签收过，随时回来查）",
-    "目录按会话分成格（每个会话一个文件夹）是还没落地的那一步：现在仍是一份按月切的账本"
+        "档案像 issue：一个目标、一个名字、一个主人（客户端会话号）；签收只是归档，归档的还能继续写",
+        "讨论、执行、验收不是三种彼此独立的系统状态，是同一份档案里的三段：阶段由事实算出来，目录只放文档",
+        "档案库只分三种看法：活跃（手上有活）、等签收（活做完了，等人一句话）、归档（签收过，随时回来查，也能接着写）",
+        "同时只聚焦一份档案：写入落在焦点上；一份档案一本账（.deed/ledger/S01.jsonl），全局另有按月分片的那本"
       ]
     },
     {

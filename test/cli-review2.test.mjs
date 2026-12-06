@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import net from "node:net";
-import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
@@ -17,7 +16,7 @@ import {
   freshPlan,
 
   addTask, deliverTask, undoDelivery, dropTask, writeLines, planFile, writePlan, readPlan,
-  setGoal, startReview, answer, answerPath, moreSegments } from "./support/cli.mjs";
+  setGoal, startReview, answer, answerPath, moreSegments, acceptDir } from "./support/cli.mjs";
 
 // 名字由通道决定：命令写的行是 agent 做的，命令行上没有名字可填；写下的名字不靠谁自报。
 test("a verdict is written by the channel, and no name goes on the command line", () => {
@@ -229,7 +228,7 @@ test("a brief handed out before the ledger moved is replaced, not answered", () 
   const fresh = briefs(cwd).filter((one) => !seen.has(one));
   assert.equal(fresh.length, 3, "只该多出一组：清单、角色包与结论文件");
   const sheet = fresh.find((one) => !one.endsWith("-reviewer.md") && !one.endsWith("-answer.md"));
-  const text = fs.readFileSync(path.join(cwd, ".deed", "review", sheet), "utf8");
+  const text = fs.readFileSync(path.join(acceptDir(cwd), sheet), "utf8");
   assert.match(text, /第二次交付/);
   assert.match(text, /撤回的交付：那条交付说错了话/);
 });
@@ -404,7 +403,7 @@ test("a delivery with no command behind it says so in the brief", () => {
   fs.writeFileSync(path.join(cwd, "note.md"), "one\n");
   addTask(cwd, "改一句话", "改好了");
   deed(cwd, "plan");
-  const file = path.join(cwd, ".deed", "plan.md");
+  const file = planFile(cwd);
   fs.writeFileSync(
     file,
     fs.readFileSync(file, "utf8").replace(/- \[ \] T1 (.*)\n/, "- [x] T1 $1\n  交付：改了一句，看起来没问题\n"),
@@ -414,9 +413,9 @@ test("a delivery with no command behind it says so in the brief", () => {
   assert.equal(ok.status, 0, ok.stderr);
   startReview(cwd, "S01.1");
   const brief = fs
-    .readdirSync(path.join(cwd, ".deed", "review"))
+    .readdirSync(acceptDir(cwd))
     .filter((one) => /\.md$/u.test(one) && !/-reviewer\.md$/u.test(one) && !/-answer\.md$/u.test(one))
-    .map((one) => fs.readFileSync(path.join(cwd, ".deed", "review", one), "utf8"))
+    .map((one) => fs.readFileSync(path.join(acceptDir(cwd), one), "utf8"))
     .at(-1);
   // 没有命令核过的交付在清单上只算说法：审查者看得到它和「跑过」「核过」的区别
   assert.match(brief, /† 的交付没有配可核的命令/, "只是说法在抬头说一次，不再逐条重复");
@@ -473,7 +472,7 @@ test("a second brief only expands what has to be judged again", () => {
   // 按命令印出来的那份读：文件名带 "-2" 的那种，字母序排在第一份前面，不能靠 at(-1) 猜。
   const made = startReview(cwd, "S01.1");
   assert.equal(made.status, 0, made.stderr);
-  const brief = fs.readFileSync(path.join(cwd, made.stdout.match(/\.deed[\\/]review[\\/]\S+\.md/u)[0]), "utf8");
+  const brief = fs.readFileSync(path.join(cwd, made.stdout.match(/\.deed[\\/]sessions[\\/][^\s]+\.md/u)[0]), "utf8");
   assert.match(brief, /要重判的/u);
   assert.match(brief, /### T2 · 第二条/u, "被退回的那条要展开");
   assert.doesNotMatch(brief, /### T1 · 第一条/u, "没动过的那条不再展开");
@@ -489,9 +488,9 @@ test("the reviewer's scratch sits outside the workspace and the pack says no com
   deliverTask(cwd, "T1", "跑了 16 条", { file: "core/fold.mjs" });
   assert.equal(startReview(cwd, "S01.1").status, 0);
   const guide = fs
-    .readdirSync(path.join(cwd, ".deed", "review"))
+    .readdirSync(acceptDir(cwd))
     .filter((one) => one.endsWith("-reviewer.md"))
-    .map((one) => fs.readFileSync(path.join(cwd, ".deed", "review", one), "utf8"))
+    .map((one) => fs.readFileSync(path.join(acceptDir(cwd), one), "utf8"))
     .pop();
   const line = guide.split("\n").find((one) => one.includes("deed-scratch"));
   assert.ok(line, "角色包写出了临时区在哪");
@@ -521,9 +520,9 @@ test("the review sheet carries the claim, not the byte counts or fingerprints", 
   deliverTask(cwd, "T1", "跑：跑得通", { file: "a.md" });
   assert.equal(startReview(cwd, "S01.1").status, 0);
   const sheet = fs
-    .readdirSync(path.join(cwd, ".deed", "review"))
+    .readdirSync(acceptDir(cwd))
     .filter((one) => /\.md$/u.test(one) && !/-reviewer\.md$/u.test(one) && !/-answer\.md$/u.test(one))
-    .map((one) => fs.readFileSync(path.join(cwd, ".deed", "review", one), "utf8"))
+    .map((one) => fs.readFileSync(path.join(acceptDir(cwd), one), "utf8"))
     .pop();
   assert.doesNotMatch(sheet, /sha256|[0-9a-f]{16}/u, "清单里没有指纹");
 });
@@ -576,7 +575,7 @@ test("an agent may hand out a sheet itself, and the same gate still says when no
 
   const first = deed(cwd, "review", "--segment", "S01.1");
   assert.equal(first.status, 0, first.stderr);
-  assert.match(first.stdout, /审查清单 · \.deed\/review\/S01\.1-\d+\.md/);
+  assert.match(first.stdout, /审查清单 · \.deed\/sessions\/S01\/accept\/S01\.1-\d+\.md/u);
   assert.match(first.stdout, /这几条在结论落下之前先别改/, "出清单的代价要先说出来");
   const brief = readEvents(cwd).filter((one) => one.k === "review.brief").at(-1);
   assert.equal(brief.via, "cmd", "通道记号：这一行是命令写的");

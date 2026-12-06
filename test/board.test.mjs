@@ -22,8 +22,8 @@ import { settledSince } from "../core/policy/review/settled-result.mjs";
 import { recheck } from "../board/gate/shared.mjs";
 import { buildNow } from "../lib/panel.mjs";
 import { workspace } from "./support/lib.mjs";
-import { addTask, answer, deed, deliverTask, startReview } from "./support/cli.mjs";
-import { spawnSync } from "node:child_process";
+import { addTask, answer, deed, deliverTask, startReview, planFile, globalDir } from "./support/cli.mjs";
+import { launchSync } from "../lib/proc.mjs";
 import { readEvents } from "../lib/store.mjs";
 
 const config = { review: { required: ["core/**"], exempt: ["docs/**"] }, board: { port: 0 } };
@@ -281,7 +281,7 @@ test("a new line in the ledger pushes an event to the open page", async () => {
 test("a broken ledger makes the panel say so instead of vanishing", async () => {
   const root = workspace("broken");
   append(root, events[0]);
-  fs.appendFileSync(path.join(root, ".deed", "log", new Date().toISOString().slice(0, 7) + ".jsonl"), "GARBAGE-LINE\n");
+  fs.appendFileSync(path.join(globalDir(root), new Date().toISOString().slice(0, 7) + ".jsonl"), "GARBAGE-LINE\n");
   const server = start(root, 0);
   await new Promise((resolve) => server.once("listening", resolve));
   const port = server.address().port;
@@ -299,7 +299,7 @@ test("a broken ledger makes the panel say so instead of vanishing", async () => 
       http.get({ host: "127.0.0.1", port, path: "/events" }, (res) => resolve(res));
     });
     stream.on("data", (chunk) => chunks.push(chunk.toString("utf8")));
-    fs.appendFileSync(path.join(root, ".deed", "log", new Date().toISOString().slice(0, 7) + ".jsonl"), "MORE-GARBAGE\n");
+    fs.appendFileSync(path.join(globalDir(root), new Date().toISOString().slice(0, 7) + ".jsonl"), "MORE-GARBAGE\n");
     const deadline = Date.now() + 3000;
     while (Date.now() < deadline && !chunks.join("").includes("event: broken")) await new Promise((resolve) => setTimeout(resolve, 50));
     assert.match(chunks.join(""), /event: broken/, "连着的页面要知道账坏了，而不是静静停在旧内容");
@@ -400,7 +400,7 @@ test("every list on the page runs newest first", () => {
 test("the one write the panel accepts is a gate, and signing happens there", async () => {
   const root = workspace("gate-panel");
   const run = (...args) =>
-    spawnSync(process.execPath, [path.join(import.meta.dirname, "..", "cli", "deed.mjs"), ...args], {
+    launchSync(process.execPath, [path.join(import.meta.dirname, "..", "cli", "deed.mjs"), ...args], {
       cwd: root,
       encoding: "utf8",
       env: { ...process.env, DEED_NO_PANEL: "1" },
@@ -640,7 +640,7 @@ test("the panel retires on idle only when nobody is watching", () => {
 test("a segment that wants review shows the button that starts it", () => {
   const cwd = workspace("panel-review-button");
   const run = (...args) =>
-    spawnSync(process.execPath, [path.join(import.meta.dirname, "..", "cli", "deed.mjs"), ...args], {
+    launchSync(process.execPath, [path.join(import.meta.dirname, "..", "cli", "deed.mjs"), ...args], {
       cwd,
       encoding: "utf8",
       env: { ...process.env, DEED_NO_PANEL: "1" },
@@ -713,7 +713,7 @@ test("the panel refuses a gate the table says is shut, so the page and the write
 test("a queued segment cannot be sent for review from the panel either", () => {
   const cwd = workspace("gate-queued-segment");
   assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
-  const plan = path.join(cwd, ".deed", "plan.md");
+  const plan = planFile(cwd);
   fs.mkdirSync(path.dirname(plan), { recursive: true });
   fs.writeFileSync(plan, ["# 这一期要做成什么", "分批做。", "", "## 段", "- ? 先做这一条", "  标准：看：在账本里（命令退出 0）", "", "## 段", "- ? 下一段的一条", "  标准：看：等轮到再做（命令退出 0）", ""].join("\n"), "utf8");
   assert.equal(deed(cwd, "submit").status, 0, "两节都进了账本");
@@ -787,7 +787,7 @@ test("every gate the rules say is open is a button on the page, and no other", (
 test("one segment, one word: the card and the state screen name the same stage", () => {
   const cwd = workspace("stage-words");
   deed(cwd, "init", "--said", "开始");
-  const plan = path.join(cwd, ".deed", "plan.md");
+  const plan = planFile(cwd);
   fs.mkdirSync(path.dirname(plan), { recursive: true });
   fs.writeFileSync(plan, ["## 段", "- ? 先做一条", "  标准：看：做完能用（命令退出 0）", "- ? 再做一条", "  标准：看：也能用（命令退出 0）", ""].join("\n"), "utf8");
   assert.equal(deed(cwd, "submit").status, 0);
@@ -827,7 +827,7 @@ test("the lock-time recheck refuses a second sheet even after the outer check pa
 test("a planned segment that is not the anchor is queued, not taking", () => {
   const cwd = workspace("planned-not-anchor");
   deed(cwd, "init", "--said", "开始");
-  const plan = path.join(cwd, ".deed", "plan.md");
+  const plan = planFile(cwd);
   fs.mkdirSync(path.dirname(plan), { recursive: true });
   fs.writeFileSync(plan, ["## 段", "- ? 先做这一条", "  标准：看：在账本里（命令退出 0）", "", "## 段", "- ? 下一段的一条", "  标准：看：等轮到再做（命令退出 0）", ""].join("\n"), "utf8");
   assert.equal(deed(cwd, "submit").status, 0);

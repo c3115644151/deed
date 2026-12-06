@@ -48,7 +48,8 @@
 | `cli/session/parse.mjs` | cli/session/parse.mjs |
 | `cli/session/report.mjs` | cli/session/report.mjs |
 | `cli/session/segments.mjs` | cli/session/segments.mjs |
-| `cli/session/state.mjs` | cli/session/state.mjs |
+| `cli/session/state.mjs` | 状态屏那一面：这处在哪、下一步归谁、账本落在哪 |
+| `cli/session/machine.mjs` | 同一份判断的机器读法（`deed state --json`），宿主钩子按它分流提醒 |
 | `cli/session/write.mjs` | cli/session/write.mjs |
 | `cli/spec.mjs` | 一个动词认哪些开关，只有这一处说。parse 拿它拒掉拼错的开关，帮助也拿它排版 |
 | `cli/submit-body.mjs` | cli/submit-body.mjs |
@@ -74,8 +75,10 @@
 | `cli/submit/withdrawal.mjs` | cli/submit/withdrawal.mjs |
 | `cli/verbs/check.mjs` | 体检 |
 | `cli/verbs/brief.mjs` | verbs/brief |
+| `cli/verbs/focus.mjs` | 把焦点移到某一份档案上（同时只有一份） |
 | `cli/verbs/init.mjs` | Printing the block is the only way deed helps  |
 | `cli/verbs/map.mjs` | 地图 |
+| `cli/verbs/open.mjs` | 开一份新档案，并把焦点移过去 |
 | `cli/verbs/panel.mjs` | 一条命令只说一件事 |
 | `cli/verbs/plan.mjs` | 清单 |
 | `cli/verbs/project.mjs` | "core=core |
@@ -156,7 +159,8 @@
 | `core/policy/review/wanted.mjs` | 审查这一侧要这一段交什么——有可判的东西就是「有结论可判」，没有就不吭声 |
 | `core/policy/review/unjudged.mjs` | 这一段有哪几条交付还没被任何一份在案结论判过：下一份清单只判它们 |
 | `core/policy/review/target.mjs` | 该给哪一段出清单：最新那一段、还没人回答、有可判的东西 |
-| `core/policy/session.mjs` | policy/session |
+| `core/policy/session.mjs` | policy/session——现在聚焦哪一份档案、这一期是什么形态、目的与压力数 |
+| `core/policy/status.mjs` | policy/status——一份档案现在是什么状态、在哪个阶段，都不读盘 |
 | `core/policy/sign/notes.mjs` | 签收那一刻要说出来的几句话 |
 | `core/policy/sign/blockers.mjs` | policy/sign/blockers |
 | `core/policy/sign/debt.mjs` | policy/sign/debt |
@@ -202,8 +206,11 @@
 | `lib/heartbeat.mjs` | 心跳 |
 | `lib/landed.mjs` | 记账那一刻称下的字节就是这条记录指着的那份内容。读账本的人回不到那一刻， |
 | `lib/map.mjs` | 从首句注释生成地图 |
+| `lib/notices.mjs` | 事件驱动的那几句提醒：名字、备忘、计划文档 |
 | `lib/panel.mjs` | 面板是这台机器上的一个进程，不是账本里的一件事 |
 | `lib/record.mjs` | 一条要落进账本的行 |
+| `lib/proc.mjs` | 起外部进程只有这一处：Windows 上不传 windowsHide 就每条命令闪一次黑窗 |
+| `lib/session-dir.mjs` | 一份档案在盘上住在哪，以及它那几个文档的路径 |
 | `lib/store.mjs` | store |
 | `lib/tmp.mjs` | lib/tmp.mjs |
 | `lib/tree.mjs` | ---- 同形函数体 |

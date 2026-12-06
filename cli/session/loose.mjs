@@ -15,7 +15,7 @@ export const loose = (open, root) => {
   if (!raw) return [];
   // 账本自己那几个文件随时在变（log、锁、快照、配置）：它们不是「谁动了项目」。
   // 清单是人的输入，算。
-  const one = { ...raw, paths: raw.paths.filter((p) => p === ".deed/plan.md" || !p.startsWith(".deed/")) };
+  const one = { ...raw, paths: raw.paths.filter((p) => p.endsWith("/execute/tasks.md") || !p.startsWith(".deed/")) };
   if (one.paths.length === 0) return [];
   // 有活在做（收活的那一段里还有没做完的条目）时，盘上的改动可能是它的，不另说一句。
   const take = takingSegment(open);

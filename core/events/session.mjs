@@ -2,7 +2,7 @@
 import { need, MEANING, meaningOf } from "./shape.mjs";
 
 // shelve 只读（`deed sign --shelve` 撤了）。goal.set 有两个入口——`deed goal` 与清单第一行——写的是同一条事实，读的地方只有一处。
-export const KINDS = ["config.change","sign","shelve","goal.set","session.name"];
+export const KINDS = ["config.change","sign","shelve","goal.set","session.name","session.open","focus"];
 
 export const VALIDATE = {
   "config.change": (ev, meaning) => {
@@ -42,6 +42,21 @@ export const VALIDATE = {
   "goal.set": (ev, meaning) => {
       need(ev, "text");
       need(ev, "by");
+      return;
+  },
+  // 开一份档案：编号由账本给（调用方从 nextSessionId 取），这里只核形状。
+  "session.open": (ev, meaning) => {
+      if (meaningOf(ev) < MEANING.archives)
+        throw new Error("session.open 是含义第 " + MEANING.archives + " 版才有的事件：v 要写 " + MEANING.archives);
+      need(ev, "id");
+      if (!/^S\d{2,}$/u.test(String(ev.id))) throw new Error("档案编号要写成 S01、S02 这样的形状");
+      return;
+  },
+  // 焦点：同时只有一份，写动作只落在它上面。
+  "focus": (ev, meaning) => {
+      if (meaningOf(ev) < MEANING.archives)
+        throw new Error("focus 是含义第 " + MEANING.archives + " 版才有的事件：v 要写 " + MEANING.archives);
+      need(ev, "id");
       return;
   },
 };

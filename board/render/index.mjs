@@ -66,7 +66,7 @@ function footer(doc, session, config, sign, state, live) {
     : null;
   return (
     '<footer class="foot">' +
-    '<span class="fk">账本</span><span>.deed/log · 只追加</span>' +
+    '<span class="fk">账本</span><span>.deed/ledger · 只追加</span>' +
     (tally
       ? '<span class="ft">已交 ' + (tally.done + tally.accepted) + "　未做 " + tally.todo + "　延后 " + tally.deferred + "　放弃 " + tally.dropped + "</span>"
       : "") +

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import net from "node:net";
-import { spawn, spawnSync } from "node:child_process";
+import { launchSync } from "../lib/proc.mjs";
 import { createHash } from "node:crypto";
 import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
@@ -39,13 +39,14 @@ test("doctor names the line that broke the ledger and the only repair it allows"
   const cwd = workspace("ledger");
   deed(cwd, "init", "--said", "开始");
   assert.match(deed(cwd, "check", "--ledger").stdout, /账本干净/);
-  const file = fs.readdirSync(path.join(cwd, ".deed", "log")).find((one) => one.endsWith(".jsonl"));
-  const written = fs.readFileSync(path.join(cwd, ".deed", "log", file), "utf8").split("\n").filter(Boolean).length;
-  fs.appendFileSync(path.join(cwd, ".deed", "log", file), "{ oh no\n");
+  const dir = path.join(cwd, ".deed", "ledger", "global");
+  const file = fs.readdirSync(dir).find((one) => one.endsWith(".jsonl"));
+  const written = fs.readFileSync(path.join(dir, file), "utf8").split("\n").filter(Boolean).length;
+  fs.appendFileSync(path.join(dir, file), "{ oh no\n");
   const broken = deed(cwd, "check", "--ledger");
   assert.equal(broken.status, 1);
   assert.match(broken.stdout, new RegExp("账本坏了 · .* 第 " + (written + 1) + " 行"));
-  assert.match(broken.stdout, /移到 .deed\/log\/rejected/);
+  assert.match(broken.stdout, /移到 .deed\/ledger\/rejected/);
 });
 
 
@@ -85,7 +86,7 @@ test("a panel comes up with the first command, and the next one leaves it alone"
   const cwd = workspace("panel");
   const env = { ...process.env };
   delete env.DEED_NO_PANEL;
-  const run = (...args) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
+  const run = (...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
   // 声明号现挑一格空号：一个工作区只有一个面板，撞上机器上真在跑的那一条就不是在测这段代码了。
   const free = await emptyPort();
   try {
@@ -122,7 +123,7 @@ test("the panel can be replaced in place, on the same address", async () => {
   const cwd = workspace("panel-restart");
   const env = { ...process.env };
   delete env.DEED_NO_PANEL;
-  const run = (...args) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
+  const run = (...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
   const port = await emptyPort();
   const url = (out) => Number(out.match(/127\.0\.0\.1:(\d+)/)[1]);
   try {
@@ -145,7 +146,7 @@ test("a taken port is named, and the panel appears there once it is free", async
   const cwd = workspace("panel-port");
   const env = { ...process.env };
   delete env.DEED_NO_PANEL;
-  const run = (...args) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
+  const run = (...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
   const url = (out) => Number(out.match(/127\.0\.0\.1:(\d+)/)[1]);
   const base = await emptyPort();
   const held = net.createServer(() => {});
@@ -214,7 +215,7 @@ test("init refuses to overwrite a workspace that is already bound", () => {
   assert.equal(again.status, 0);
   assert.match(again.stdout, /已经接过钩子/);
   assert.match(again.stdout, /deed panel/, "已经接过的也要说一次剩下的可选项");
-  assert.equal(kinds(cwd).length, 3, "首次 init 记两格审查设置（门、端口）与第一轮；再 init 不落新行");
+  assert.equal(kinds(cwd).length, 4, "首次 init 记两格审查设置（门、端口）、开一份档案、记第一轮；再 init 不落新行");
 });
 
 
@@ -367,7 +368,7 @@ test("a period has a name, and the number stands in until it does", () => {
   deed(cwd, "init", "--said", "开始");
   assert.match(deed(cwd, "name").stdout, /还没有名字/u, "没有名字时说清还没有");
   assert.equal(deed(cwd, "name", "第一件事").status, 0);
-  assert.match(deed(cwd, "state").stdout, /会话 S01 · 第一件事 ·/u, "状态那一行按名字印");
+  assert.match(deed(cwd, "state").stdout, /档案 S01 · 第一件事 ·/u, "状态那一行按名字印");
   assert.equal(deed(cwd, "name", "第二件事").status, 0);
   const one = fold(readEvents(cwd)).sessions.at(-1);
   assert.equal(one.name.text, "第二件事");
