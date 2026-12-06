@@ -7,7 +7,7 @@ import { nextAction } from "../../core/policy/step.mjs";
 
 import { sessionById } from "../../core/policy/session.mjs";
 
-import { changedPaths, rel } from "../../lib/store.mjs";
+import { rel } from "../../lib/store.mjs";
 
 
 import { draft as planDraft, parse as parsePlan } from "../plan.mjs";
@@ -73,9 +73,7 @@ export default function submit(argv) {
         expectsOf.set(item.id, runExpectations(item));
       }
 
-      // 快照在锁外做：跑一遍工作区是慢的那一半，锁里只做判与落。
-      // 只取路径——谁动过、动的是哪几份。字节数与内容指纹不再记：审查不判字节。
-      const scanned = changedPaths(ROOT);
+      // 路径不再单独扫一遍：范围由检查点量（这一批在 build 里拍一次），同一件事只有一个来源。
       // 记账之后核对发现的对不上的交付：对上了才安静，对不上要以非零退出码结束——
       // 只印一行的话，读的人照样往下走，那条记录就永远是"看着成立"。
       const brokenAfter = [];
@@ -95,7 +93,6 @@ export default function submit(argv) {
             undoOf: undoesOf,
             observed,
             earlierRun,
-            changed: scanned.changed,
             expectsOf,
           });
           if (outcome.refusals.length > 0) sayRefusals(outcome.refusals);
@@ -103,7 +100,7 @@ export default function submit(argv) {
         },
         (stamped) => {
           // 记账之后要说与要核的几件事（基线、复用的跑、对不上的交付）在 submit/after.mjs。
-          brokenAfter.push(...afterStamped({ root: ROOT, stamped, scanned, earlierRun }));
+          brokenAfter.push(...afterStamped({ root: ROOT, stamped, earlierRun }));
         },
       );
       // 落过账就把清单按账本重写一遍：新条目领到的号要写回去，不然下一次 submit

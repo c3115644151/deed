@@ -2,7 +2,6 @@
 // 这一次交付指着什么、落成哪一条 task.done。这份文件只回答这一个问题：
 // 勾上了的这一条，现在能不能交、交的时候要带哪些事实。
 import { takingSegment } from "../../core/policy/segment.mjs";
-import { pointsAt } from "../../core/events/work-done.mjs";
 import { onTheSheet } from "../../core/facts/sheet.mjs";
 import { refuse } from "./refusal.mjs";
 import { underReview } from "../../core/policy/phrase/segment.mjs";
@@ -16,7 +15,7 @@ export const deliver = (ctx, item, task) => {
   // 但已经交付过的条目再勾一次不是在说"交过了"，而是在试"再交一版"——
   // 那种尝试要看这一段冻没冻：清单在审查者手上就当场拒，没冻就说清先撤回。
   if (task.status === "done" || task.status === "accepted") return alreadyDelivered(ctx, item, task);
-  const { one, by, observed, earlierRun, changed, expectsOf } = ctx;
+  const { one, by, observed, earlierRun, expectsOf } = ctx;
   const take = takingSegment(one);
   const home = one.segments.find((seg) => seg.id === task.segment);
   // 新条目只要不在手上那份清单里，冻结就管不着它——它进的是下一份清单。
@@ -28,21 +27,11 @@ export const deliver = (ctx, item, task) => {
   const queued = queuedRefusal(task, home, one);
   if (queued) refuse(queued);
   if (!item.claim) refuse(item.id + " 勾上了，但没有写一行 交付：——勾上就是交付，得写清跑了什么、结果几比几");
-  // 一条交付指着什么：现在由检查点回答——它开工那一棵到现在这一棵之间的差就是范围。
+  // 一条交付指着什么：由检查点回答——它开工那一棵到现在这一棵之间的差就是范围（§12.3）。
   // 一个字节都没动的交付（写计划、改文档）也照样成立：范围是 0 不是假话，它就是没动。
-  // 旧账本里没有检查点的行照旧由 files/changed/expects 回答（core/events/work-done.mjs 的 pointsAt）。
-  const shape = {
-    ck: { sha: ctx.snap.sha },
-    changed,
-    files: changed.map((one) => ({ path: one })),
-    expects: expectsOf.get(item.id) ?? [],
-  };
-  if (!pointsAt(shape))
-    refuse(
-      item.id +
-        " 勾上了，但这一条既拍不出检查点、也没有一条当场能跑出来的 期望：——交付总得指着点什么：" +
-        "要么补上 期望：<命令> => <要看到的话>（记账前会真跑一遍），要么先有个自己的 git 仓库",
-    );
+  // 这里不再另扫一遍工作区：同一件事只由 git 量一次，路径来自 ck.paths。
+  const range = ctx.rangeOf(task);
+  const touched = range.paths ?? [];
   ctx.specs.push({
     k: "task.done",
     s: one.id,
@@ -66,10 +55,10 @@ export const deliver = (ctx, item, task) => {
         }
       : {}),
     ...((expectsOf.get(item.id) ?? []).length > 0 ? { expects: expectsOf.get(item.id) } : {}),
-    files: changed.map((one) => ({ path: one })),
-    changed,
+    files: touched.map((one) => ({ path: one })),
+    changed: touched,
     // 终点检查点与它这一段真正动过的东西：起点与终点之间（§12.3）。
-    ck: { sha: ctx.snap.sha, ...ctx.rangeOf(task) },
+    ck: { sha: ctx.snap.sha, ...range },
   });
   return true;
 };

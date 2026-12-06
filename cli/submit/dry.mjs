@@ -4,7 +4,6 @@
 // 它替掉的是「改一条、再来一条」：清单有七处说不通时，从前要 submit 七次才知道。
 // 与真记账共用同一份翻译（planEvents）与同一句拒绝（sayRefusals），所以它看到的就是
 // 记账那一刻会看到的，不是另一套判断。
-import { changedPaths } from "../../lib/store.mjs";
 import { ROOT, commandSurface, nextId, targetSession, undoesOf } from "../session.mjs";
 import { planEvents } from "../submit-body.mjs";
 import { sayRefusals } from "./say.mjs";
@@ -14,7 +13,6 @@ export function drySubmit({ plan, doc, flags }) {
   const one = targetSession(doc, flags);
   if (one.closeKind)
     fail("这一期已经" + (one.closeKind === "signed" ? (one.sign?.forced ? "强制签收" : "签收") : "搁下") + "：账本不往回改；要接着做就记一轮，会话自己开新一期");
-  const scanned = changedPaths(ROOT);
   const outcome = planEvents({
     plan,
     session: one,
@@ -23,7 +21,6 @@ export function drySubmit({ plan, doc, flags }) {
     undoOf: undoesOf,
     observed: null,
     earlierRun: null,
-    changed: scanned.changed,
     expectsOf: new Map(),
   });
   if (outcome.refusals.length > 0) sayRefusals(outcome.refusals);

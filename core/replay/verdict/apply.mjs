@@ -63,7 +63,7 @@ export function applyVerdict({ session, ev, segment, scope, meaning, id, rework,
             }
   backToTodo(task);
   touch(task, ev.at);
-            // 退回的交付连同它碰过的路径一起退：审查设置判的是这一段现在的字节，
+            // 退回的交付连同它碰过的路径一起退：这一段现在的字节才是它的性质，
             // 不是那条没人认账的旧交付留下的痕迹。
             rederive(task);
           }

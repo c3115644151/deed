@@ -56,7 +56,7 @@ deed init --print-agents        # 打印要粘进 AGENTS.md 的那段规则
 ```
 
 它建三样：`.deed/config.json`（设置：门命令与面板端口）、`.deed/ledger/`（账本）、`.deed/sessions/`（档案：讨论、执行、验收三个目录）；
-第一次交付时再加 `.deed/workspace.json`（上一次交付时每个文件的**内容指纹**，用来算「这一交付实际动了哪些路径」）。
+
 git 是硬前提：没有自己的仓库、或没有 `user.name`/`user.email`，`deed init` 会停在那里说清，不替你配 git。
 
 设置（`gates` 的门命令、`board.port`）先写在 `.deed/config.json` 里，再用

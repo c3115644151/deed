@@ -8,8 +8,8 @@ export const taskOf = (session, id) => mustFind(session.tasks, id, "任务");
 export const rederive = (task) => {
   const paths = [];
   for (const proof of task.evidence) {
-    // 交付自己记下的文件也算碰过：老账本里的单文件交付没有工作区差可量（changed 为空），
-    // 只认 changed 就会让审查设置看不见它到底动了哪一份字节。
+    // 交付自己记下的文件也算碰过：老账本里的单文件交付没有检查点可量（changed 为空），
+    // 只认 changed 就会看不见它到底动了哪一份字节。
     const touched = [...(proof.changed ?? []), ...(proof.files ?? []).map((one) => one.path)];
     for (const one of touched) if (!paths.includes(one)) paths.push(one);
   }

@@ -4,7 +4,7 @@ import { nextSessionId } from "../../core/facts/session.mjs";
 import { ensureSessionDirs } from "../../lib/session-dir.mjs";
 import { nextAction } from "../../core/policy/step.mjs";
 import { configDrift } from "../../core/policy/review/drift.mjs";
-import { DEFAULT_CONFIG, changedPaths, ensureDirs, readConfigFile, writeConfig, writeSnapshot } from "../../lib/store.mjs";
+import { DEFAULT_CONFIG, ensureDirs, readConfigFile, writeConfig } from "../../lib/store.mjs";
 import { configOf } from "../init/config.mjs";
 import { BLOCK as AGENTS_BLOCK } from "../../lib/words.mjs";
 import { memoReminder } from "../../lib/memo.mjs";
@@ -59,10 +59,6 @@ export default function init(argv) {
       );
     }
     writeConfig(ROOT, config);
-    // 基线只在**第一次接这个目录**时抬一次：账本里还没有设置，说明工作区从此刻开始被记账。
-    // --force 改设置不是"从此刻开始"——无条件抬基线会把等着被交付的改动吃掉，
-    // 下一条交付看起来什么都没动（cli/submit/after.mjs 那句「只有真交付过才刷新」是同一条道理）。
-    if (ledger === null) writeSnapshot(ROOT, changedPaths(ROOT).now);
     // 执行层从「能不能拍出检查点」开始：没有仓库就没有范围（§17.1）。
     if (repo.note) console.log("  " + repo.note);
     console.log("deed: 建好 " + path.relative(ROOT, p.dir) + "/（账本、审查清单、配置）");

@@ -4,12 +4,8 @@
 // 记账之后再核一遍「那句话指得到东西吗」——它点到的路径此刻在不在、是不是空壳。
 // 最后一件只报不改：它已经在账本里了，能做的就是把对不上的交回去。
 import { checkLanded } from "../../lib/landed.mjs";
-import { writeSnapshot } from "../../lib/store.mjs";
 
-export function afterStamped({ root, stamped, scanned, earlierRun }) {
-  // 只有真交付过才刷新基线：一次只加条目或只领号的 submit 如果也刷新，
-  // 工作区里那些改动就被它吃掉了——下一条交付看起来什么都没动。
-  if (stamped.some((ev) => ev.k === "task.done")) writeSnapshot(root, scanned.now);
+export function afterStamped({ root, stamped, earlierRun }) {
   // 记账之后只留一句：这一步真的跑过。没有这一行，谁也不知道它跑没跑。
   if (earlierRun) console.log("复用上一次的跑 · " + earlierRun.command + " · 工作区自 " + earlierRun.at + " 起没变");
   const landed = stamped.filter((ev) => ev.k === "task.done");

@@ -6,7 +6,7 @@ import fs from "node:fs";
 
 import path from "node:path";
 
-import { workspaceFingerprint } from "../../lib/store.mjs";
+import { workingTreeSha } from "../../lib/checkpoint.mjs";
 
 
 import { ROOT, fail } from "../session.mjs";
@@ -30,9 +30,9 @@ export const cleanEnv = () => {
 };
 
 export const runOnce = (command) => {
-  // 跑之前取指纹：命令自己可能写工作区（测试会造临时文件），跑完之后那份字节
-  // 已经不是"我要交的那份"了——记的是它跑之前站的那一版。
-  const fingerprint = workspaceFingerprint(ROOT);
+  // 跑之前取这一棵树的 sha：命令自己可能写工作区（测试会造临时文件），跑完之后
+  // 那份字节已经不是"我要交的那份"了——记的是它跑之前站的那一版。
+  const fingerprint = workingTreeSha(ROOT);
   const at = new Date().toISOString();
   const r = launchSync(command, { shell: true, cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 24, env: cleanEnv() });
   const text = (r.stdout ?? "") + (r.stderr ?? "");

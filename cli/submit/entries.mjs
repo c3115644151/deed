@@ -31,8 +31,9 @@ export const addNew = (ctx, item) => {
   ctx.seq += 1;
   ctx.specs.push({
     k: "task.add", s: one.id, id, title: item.title, criteria: item.criteria, files: [],
-    // 开工那一刻的检查点：这条任务的范围从这一棵算起（§12.3）。
-    ck: { sha: ctx.snap.sha },
+    // 起点是**上一个检查点**（第一条任务没有时，是 HEAD 那一棵或空树），不是这一次拍的
+    // 这一棵（§17.1）：盘上已经改好、还没落到哪条任务名下的东西，从这一刻起由这条任务认领。
+    ck: ctx.startOfNew ? { sha: ctx.snap.sha, from: ctx.startOfNew } : { sha: ctx.snap.sha },
     source: item.source ?? null,
     ...(item.background === undefined ? {} : { background: item.background }),
     ...(item.topic === undefined ? {} : { topic: item.topic }),
