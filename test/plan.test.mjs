@@ -200,7 +200,7 @@ test("a queued segment in the draft says who is taking work now", () => {
   const text = draft(one);
   assert.match(
     text,
-    /<!-- 段 S01\.2 还没轮到：现在收活的是 S01\.1，它关闭之后才轮到这一段 -->/u,
+    /<!-- 段 S01\.2 排队中：现在接收交付的是 S01\.1；它关闭之后，这一段才开始接收交付 -->/u,
     "排队的段要说清谁在收活",
   );
 });

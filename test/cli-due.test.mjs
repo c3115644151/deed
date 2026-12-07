@@ -122,6 +122,6 @@ test("an empty reply is refused instead of becoming a blank fact", () => {
   boot(cwd, "开始");
   const run = launchSync(process.execPath, [CLI, "reply", "--from", "dsh:s:m"], { cwd, encoding: "utf8", env: OFF, input: "   \n" });
   assert.equal(run.status, 1, "空的那一句要被拒");
-  assert.match(run.stdout + run.stderr, /说了什么要写下来/, "拒绝的话要说清怎么写");
+  assert.match(run.stdout + run.stderr, /这一句是空的/, "拒绝的话要说清怎么写");
   assert.equal(readEvents(cwd).filter((one) => one.k === "reply").length, 0, "账本上没有一条空话");
 });

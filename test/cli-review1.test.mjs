@@ -27,7 +27,7 @@ test("a conclusion no longer gates the segment, and later work opens a new one",
   assert.equal(started.status, 0, "交完之后还能回头看这一段");
   const passed = answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] });
   assert.equal(passed.status, 0, passed.stderr + "第一份判通过");
-  assert.match(passed.stdout, /结论已落/u, "结论落下就完了：不关段、也不再等谁");
+  assert.match(passed.stdout, /结论已记录/u, "结论落下就完了：不关段、也不再等谁");
   const doc = fold(readEvents(cwd));
   assert.notEqual(doc.sessions[0].segments[0].closedAt, null, "活都有着落：这一段已经关了");
   assert.match(deed(cwd, "state").stdout, /签收/u, "没有判决那一层：下一步就是签收");
@@ -67,7 +67,7 @@ test("a delivery still needs its own words, and a review is optional now", () =>
   assert.equal(deed(cwd, "review", "--segment", "S01.1").status, 0, "想审就自己出一份清单");
   const passed = answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] });
   assert.equal(passed.status, 0, passed.stderr);
-  assert.match(passed.stdout, /结论已落/u, "审查只落结论，不关段");
+  assert.match(passed.stdout, /结论已记录/u, "审查只落结论，不关段");
   const sign = signHere(cwd, "可以");
   assert.equal(sign.status, 0, sign.stdout + sign.stderr);
 });
@@ -107,7 +107,7 @@ test("handing the brief out is a fact, and a verdict answers that document", () 
   assert.match(twice.stdout, /已经出过/);
   assert.equal(briefs(cwd).length, 3, "没答的那三份还在手上，不再写一份");
   assert.equal(readEvents(cwd).filter((one) => one.k === "review.brief").length, 1);
-  assert.match(deed(cwd, "state").stdout, /落结论/, "下一步是结论，不是又一份清单");
+  assert.match(deed(cwd, "state").stdout, /等待结论/, "下一步是结论，不是又一份清单");
   // 结论回答的是交出去的那份，现场不会再写一份。
   const failed = answer(cwd, "S01.1", {
     verdict: "不通过",
@@ -267,7 +267,7 @@ test("a named entry that was given up settles, and the verdict says so", () => {
   const after = answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] });
   assert.equal(after.status, 0, after.stderr);
   assert.match(after.stdout, /被点名但已放弃 · T1 · 这一期不做了/);
-  assert.match(after.stdout, /结论已落/);
+  assert.match(after.stdout, /结论已记录/);
   const logged = readEvents(cwd).find((one) => one.k === "review.log" && one.verdict === "pass");
   assert.deepEqual(logged.gaveUp, [{ id: "T1", why: "这一期不做了：重放改到下一期" }], "放弃与理由要进账本：只印在终端里，读账本的人看不到");
   const sheet = fs.readFileSync(path.join(cwd, logged.brief), "utf8");

@@ -30,16 +30,16 @@ export default function check(argv) {
       console.log(
         standing.declared
           ? "项目 · " + standing.shape + " · " + standing.passed + "/" + standing.total + " 条通过"
-          : "项目 · 没有声明（工作区模式：三种状态照常，项目级的检查不适用）",
+          : "项目 · 未声明（工作区模式：三种状态照常生效，项目级检查不适用）",
       );
       const rows = all ? checkAll(doc, tree, ledger) : checkStands(doc, tree, ledger);
       for (const one of rows)
         console.log("  " + MARK[one.verdict] + " " + one.title + " · " + one.detail + (one.verdict === "fail" ? "\n      修法：" + one.fix : ""));
       // 停用的不印成「不适用」：它们不是这次没有输入，是这一版不担保。
       const off = all ? [] : offNow();
-      if (off.length > 0) console.log("\n  停用 " + off.length + " 条（只对 deed 自己成立、或要靠项目先声明规矩的那一类）：" + off.join("、") + "；要看就把它们加上：deed check --all");
+      if (off.length > 0) console.log("\n  停用 " + off.length + " 条（只对 deed 自己成立、或要靠项目先声明规矩的那一类）：" + off.join("、") + "；查看全部用 deed check --all");
       if (!ledger.ok) {
-        console.log("\n账本读不动：先处理那一行（deed check --ledger 给出文件、行号与唯一修法），再谈这个工作区是不是项目。");
+        console.log("\n账本无法读取：先用 deed check --ledger 定位文件、行号与修法，再判断这个工作区是否构成项目。");
         process.exitCode = 1;
         return;
       }

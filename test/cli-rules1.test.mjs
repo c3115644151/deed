@@ -88,7 +88,7 @@ test("init says what else can be done, so one round can finish it", () => {
     assert.ok(out.stdout.includes(one), one + " 应该出现在 init 的反馈里");
   assert.match(out.stdout, /项目体检 13 条/, "认证那一条要说清它问的是 13 条：过了才算这个项目被 deed 认证");
   assert.match(out.stdout, /127\.0\.0\.1:7420/, "面板地址用这个工作区的端口");
-  assert.match(out.stdout, /都可选/, "说清楚不做也不会坏");
+  assert.match(out.stdout, /均为可选/, "说清楚不做也不会坏");
 });
 
 
@@ -182,9 +182,9 @@ test("the file on disk is a mirror: judgments read the threshold out of the ledg
   addTask(cwd, "改重放", "同账本同文档", "--files", "core/fold.mjs");
   deliverTask(cwd, "T1", "node --test");
   // 改文件不改变规则：板子上那句「文件与账本不一致」是这一条唯一的说法。
-  assert.match(deed(cwd, "state").stdout, /设置 文件与账本不一致/, "文件与账本不一致由 state 说出来");
+  assert.match(deed(cwd, "state").stdout, /设置 · 文件与账本不一致/, "文件与账本不一致由 state 说出来");
   assert.equal(deed(cwd, "init", "--force", "--why", "换个端口").status, 0);
-  assert.doesNotMatch(deed(cwd, "state").stdout, /设置 文件与账本不一致/, "收进账本之后文件与账本一致");
+  assert.doesNotMatch(deed(cwd, "state").stdout, /设置 · 文件与账本不一致/, "收进账本之后文件与账本一致");
   const last = readEvents(cwd).filter((one) => one.k === "config.change").at(-1);
   assert.equal(last.key, "board");
   assert.equal(last.why, "换个端口");

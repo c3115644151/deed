@@ -55,7 +55,7 @@ export function applyGate(root, action = {}) {
   // 「此刻那一格关着」更接近事实——按的人问的本来就是「我这一份为什么按不动」。
   if (askedSegment && askedSegment !== gate.segment) {
     const queued = queuedSegments(session ?? { segments: [] }).some((one) => one.id === askedSegment);
-    if (queued) demand(askedSegment + " 还没轮到：" + (gate.segment ?? "（此刻没有能按的段）") + " 才是此刻能按的那一格");
+    if (queued) demand(askedSegment + " 排队中：" + (gate.segment ?? "（此刻没有可用的段）") + " 才是此刻可用的入口");
     demand(askedSegment + " 不是此刻能按的那一格" + (gate.segment ? "：" + gate.segment + " 才是" : "：闸表说 " + gate.why));
   }
   if (askedTopic && askedTopic !== gate.topic)

@@ -24,7 +24,7 @@ const lineOf = (task, criteria) =>
   (criteria ? "  ·  " + task.criteria : "");
 
 const unmetLine = (one) =>
-  "      上次判没过 · " + (one.last.note ?? "那张清单里没留原话（" + stamp0(one.last.at) + " 的结论）");
+  "      上次判定未通过 · " + (one.last.note ?? "该清单未留下意见（结论时间 " + stamp0(one.last.at) + "）");
 
 // 「已完成 53 条」不列号：一屏里五十三条号换不来一个动作；八条以内就顺手列出来。
 const tally = (label, tasks) =>
@@ -34,7 +34,7 @@ const tally = (label, tasks) =>
 
 export function showSegments(config, open, shown) {
   if (!shown) {
-    console.log("  还没有段：范围说完就写第一条任务");
+    console.log("  还没有段：确定范围后写第一条任务");
     return;
   }
   const count = countIn(open, shown);
@@ -44,7 +44,7 @@ export function showSegments(config, open, shown) {
       : STAGE[stageOf(open, shown, config)]),
   );
   // 清单在手上只占一行提示：它不挡下一步，也不挡签收（§17.3）。
-  if (awaitingVerdict(open, shown)) console.log("      清单在等结论（不挡任何动作；落结论用 deed review --submit）");
+  if (awaitingVerdict(open, shown)) console.log("      清单已发出，等待结论（不阻塞任何动作；写结论用 deed review --submit）");
   const front = frontOf(open, shown);
   const unmetOf = (task) => front.unmet.find((one) => one.task.id === task.id) ?? null;
   if (front.doing) {
@@ -65,7 +65,7 @@ export function showSegments(config, open, shown) {
     for (const task of [front.doing, ...front.waiting]) {
       const one = stale.get(task.id);
       if (one)
-        console.log("      " + one.id + " 的标准提到已经没有的写法：" + one.ref + "（" + one.why + "）——先重新理解这条，别照旧做法敲");
+        console.log("      " + one.id + " 的标准引用已不存在的写法：" + one.ref + "（" + one.why + "）；需要重新理解这条标准，不能沿用旧写法");
     }
   }
   for (const line of [tally("已完成", front.done), tally("撤回或放弃", front.closed)]) if (line) console.log(line);

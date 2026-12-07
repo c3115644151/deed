@@ -12,7 +12,7 @@ export default function map(argv) {
     const bare = entries.filter((one) => one.claim === null).length;
     if (!flags.write) {
       console.log(renderMap(entries));
-      if (bare > 0) console.log('\n' + bare + ' 个文件没有首句：补一句它回答什么，地图上那一行才有意义。');
+      if (bare > 0) console.log('\n' + bare + ' 个文件没有首句：补一句它回答什么问题，那一行才有内容。');
       return;
     }
     const file = path.join(ROOT, ".deed", "map.md");

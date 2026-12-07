@@ -51,7 +51,7 @@ test("a fail sends the named work back, so a pass cannot land until it is delive
   startReview(cwd, "S01.1");
   const after = answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] });
   assert.equal(after.status, 0, "重新交付、重新审过才放行");
-  assert.match(after.stdout, /结论已落/, "审查通过只落结论，不再等第二个人的判决");
+  assert.match(after.stdout, /结论已记录/, "审查通过只落结论，不再等第二个人的判决");
   assert.match(deed(cwd, "state").stdout, /下一步 · user · 签收/, "活都有着落：下一步是签收");
 });
 
@@ -332,8 +332,8 @@ test("a segment can be opened ahead, and only the taking one takes deliveries", 
   writePlan(cwd, planned);
   const refused = deed(cwd, "submit");
   assert.equal(refused.status, 1, "段外交付：拒");
-  assert.match(refused.stdout + refused.stderr, /S01\.2 还没轮到/u);
-  assert.match(refused.stdout + refused.stderr, /现在收活的是 S01\.1/u, "告诉你该往哪一段做");
+  assert.match(refused.stdout + refused.stderr, /S01\.2 排队中/u);
+  assert.match(refused.stdout + refused.stderr, /现在接收交付的是 S01\.1/u, "告诉你该往哪一段做");
 });
 
 // 标准只认两种写法。不点文件的断言也拒：它同样是关于实现的，实现被删就永远立不住

@@ -36,11 +36,11 @@ export default function init(argv) {
     const disk = readConfigFile(ROOT);        // 磁盘上的草稿：init 收下才算数
     const drift = configDrift(ledger, disk);
     if (ledger && !flags.force) {
-      console.log("deed: 这个工作区已经接过钩子（.deed/config.json 在）");
+      console.log("deed: 这个工作区已接入 deed（.deed/config.json 存在）");
       if (drift.length > 0)
-        console.log("  注意：磁盘上的设置和账本不一致（" + drift.map((one) => one.key).join("、") + "）；规则只认账本，deed state 也会提这一句报出来。");
-      console.log("  要收下磁盘上的值：deed init --force --why \"为什么改\"");
-      console.log("  要改设置：deed init --force --port 7317 --why \"为什么改\"（改动会记进账本）");
+        console.log("  磁盘上的设置与账本不一致（" + drift.map((one) => one.key).join("、") + "）；规则只认账本，deed state 也会报告。");
+      console.log("  收下磁盘上的值：deed init --force --why \"改动原因\"");
+      console.log("  修改设置：deed init --force --port 7317 --why \"改动原因\"（改动会记进账本）");
       for (const line of optionalBlock(ledger ?? disk ?? DEFAULT_CONFIG)) console.log(line);
       return;
     }

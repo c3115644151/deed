@@ -27,11 +27,11 @@ export default function open(argv) {
     if (memo) console.log("  " + memo);
     if (text) {
       const { doc: aimed } = transact(flags, () => ({ k: "goal.set", s: id, text, by: "agent" }));
-      console.log("  目标 · " + text + "：deed plan 出清单（讨论的原文由钩子记，不必手记）");
+      console.log("  目标 · " + text + " · 下一步运行 deed plan 生成清单（原文由钩子记录）");
       printNotices(ROOT, sessionById(aimed, id), "goal");
       return;
     }
-    console.log("  焦点在它上面了：deed goal \"…\" 定目标 → deed plan 出清单（原文由钩子记）");
+    console.log("  焦点已移到这份档案。deed goal \"…\" 定目标，deed plan 生成清单（原文由钩子记录）");
     printNotices(ROOT, home, "open");
   });
 }

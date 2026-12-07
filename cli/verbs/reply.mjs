@@ -27,7 +27,7 @@ export default function reply(argv) {
     }
   })() : "";
   const text = (words.length > 0 ? words.join(" ") : piped).trim();
-  if (!text) fail('说了什么要写下来：deed reply "…"（没有位置参数时读 stdin）');
+  if (!text) fail('这一句是空的：deed reply "…"（没有位置参数时读 stdin）');
   guard(() => {
     if (from) {
       const { events } = load();

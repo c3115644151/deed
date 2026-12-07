@@ -8,7 +8,7 @@ import { reviewOutcome } from "./outcome-review.mjs";
 const oneLine = (row) => {
   const segment = String(row.segment ?? row.s ?? "");
   if (row.k === "review.overturn") return "结论被推翻 · " + segment + " · " + String(row.why ?? "").slice(0, 80);
-  if (row.k === "sign") return "签收 · " + String(row.s ?? "") + " · 期已结束";
+  if (row.k === "sign") return "签收 · " + String(row.s ?? "") + " · 这一期已结束";
   return "结论 · " + row.k;
 };
 

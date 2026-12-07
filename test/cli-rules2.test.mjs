@@ -58,7 +58,7 @@ test("a directory with no ledger cannot be written into, or read as if it were f
 
   const state = deed(cwd, "state");
   assert.equal(state.status, 0);
-  assert.equal(state.stdout.includes("这个目录还没接 deed · 先 deed init"), true);
+  assert.equal(state.stdout.includes("这个目录还没有接入 deed。先运行 deed init"), true);
   assert.equal(/下一步/.test(state.stdout), false, "没有设置基线时不该给下一步");
 
   const doctor = deed(cwd, "check", "--ledger");

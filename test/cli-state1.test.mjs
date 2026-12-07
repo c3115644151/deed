@@ -241,7 +241,7 @@ test("init refuses to overwrite a workspace that is already bound", () => {
   boot(cwd, "开始");
   const again = deed(cwd, "init");
   assert.equal(again.status, 0);
-  assert.match(again.stdout, /已经接过钩子/);
+  assert.match(again.stdout, /已接入 deed/);
   assert.match(again.stdout, /deed panel/, "已经接过的也要说一次剩下的可选项");
   assert.equal(kinds(cwd).length, 4, "首次 init 记两格设置（门、端口），open 记开档与目标句；再 init 不落新行");
 });
@@ -303,7 +303,7 @@ test("a file too large to weigh still counts as a change", () => {
   assert.equal(deliverTask(cwd, "T1", "文档写完了").status, 0, "交付本身不被挡");
   const delivery = readEvents(cwd).find((one) => one.k === "task.done");
   assert.ok(delivery.changed.includes("src/fixture.bin"), "没称重的文件也是改动：" + delivery.changed);
-  assert.match(deed(cwd, "state").stdout, /已交付|收活|src\/fixture\.bin/u, "大文件照样算改动，段的状态照常印");
+  assert.match(deed(cwd, "state").stdout, /已交付|接收交付|src\/fixture\.bin/u, "大文件照样算改动，段的状态照常印");
 });
 
 
@@ -340,10 +340,10 @@ test("plan writes the file once, and nothing has to be printed or forced", () =>
   boot(cwd, "开始");
   const first = deed(cwd, "plan");
   assert.equal(first.status, 0);
-  assert.match(first.stdout, /改它，再 deed submit/u);
+  assert.match(first.stdout, /编辑清单后运行 deed submit/u);
   const second = deed(cwd, "plan");
   assert.equal(second.status, 1, "已经在的那份不再重写：改它就行");
-  assert.match(second.stderr, /直接改它/u);
+  assert.match(second.stderr, /直接编辑它/u);
   for (const flag of ["--print", "--format", "--force"]) {
     const gone = deed(cwd, "plan", flag);
     assert.equal(gone.status, 1, flag + " 已经不在这个动词上");
@@ -416,7 +416,7 @@ test("a memo holds what does not belong here, and is mentioned once when a perio
   assert.match(opened.stdout, /备忘 · 还有 2 条/u, "开新会话那一刻提一次");
   const later = deed(cwd, "say", "这一句属于这一期");
   assert.doesNotMatch(later.stdout, /备忘/u, "同一期里再说话不提备忘");
-  assert.match(deed(cwd, "memo", "--clear").stdout, /清了/u);
+  assert.match(deed(cwd, "memo", "--clear").stdout, /已清空/u);
   assert.match(deed(cwd, "memo").stdout, /备忘 · 0 条/u);
 });
 

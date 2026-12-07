@@ -93,7 +93,7 @@ test("the same segment's review goes back to the same agent", async () => {
 
   // 第二次问同一段、同一份清单：它还在他手上，不重发。
   handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
-  assert.match(logText(cwd), /清单在等结论/u, "一轮开头只说一句，不替 agent 起人");
+  assert.match(logText(cwd), /清单已发出，等待结论/u, "一轮开头只说一句，不替 agent 起人");
   assert.equal(started.length, 1, "还是那一个审查者");
   assert.equal(messaged.length, 0, "一个字都没重发");
 
@@ -319,7 +319,7 @@ test("a turn does not start a reviewer; the ledger moving after a sheet does", a
 
   // 清单还没出门：一轮开头只有「该出清单了」这句话，谁也没被起。
   handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
-  assert.ok(await waitFor(() => /该出清单了|清单在等结论/u.test(logText(cwd))), "只说一句");
+  assert.ok(await waitFor(() => /该出清单了|清单已发出，等待结论/u.test(logText(cwd))), "只说一句");
   assert.deepEqual(started, [], "一轮开头不起人");
 
   // agent 自己把清单发出去：这是它的判断，钩子只是被动接了这件事。

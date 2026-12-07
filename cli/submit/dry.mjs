@@ -12,7 +12,7 @@ import { fail } from "../session.mjs";
 export function drySubmit({ plan, doc, flags }) {
   const one = targetSession(doc, flags);
   if (one.closeKind)
-    fail("这一期已经" + (one.closeKind === "signed" ? (one.sign?.forced ? "强制签收" : "签收") : "搁下") + "：账本不往回改；要接着做就记一轮，会话自己开新一期");
+    fail("这一期已经" + (one.closeKind === "signed" ? (one.sign?.forced ? "强制签收" : "签收") : "搁下") + "：账本不回溯；继续工作请记录一轮，系统会开新一期");
   const outcome = planEvents({
     plan,
     session: one,

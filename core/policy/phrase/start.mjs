@@ -2,7 +2,7 @@
 export const begin = () => ({
   who: "agent",
   what: "开档案",
-  text: "这个工作区没有聚焦的档案：开一份新的（deed open），或者把焦点指回已有的那一份（deed sessions 看有哪些）",
+  text: "这个工作区没有聚焦的档案。deed open 开一份新的；deed sessions 列出已有档案，deed focus <编号> 指定其中一份",
   command: "deed open",
 });
 
@@ -10,6 +10,6 @@ export const begin = () => ({
 export const openSegmentSay = () => ({
   who: "agent",
   what: "开段",
-  text: "范围说完就在清单里写第一条任务：deed plan 出草稿，写清标准，改完 deed submit；段跟着条目开出来",
+  text: "清单里还没有条目。deed plan 生成草稿；为每条写清标准，改完运行 deed submit 记账，段随条目建立",
   command: `deed plan`,
 });

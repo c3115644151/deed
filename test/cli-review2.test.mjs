@@ -79,7 +79,7 @@ test("new work lands in the next segment, and a brief only ages when its own seg
 
   const pass = answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] });
   assert.equal(pass.status, 0, pass.stderr);
-  assert.match(pass.stdout, /结论已落/);
+  assert.match(pass.stdout, /结论已记录/);
 
   // 前一段由活关着，排在后面的那一段收交付。
   deliverTask(cwd, "T2", "也做了", { file: "proof.txt" });
@@ -233,7 +233,7 @@ test("a pass names the segment it settled, and the next step is the signature", 
   deliverTask(cwd, "T1", "交了", { file: "proof.txt" });
   startReview(cwd, "S01.1");
   const pass = answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] });
-  assert.match(pass.stdout, /S01\.1 .*结论已落/);
+  assert.match(pass.stdout, /S01\.1 .*结论已记录/);
   const state = deed(cwd, "state");
   assert.equal(state.status, 0);
   assert.match(state.stdout, /签收/, "结论落下之后下一步就是签收：没有谁在等判决");

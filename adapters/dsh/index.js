@@ -545,7 +545,7 @@ export function apply(ctx, config = {}) {
       }
       if (!hand) {
         // 手上有一份清单没人读：一轮开头只说这一句，不替 agent 起人。
-        note(root, "清单在等结论 · " + String(due.segment ?? due.kind) + " · " + String(due.brief ?? ""));
+        note(root, "清单已发出，等待结论 · " + String(due.segment ?? due.kind) + " · " + String(due.brief ?? ""));
         return;
       }
       await deliver(root, due);

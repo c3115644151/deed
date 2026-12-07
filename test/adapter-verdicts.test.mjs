@@ -69,7 +69,7 @@ test("several rows landing together become one turn, and the message says what h
   ], null);
   const text = message.content.map((one) => one.text).join("\n");
   assert.match(text, /通过/u);
-  assert.match(text, /签收 · S01 · 期已结束/u, "签收也是「事情有了结果」的一行");
+  assert.match(text, /签收 · S01 · 这一期已结束/u, "签收也是「事情有了结果」的一行");
   assert.equal(text.split("\n").filter((one) => one.startsWith("· ")).length, 2);
 });
 

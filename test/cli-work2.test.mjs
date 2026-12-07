@@ -243,7 +243,7 @@ test("removing a file in a submit counts as a change", () => {
   freshPlan(cwd);
   fs.writeFileSync(plan, ["# 这一期要做成什么", "写一份，再删掉。", "", "- [x] T1 写一份一万五的文档", "  标准：看：它在（命令退出 0）", "  交付：写了 docs/big.md"].join("\n") + "\n");
   assert.equal(deed(cwd, "submit").status, 0);
-  assert.match(deed(cwd, "state").stdout, /已交付|收活/u, "段的状态照常印出来：路径声明不再决定要不要审");
+  assert.match(deed(cwd, "state").stdout, /已交付|接收交付/u, "段的状态照常印出来：路径声明不再决定要不要审");
 
   addTask(cwd, "再把它删掉", "它不在了", "--files", "docs/big.md");
   fs.rmSync(path.join(cwd, "docs", "big.md"));
@@ -254,7 +254,7 @@ test("removing a file in a submit counts as a change", () => {
   const done = readEvents(cwd).filter((one) => one.k === "task.done" && one.id === "T2").at(-1);
   assert.deepEqual(done.changed, ["docs/big.md"], "删也算动过，路径记在案上");
   assert.equal(done.bytes, undefined, "不称字节");
-  assert.match(deed(cwd, "state").stdout, /已交付|收活|已关闭/u, "删掉一个文件也算这一段动过它，状态照常印");
+  assert.match(deed(cwd, "state").stdout, /已交付|接收交付|已关闭/u, "删掉一个文件也算这一段动过它，状态照常印");
 });
 
 
@@ -543,10 +543,10 @@ test("the plan can line up several segments, and only the first takes work", () 
   fs.writeFileSync(path.join(cwd, "proof.txt"), "p\n");
   const queued = deliverTask(cwd, "T2", "试试看");
   assert.equal(queued.status, 1, "还没轮到的那一段不能交付");
-  assert.match(queued.stderr, /S01\.2 还没轮到：现在收活的是 S01\.1/u, "交付被拒时念的是同一句（policy/gate/queued）");
+  assert.match(queued.stderr, /S01\.2 排队中：现在接收交付的是 S01\.1/u, "交付被拒时念的是同一句（policy/gate/queued）");
   const early = startReview(cwd, "S01.2");
   assert.equal(early.status, 1);
-  assert.match(early.stderr, /还没轮到/u);
+  assert.match(early.stderr, /排队中/u);
 
   // 第一段交付、审过、判过之后，第二段才接过活。
   assert.equal(deliverTask(cwd, "T1", "做完了").status, 0);

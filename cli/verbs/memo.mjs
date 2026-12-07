@@ -8,7 +8,7 @@ export default function memo(argv) {
   const { flags, words } = parse(argv, "memo");
   if (flags.clear) {
     clearMemo(ROOT);
-    console.log("备忘 · 清了");
+    console.log("备忘 · 已清空");
     return;
   }
   const text = words.join(" ").trim();

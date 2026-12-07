@@ -46,7 +46,7 @@ export const SPEC = {
   sessions: {
     flags: [],
     usage: [
-      "deed sessions          档案库的一眼：活跃、等签收、归档三段，各带名字、主人与手上的活",
+      "deed sessions          档案库概览：活跃、等签收、归档三段，各带名字、主人与手上的活",
     ],
   },
   memo: {

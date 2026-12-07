@@ -209,7 +209,7 @@ test("deleting a file counts as a change", () => {
   fs.writeFileSync(path.join(cwd, "docs", "big.md"), "x".repeat(15000));
   addTask(cwd, "写一份文档", "它在");
   assert.equal(deliverTask(cwd, "T1", "写了 docs/big.md", { file: "docs/big.md" }).status, 0);
-  assert.match(deed(cwd, "state").stdout, /docs\/big\.md|已交付|要审|收活/u, "这一段的状态照常印出来");
+  assert.match(deed(cwd, "state").stdout, /docs\/big\.md|已交付|要审|接收交付/u, "这一段的状态照常印出来");
 
   addTask(cwd, "再把它删掉", "它不在了");
   fs.rmSync(path.join(cwd, "docs", "big.md"));
@@ -255,7 +255,7 @@ test("a red run cannot be handed in, and the refusal says what failed", () => {
   );
   const bad = deed(cwd, "submit", "--run", "node --test x.test.mjs");
   assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /--run 的命令没有跑通（退出 1）/);
+  assert.match(bad.stderr, /--run 的命令未通过（退出 1）/);
 });
 
 // 体检层是只读的：它回答"这个工作区还是不是一个项目、差哪几条"，不产生行动。
@@ -265,10 +265,10 @@ test("a workspace is not a project until it says so, and the standing is compute
   boot(cwd, "开始");
   const plain = deed(cwd, "check");
   assert.equal(plain.status, 0, "体检不因为没有项目而失败");
-  assert.match(plain.stdout, /没有声明（工作区模式/u);
+  assert.match(plain.stdout, /未声明（工作区模式/u);
   assert.match(plain.stdout, /停用 9 条/u, "停用的那几条要点名：它们不是不适用，是这一版不担保");
   assert.match(deed(cwd, "check", "--all").stdout, /— 项目背景已写 · 没有声明成项目/u, "要看全貌时，不适用写成不适用，不能算通过");
-  assert.match(deed(cwd, "state").stdout, /项目 · 没有声明/u, "state 顶上那行说清现在是哪种模式");
+  assert.match(deed(cwd, "state").stdout, /项目 · 未声明/u, "state 顶上那行说清现在是哪种模式");
 
   fs.mkdirSync(path.join(cwd, "core"), { recursive: true });
   fs.mkdirSync(path.join(cwd, "app"), { recursive: true });
@@ -346,7 +346,7 @@ test("a broken ledger turns the first check red and says where to look", () => {
   assert.equal(run.status, 1, "账本读不动时退出码是 1，不是 0");
   assert.match(run.stdout, /✗ 账本可读、设置已声明 · 账本读不动/u);
   assert.match(run.stdout, /deed check --ledger/u);
-  assert.match(run.stdout, /先处理那一行/u);
+  assert.match(run.stdout, /账本无法读取/u);
 });
 
 // 不合格点名的条目全被放弃之后：没有活可重交，所有活都有着落——段自己关了，

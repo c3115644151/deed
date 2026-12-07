@@ -17,5 +17,5 @@ export default function brief(argv) {
   console.log("名字 · " + (session.name?.text ?? "（还没名字）deed name \"一句话的档案名\""));
   console.log("目标 · " + (goalOf(session) ?? "（还没写）deed goal \"一句话说清这件事做成什么样\""));
   console.log("轮次 · " + rounds + " 轮 · 原文 " + (turns.length + replies.length) + " 条");
-  console.log("讨论的产物以后是速记与计划文档；现在没有，原文都在账本里");
+  console.log("讨论的产物是速记与计划文档；当前没有，原文都在账本里");
 }

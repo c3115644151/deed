@@ -8,7 +8,7 @@ import { ROOT, parse, guard, transact, fail } from "../session.mjs";
 export default function focus(argv) {
   const { flags, words } = parse(argv, "focus");
   const id = String(words[0] ?? flags.session ?? "").trim();
-  if (!id) fail("指到哪一份：deed focus S02（deed sessions 看有哪些）");
+  if (!id) fail("要指定哪一份档案：deed focus S02（deed sessions 列出已有档案）");
   guard(() => {
     const { doc } = transact(flags, () => ({ k: "focus", s: null, id }));
     const home = sessionById(doc, id);

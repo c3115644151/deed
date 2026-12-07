@@ -725,7 +725,7 @@ test("a queued segment cannot be sent for review from the panel either", () => {
   } catch (err) {
     said = err.message;
   }
-  assert.match(said, /S01\.2 还没轮到/u, "排队的段按不动");
+  assert.match(said, /S01\.2 排队中/u, "排队的段按不动");
   const doc = fold(readEvents(cwd));
   assert.equal(doc.sessions[0].briefs.length, 0, "账本上不多一份清单");
 });
@@ -800,9 +800,9 @@ test("one segment, one word: the card and the state screen name the same stage",
   assert.equal(stageOf(session, session.segments[0], doc.config), "taking");
 
   const page = renderBoard(doc, doc.config, { zone: "UTC" });
-  assert.match(page, /<span class="tag grit">收活<\/span>/u, "卡片说收活");
+  assert.match(page, /<span class="tag grit">接收交付<\/span>/u, "卡片说接收交付");
   const state = deed(cwd, "state").stdout;
-  assert.match(state, /段 S01\.1 · .*· 收活/u, "状态屏说的是同一个词");
+  assert.match(state, /段 S01\.1 · .*· 接收交付/u, "状态屏说的是同一个词");
 });
 
 // 闸的检查在写事务外面（为了先把话说回去），所以两个标签页各按一次时，两次都可能先通过。

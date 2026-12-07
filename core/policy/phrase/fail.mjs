@@ -6,7 +6,7 @@ const aside = (findings) => (findings > 0 ? `（${findings} 条发现）` : "");
 export const failStuckDeferred = (seat) => ({
   who: "agent",
   what: "清结论",
-  text: `${seat.segment.id} 的不合格（${seat.review.by}）压着已经延后的 ${seat.gone.map((one) => one.id).join("、")}：先重新交付，交付不了就放弃并写理由`,
+  text: `${seat.segment.id} 审查不合格（${seat.review.by}）。${seat.gone.map((one) => one.id).join("、")} 已延后，需要先重新交付；无法交付就放弃并写明理由`,
   command: "deed plan",
 });
 
@@ -14,7 +14,7 @@ export const failStuckDeferred = (seat) => ({
 export const failStuck = (seat) => ({
   who: "agent",
   what: "清结论",
-  text: `${seat.segment.id} 的不合格（${seat.review.by}）还压着：${seat.stuck.map((one) => one.id).join("、")} 没有重新交付${aside(seat.findings)}——重新交付，交付不了就放弃并写理由`,
+  text: `${seat.segment.id} 审查不合格（${seat.review.by}）。${seat.stuck.map((one) => one.id).join("、")} 尚未重新交付${aside(seat.findings)}。重新交付；无法交付就放弃并写明理由`,
   command: "deed plan",
 });
 
@@ -22,7 +22,7 @@ export const failStuck = (seat) => ({
 export const failFresh = (seat) => ({
   who: "reviewer",
   what: "落结论",
-  text: `${seat.segment.id} 的不合格（${seat.review.by}）还在案；新的一份清单已经交出去了：${seat.brief}；结论写进同名 -answer.md，再 --submit`,
+  text: `${seat.segment.id} 审查不合格（${seat.review.by}），新清单已发出：${seat.brief}。把结论写进同名 -answer.md，再运行 --submit`,
   command: `deed review --segment ${seat.segment.id} --submit`,
 });
 
@@ -30,7 +30,7 @@ export const failFresh = (seat) => ({
 export const failNewPeriod = (seat) => ({
   who: "user",
   what: "开新一期",
-  text: `${seat.segment.id} 的不合格（${seat.review.by}）没有点名要重做的条目：没有可结清的东西，这一期到此为止——开新一期把要补的记进去`,
+  text: `${seat.segment.id} 审查不合格（${seat.review.by}），未点名需要重做的条目。这一期没有可结清的工作，就此结束；开新一期，把要补的内容写进去`,
   command: 'deed open --goal "把要补的做成什么"',
 });
 
@@ -39,8 +39,8 @@ export const failDropped = (seat) => ({
   who: "agent",
   what: "重新开始审查",
   text:
-    `${seat.segment.id} 的不合格（${seat.review.by}）点名了 ${seat.gave.map((one) => one.id).join("、")}，它们改主意不做了：` +
-    "要一份新清单去判放弃算不算结清（拿不准就先问人）",
+    `${seat.segment.id} 审查不合格（${seat.review.by}），点名了 ${seat.gave.map((one) => one.id).join("、")}，这些条目已放弃。` +
+    "需要一份新清单，判断放弃是否算结清",
   command: `deed review --segment ${seat.segment.id}`,
 });
 
@@ -48,7 +48,7 @@ export const failDropped = (seat) => ({
 export const failRestart = (seat) => ({
   who: "agent",
   what: "重新开始审查",
-  text: `${seat.segment.id} 的不合格（${seat.review.by}）还在案，被点名的已经重新交付或放弃：` +
-    "旧清单已作废，要一份新的去判（拿不准就先问人）",
+  text: `${seat.segment.id} 审查不合格（${seat.review.by}）；被点名的条目已重新交付或放弃。` +
+    "旧清单已作废，需要一份新清单重新判定",
   command: `deed review --segment ${seat.segment.id}`,
 });

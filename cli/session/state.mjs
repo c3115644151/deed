@@ -58,8 +58,8 @@ export function printState(doc, events) {
   // 没接过 deed 的目录不能看起来"一切正常"：状态里每个字都得有账本撑着。
   if (!config) {
     console.log("");
-    console.log("这个目录还没接 deed · 先 deed init（把设置基线记进账本）");
-    console.log("  账本 " + (events.length ? events.length + " 条，但没有设置基线：读不出状态" : "还没有"));
+    console.log("这个目录还没有接入 deed。先运行 deed init：它会把设置基线记进账本");
+    console.log("  账本 " + (events.length ? events.length + " 条，但没有设置基线，读不出状态" : "还没有"));
     console.log("");
     return;
   }
@@ -71,15 +71,15 @@ export function printState(doc, events) {
     standing.declared
       ? "项目 · " + standing.shape + " · " + standing.passed + "/" + standing.total +
           (standing.missing.length ? "（未通过：" + standing.missing.join("、") + "）" : "（已认可）")
-      : "项目 · 没有声明（工作区模式：三种状态照常）",
+      : "项目 · 未声明（工作区模式，三种状态照常生效）",
   );
-  if (!hookConnected(ROOT)) console.log("原文 · 不进账本（宿主钩子未接：对话不会被记下来，这不是你该补的事）");
-  console.log("状态 · " + ({ idle: "没有在推进的会话", discuss: "讨论", execute: "执行", accept: "验收", archived: "归档（还聚焦着，接着写就变回活跃）" }[reading(doc)]));
+  if (!hookConnected(ROOT)) console.log("原文 · 不进账本（宿主钩子未接，对话不会被记录）");
+  console.log("状态 · " + ({ idle: "没有在推进的会话", discuss: "讨论", execute: "执行", accept: "验收", archived: "归档（仍聚焦；继续写入会回到活跃）" }[reading(doc)]));
   if (!open) {
     console.log(
       doc.sessions.length === 0
         ? "（还没有档案；deed open 开一份）"
-        : "（没有聚焦的档案；deed sessions 看有哪些，deed focus S01 指回去）",
+        : "（没有聚焦的档案；deed sessions 列出已有档案，deed focus S01 指定其中一份）",
     );
   } else {
     const seg = openSegment(open);
@@ -95,7 +95,7 @@ export function printState(doc, events) {
     const multi = open.segments.length > 1;
     if (aim) console.log("  " + (multi ? "整期的目的 · " : "目的 · ") + aim);
     else if (multi)
-      console.log('  整期的目的 · 还没有（写在清单第一行「# 这一期要做成什么」下面，deed submit 记账）：签收拿它当尺子');
+      console.log('  整期的目的 · 未写（写在清单第一行「# 这一期要做成什么」之下，deed submit 记账）；签收以它为标准');
     // 手上有两段时（一段在审、一段在收活）两段都要露脸：只印"当前那一段"，
     // 读者会以为后来的活没地方去。在审的那一段排在前面说一句，收活的那一段照旧细印。
     const unclosed = open.segments.filter((one) => one.closedAt === null);
@@ -112,14 +112,14 @@ export function printState(doc, events) {
       const stage = stageOf(open, other, config);
       const label =
         stage === "queued"
-          ? "还没轮到、只记条目"
+          ? "排队中，只记条目"
           : stage === "judging"
-            ? "清单发出去、等结论"
+            ? "清单已发出，等待结论"
             : stage === "judgeable"
-              ? "有可判的东西（审查可选）"
+              ? "可以审查（可选）"
               : other.verdict === "exempt"
                 ? "免审（旧账本的封存）"
-                : "收活";
+                : "接收交付";
       console.log(
         "  段 " + other.id + " · " + label + " · " + c.total + " 条（未做 " + c.todo + " · 已交付 " + (c.done + c.accepted) + "）",
       );
@@ -127,11 +127,11 @@ export function printState(doc, events) {
   showSegments(config, open, shown);
     const owed = debt(open);
     if (owed.deferred.length + owed.dropped.length > 0)
-      console.log("  还没结 · 延后 " + show(owed.deferred) + " · 放弃 " + show(owed.dropped));
+      console.log("  未结 · 延后 " + show(owed.deferred) + " · 放弃 " + show(owed.dropped));
     const blockers = signBlockers(doc, open, config);
-    console.log("  签收 " + (blockers.length === 0 ? "可行" : "差：" + blockers.join("；")));
+    console.log("  签收 " + (blockers.length === 0 ? "可行" : "缺少：" + blockers.join("；")));
     const watch = pressure(open);
-    if (watch && watch.tasks > 3) console.log("  提示 · 这一段已经 " + watch.tasks + " 条，还压着 " + watch.undecided + " 条待判");
+    if (watch && watch.tasks > 3) console.log("  提示 · 这一段有 " + watch.tasks + " 条，其中 " + watch.undecided + " 条待判定");
     // 没立任务就动了项目文件：唯一一种真异常。照样量得到、照样说，但不拒也不回退——
     // 出路是补一条任务把它认领下来（那条任务的起点用上一个检查点，§17.1）。
     for (const line of loose(open, ROOT)) console.log("  " + line);
@@ -139,14 +139,14 @@ export function printState(doc, events) {
   for (const one of doc.sessions)
     if (one.closedAt)
       console.log(
-        "  归档 · " + one.id + " · " + (one.name?.text ?? one.title ?? "未命名") + " · " + (one.closeKind === "signed" ? (one.sign?.forced ? "强制签收" : "签收") : "强制归档") + " · " + stamp0(one.closedAt) + "（deed focus " + one.id + " 接着用）",
+        "  归档 · " + one.id + " · " + (one.name?.text ?? one.title ?? "未命名") + " · " + (one.closeKind === "signed" ? (one.sign?.forced ? "强制签收" : "签收") : "强制归档") + " · " + stamp0(one.closedAt) + "（deed focus " + one.id + " 可继续）",
       );
   for (const change of doc.changes)
     console.log("  设置改过 · " + change.key + " · " + stamp0(change.at) + " · " + change.by + " · " + change.why);
   const drift = configDrift(doc.config, readConfigFile(ROOT));
   if (drift.length > 0)
     console.log(
-      "  设置 文件与账本不一致 · " + drift.map((one) => one.key).join("、") + "（规则只认账本；改设置用 deed init --force … --why）",
+      "  设置 · 文件与账本不一致 · " + drift.map((one) => one.key).join("、") + "（规则只认账本；改设置用 deed init --force … --why）",
     );
   const step = nextAction(doc, config);
   console.log("");
@@ -168,12 +168,12 @@ export { showState } from "./machine.mjs";
 export function optionalBlock(config) {
   const port = config.board.port;
   return [
-    " 接下来这几件都能现在做完（都可选，不做也不会坏）：",
-    "   规则     deed init --print-agents  → 原样粘进 AGENTS.md 或 CLAUDE.md（deed 不写那个文件）",
-    "   认证     deed check --all         → 项目体检 13 条：过了才算这个项目被 deed 认证（差哪条它给修法）",
-    "   面板     deed panel                → 本机 http://127.0.0.1:" + port + "（只读 + 两个闸：开始审查、签收）",
-    "   查账本   deed check --ledger      → 逐行重放：坏账在哪一行、怎么修",
-    "   门       deed check --gates       → 按账本里 gates 的顺序跑这个工作区的门（没有门时它会说没有，并给一行写法）",
-    "   改设置   deed init --force --port " + port + " --why \"为什么改\"",
+    "以下各项可以现在完成（均为可选）：",
+    "   规则     deed init --print-agents  → 粘贴到 AGENTS.md 或 CLAUDE.md（deed 不写该文件）",
+    "   认证     deed check --all         → 项目体检 13 条，全部通过才算认证（未通过项给出修法）",
+    "   面板     deed panel                → 本机 http://127.0.0.1:" + port + "（只读；两个写入口：开始审查、签收）",
+    "   查账本   deed check --ledger      → 逐行重放，报告坏账位置与修法",
+    "   门       deed check --gates       → 按账本中 gates 的顺序执行本工作区的门；未配置时报告并给出写法",
+    "   改设置   deed init --force --port " + port + " --why \"改动原因\"",
   ];
 }

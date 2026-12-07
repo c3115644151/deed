@@ -5,7 +5,7 @@
 export const signClear = (seat) => ({
   who: "user",
   what: "签收",
-  text: `${seat.session.id} 的各段都关了、每条都有着落：由人打开面板，在验收屏按下「签收这一期」`,
+  text: `${seat.session.id} 的各段都已关闭，每条都有结果。由人打开面板，在验收屏按下「签收这一期」`,
   command: `deed panel`,
 });
 
@@ -21,7 +21,7 @@ export const signBlocked = (seat) => ({
 export const deliver = (seat) => ({
   who: "agent",
   what: "交付",
-  text: `${seat.task.id} · ${seat.task.title}（标准：${seat.task.criteria}）在清单里勾上它，写一行 交付：`,
+  text: `${seat.task.id} · ${seat.task.title}（标准：${seat.task.criteria}）。在清单里勾上这一条，写一行「交付：」，然后运行 deed submit`,
   command: `deed submit`,
 });
 
@@ -29,7 +29,7 @@ export const deliver = (seat) => ({
 export const pinFiles = (seat) => ({
   who: "agent",
   what: "记下文件",
-  text: `${seat.bare.map((one) => one.id).join("、")} 的交付什么也没指着：要么记下一个文件，要么写一条当场能跑出来的 期望：`,
+  text: `${seat.bare.map((one) => one.id).join("、")} 的交付没有指向任何文件。为每条记下一个文件，或写一条可当场执行的「期望：」`,
   command: `deed submit`,
 });
 
