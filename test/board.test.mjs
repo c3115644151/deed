@@ -22,7 +22,7 @@ import { settledSince } from "../core/policy/review/settled-result.mjs";
 import { recheck } from "../board/gate/shared.mjs";
 import { buildNow } from "../lib/panel.mjs";
 import { workspace } from "./support/lib.mjs";
-import { addTask, answer, deed, deliverTask, startReview, planFile, globalDir } from "./support/cli.mjs";
+import { addTask, answer, deed, deliverTask, startReview, planFile, globalDir, boot } from "./support/cli.mjs";
 import { launchSync } from "../lib/proc.mjs";
 import { readEvents } from "../lib/store.mjs";
 
@@ -405,7 +405,8 @@ test("the one write the panel accepts is a gate, and signing happens there", asy
       encoding: "utf8",
       env: { ...process.env, DEED_NO_PANEL: "1" },
     });
-  run("init", "--said", "开始");
+  run("init");
+  run("open", "--goal", "开始");
   addTask(root, "改重放", "同账本同文档");
   fs.mkdirSync(path.join(root, "core"), { recursive: true });
   fs.writeFileSync(path.join(root, "core", "a.mjs"), "a\n");
@@ -645,7 +646,8 @@ test("a segment that wants review shows the button that starts it", () => {
       encoding: "utf8",
       env: { ...process.env, DEED_NO_PANEL: "1" },
     });
-  run("init", "--said", "开始");
+  run("init");
+  run("open", "--goal", "开始");
   addTask(cwd, "做一", "跑得通");
   fs.mkdirSync(path.join(cwd, "core"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "core", "a.mjs"), "a\n");
@@ -665,7 +667,7 @@ test("a segment that wants review shows the button that starts it", () => {
 // 而面板自己写那一行——账本上 by:user / via:panel 才说明这一行是人按的。
 test("a sheet says in the ledger which channel handed it out", () => {
   const cwd = workspace("panel-review-start");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "做一", "跑得通");
   deliverTask(cwd, "T1", "跑了：跑得通", { file: "a.md" });
 
@@ -693,7 +695,7 @@ test("a sheet says in the ledger which channel handed it out", () => {
 // POST 却发得出一份没人该审的清单（冻住那一段、白占一个审查者），体检十二条全绿也看不见。
 test("the panel refuses a gate the table says is shut, so the page and the write ask one place", () => {
   const cwd = workspace("gate-asks-the-table");
-  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  assert.equal(boot(cwd, "开始").status, 0);
   addTask(cwd, "还没做的一条", "还没做");
   const doc = fold(readEvents(cwd));
   const gate = gatesOf(doc, doc.config).review;
@@ -712,7 +714,7 @@ test("the panel refuses a gate the table says is shut, so the page and the write
 // 命令行那条路已经关死（出清单只在面板上按），所以这条规矩只能落在这个闸上。
 test("a queued segment cannot be sent for review from the panel either", () => {
   const cwd = workspace("gate-queued-segment");
-  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  assert.equal(boot(cwd, "开始").status, 0);
   const plan = planFile(cwd);
   fs.mkdirSync(path.dirname(plan), { recursive: true });
   fs.writeFileSync(plan, ["# 这一期要做成什么", "分批做。", "", "## 段", "- ? 先做这一条", "  标准：看：在账本里（命令退出 0）", "", "## 段", "- ? 下一段的一条", "  标准：看：等轮到再做（命令退出 0）", ""].join("\n"), "utf8");
@@ -735,7 +737,7 @@ test("a queued segment cannot be sent for review from the panel either", () => {
 
 test("rendering does not allocate a segment", () => {
   const cwd = workspace("render-pure");
-  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  assert.equal(boot(cwd, "开始").status, 0);
   addTask(cwd, "做一", "跑得通");
   fs.writeFileSync(path.join(cwd, "a.core.txt"), "改动\n");
   deliverTask(cwd, "T1", "跑：跑得通", { file: "a.core.txt" });
@@ -750,7 +752,7 @@ test("rendering does not allocate a segment", () => {
 // 这条用例是那句话的守门人：谁把某一格改回自己算，它就会红。
 test("every gate the rules say is open is a button on the page, and no other", () => {
   const cwd = workspace("gate-agreement");
-  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  assert.equal(boot(cwd, "开始").status, 0);
   const pair = () => {
     const doc = fold(readEvents(cwd));
     const gates = gatesOf(doc, doc.config);
@@ -786,7 +788,7 @@ test("every gate the rules say is open is a button on the page, and no other", (
 // "清单发出去、等结论"——读的人以为是两件事。
 test("one segment, one word: the card and the state screen name the same stage", () => {
   const cwd = workspace("stage-words");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const plan = planFile(cwd);
   fs.mkdirSync(path.dirname(plan), { recursive: true });
   fs.writeFileSync(plan, ["## 段", "- ? 先做一条", "  标准：看：做完能用（命令退出 0）", "- ? 再做一条", "  标准：看：也能用（命令退出 0）", ""].join("\n"), "utf8");
@@ -807,7 +809,7 @@ test("one segment, one word: the card and the state screen name the same stage",
 // 锁里那次复检是兜底：同一个 gatesOf、同一份锁内的 doc，第二份清单不落。
 test("the lock-time recheck refuses a second sheet even after the outer check passed", () => {
   const cwd = workspace("gate-recheck");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "做一", "跑得通");
   deliverTask(cwd, "T1", "跑了：跑得通");
   const review = (doc) => gatesOf(doc, doc.config).review;
@@ -826,7 +828,7 @@ test("the lock-time recheck refuses a second sheet even after the outer check pa
 // 而 queuedRefusal 按队列拒它的交付——一张页面上同一段三种说法。
 test("a planned segment that is not the anchor is queued, not taking", () => {
   const cwd = workspace("planned-not-anchor");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const plan = planFile(cwd);
   fs.mkdirSync(path.dirname(plan), { recursive: true });
   fs.writeFileSync(plan, ["## 段", "- ? 先做这一条", "  标准：看：在账本里（命令退出 0）", "", "## 段", "- ? 下一段的一条", "  标准：看：等轮到再做（命令退出 0）", ""].join("\n"), "utf8");
@@ -852,7 +854,7 @@ test("a planned segment that is not the anchor is queued, not taking", () => {
 // 没交的条目"——于是人按得下一份没人该答的卷子。
 test("the gate and the duty ask one question about handing out a sheet", () => {
   const cwd = workspace("sheet-one-question");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "先做一条", "做完能用");
   deliverTask(cwd, "T1", "跑了：能用");
   assert.equal(startReview(cwd, "S01.1").status, 0);
@@ -871,7 +873,7 @@ test("the gate and the duty ask one question about handing out a sheet", () => {
 // 那句话在屏上的样子。这条用例看住两者同源——改一处而另一处不跟，它就红。
 test("the badge on a task asks the same question the rules ask", () => {
   const cwd = workspace("badge-same-question");
-  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  assert.equal(boot(cwd, "开始").status, 0);
   addTask(cwd, "做一", "跑得通");
   fs.writeFileSync(path.join(cwd, "a.txt"), "改动\n");
   deliverTask(cwd, "T1", "跑：跑得通", { file: "a.txt" });
@@ -893,7 +895,7 @@ test("the badge on a task asks the same question the rules ask", () => {
 // 这条用例守的是 kind → 屏 的那张表（ASK），它曾经漏过一格，人照提示开面板却落在没有按钮的屏。
 test("the screen opened for a user step is the one its button lives on", () => {
   const cwd = workspace("screen-for-step");
-  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  assert.equal(boot(cwd, "开始").status, 0);
   addTask(cwd, "做一", "跑得通");
   fs.writeFileSync(path.join(cwd, "a.txt"), "改动\\n");
   deliverTask(cwd, "T1", "跑：跑得通", { file: "a.txt" });

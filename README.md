@@ -80,9 +80,9 @@ npm link                   # 之后在任意目录敲 deed
 
 ```bash
 cd ~/work/payments
-deed init --said "把退款接上，先支持异步重试"     # 建 .deed/，开出这一份档案
+deed init                                         # 建 .deed/：查 node、git、身份，记下设置
 #   ↓ 你说话：装了钩子时它把那句话记进账本；没装就没有原文（deed state 会明说）
-deed goal "退款在 3 次重试内完成，失败可查"       # 这一期要做到什么：一句话，签收拿它当尺子
+deed open --goal "退款在 3 次重试内完成，失败可查"  # 开一份档案，定下这一期（签收拿它当尺子）
 deed plan                                          # 生成清单：sessions/S01--…/execute/tasks.md
 deed submit                                        # 记账：条目领号、开段
 deed state                                         # 下一步是谁、做什么、敲什么
@@ -131,13 +131,14 @@ Node ≥ 22，纯 ESM，零依赖，还没有对外发布的 npm 包。自托管
 
 ```bash
 cd /path/to/your/repo
-deed init --said "第一句：这一期要做成什么（可选）"
-deed init --print-agents        # 打印要粘进 AGENTS.md 的那段规则
+deed init                                # 只接钩子：查 node、git、身份，建 .deed/
+deed open --goal "第一句：这一期要做成什么"   # 开一份档案，并把目标写成一句
+deed init --print-agents                 # 打印要粘进 AGENTS.md 的那段规则
 ```
 
 它建三样：`.deed/config.json`（设置：门命令与面板端口）、`.deed/ledger/`（账本）、`.deed/sessions/`（档案：讨论、执行、验收三个目录）；
 
-git 是硬前提：没有自己的仓库、或没有 `user.name`/`user.email`，`deed init` 会停在那里说清，不替你配 git。
+node 22 以上、git、以及 git 的 `user.name`/`user.email` 都是硬前提：`deed init` 一次问清，缺哪样就停在那里说清；deed 不替你配 git。
 
 设置（`gates` 的门命令、`board.port`）先写在 `.deed/config.json` 里，再用
 `deed init --force --why "为什么改"` 收进账本——`--why` 必填，改动进账本。

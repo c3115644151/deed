@@ -14,11 +14,12 @@ export const SPEC = {
     usage: ["deed focus S02                   把焦点移到那份档案（同时只有一份；归档的也能指回来）"],
   },
   init: {
-    flags: ["print-agents", "force", "said", "port", "why"],
+    flags: ["print-agents", "force", "port", "why"],
     booleans: ["print-agents", "force"],
     usage: [
       'deed init --print-agents         打印一段可粘贴的 AGENTS.md 规则，不改工作区',
-      'deed init [--said "…"] [--port 7317]',
+      "deed init [--port 7317]          接上这个工作区：查 node、git、身份，建 .deed/，记下设置",
+      'deed init --force --port 7317 --why "为什么改"      收下磁盘上的设置，改动记进账本',
     ],
   },
   reply: {
@@ -115,12 +116,11 @@ export const SPEC = {
     ],
   },
   sign: {
-    flags: ["words", "title", "session", "why", "shelve", "force", "said"],
-    booleans: ["shelve", "force"],
+    flags: ["words", "title", "session", "why", "shelve", "force", "yes"],
+    booleans: ["shelve", "force", "yes"],
     usage: [
-      "deed sign     只说一句：签收在面板上按，或者在对话里答过之后用 --said 记那一句",
-      'deed sign --said "人说的那句话"      人在对话里答过：把原话记下来（via:ask）',
-      'deed sign --force --words "当事人那句话"      强制签收：明知还有没结清的也收掉，标记留在账本上，此后不再收活',
+      "deed sign     只回一句指路：签收由人打开面板按（deed panel）",
+      'deed sign --force --words "当事人那句话" --yes      当事人明确让你代签时：替人签收，账本记 via:"cmd"、forced:true；不带 --yes 只提醒一次，不记账',
       'deed sign --shelve --why "为什么"      把这一期搁下：不签收，也不再往里加活，理由留在账本上',
     ],
   },

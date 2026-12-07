@@ -72,22 +72,25 @@ npm run deploy -- --check      # 只对账：装的是哪一版、哪条提交�
 
 ```bash
 cd /path/to/your/repo
-deed init --said "从哪件事开始"
+deed init
+deed open --goal "从哪件事开始"
 ```
 
-`deed` 把**当前目录**当工作区（往上找到 git 根或文件系统根为止）。`init` 只做一件事：在这个工作区里建
+`deed` 把**当前目录**当工作区（往上找到 git 根或文件系统根为止）。`init` 只接钩子：查 node（≥22）、git 与 git 身份，在这个工作区里建
 
 ```
 .deed/config.json                  设置的镜像（事实在账本里）
 .deed/memo.md                      全局备忘：装不进当前这件事的，先记一条
 .deed/ledger/global/2026-12.jsonl   全局账本（按月分片）：设置、开档、焦点、名字
+.deed/ledger/lock                  写锁，只在写的那一瞬间存在
+
+deed open --goal "…" 之后才会出现档案那一份：
 .deed/ledger/S01.jsonl             档案账本（一档一本）：原文、目标、段与条目、结论、签收
 .deed/sessions/S01/                档案目录（定名后变成 S01--名字）
   discuss/notes.md                 速记：追这个目标的讨论过程
   discuss/plan.md                  计划文档（可选）
   execute/tasks.md                 清单：deed plan 写，deed submit 记账
   accept/                          审查清单、角色包与结论文件（发出去时才有文件）
-.deed/ledger/lock                  写锁，只在写的那一瞬间存在
 ```
 
 **不写**你的 `AGENTS.md`、**不改** `.gitignore`、**不装**任何 git 钩子。
@@ -96,8 +99,8 @@ deed init --said "从哪件事开始"
 
 | 参数 | 作用 |
 | --- | --- |
-| `--said "…"` | 你开局那句话，作为第一轮的事实落进账本 |
 | `--port 7317` | 面板的端口（`deed panel` 用它；那一格被占时就近找空位） |
+| `--force --why "…"` | 收下磁盘上改过的设置；每次改动记进账本 |
 | `--print-agents` | 只打印一段可粘贴的规则，不改工作区 |
 
 ### 已经接过一次之后

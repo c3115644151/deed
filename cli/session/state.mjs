@@ -78,7 +78,7 @@ export function printState(doc, events) {
   if (!open) {
     console.log(
       doc.sessions.length === 0
-        ? "（还没有档案；deed open 开一份，或者 deed init --said \"…\" 记下第一轮）"
+        ? "（还没有档案；deed open 开一份）"
         : "（没有聚焦的档案；deed sessions 看有哪些，deed focus S01 指回去）",
     );
   } else {

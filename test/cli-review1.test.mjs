@@ -14,13 +14,13 @@ import { gatesOf } from "../core/policy/gates.mjs";
 import {
   CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, kinds, briefs, proof,
   addTask, deliverTask, dropTask, writeLines, planFile, writePlan, readPlan, freshPlan, startReview,
-  answer, answerPath, moreSegments, acceptDir, globalDir, relAccept } from "./support/cli.mjs";
+  answer, answerPath, moreSegments, acceptDir, globalDir, relAccept , boot} from "./support/cli.mjs";
 
 
 // 结论不锁段：一条活交完，段自己关；后来的事自己开一段，上一段的结论不因此变旧。
 test("a conclusion no longer gates the segment, and later work opens a new one", () => {
   const cwd = workspace("judge-behind");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "先做一条", "跑得通");
   deliverTask(cwd, "T1", "跑了：跑得通");
   const started = startReview(cwd, "S01.1");
@@ -54,7 +54,7 @@ test("a conclusion no longer gates the segment, and later work opens a new one",
 
 test("a delivery still needs its own words, and a review is optional now", () => {
   const cwd = workspace("gates");
-  deed(cwd, "init", "--said", "改重放函数");
+  boot(cwd, "改重放函数");
   proof(cwd, "fold.mjs");
   assert.equal(addTask(cwd, "改重放函数", "同样的账本折出同样的文档").status, 0);
   // 勾上却没有写 交付：一行记录都没有，这条不算交付。
@@ -74,7 +74,7 @@ test("a delivery still needs its own words, and a review is optional now", () =>
 
 test("handing the brief out is a fact, and a verdict answers that document", () => {
   const cwd = workspace("brief");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   proof(cwd, "serve.mjs");
   addTask(cwd, "写服务", "能推事件");
   deliverTask(cwd, "T1", "curl 200", { file: "serve.mjs" });
@@ -130,7 +130,7 @@ test("handing the brief out is a fact, and a verdict answers that document", () 
 // 结论文件写错不猜：整批不落，并指出是文件里哪一行——改一半落一半，读的人会以为那就是结论。
 test("a malformed answer file is refused whole, with the line that broke it", () => {
   const cwd = workspace("answer-lines");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "做一", "跑得通");
   deliverTask(cwd, "T1", "跑了：跑得通");
   startReview(cwd, "S01.1");
@@ -149,7 +149,7 @@ test("a malformed answer file is refused whole, with the line that broke it", ()
 // 出清单是账本事实：结论要能回答"读的是哪一份"，就只能在交出去过之后落。
 test("a verdict needs a brief that was handed out first", () => {
   const cwd = workspace("no-brief");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   proof(cwd, "serve.mjs");
   addTask(cwd, "写服务", "能推事件");
   deliverTask(cwd, "T1", "curl 200", { file: "serve.mjs" });
@@ -163,7 +163,7 @@ test("a verdict needs a brief that was handed out first", () => {
 
 test("signing needs the segments closed, and the user own words", () => {
   const cwd = workspace("sign");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   assert.equal(signHere(cwd, "可以").status, 1, "什么都没交付不能签收");
   addTask(cwd, "写文档", "读完能上手");
   deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" });
@@ -182,13 +182,13 @@ test("signing needs the segments closed, and the user own words", () => {
 // 账本按通道记，不靠自报名字。
 test("sealing and judging are gone, and signing is not on the command line at all", () => {
   const cwd = workspace("name-it");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "写文档", "读完能上手");
   deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" });
   const sealed = deed(cwd, "review", "--skip", "--why", "只改了文档");
   assert.equal(sealed.status, 1, "封存退场了");
   assert.match(sealed.stderr, /--skip|退场/u);
-  const refusedJudge = deed(cwd, "judge", "S01.1", "--said", "可以");
+  const refusedJudge = deed(cwd, "judge", "S01.1");
   assert.equal(refusedJudge.status, 1, "判决退场了：没有这个动作");
   assert.match(refusedJudge.stderr, /没有这个动作/u);
   moreSegments(cwd, 3);
@@ -205,7 +205,7 @@ test("sealing and judging are gone, and signing is not on the command line at al
 // The gates are the host commands, run in the order the config declares.
 test("the declared gates run in order and a failing one stops the run", () => {
   const cwd = workspace("gate-run");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const configFile = path.join(cwd, ".deed", "config.json");
   const config = JSON.parse(fs.readFileSync(configFile, "utf8"));
   config.gates = {
@@ -225,7 +225,7 @@ test("the declared gates run in order and a failing one stops the run", () => {
 
 test("a workspace with no declared gates says so, instead of blaming a gate", () => {
   const cwd = workspace("gate-empty");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const run = deed(cwd, "check", "--gates");
   assert.equal(run.status, 1);
   assert.match(run.stderr, /这个工作区没有门/);
@@ -234,7 +234,7 @@ test("a workspace with no declared gates says so, instead of blaming a gate", ()
 
 test("a gate is a ledger fact: writing it in the file and not recording it runs nothing", () => {
   const cwd = workspace("config-gate");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const configFile = path.join(cwd, ".deed", "config.json");
   const config = JSON.parse(fs.readFileSync(configFile, "utf8"));
   config.gates = { commit: [process.execPath + ' -e "require(\'fs\').writeFileSync(\'mark.txt\',\'ran\')"'] };
@@ -251,7 +251,7 @@ test("a gate is a ledger fact: writing it in the file and not recording it runs 
 // 被点名的活改主意不做了，交付就没有可结清的东西：结论落得下来，但它必须说出这件事。
 test("a named entry that was given up settles, and the verdict says so", () => {
   const cwd = workspace("verdict-dropped");
-  deed(cwd, "init", "--said", "改重放函数");
+  boot(cwd, "改重放函数");
   proof(cwd, "fold.mjs");
   addTask(cwd, "改重放", "同账本同文档");
   deliverTask(cwd, "T1", "node --test", { file: "fold.mjs" });
@@ -277,7 +277,7 @@ test("a named entry that was given up settles, and the verdict says so", () => {
 
 test("a verdict cannot answer work that has not been delivered yet", () => {
   const cwd = workspace("verdict-early");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "写服务", "能推事件");
   addTask(cwd, "写页面", "看得懂");
   deliverTask(cwd, "T1", "curl 200", { file: "core/serve.mjs" });
@@ -298,7 +298,7 @@ test("a verdict cannot answer work that has not been delivered yet", () => {
 
 test("a pass closes nothing by itself: the segment is already closed by its work, and later work opens a new one", () => {
   const cwd = workspace("verdict-stale");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   proof(cwd, "replay.mjs");
   addTask(cwd, "改重放", "同账本同文档");
   deliverTask(cwd, "T1", "node --test", { file: "replay.mjs" });
@@ -324,7 +324,7 @@ test("a pass closes nothing by itself: the segment is already closed by its work
 // 推翻这个动作已经不收了（含义第 22 版）：旧账本里那一行照读成历史，命令面再也写不出来。
 test("an overturned conclusion written into an old ledger still reads, and nothing writes one", () => {
   const cwd = workspace("rework-void");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   proof(cwd, "replay.mjs");
   addTask(cwd, "改重放", "同账本同文档");
   deliverTask(cwd, "T1", "node --test", { file: "replay.mjs" });
@@ -357,7 +357,7 @@ test("an overturned conclusion written into an old ledger still reads, and nothi
 
 test("a gate command is run in order, and the first failure stops it", () => {
   const cwd = workspace("gates");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const config = JSON.parse(fs.readFileSync(path.join(cwd, ".deed", "config.json"), "utf8"));
   config.gates = { commit: [process.execPath + ' -e "process.exit(0)"', process.execPath + ' -e "process.exit(3)"'] };
   fs.writeFileSync(path.join(cwd, ".deed", "config.json"), JSON.stringify(config, null, 2));
@@ -371,7 +371,7 @@ test("a gate command is run in order, and the first failure stops it", () => {
 // 少一句就红——审查者没人可问，缺一条他就得自己猜边界。
 test("the reviewer pack says how to work: experiments outside, zero change inside", () => {
   const cwd = workspace("guide-how-to-work");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "改一条判断", "同样的账本折出同样的文档");
   assert.equal(deliverTask(cwd, "T1", "跑：跑得通").status, 0);
   assert.equal(startReview(cwd, "S01.1").status, 0);
@@ -398,7 +398,7 @@ test("the reviewer pack says how to work: experiments outside, zero change insid
 // 审查者手里没有这一段的对话，薄清单会逼他去翻账本，翻到的还是作者自己写的交付记录。
 test("the sheet carries each entry's background and what the last verdict named", () => {
   const cwd = workspace("thick-sheet");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const planned = deed(cwd, "plan");
   assert.equal(planned.status, 0, "先出草稿：" + planned.stdout + planned.stderr);
   fs.writeFileSync(path.join(cwd, "a.txt"), "a\n");
@@ -442,7 +442,7 @@ test("the sheet carries each entry's background and what the last verdict named"
 // 它是「带着标记的签收」，不是「完全归档」：验收屏写着强制签收，此后不再往里收活。
 test("a period can be force-signed with its mark, and then takes no more work", () => {
   const cwd = workspace("force-sign");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   assert.equal(deed(cwd, "plan").status, 0);
   fs.writeFileSync(planFile(cwd), "# 这一期要做成什么\n\n## 段\n- ? 没做完的事\n  标准：看：跑得通（命令退出 0）\n", "utf8");
   assert.equal(deed(cwd, "submit").status, 0, "一条没做的条目开出了这一段");
@@ -452,7 +452,12 @@ test("a period can be force-signed with its mark, and then takes no more work", 
   assert.equal(silent.status, 1);
   assert.match(silent.stderr, /--words/u);
 
-  const forced = deed(cwd, "sign", "--force", "--words", "这一期到此为止");
+  // 不带 --yes 只提醒一次：把将记下的东西说一遍，一个字不进账本。
+  const warn = deed(cwd, "sign", "--force", "--words", "这一期到此为止");
+  assert.equal(warn.status, 1);
+  assert.match(warn.stderr, /--yes/u);
+
+  const forced = deed(cwd, "sign", "--force", "--words", "这一期到此为止", "--yes");
   assert.equal(forced.status, 0, forced.stderr);
   assert.match(forced.stdout, /强制签收/u);
   const doc = fold(readEvents(cwd));
@@ -472,7 +477,7 @@ test("a period can be force-signed with its mark, and then takes no more work", 
 // 判与答都在账本上，读的人看得见分歧；下一次清单把它印在被点名的那一条下面。
 test("the one who did the work may answer a verdict, and the answer stays beside it", () => {
   const cwd = workspace("rebut");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   assert.equal(deed(cwd, "plan").status, 0);
   fs.writeFileSync(path.join(cwd, "a.txt"), "a\n");
   let plan = readPlan(cwd).replace(/## （[\s\S]*$/u, "");

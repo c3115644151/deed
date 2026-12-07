@@ -155,7 +155,7 @@ test("the next step names one actor and one action", () => {
   // 审查是可选工具：活都交了就先去签收，不再把「出清单」当成必经的下一步（§17.3）。
   assert.equal(nextAction(unreviewed, config).who, "user");
   assert.equal(nextAction(unreviewed, config).what, "签收");
-  assert.match(nextAction(unreviewed, config).command, /deed sign /);
+  assert.match(nextAction(unreviewed, config).command, /deed panel/);
   // 一段的期判过就走签收：期审整层撤掉了（D58），段的结论就是这一期的样子。
   const judged = fold([turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1"), pass(4)]);
   assert.equal(nextAction(judged, config).what, "签收", "一段的期判过就走签收");
@@ -167,7 +167,7 @@ test("the next step names one actor and one action", () => {
   ]);
   assert.equal(nextAction(big, config).what, "签收", "三段都关了：下一步还是签收，不是期审");
   assert.equal(nextAction(big, config).who, "user", "签收是人的那一手；agent 没有别的活要出");
-  assert.match(nextAction(big, config).command, /deed sign /u);
+  assert.match(nextAction(big, config).command, /deed panel/u);
 });
 
 // 守卫的语义要直接写下来：只删东西的交付指着它动过的那条路径，不算「什么也没指着」。
@@ -322,7 +322,7 @@ test("a segment with nothing delivered is not something to review", () => {
   assert.equal(reviewDue(all, config), null, "没人该被叫起来审这一段");
   // 三条全放弃也是着落：段自己关了，下一步是签收，不是再出一份没人答的卷子。
   assert.equal(settledSegment(all.sessions[0], segment), true, "活都有着落：段关了（旧行没重算 closedAt，今日读法看 settledSegment）");
-  assert.match(nextAction(all, config).command, /deed sign/, "下一步是签收，不该是起审查");
+  assert.match(nextAction(all, config).command, /deed panel/, "下一步是签收，不该是起审查");
 
   // 有交付的那一段照常要审：这一条防的是"把不审的规矩用宽了"。
   const delivered = fold([turn(1), add(2, "T1", ["src/a.mjs"]), done(3, "T1")]);

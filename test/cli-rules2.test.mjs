@@ -15,13 +15,13 @@ import {
   CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof,
   writeLines, planFile, writePlan, readPlan,
   setGoal, addTask, deliverTask, undoDelivery, dropTask,
-  startReview } from "./support/cli.mjs";
+  startReview , boot} from "./support/cli.mjs";
 
 test("a line this deed cannot read, written by the same version, is told apart by what it means", () => {
   // 真事：加了 task.undo 但没升版本号，正在跑的老进程（同一个 0.2.0）把它读成坏账，
   // 还建议整行挪去 rejected——照做就是丢掉一条真交付。行自己的含义版本能分清。
   const cwd = workspace("meaning-version");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const shipped = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "..", "package.json"), "utf8")).version;
   const at = new Date().toISOString();
   writeLines(cwd, [
@@ -77,24 +77,24 @@ test("a take-back's shape is checked where it is written", () => {
 
 test("a flag given twice is refused instead of quietly keeping the last one", () => {
   const cwd = workspace("repeat-flag");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const twice = deed(cwd, "say", "第一句", "--session", "S01", "--session", "S01");
   assert.equal(twice.status, 1, "同一个参数写两遍要问清楚，不能只留最后一条");
   assert.match(twice.stderr, /--session 只收一个值/u);
-  assert.equal(kinds(cwd).filter((one) => one === "turn").length, 1, "被拒的命令一条都不写");
+  assert.equal(kinds(cwd).filter((one) => one === "turn").length, 0, "被拒的命令一条都不写");
 });
 
 // 轮次是你和用户之间的一轮对话：我自己做了什么不进轮次——那不是讨论，是交付。
 
 test("a round belongs to the user, and an agent cannot open one", () => {
   const cwd = workspace("round-user-only");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const mine = deed(cwd, "say", "我改了三处", "--who", "agent");
   assert.equal(mine.status, 1);
   assert.match(mine.stderr, /不认 --who/u, "say 不收 --who：轮次只有人开口的那一轮");
-  assert.equal(kinds(cwd).filter((one) => one === "turn").length, 1, "被拒的那轮不记账");
+  assert.equal(kinds(cwd).filter((one) => one === "turn").length, 0, "被拒的那轮不记账");
   assert.equal(deed(cwd, "say", "再改一处").status, 0, "不写 --who 就是替用户记");
-  assert.match(deed(cwd, "state").stdout, /· 2 轮 ·/);
+  assert.match(deed(cwd, "state").stdout, /· 1 轮 ·/);
 });
 
 // 审查设置的一半是规模，而手工 --digest 常常指一份这次没动、但这条任务得担着的文件：
@@ -103,7 +103,7 @@ test("a round belongs to the user, and an agent cannot open one", () => {
 // 开关写错一个字：要认出来、说出写错的是哪个、猜最近的那个；一路静默吞掉是最坏的一种。
 test("a flag one letter off is refused, and the nearest name is guessed", () => {
   const cwd = workspace("spec-guess");
-  deed(cwd, "init", "--said", "起点");
+  boot(cwd, "起点");
   const behind = deed(cwd, "topic", "一件事", "--bodys", "I1", "x");
   assert.equal(behind.status, 1, behind.stdout);
   assert.match(behind.stderr, /不认 --bodys/u);
@@ -119,41 +119,47 @@ test("a flag one letter off is refused, and the nearest name is guessed", () => 
 // 签收那一刻把「这一期连目标句都没有」摆出来：不是拦，是让代价可见。
 test("signing says when a period has no goal to sign against", () => {
   const cwd = workspace("sign-no-decide");
-  deed(cwd, "init", "--said", "开始");
+  deed(cwd, "init");
+  deed(cwd, "open");
   addTask(cwd, "写文档", "读完能上手");
   deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" });
-  assert.equal(deed(cwd, "sign", "--said", "可以").status, 0);
-  const signed = deed(cwd, "sign", "--said", "再来一次");
+  assert.equal(signHere(cwd, "可以").status, 0);
+  const signed = signHere(cwd, "再来一次");
   assert.equal(signed.status, 1, "这一期已经结束了");
   // 先看签收那一刻说了什么：这一期还没有目标句，它要说出来。
   const again = workspace("sign-no-decide-2");
-  deed(again, "init", "--said", "开始");
+  deed(again, "init");
+  deed(again, "open");
   addTask(again, "写文档", "读完能上手");
   deliverTask(again, "T1", "写完了", { file: "docs/a.md" });
-  const out = deed(again, "sign", "--said", "可以");
+  const out = signHere(again, "可以");
   assert.equal(out.status, 0, out.stderr);
   assert.match(out.stdout, /这一期还没有目标句/, "空的尺子要点名");
 });
 
-// 人在对话里答的那一下也该留在账上：签收一条，落款是 via:"ask" + 那句原话。
-// 通道分得开，读账本的人才分得清「人按的」与「程序跑的」。判决那一行退场了（§17.3）。
-test("a signature a person gave in the chat carries the words they said", () => {
+// agent 代签是例外：当事人开口才走，且执行前先提醒一次——不给 --yes 一个字也不记。
+// 记下的那一条落 via:"cmd"、forced:true，读账本的人分得清「人按的」与「程序代签的」。
+test("the forced sign warns first, records the words, and is marked as forced", () => {
   const cwd = workspace("ask-channel");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "甲", "能跑");
   deliverTask(cwd, "T1", "跑：node --version", { file: "a.mjs" });
-  assert.equal(deed(cwd, "sign", "--said", "这一期就到这").status, 0);
+  const warned = deed(cwd, "sign", "--force", "--words", "这一期就到这");
+  assert.equal(warned.status, 1, "不带 --yes 只提醒");
+  assert.match(warned.stderr, /--yes/u);
+  assert.equal(readEvents(cwd).some((one) => one.k === "sign"), false, "提醒那一次不记账");
+  assert.equal(deed(cwd, "sign", "--force", "--words", "这一期就到这", "--yes").status, 0);
   const sign = readEvents(cwd).find((one) => one.k === "sign");
-  assert.equal(sign.via, "ask");
+  assert.equal(sign.via, "cmd");
   assert.equal(sign.words, "这一期就到这");
-  assert.equal(sign.forced ?? false, false);
+  assert.equal(sign.forced, true);
 });
 
 // 旧账本里封存是另一种结局（第 50 版及以前）：它可能没写理由（早先的 CLI 不校验）。
 // 这样的行照读；签收时那句「没经过审查」只印段号，不补一对空括号。
 test("a legacy sealed segment with no reason written says what it is, without empty brackets", () => {
   const cwd = workspace("seal-why-blank");
-  deed(cwd, "init", "--said", "把文档写完");
+  boot(cwd, "把文档写完");
   setGoal(cwd, "把文档写完");
   addTask(cwd, "写文档", "读完能上手");
   assert.equal(deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" }).status, 0);
@@ -169,7 +175,7 @@ test("a legacy sealed segment with no reason written says what it is, without em
 // 项目区是整批替换的：写一个盘上没有的目录，等于把一条边界声明成空话——要在写的这一刻就拒。
 test("a declared area that is not on disk is refused instead of silently kept", () => {
   const cwd = workspace("project-area-typo");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   fs.mkdirSync(path.join(cwd, "core"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "core", "x.mjs"), "export const x = 1;\n", "utf8");
   const bad = deed(cwd, "project", "--shape", "software", "--area", "core|source");

@@ -5,8 +5,8 @@
 export const signClear = (seat) => ({
   who: "user",
   what: "签收",
-  text: `${seat.session.id} 的各段都关了、每条都有着落：问你一句，答了把原话记下；也可以自己去面板上按`,
-  command: `deed sign --said "人说的那句话"`,
+  text: `${seat.session.id} 的各段都关了、每条都有着落：由人打开面板，在验收屏按下「签收这一期」`,
+  command: `deed panel`,
 });
 
 
@@ -14,7 +14,7 @@ export const signBlocked = (seat) => ({
   who: "user",
   what: "签收",
   text: seat.blockers.join("；"),
-  command: `deed sign --said "人说的那句话"`,
+  command: `deed panel`,
 });
 
 

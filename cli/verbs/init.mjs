@@ -1,19 +1,24 @@
 import path from "node:path";
-import { currentSession } from "../../core/policy/session.mjs";
-import { nextSessionId } from "../../core/facts/session.mjs";
-import { ensureSessionDirs } from "../../lib/session-dir.mjs";
 import { nextAction } from "../../core/policy/step.mjs";
 import { configDrift } from "../../core/policy/review/drift.mjs";
 import { DEFAULT_CONFIG, ensureDirs, readConfigFile, writeConfig } from "../../lib/store.mjs";
 import { configOf } from "../init/config.mjs";
 import { BLOCK as AGENTS_BLOCK } from "../../lib/words.mjs";
-import { memoReminder } from "../../lib/memo.mjs";
 import { ROOT, parse, load, transact, fail, optionalBlock } from "../session.mjs";
 import { neighborLines } from "../init/neighbors.mjs";
 import { ensureGit } from "../init/git.mjs";
 
+// deed 自己需要的运行环境，在接上这个工作区时一次问清：node 版本、git、git 身份。
+// 三样都是硬前提——少一样，后面记下的范围都是假的——所以在这里停住，而不是等第一次交付。
+const nodeMajor = Number(process.versions.node.split(".")[0]);
+const checkNode = () => {
+    if (nodeMajor >= 22) return;
+    fail("deed 要 node 22 以上，这台是 v" + process.versions.node + "：先升级 node 再来");
+};
+
 export default function init(argv) {
-    const { flags, words } = parse(argv, "init");
+    const { flags } = parse(argv, "init");
+    checkNode();
     // Printing the block is the only way deed helps a workspace describe it
     // without writing into files it does not own; it must therefore work before
     // init has touched anything, and must not touch anything itself.
@@ -62,23 +67,11 @@ export default function init(argv) {
     // 执行层从「能不能拍出检查点」开始：没有仓库就没有范围（§17.1）。
     if (repo.note) console.log("  " + repo.note);
     console.log("deed: 建好 " + path.relative(ROOT, p.dir) + "/（账本、审查清单、配置）");
+    // 环境只在这里报一次：接上之后每条命令都假定它成立。
+    if (repo.env) console.log("  环境 · node " + repo.env.node + "（≥22）· git " + repo.env.git + " · 身份 " + repo.env.ident);
 
-    const said = flags.said ?? words.join(" ");
-    // 第一份档案：有人在开场说了一句，才开出来（编号由账本给），再记第一轮。
-    // 没说就不开——一个空工作区不该凭空多出一份档案，deed open 随时能开。
-    if (said) {
-      let first = currentSession(before);
-      if (!first) {
-        const opened = transact(flags, (doc0) => ({ k: "session.open", s: null, id: nextSessionId(doc0) }), undefined, true);
-        first = currentSession(opened.doc);
-        ensureSessionDirs(ROOT, first);
-      }
-      transact(flags, () => ({ k: "turn", s: first.id, who: flags.who ?? "user", said }));
-      console.log("  记下第一轮，档案 " + first.id + " 已经开出来 · " + path.relative(ROOT, ensureSessionDirs(ROOT, first)).split(path.sep).join("/"));
-      // 开档案那一刻提一次备忘（D69）：这是唯一提它的地方。
-      const line = memoReminder(ROOT);
-      if (line) console.log("  " + line);
-    }
+    // init 只接钩子，不开档案：档案是 deed open 的事，轮次由系统的钩子记，
+    // 一条命令替任何人「补一句原文」都是在替系统记它记不到的东西。
     const after = load().doc;
     const step = nextAction(after, after.config);
     console.log("  下一步 · " + step.who + " · " + step.what + "：" + step.text);

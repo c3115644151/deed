@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { workspace } from "./support/lib.mjs";
-import { deed, addTask, deliverTask, startReview, answer, writeLines, globalDir } from "./support/cli.mjs";
+import { deed, addTask, deliverTask, startReview, answer, writeLines, globalDir , boot} from "./support/cli.mjs";
 import { newVerdicts, pollVerdicts, wakeMessage } from "../adapters/dsh/verdicts.mjs";
 import { readSince } from "../lib/store.mjs";
 
@@ -19,7 +19,7 @@ const verdict = (root, extra = []) =>
 
 test("a verdict on the ledger is what wakes the author, once", async () => {
   const cwd = workspace("adapter-verdicts");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "做一", "跑得通");
   deliverTask(cwd, "T1", "跑：跑得通", { file: "a.md" });
   assert.equal(startReview(cwd, "S01.1").status, 0, "先把清单交出去");
@@ -48,7 +48,7 @@ test("a verdict on the ledger is what wakes the author, once", async () => {
 // 长回合里那条队列一个字都送不到他手上（这一轮就是这么被卡住的）。
 test("while the author is running, the verdict goes into the next step", async () => {
   const cwd = workspace("adapter-verdicts-busy");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "做一", "跑得通");
   deliverTask(cwd, "T1", "跑：跑得通", { file: "a.md" });
   assert.equal(startReview(cwd, "S01.1").status, 0);
@@ -77,7 +77,7 @@ test("several rows landing together become one turn, and the message says what h
 // 叫醒认的是"事情有了结果"：结论、推翻（旧行）、签收（policy/phrase/outcome 的 WAKES）。
 test("a retired verdict.pass row is read but does not wake the author", () => {
   const cwd = workspace("adapter-verdicts-retired");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   writeLines(cwd, [{ v: 50, at: new Date().toISOString(), k: "verdict.pass", s: "S01", segment: "S01.1", by: "user" }]);
   assert.deepEqual(newVerdicts(cwd, null), [], "判决不再是叫醒的事");
   writeLines(cwd, [{ v: 50, at: new Date().toISOString(), k: "review.log", s: "S01", segment: "S01.1", by: "qa", verdict: "pass", brief: "b.md", findings: [], results: [] }]);
@@ -118,7 +118,7 @@ test("the wake message carries the verdict in full, not just the names", () => {
 // 就会变成"出清单 → 叫作者 → 作者动手 → 又出清单"的轮子。
 test("a sheet going out does not wake the author; a verdict does", async () => {
   const cwd = workspace("adapter-verdicts-brief");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "做一", "跑得通");
   deliverTask(cwd, "T1", "跑：跑得通", { file: "a.md" });
 
@@ -143,7 +143,7 @@ test("a sheet going out does not wake the author; a verdict does", async () => {
 // 以前第一次轮询只记水线，把这一条也一起吞了——屏幕上什么都没发生，人以为链断了。
 test("a verdict written while the watcher is starting is news, not history", async () => {
   const cwd = workspace("adapter-verdicts-restart");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "做一", "跑得通");
   deliverTask(cwd, "T1", "跑：跑得通", { file: "a.md" });
   assert.equal(startReview(cwd, "S01.1").status, 0);
@@ -162,7 +162,7 @@ test("a verdict written while the watcher is starting is news, not history", asy
 // 排队会滞后：这条消息可能十几分钟后才送到，那时账本早走远了。每条都带账本时间。
 test("every wake line says when it happened in the ledger", async () => {
   const cwd = workspace("adapter-verdicts-stamp");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "做一", "跑得通");
   deliverTask(cwd, "T1", "跑：跑得通", { file: "a.md" });
   const said = [];
@@ -180,7 +180,7 @@ test("every wake line says when it happened in the ledger", async () => {
 // 正在跑的时候连落两条结论：只排一条。排三条旧事，下一轮开头读到的全是已经走过的东西。
 test("a sheet going out does not speak to the author; a verdict does", async () => {
   const cwd = workspace("adapter-verdicts-queue");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "做一", "跑得通");
   deliverTask(cwd, "T1", "跑：跑得通", { file: "a.md" });
   const spoke = [];
@@ -205,7 +205,7 @@ test("a sheet going out does not speak to the author; a verdict does", async () 
 // 叫醒只用它的结果。一行读不动不叫停这条线——那句话属于 deed check --ledger。
 test("the tail read skips a broken line and counts it instead of throwing", () => {
   const cwd = workspace("read-since");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const dir = globalDir(cwd);
   const good = { v: 1, at: "2026-11-29T00:00:00.000Z", k: "turn", s: "S01", who: "user", said: "第一句" };
   const later = { v: 1, at: "2026-11-29T01:00:00.000Z", k: "turn", s: "S01", who: "user", said: "第二句" };

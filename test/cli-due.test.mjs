@@ -6,7 +6,7 @@ import { launchSync } from "../lib/proc.mjs";
 import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
 import { fold } from "../core/fold.mjs";
-import { CLI, OFF, deed, addTask, deliverTask, setGoal, proof, briefs, startReview, answer } from "./support/cli.mjs";
+import { CLI, OFF, deed, addTask, deliverTask, setGoal, proof, briefs, startReview, answer , boot} from "./support/cli.mjs";
 
 
 const due = (cwd, ...args) => {
@@ -20,7 +20,7 @@ const due = (cwd, ...args) => {
 // 原文可以由宿主交来：话仍是人说的，通道写着它怎么到的；同一个消息号只记一次。
 test("a host can hand the raw turn in, and the same message is recorded once", () => {
   const cwd = workspace("say-from");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const first = deed(cwd, "say", "--from", "dsh:session-abc:m-1", "这一轮原话");
   assert.equal(first.status, 0, first.stderr);
   const row = readEvents(cwd).filter((one) => one.k === "turn").at(-1);
@@ -35,7 +35,7 @@ test("a host can hand the raw turn in, and the same message is recorded once", (
 // 没有位置参数时读 stdin：引号、换行走 argv 会被拆坏。
 test("a piped turn keeps its own quotes and line breaks", () => {
   const cwd = workspace("say-stdin");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const run = launchSync(process.execPath, [CLI, "say", "--from", "dsh:piped:m-9"], {
     cwd, encoding: "utf8", env: OFF, input: '第一行 "引号"\n第二行\n',
   });
@@ -43,14 +43,14 @@ test("a piped turn keeps its own quotes and line breaks", () => {
   const row = readEvents(cwd).filter((one) => one.k === "turn").at(-1);
   assert.equal(row.said, '第一行 "引号"\n第二行', "引号与换行一个字没少");
   assert.equal(row.mid, "m-9", "钩子交来的那一轮带着它自己的消息号");
-  assert.match(deed(cwd, "state").stdout, /2 轮/, "这一轮记进了会话");
+  assert.match(deed(cwd, "state").stdout, /1 轮/, "这一轮记进了会话（开档不记轮次）");
 });
 
 
 // 「现在该谁审」：只读，回答清单在哪、交给哪个名字；清单在手上时报的是落结论那一步。
 test("the due query says what needs a reviewer, and never asks the person", () => {
   const cwd = workspace("review-due");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   fs.mkdirSync(path.join(cwd, "core"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "core", "a.mjs"), "x\n");
   setGoal(cwd, "把这一件事做成");
@@ -86,7 +86,7 @@ test("the due query says what needs a reviewer, and never asks the person", () =
 // 审查没有门了：due 只说「这一段有可判的东西」，出不出清单由 agent 自己定。
 test("a segment with something to judge is reported, and nobody is forced to review it", () => {
   const cwd = workspace("review-due-exempt");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   setGoal(cwd, "把文档写完");
   addTask(cwd, "写文档", "读完能上手");
   deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" });
@@ -99,7 +99,7 @@ test("a segment with something to judge is reported, and nobody is forced to rev
 // 原文的另一半：我说的话也进账本。它不数轮次、不开会话，同一个消息号只记一次。
 test("my own side of the conversation is raw text too, and it never counts as a round", () => {
   const cwd = workspace("reply-from");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const run = launchSync(process.execPath, [CLI, "reply", "--from", "dsh:session-abc:a-1"], {
     cwd, encoding: "utf8", env: OFF, input: '我这边的一句话，带 "引号"\n与换行\n',
   });
@@ -107,19 +107,19 @@ test("my own side of the conversation is raw text too, and it never counts as a 
   const row = readEvents(cwd).filter((one) => one.k === "reply").at(-1);
   assert.deepEqual([row.via, row.origin, row.mid], ["hook", "dsh", "a-1"], "通道写着它怎么到的");
   assert.equal(row.text, '我这边的一句话，带 "引号"\n与换行', "一个字节没少");
-  assert.equal(readEvents(cwd).filter((one) => one.k === "turn").length, 1, "回复不记成轮次");
+  assert.equal(readEvents(cwd).filter((one) => one.k === "turn").length, 0, "回复不记成轮次");
   const again = launchSync(process.execPath, [CLI, "reply", "--from", "dsh:session-abc:a-1"], {
     cwd, encoding: "utf8", env: OFF, input: "同一句",
   });
   assert.match(again.stdout, /已经记过/, "同一个消息号不再记第二遍");
-  assert.match(deed(cwd, "state").stdout, /1 轮/, "状态里的轮次只有人开口那一轮");
+  assert.match(deed(cwd, "state").stdout, /0 轮/, "开档与回复都不记轮次");
 });
 
 
 // 一句空的回复不是话：不许落成一条什么都没有的行。
 test("an empty reply is refused instead of becoming a blank fact", () => {
   const cwd = workspace("reply-empty");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const run = launchSync(process.execPath, [CLI, "reply", "--from", "dsh:s:m"], { cwd, encoding: "utf8", env: OFF, input: "   \n" });
   assert.equal(run.status, 1, "空的那一句要被拒");
   assert.match(run.stdout + run.stderr, /说了什么要写下来/, "拒绝的话要说清怎么写");

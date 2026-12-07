@@ -20,10 +20,19 @@ export const hasOwnGit = (root) => {
 
 // 返回 { ok, note }：ok 为 false 时 init 要停住——那不是「降级使用」，
 // 是这个目录还没达到能记账的要求（拍不出检查点，落下的每一条范围都是假的）。
+// 环境三样：node（跑 deed 的这个）、git（量范围的这个）、身份（拍检查点时签名的那个人）。
+// init 把它们报一行，之后不再问。
+const envOf = (root, version) => {
+  const ident = git(root, ["var", "GIT_COMMITTER_IDENT"]);
+  const who = ident.status === 0 ? ident.stdout.trim().replace(/\s+\d+\s+[+-]\d{4}$/u, "") : "（没有）";
+  return { node: process.versions.node, git: (version || "").trim().replace(/^git version\s+/u, ""), ident: who };
+};
+
 export const ensureGit = (root) => {
   // git 是硬前提，不是「有更好」：检查点就是一个 commit 对象（lib/checkpoint.mjs），
   // 没有 git 就没有范围。这一步只**问**，没有 git 就停在这里说清，不做别的。
   const probe = git(root, ["--version"]);
+  const version = probe.status === 0 ? probe.stdout.trim() : "";
   if (probe.error?.code === "ENOENT" || probe.status === null)
     return {
       ok: false,
@@ -56,7 +65,7 @@ export const ensureGit = (root) => {
         "配好再来（比如 git config --global user.name/user.email）。git 说的是：" +
         ((ident.stderr || "").trim().split(/\r?\n/u)[0] || "（没有输出）"),
     };
-  return { ok: true, note };
+  return { ok: true, note, env: envOf(root, version) };
 };
 
 // 已经记过账的工作区，每一条命令都先问一次仓库还在不在：检查点拍不出来，

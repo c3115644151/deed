@@ -7,7 +7,7 @@ import path from "node:path";
 import { workspace } from "./support/lib.mjs";
 import { record, recordMany } from "../lib/record.mjs";
 import { readEvents } from "../lib/store.mjs";
-import { deed, addTask, deliverTask, startReview, globalDir } from "./support/cli.mjs";
+import { deed, addTask, deliverTask, startReview, globalDir , boot} from "./support/cli.mjs";
 
 const bare = (name) => {
   const cwd = workspace(name);
@@ -38,7 +38,7 @@ test("a ledger that was never bound refuses both entries", () => {
 // 这条原来只写在 cli/submit/finish.mjs 里——手写一行、或别的通道，绕得过去。
 test("two deliveries in one batch are refused at the door, not only in the command", () => {
   const cwd = workspace("record-two-dones");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "一", "a");
   addTask(cwd, "二", "b");
   const before = readEvents(cwd).length;

@@ -11,12 +11,12 @@ import { EVENT_VERSION, validateEvent } from "../core/events/index.mjs";
 import { panelRecord, buildNow, watchedFiles } from "../lib/panel.mjs";
 import { applyGate } from "../board/gates.mjs";
 import { gatesOf } from "../core/policy/gates.mjs";
-import { CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof, writeLines, planFile, writePlan, readPlan, freshPlan, addTask, deliverTask, undoDelivery, dropTask, startReview, answer, writeEntry, acceptDir } from "./support/cli.mjs";
+import { CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof, writeLines, planFile, writePlan, readPlan, freshPlan, addTask, deliverTask, undoDelivery, dropTask, startReview, answer, writeEntry, acceptDir , boot} from "./support/cli.mjs";
 
 
 test("an entry needs a standard of done, and the plan says so instead of recording it", () => {
   const cwd = workspace("task");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   writePlan(cwd, ["# 这一期要做成什么", "写一句话。", "", "- ? 只有标题"].join("\n"));
   const run = deed(cwd, "submit");
   assert.equal(run.status, 1, "没有标准就没有做完的样子");
@@ -28,7 +28,7 @@ test("an entry needs a standard of done, and the plan says so instead of recordi
 
 test("a fail sends the named work back, so a pass cannot land until it is delivered again", () => {
   const cwd = workspace("verdict-order");
-  deed(cwd, "init", "--said", "改重放函数");
+  boot(cwd, "改重放函数");
   addTask(cwd, "改重放", "同账本同文档", "--files", "core/fold.mjs");
   deliverTask(cwd, "T1", "node --test");
   startReview(cwd, "S01.1");
@@ -59,7 +59,7 @@ test("a fail sends the named work back, so a pass cannot land until it is delive
 
 test("a fail names every task it sends back", () => {
   const cwd = workspace("rework-many");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "一", "c", "--files", "core/a.mjs");
   addTask(cwd, "二", "c", "--files", "core/b.mjs");
   deliverTask(cwd, "T1", "写完了");
@@ -84,7 +84,7 @@ test("a fail names every task it sends back", () => {
 
 test("a delivery that said the wrong thing is taken back, not rewritten", () => {
   const cwd = workspace("undo");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const said = addTask(cwd, "先说一句要做的事", "做完了", "--files", "proof.txt");
   assert.equal(said.status, 0);
   const pinned = proof(cwd);
@@ -122,7 +122,7 @@ test("a delivery that said the wrong thing is taken back, not rewritten", () => 
 // 少了这一条，删掉一份文件就再也没法在清单里交这一条。
 test("a delivery that only removes a file still points at the change it made", () => {
   const cwd = workspace("delete-only");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   fs.writeFileSync(path.join(cwd, "gone.md"), "x");
   addTask(cwd, "先把文件建出来", "它在", "--files", "gone.md");
   assert.equal(deliverTask(cwd, "T1", "建了 gone.md").status, 0);
@@ -147,7 +147,7 @@ test("a delivery that only removes a file still points at the change it made", (
 // 两条入口落的是同一个事实，只有一条写了就等于事实写在半路上。
 test("taking a delivery back from the plan records the bytes too", () => {
   const cwd = workspace("undo-plan");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const pinned = proof(cwd);
   addTask(cwd, "先说一句要做的事", "做完了");
   assert.equal(deliverTask(cwd, "T1", "说要被撤回的那条", { file: pinned }).status, 0);
@@ -165,7 +165,7 @@ test("taking a delivery back from the plan records the bytes too", () => {
 
 test("taking back a delivery that never landed is refused, and nothing is written", () => {
   const cwd = workspace("undo-empty");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "一条还没交的任务", "做完了");
   const run = undoDelivery(cwd, "T1", "手滑");
   assert.equal(run.status, 1);
@@ -191,7 +191,7 @@ test("taking back a delivery that never landed is refused, and nothing is writte
 // 跳过与不通过都还要一句为什么；通过不要求。
 test("a failing conclusion that names nobody is refused, and nothing lands", () => {
   const cwd = workspace("fail-names");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "交一条", "交了", "--files", "proof.txt");
   deliverTask(cwd, "T1", "交了");
   startReview(cwd, "S01.1");
@@ -203,7 +203,7 @@ test("a failing conclusion that names nobody is refused, and nothing lands", () 
 
   // 点名了却不写为什么：接着补的人不知道补什么。另起一个工作区，拿一份没被改过的结论文件。
   const again = workspace("fail-no-why");
-  deed(again, "init", "--said", "开始");
+  boot(again, "开始");
   addTask(again, "交一条", "交了", "--files", "proof.txt");
   deliverTask(again, "T1", "交了");
   startReview(again, "S01.1");
@@ -221,7 +221,7 @@ test("a failing conclusion that names nobody is refused, and nothing lands", () 
 
 test("a plan lands as one batch: a ? takes a number, a tick is a delivery", () => {
   const cwd = workspace("plan-batch");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   deed(cwd, "say", "把清单做成一个文件");
   assert.equal(deed(cwd, "plan").status, 0);
   assert.match(readPlan(cwd), /# 这一期要做成什么/);
@@ -278,7 +278,7 @@ test("a plan lands as one batch: a ? takes a number, a tick is a delivery", () =
 // 不签收，也不再往里加活，理由留在账本上。它与人按不按无关，命令面就该走。
 test("a period can be put down instead of signed", () => {
   const cwd = workspace("shelve");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "做一条", "在做");
   const bare = deed(cwd, "sign", "--shelve");
   assert.equal(bare.status, 1, "不写理由不放行");
@@ -313,7 +313,7 @@ test("a period can be put down instead of signed", () => {
 // 但执行只发生在当前段——要做段外的活，先把那条任务挪进本段（D10）。
 test("a segment can be opened ahead, and only the taking one takes deliveries", () => {
   const cwd = workspace("preplan");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   fs.writeFileSync(path.join(cwd, "a.txt"), "a\n");
   fs.writeFileSync(path.join(cwd, "b.txt"), "b\n");
   writePlan(cwd, [
@@ -341,7 +341,7 @@ test("a segment can be opened ahead, and only the taking one takes deliveries", 
 test("a criterion has to say what to run or what to look at", () => {
   const of = (criteria, fresh) => {
     const cwd = workspace("criterion-" + fresh);
-    deed(cwd, "init", "--said", "开始");
+    boot(cwd, "开始");
     writePlan(cwd, ["# 这一期要做成什么", "写一条。", "", "- ? 一条", "  标准：" + criteria].join("\n"));
     return deed(cwd, "submit");
   };
@@ -369,7 +369,7 @@ test("a criterion has to say what to run or what to look at", () => {
 
 test("an entry carries a line of background a stranger can read", () => {
   const cwd = workspace("background");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   writePlan(cwd, [
     "# 这一期要做成什么", "做完这一条。", "",
     "- ? 加一行背景", "  背景：没人读过前面几轮，靠这一句才敢动手", "  标准：看：清单上印出这一条的号 T1",
@@ -389,7 +389,7 @@ test("an entry carries a line of background a stranger can read", () => {
 
 test("adding an entry does not swallow the paths waiting to be delivered", () => {
   const cwd = workspace("plan-baseline");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   deed(cwd, "say", "写一份说明");
   fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "docs", "a.md"), "a", "utf8");
@@ -410,7 +410,7 @@ test("adding an entry does not swallow the paths waiting to be delivered", () =>
 // T140：完成一条不该让后面每条都落一条先后——先后只在相对次序真变了时才写。
 test("the row order is the plan file's business: no entry ever carries a position", () => {
   const cwd = workspace("order-gone");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   for (const name of ["一", "二", "三"]) addTask(cwd, "做" + name, "跑得通");
   const orders = () => fold(readEvents(cwd)).sessions[0].tasks.map((one) => one.order);
   assert.deepEqual(orders(), [null, null, null], "新条目不再领号：位置由清单的行序回答");
@@ -437,7 +437,7 @@ test("the row order is the plan file's business: no entry ever carries a positio
 // 清单里四组（在做 / 等着 / 交过 / 不做了）之间空一行：挨着写就分不出哪几条是交过的。
 test("the plan puts a blank line between the groups", () => {
   const cwd = workspace("plan-groups");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "第一条", "跑得通");
   addTask(cwd, "第二条", "跑得通");
   addTask(cwd, "第三条", "跑得通");
@@ -452,7 +452,7 @@ test("the plan puts a blank line between the groups", () => {
 // 「新建一个叫 release 的议题」：那两个词是开关，不是标题。
 test("a bare release or establish is a switch, not a topic title", () => {
   const cwd = workspace("topics-are-panel-only");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   for (const one of ["release", "establish"]) {
     const run = deed(cwd, "topic", one, "I1", "--body", "正文");
     assert.notEqual(run.status, 0, one + " 不是标题");

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { draft, parse } from "../cli/plan.mjs";
 import { fold } from "../core/fold.mjs";
 import { workspace } from "./support/lib.mjs";
-import { deed, addTask, deliverTask, planFile } from "./support/cli.mjs";
+import { deed, addTask, deliverTask, planFile , boot} from "./support/cli.mjs";
 import { append, readEvents } from "../lib/store.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -192,7 +192,7 @@ test("the two shapes the draft no longer prints are still read", () => {
 // 排好的下一段还没轮到：清单里那一节要说清现在收活的是谁，人别把活往那里放。
 test("a queued segment in the draft says who is taking work now", () => {
   const cwd = workspace("plan-queued-line");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "写文档", "读完能上手");
   // 这一段还开着，下一条活本该仍落它：清单却把 S01.2 排在后面。
   append(cwd, { k: "segment.plan", segment: "S01.2", at: new Date().toISOString(), v: 36 });
@@ -210,7 +210,7 @@ test("a queued segment in the draft says who is taking work now", () => {
 // 账本里没有任何一条事件能把它关掉，最后挡住期审与签收。
 test("a pre-arranged segment with no items is still shown, and takes the next one", () => {
   const cwd = workspace("plan-empty-segment");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "写文档", "读完能上手");
   deliverTask(cwd, "T1", "写了：读完能上手", { file: "docs/a.md" });
   // 交付之后活都有着落，S01.1 自己关了；清单排下一段：账本上有一条 segment.plan，但这一段还没有条目。
@@ -244,7 +244,8 @@ test("a pre-arranged segment with no items is still shown, and takes the next on
 // 同一句再写一遍不记账（改写留痕是为了看轨迹，不是为了看重复）。
 test("a session's goal has one fact and two doors", () => {
   const cwd = workspace("goal-doors");
-  deed(cwd, "init", "--said", "开始");
+  deed(cwd, "init");
+  deed(cwd, "open");
   const file = planFile(cwd);
   fs.writeFileSync(file, "# 这一期要做成什么\n把清单写成一句话\n\n- [?] T1 写第一条\n  标准：看：写成了（第 1 行）\n", "utf8");
   assert.equal(deed(cwd, "submit").status, 0);

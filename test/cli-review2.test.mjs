@@ -16,12 +16,12 @@ import {
   freshPlan,
 
   addTask, deliverTask, undoDelivery, dropTask, writeLines, planFile, writePlan, readPlan,
-  setGoal, startReview, answer, answerPath, moreSegments, acceptDir } from "./support/cli.mjs";
+  setGoal, startReview, answer, answerPath, moreSegments, acceptDir , boot} from "./support/cli.mjs";
 
 // 名字由通道决定：命令写的行是 agent 做的，命令行上没有名字可填；写下的名字不靠谁自报。
 test("a verdict is written by the channel, and no name goes on the command line", () => {
   const cwd = workspace("name-not-a-flag");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "改重放", "总账能重放");
   deliverTask(cwd, "T1", "跑了 16 条", { file: "core/fold.mjs" });
   assert.equal(startReview(cwd, "S01.1").status, 0, "先把清单交出去");
@@ -37,7 +37,7 @@ test("a verdict is written by the channel, and no name goes on the command line"
 // 3) a fail verdict asks for a rework, not for a pass
 test("a failed review hands the named work back, and nobody is asked to sign off on it", () => {
   const cwd = workspace("fail-next");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "先交一条", "交了就成");
   const pinned = proof(cwd);
   deliverTask(cwd, "T1", "交了", { file: "proof.txt" });
@@ -58,7 +58,7 @@ test("a failed review hands the named work back, and nobody is asked to sign off
 // 4) a task added after the brief is handed out opens the next segment; the brief stays answerable
 test("new work lands in the next segment, and a brief only ages when its own segment moves", () => {
   const cwd = workspace("brief-task-drift");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "第一条", "做到");
   const pinned = proof(cwd);
   deliverTask(cwd, "T1", "做了", { file: "proof.txt" });
@@ -96,7 +96,7 @@ test("new work lands in the next segment, and a brief only ages when its own seg
 // 结论按条落下：pass 要这一段每条都判过；判过又没变的条目，下一份清单不再要人重判。
 test("a verdict is per item, and the next brief stops asking for ones already judged", () => {
   const cwd = workspace("per-item");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   // 两条都写进清单再交付：一条交完这一段就自己关了，事后再加会落到下一段。
   addTask(cwd, "甲", "能跑");
   addTask(cwd, "乙", "能跑");
@@ -157,7 +157,7 @@ test("a verdict is per item, and the next brief stops asking for ones already ju
 // 清单在等结论时不挡任何动作：交付、撤回照收——审查是回头的工具，不是门。
 test("a brief waiting for a verdict blocks nothing, and the withdrawal is still recorded", () => {
   const cwd = workspace("brief-blocks-nothing");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "甲", "能跑");
   deliverTask(cwd, "T1", "node --test 1/1", { file: "a.mjs" });
   assert.equal(startReview(cwd, "S01.1").status, 0);
@@ -182,7 +182,7 @@ test("a brief waiting for a verdict blocks nothing, and the withdrawal is still 
 
 test("a brief handed out before the ledger moved is replaced, not answered", () => {
   const cwd = workspace("brief-moved");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "先说一句要做的事", "做完了");
   const pinned = proof(cwd);
   deliverTask(cwd, "T1", "第一次交付", { file: "proof.txt" });
@@ -211,7 +211,7 @@ test("a brief handed out before the ledger moved is replaced, not answered", () 
 test("a review may carry more than one finding, and all of them land", () => {
   const cwd = workspace("many-findings");
   const pin = proof(cwd);
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "改文件", "改完");
   deliverTask(cwd, "T1", "改完", { file: "core/a.mjs" });
   startReview(cwd, "S01.1");
@@ -228,7 +228,7 @@ test("a review may carry more than one finding, and all of them land", () => {
 
 test("a pass names the segment it settled, and the next step is the signature", () => {
   const cwd = workspace("skip-seal");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "交一条", "交了");
   deliverTask(cwd, "T1", "交了", { file: "proof.txt" });
   startReview(cwd, "S01.1");
@@ -250,7 +250,7 @@ test("a pass names the segment it settled, and the next step is the signature", 
 // 跳过是一种结论，不是一种判断：它不改任何任务状态、不算在案 pass，理由要写下来。
 test("a skipped review leaves every task where it was, and must say why", () => {
   const cwd = workspace("skip-verdict");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "改文档", "读得懂");
   deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" });
   startReview(cwd, "S01.1");
@@ -274,7 +274,7 @@ test("a skipped review leaves every task where it was, and must say why", () => 
 // 交付记的是「动过哪些路径」，不称字节：审查不判字节（文件一直在变，判它只会把做对的事判死）。
 test("a delivery records the paths it moved", () => {
   const cwd = workspace("weigh");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "docs", "a.md"), "a");
   fs.writeFileSync(path.join(cwd, "proof.txt"), "proof");
@@ -290,7 +290,7 @@ test("a delivery records the paths it moved", () => {
 // 段由活自己关、审查是可选的：两段都没人审过，签收照样成立，也没有哪一段被记成「审查过」。
 test("a period whose segments were never reviewed signs without anything else", () => {
   const cwd = workspace("all-exempt-sign");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   deed(cwd, "say", "改两份文档");
   fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "docs", "a.md"), "a", "utf8");
@@ -316,7 +316,7 @@ test("a fresh workspace declares no review paths of its own", () => {
   // 审查路径这一格已经撤掉（§17.4）：新工作区的配置里不再有它，
   // 也就没有「默认必审 / 默认免审」这种 preset——审查是可选的，由每一段自己看。
   const cwd = workspace("default-gate");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const config = JSON.parse(fs.readFileSync(path.join(cwd, ".deed", "config.json"), "utf8"));
   assert.equal(config.review, undefined, "配置里不再有审查路径这一格");
   assert.deepEqual(Object.keys(config).sort(), ["board", "gates"], "剩下的只有门与端口");
@@ -324,7 +324,7 @@ test("a fresh workspace declares no review paths of its own", () => {
 
 test("the second and third brief of one segment say how many there have been", () => {
   const cwd = workspace("brief-nth");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   proof(cwd, "a.mjs");
   addTask(cwd, "甲", "能跑");
   deliverTask(cwd, "T1", "node --test 1/1", { file: "a.mjs" });
@@ -350,7 +350,7 @@ test("the second and third brief of one segment say how many there have been", (
 // 期审整层撤掉了（D58）：签收只问「各段关了没有、每条有没有下落」。
 test("a handed-out brief waits for its verdict, and the signature does not wait for a period review", () => {
   const cwd = workspace("review-order");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   fs.mkdirSync(path.join(cwd, "core"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "core", "a.mjs"), "x\n");
   addTask(cwd, "写一处实现", "文件在");
@@ -374,7 +374,7 @@ test("a handed-out brief waits for its verdict, and the signature does not wait 
 
 test("a delivery with no command behind it says so in the brief", () => {
   const cwd = workspace("run-saying");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   fs.writeFileSync(path.join(cwd, "note.md"), "one\n");
   addTask(cwd, "改一句话", "改好了");
   deed(cwd, "plan");
@@ -401,7 +401,7 @@ test("a delivery with no command behind it says so in the brief", () => {
 // 签收的人在对话里答过才走 `--said`，那条路在 cli-rules2 单独验。
 test("a human gate on the command line writes nothing", () => {
   const cwd = workspace("gates-closed");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const before = readEvents(cwd).length;
   const sign = deed(cwd, "sign", "--words", "可以");
   assert.equal(sign.status, 1);
@@ -421,7 +421,7 @@ test("a human gate on the command line writes nothing", () => {
 // 不再展开标准与交付——重判一遍等于把别人的工作重做。
 test("a second brief only expands what has to be judged again", () => {
   const cwd = workspace("brief-second");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "第一条", "跑得通");
   addTask(cwd, "第二条", "跑得通");
   assert.equal(deliverTask(cwd, "T1", "跑：跑得通").status, 0);
@@ -458,7 +458,7 @@ test("a second brief only expands what has to be judged again", () => {
 // 就成了自己套自己；角色包里也明说不能提交。
 test("the reviewer's scratch sits outside the workspace and the pack says no commits", () => {
   const cwd = workspace("scratch-outside");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "改重放", "总账能重放");
   deliverTask(cwd, "T1", "跑了 16 条", { file: "core/fold.mjs" });
   assert.equal(startReview(cwd, "S01.1").status, 0);
@@ -490,7 +490,7 @@ test("the reviewer's scratch sits outside the workspace and the pack says no com
 // 交付记录里的那三样只服务当场核对与不重跑：审查清单里不出现它们（尤其是指纹）。
 test("the review sheet carries the claim, not the byte counts or fingerprints", () => {
   const cwd = workspace("sheet-hides-hashes");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "做一", "跑得通");
   deliverTask(cwd, "T1", "跑：跑得通", { file: "a.md" });
   assert.equal(startReview(cwd, "S01.1").status, 0);
@@ -505,7 +505,7 @@ test("the review sheet carries the claim, not the byte counts or fingerprints", 
 // 不合格那一判同样只问卷子上的条目：这一期别处的活不该把 fail 挡住。
 test("a fail verdict is asked of the sheet's items, not of everything in the period", () => {
   const cwd = workspace("fail-outside-sheet");
-  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  assert.equal(boot(cwd, "开始").status, 0);
   addTask(cwd, "做一", "跑得通");
   fs.writeFileSync(path.join(cwd, "core.mjs"), "x\n");
   deliverTask(cwd, "T1", "跑：跑得通", { file: "core.mjs" });
@@ -521,7 +521,7 @@ test("a fail verdict is asked of the sheet's items, not of everything in the per
 // 打回的返工只重开被点名的条目：其余交付不重判，重审清单上它们只留一行「判定沿用」。
 test("a fail reopens what it named, and the next sheet does not re-expand the rest", () => {
   const cwd = workspace("fail-names-one");
-  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  assert.equal(boot(cwd, "开始").status, 0);
   addTask(cwd, "做一", "跑得通");
   addTask(cwd, "做二", "也跑得通");
   fs.writeFileSync(path.join(cwd, "core.mjs"), "x\n");
@@ -544,7 +544,7 @@ test("a fail reopens what it named, and the next sheet does not re-expand the re
 // 手上已经有一份在判，第二份不该落；这一句由 core/policy/gates 说，命令面只把它交回来。
 test("an agent may hand out a sheet itself, and the same gate still says when not to", () => {
   const cwd = workspace("sheet-self-serve");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "出清单", "这一段能自己出清单");
   deliverTask(cwd, "T1", "跑了 3 条", { run: 'node -e "process.exit(0)"' });
 

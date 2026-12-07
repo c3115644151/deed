@@ -11,7 +11,7 @@ import { gatesOf } from "../core/policy/gates.mjs";
 import { renderBoard } from "../board/render/index.mjs";
 import { append, readEvents } from "../lib/store.mjs";
 import { workspace } from "./support/lib.mjs";
-import { deed } from "./support/cli.mjs";
+import { deed , boot} from "./support/cli.mjs";
 
 const T = (n) => new Date(Date.UTC(2026, 10, 27, 10, n)).toISOString();
 const V = EVENT_VERSION;
@@ -181,7 +181,7 @@ test("the CLI refuses a 来自 line for a number the ledger does not have", asyn
   const { deed, writePlan } = await import("./support/cli.mjs");
   const soon = (n) => new Date(Date.now() + 60000 * n).toISOString();
   const root = workspace("decision-source-cli");
-  const init = deed(root, "init", "--said", "开一期");
+  const init = boot(root, "开一期");
   assert.equal(init.status, 0, init.stderr);
   const before = readEvents(root).length;
   writePlan(root, "# 这一期\n\n## 段\n- [?] 从旧账本的一条来\n  来自：D1\n  标准：看：能跑（命令退出 0）\n");
@@ -200,7 +200,7 @@ test("the CLI refuses a 来自 line for a number the ledger does not have", asyn
 // 四格退场：命令面不再有 decide 这个动作，它连一个字都不落；签收仍然只在面板上按。
 test("the decide verb is gone, and only signing waits for a person", () => {
   const cwd = workspace("decide-retired");
-  assert.equal(deed(cwd, "init", "--said", "起点").status, 0);
+  assert.equal(boot(cwd, "起点").status, 0);
   const before = readEvents(cwd).length;
   const gone = deed(cwd, "decide", "第一件事定下来了", "--why", "量过", "--counter", "除非量错");
   assert.equal(gone.status, 1);
@@ -215,7 +215,7 @@ test("the decide verb is gone, and only signing waits for a person", () => {
 // 退场的是写者，不是历史；读不懂的才是坏账。
 test("a v53 decision row still replays clean", () => {
   const root = workspace("decision-legacy");
-  assert.equal(deed(root, "init", "--said", "起点").status, 0);
+  assert.equal(boot(root, "起点").status, 0);
   append(root, {
     v: 53, at: new Date(Date.now() + 60000).toISOString(), k: "decision", s: null,
     target: "decided", id: "D1", text: "旧账本里定下来的", why: "当时有凭据", counter: "除非那凭据变了", by: "agent",

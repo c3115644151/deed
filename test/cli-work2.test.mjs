@@ -11,12 +11,12 @@ import { EVENT_VERSION, validateEvent } from "../core/events/index.mjs";
 import { panelRecord, buildNow, watchedFiles } from "../lib/panel.mjs";
 import { applyGate } from "../board/gates.mjs";
 import { gatesOf } from "../core/policy/gates.mjs";
-import { CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof, writeLines, planFile, writePlan, readPlan, freshPlan, addTask, deliverTask, undoDelivery, dropTask, startReview, answer, writeEntry, acceptDir } from "./support/cli.mjs";
+import { CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof, writeLines, planFile, writePlan, readPlan, freshPlan, addTask, deliverTask, undoDelivery, dropTask, startReview, answer, writeEntry, acceptDir , boot} from "./support/cli.mjs";
 
 
 test("quotes around what you expect are syntax, not the words themselves", () => {
   const cwd = workspace("quote-want");
-  deed(cwd, "init", "--said", "开工");
+  boot(cwd, "开工");
   writePlan(cwd, ["# 这一期要做成什么", "- ? 说一声", '  标准：期望：node --version => "v"'].join("\n"));
   deed(cwd, "submit");
   fs.writeFileSync(path.join(cwd, "a.mjs"), "export const a = 1;\n", "utf8");
@@ -32,7 +32,7 @@ test("quotes around what you expect are syntax, not the words themselves", () =>
 
 test("a plan with a line nobody can read lands nothing, and a task cannot vanish", () => {
   const cwd = workspace("plan-bad");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   deed(cwd, "say", "写一条");
   writePlan(cwd, ["# 这一期要做成什么", "- ? 一条", "  标准：看：有（命令退出 0）", "这不是任何格式"].join("\n"));
   const before = kinds(cwd).length;
@@ -56,7 +56,7 @@ test("a plan with a line nobody can read lands nothing, and a task cannot vanish
 // 交付那一刻就说清这条能不能被复核：等下一位审查者挑出来，代价是一整轮。
 test("a delivery says whether anything can check it, at the moment it lands", () => {
   const cwd = workspace("says-what-can-check-it");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   deed(cwd, "say", "两样都没有与带一行的");
   fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "docs", "a.md"), "a", "utf8");
@@ -86,7 +86,7 @@ test("a delivery says whether anything can check it, at the moment it lands", ()
 // 两棵之间动过的东西就是它的范围。账本只记 sha 与路径，逐行内容用 deed diff 现取。
 test("a task's range is the two checkpoints around it, and deed diff shows the lines", () => {
   const cwd = workspace("two-checkpoints");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   fs.writeFileSync(path.join(cwd, "a.txt"), "一\n", "utf8");
   writePlan(cwd, ["# 这一期要做成什么", "- ? 写第二行", "  标准：看：a.txt 里有 \"二\""].join("\n"));
   assert.equal(deed(cwd, "submit").status, 0);
@@ -113,7 +113,7 @@ test("a task's range is the two checkpoints around it, and deed diff shows the l
 // 现在一次报全，账本仍然一个字都不落；--check 是同一面镜子，不记账也不跑命令。
 test("a plan with three bad lines says all three at once, and --check is the same mirror", () => {
   const cwd = workspace("plan-all-at-once");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   deed(cwd, "say", "三处一起错");
   const bad = [
     "# 这一期要做成什么",
@@ -153,7 +153,7 @@ test("a plan with three bad lines says all three at once, and --check is the sam
 // 一次只做一件事：一批勾两条当场拒，说清先交哪一条，账本一个字不动。
 test("one submit takes one delivery, not a batch", () => {
   const cwd = workspace("one-at-a-time");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   deed(cwd, "say", "一次交两条");
   fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "docs", "a.md"), "a", "utf8");
@@ -206,7 +206,7 @@ test("one submit takes one delivery, not a batch", () => {
 
 test("an entry that is new cannot be ticked in the same submit", () => {
   const cwd = workspace("plan-newtick");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   deed(cwd, "say", "写一条");
   writePlan(cwd, ["# 这一期要做成什么", "写一句话。", "", "- [x] ? 写一句话", "  标准：看：docs/a.md 有一句话（命令退出 0）", "  交付：写了"].join("\n"));
   const landed = deed(cwd, "submit");
@@ -219,7 +219,7 @@ test("an entry that is new cannot be ticked in the same submit", () => {
 // 从前这条被当成「空话」拒掉——现在它只是一条「这条活没改任何文件」的事实。
 test("a delivery that changed nothing is still a delivery, and its range says zero", () => {
   const cwd = workspace("empty-delivery");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   deed(cwd, "say", "写一份说明");
   writePlan(cwd, ["# 这一期要做成什么", "把说明写完。", "", "- ? 写一份说明", '  标准：看：docs/a.md 里有 "一"'].join("\n"));
   assert.equal(deed(cwd, "submit").status, 0, "新条目先记账");
@@ -235,7 +235,7 @@ test("a delivery that changed nothing is still a delivery, and its range says ze
 
 test("removing a file in a submit counts as a change", () => {
   const cwd = workspace("delete-is-not-small-submit");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "docs", "big.md"), "x".repeat(15000));
   addTask(cwd, "写一份一万五的文档", "它在", "--files", "docs/big.md");
@@ -260,7 +260,7 @@ test("removing a file in a submit counts as a change", () => {
 
 test("an entry still to be done is carried to the next segment from the plan", () => {
   const cwd = workspace("carry-plan");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "先做这一件", "能跑", "--files", "proof.txt");
   // 第二条先立、第一条后交付：两条都在同一段里，交付之后这一段还因为 T2 没做着落而开着。
   addTask(cwd, "下一段再做", "也做完");
@@ -299,7 +299,7 @@ test("an entry still to be done is carried to the next segment from the plan", (
 
 test("the counts in a delivery are taken by running the command, not copied", () => {
   const cwd = workspace("run-counts");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   fs.writeFileSync(
     path.join(cwd, "x.test.mjs"),
     'import test from "node:test";\ntest("one", () => {});\ntest("two", () => {});\n',
@@ -337,7 +337,7 @@ test("the counts in a delivery are taken by running the command, not copied", ()
 
 test("a delivery whose numbers disagree with the run is refused before anything lands", () => {
   const cwd = workspace("run-lie");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   fs.writeFileSync(
     path.join(cwd, "x.test.mjs"),
     'import test from "node:test";\ntest("one", () => {});\ntest("two", () => {});\n',
@@ -372,7 +372,7 @@ test("a delivery whose numbers disagree with the run is refused before anything 
 
 test("a delivery that says what it will show has to show it when the ledger is written", () => {
   const cwd = workspace("run-expect");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   fs.writeFileSync(path.join(cwd, "say.mjs"), 'console.log("hi");\n');
   addTask(cwd, "写一句话", "期望：node say.mjs => \"hi\"（印出这两个字母）");
   deed(cwd, "plan");
@@ -413,7 +413,7 @@ test("a delivery that says what it will show has to show it when the ledger is w
 // 撤回来它就回到未做，同一批再勾上就是重新交付。
 test("a drop can be taken back in the plan, and then the entry can be delivered again", () => {
   const cwd = workspace("plan-undrop");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   deed(cwd, "say", "写一份说明");
   fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "docs", "a.md"), "a", "utf8");
@@ -459,7 +459,7 @@ test("a drop can be taken back in the plan, and then the entry can be delivered 
 // state、deed plan --print 与面板印出来的次序跟着变——不按条目编号排。
 test("the order of the rows is the order the work happens in", () => {
   const cwd = workspace("plan-order");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   deed(cwd, "say", "排活");
   const first = ["- ? 先做的事", "  标准：看：做第一件（命令退出 0）", "- ? 后做的事", "  标准：看：做第二件（命令退出 0）"];
   writePlan(cwd, ["# 这一期要做成什么", "排活。", "", ...first].join("\n"));
@@ -511,7 +511,7 @@ test("the order of the rows is the order the work happens in", () => {
 // 只有收活的那一段能交付，前一段判过它才轮到。
 test("the plan can line up several segments, and only the first takes work", () => {
   const cwd = workspace("segments-queued");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const plan = planFile(cwd);
   fs.writeFileSync(
     plan,
@@ -561,7 +561,7 @@ test("the plan can line up several segments, and only the first takes work", () 
 // 不能回「账本里没有这个段名」——那种话读的人只能猜是自己写错了。
 test("the draft's own next-section heading takes a new item", () => {
   const cwd = workspace("draft-placeholder");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   assert.equal(deed(cwd, "plan").status, 0);
   const file = planFile(cwd);
   const text = fs.readFileSync(file, "utf8");
@@ -579,7 +579,7 @@ test("the draft's own next-section heading takes a new item", () => {
 // 但段在交付之后已经由活算清、关上了（§17.3），所以新的一条落进下一段，不换掉审查者手上的清单。
 test("a segment waiting for its verdict still takes new entries, in the next segment", () => {
   const cwd = workspace("frozen-takes-items");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "先交的这一条", "跑得通");
   assert.equal(deliverTask(cwd, "T1", "跑：跑得通").status, 0);
   assert.equal(startReview(cwd, "S01.1").status, 0, "清单发出去了，这一段在审");
@@ -599,7 +599,7 @@ test("a segment waiting for its verdict still takes new entries, in the next seg
 // 「不认这个开关」）时才收，且要写清为什么。其余时候照旧拒。
 test("a criteria that still names live commands is not rewritten through the plan", () => {
   const cwd = workspace("criteria-stale-only");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "看一眼", "deed state 印得出下一步");
   const file = planFile(cwd);
   // 手上的命令都还在：标准不能改。
@@ -633,7 +633,7 @@ test("a criteria that still names live commands is not rewritten through the pla
 // 通行证是检查点。两种都收，账本分开记。
 test("a delivery may carry a command, and the command is recorded as it ran", () => {
   const cwd = workspace("deliver-by-proof");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "看一眼", "印得出 hi");
   const file = planFile(cwd);
   const proved = fs
@@ -651,7 +651,7 @@ test("a delivery may carry a command, and the command is recorded as it ran", ()
 // 不然下一个读的人看到的是「已经交了」，而账本说它还要做。
 test("a verdict redraws the draft so a reworked entry is no longer ticked", () => {
   const cwd = workspace("redraw-after-fail");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "一件事", "跑得通");
   assert.equal(deliverTask(cwd, "T1", "跑：跑得通").status, 0);
   assert.match(readPlan(cwd), /最近封存 · S01\.1：T1/u, "交付之后活都有着落，段关上，条目折进最近封存那一行");
@@ -671,7 +671,7 @@ test("a verdict redraws the draft so a reworked entry is no longer ticked", () =
 // 段最大到 79 条）。仍要能「另起一节」开新的一段，那是清单排版，不是闸。
 test("a segment takes as many entries as the plan puts in it", () => {
   const cwd = workspace("segment-cap");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const body = ["# x", "", "## 段"];
   for (let n = 1; n <= 20; n += 1) body.push("- ? 第 " + n + " 条", "  标准：看：跑得通（命令退出 0）");
   fs.writeFileSync(planFile(cwd), body.join("\n") + "\n", "utf8");
@@ -693,7 +693,7 @@ test("a segment takes as many entries as the plan puts in it", () => {
 // 交付记下的路径在记账那一刻就是 0 字节的空壳：说出来，并且不以 0 退出。
 test("a delivery that points at an empty file lands but says so and exits nonzero", () => {
   const cwd = workspace("empty-delivery");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   fs.writeFileSync(planFile(cwd), "# x\n\n## 段\n- ? 让它成立\n  标准：看：跑得通（命令退出 0）\n", "utf8");
   assert.equal(deed(cwd, "submit").status, 0, "先落一条");
   const first = readEvents(cwd).length;
@@ -736,7 +736,7 @@ test("the landed check reports a file that changed, emptied, or vanished", async
 // 冻结管的是"手上那份清单里列的条目"，不是"这一段的门"：新加的活进下一份清单。
 test("a segment in review still takes new entries, but not new deliveries of listed ones", () => {
   const cwd = workspace("frozen-takes-entries");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   fs.writeFileSync(planFile(cwd), "# x\n\n## 段\n- ? 做一\n  标准：看：跑得通（命令退出 0）\n", "utf8");
   assert.equal(deed(cwd, "submit").status, 0);
   fs.writeFileSync(path.join(cwd, "a.md"), "x\n", "utf8");
@@ -764,7 +764,7 @@ test("a segment in review still takes new entries, but not new deliveries of lis
 // 清单读得完读不完，靠它自己折起，不靠条数闸：还没出过清单的段也一样。
 test("a segment that has never been briefed still takes the next entry", () => {
   const cwd = workspace("segment-cap-first");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const plan = planFile(cwd);
   const lines = ["# x", ""];
   for (let k = 1; k <= 20; k += 1) lines.push("- ? 第 " + k + " 条", "  标准：看：跑得通（命令退出 0）");
@@ -780,7 +780,7 @@ test("a segment that has never been briefed still takes the next entry", () => {
 // 没有这一步，坏掉的那份只能靠人记得原本写的是什么。
 test("a plan that was broken by hand can be redrawn from the ledger", () => {
   const cwd = workspace("plan-redo");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "做一", "跑得通");
   fs.writeFileSync(path.join(cwd, "a.md"), "x\n");
   assert.equal(deliverTask(cwd, "T1", "跑：跑得通", { file: "a.md" }).status, 0);
@@ -811,7 +811,7 @@ test("a plan that was broken by hand can be redrawn from the ledger", () => {
 // 撤回之后条目回到收活的那一段；它走后空掉的那一段跟着消失，别留下一个只剩格子的"下一段"。
 test("a carry can be taken back, and the segment it left disappears", () => {
   const cwd = workspace("carry-back");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "做一", "跑得通");
   addTask(cwd, "做二", "也跑得通");
   const plan = planFile(cwd);
@@ -862,7 +862,7 @@ test("a carry can be taken back, and the segment it left disappears", () => {
 // 写了 理由： 却没东西可撤的那一条：要点名说出来，而不是只回一句"没有要落的改动"。
 test("a reason with nothing to undo names the entry it belongs to", () => {
   const cwd = workspace("reason-nothing");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "做一", "跑得通");
   const plan = planFile(cwd);
   const text = fs.readFileSync(plan, "utf8");
@@ -877,7 +877,7 @@ test("a reason with nothing to undo names the entry it belongs to", () => {
 // 改标题、改依据、改标准不碰字节，也不把已经算清的活重新挂上——段照样是关的。
 test("a closed segment still takes a new title, a new source and a new criteria", () => {
   const cwd = workspace("closed-edits");
-  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  assert.equal(boot(cwd, "开始").status, 0);
   addTask(cwd, "做一", "跑得通");
   fs.writeFileSync(path.join(cwd, "a.txt"), "改动\n");
   deliverTask(cwd, "T1", "跑：跑得通", { file: "a.txt" });

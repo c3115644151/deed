@@ -9,7 +9,7 @@ import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
 import { fold } from "../core/fold.mjs";
 import { reviewDue } from "../core/policy/review/due.mjs";
-import { deed, addTask, deliverTask, startReview, answer } from "./support/cli.mjs";
+import { deed, addTask, deliverTask, startReview, answer , boot} from "./support/cli.mjs";
 
 // 钩子会顺手把面板拉起来（ensurePanelSoon）：那是有意留的常驻进程，这几条用例没有一处
 // 要它，起了也没人收——一轮跑完在机器上留一串页面，还占着 7317 这类号给下一个工作区制造假冲突。
@@ -55,7 +55,7 @@ const logText = (root) => {
 
 test("the same segment's review goes back to the same agent", async () => {
   const cwd = workspace("adapter-review");
-  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  assert.equal(boot(cwd, "开始").status, 0);
   addTask(cwd, "做一", "跑得通");
   fs.writeFileSync(path.join(cwd, "a.md"), "改动\n");
   deliverTask(cwd, "T1", "跑：跑得通");
@@ -129,7 +129,7 @@ test("the same segment's review goes back to the same agent", async () => {
 // 这一段再来一份清单，得另起一个，而不是发给一个结束了的会话。
 test("a reviewer that already settled does not get the next brief", async () => {
   const cwd = workspace("adapter-settled");
-  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  assert.equal(boot(cwd, "开始").status, 0);
   addTask(cwd, "做一", "跑得通");
   fs.writeFileSync(path.join(cwd, "a.md"), "改动\n");
   deliverTask(cwd, "T1", "跑：跑得通");
@@ -185,7 +185,7 @@ test("a reviewer that already settled does not get the next brief", async () => 
 // 审查是可选的工具，下一段要不要出清单是 agent 的判断，钩子只说出来、不自己起人。
 test("work added after a pass lands in the next segment, and the hook starts no second reader", async () => {
   const cwd = workspace("adapter-outgrown");
-  assert.equal(deed(cwd, "init", "--said", "开始").status, 0, "每一条都碰要审的路径");
+  assert.equal(boot(cwd, "开始").status, 0, "每一条都碰要审的路径");
   addTask(cwd, "做一", "跑得通");
   fs.writeFileSync(path.join(cwd, "a.md"), "一版\n");
   deliverTask(cwd, "T1", "跑：跑得通");
@@ -233,7 +233,7 @@ test("work added after a pass lands in the next segment, and the hook starts no 
 // 宿主不该自己解账本：「哪几份清单已经有结局」由 due 一并带出来（含撤回）。
 test("the due answer carries which sheets are already settled", () => {
   const cwd = workspace("adapter-settled");
-  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  assert.equal(boot(cwd, "开始").status, 0);
   addTask(cwd, "做一", "跑得通");
   fs.writeFileSync(path.join(cwd, "a.md"), "改动\n");
   deliverTask(cwd, "T1", "跑：跑得通", { file: "a.md" });
@@ -250,7 +250,7 @@ test("the due answer carries which sheets are already settled", () => {
 // 这一条钉的是失败路径——之前只有成功路径有用例，起不来时会安静地把这一段挂住。
 test("a reviewer that cannot start leaves no hand behind, and the next ask still works", async () => {
   const cwd = workspace("adapter-spawn-fail");
-  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  assert.equal(boot(cwd, "开始").status, 0);
   addTask(cwd, "做一", "跑得通");
   fs.writeFileSync(path.join(cwd, "a.md"), "改动\n");
   deliverTask(cwd, "T1", "跑：跑得通");
@@ -296,7 +296,7 @@ test("a reviewer that cannot start leaves no hand behind, and the next ask still
 // 钩子只在「账本动过」那一拍上起人——那一刻是它刚敲完的结果，不是它的猜测。
 test("a turn does not start a reviewer; the ledger moving after a sheet does", async () => {
   const cwd = workspace("adapter-no-hand");
-  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  assert.equal(boot(cwd, "开始").status, 0);
   addTask(cwd, "做一", "跑得通");
   fs.writeFileSync(path.join(cwd, "a.md"), "改动\n");
   deliverTask(cwd, "T1", "跑：跑得通");

@@ -9,6 +9,7 @@ import { sessionById } from "../../core/policy/session.mjs";
 import { ensureSessionDirs } from "../../lib/session-dir.mjs";
 import { rel } from "../../lib/store.mjs";
 import { printNotices } from "../../lib/notices.mjs";
+import { memoReminder } from "../../lib/memo.mjs";
 import { ROOT, parse, guard, transact, load } from "../session.mjs";
 
 export default function open(argv) {
@@ -21,6 +22,9 @@ export default function open(argv) {
     const home = sessionById(doc, id);
     const dir = ensureSessionDirs(ROOT, home);
     console.log("档案 · " + id + " · " + rel(ROOT, dir));
+    // 备忘只在开新档案这一刻提一次（D69）：别的时候不出声。
+    const memo = memoReminder(ROOT);
+    if (memo) console.log("  " + memo);
     if (text) {
       const { doc: aimed } = transact(flags, () => ({ k: "goal.set", s: id, text, by: "agent" }));
       console.log("  目标 · " + text + "：deed plan 出清单（讨论的原文由钩子记，不必手记）");

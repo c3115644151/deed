@@ -25,6 +25,13 @@ export const deed = (cwd, ...args) => {
     args[0] === "say" && !args.includes("--from") ? ["say", "--from", mid(), ...args.slice(1)] : args;
   return launchSync(process.execPath, [CLI, ...withHook], { cwd, encoding: "utf8", env: OFF });
 };
+// 开工：init 接上工作区，再 open --goal 开一份档案并定目标。两件事两笔账：
+// init 只接钩子；开档案与「目标」各有各的动词，命令面不替系统补记轮次。
+export const boot = (cwd, text, ...rest) => {
+  const one = deed(cwd, "init", ...rest);
+  if (one.status !== 0) return one;
+  return deed(cwd, "open", "--goal", text);
+};
 export const later = (cwd, ...args) =>
   new Promise((resolve) => {
     const child = launch(process.execPath, [CLI, ...args], { cwd, env: OFF });

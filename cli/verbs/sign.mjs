@@ -1,23 +1,24 @@
-import { parse, fail, guard, transact, targetSession, nextId, show } from "../session.mjs";
-import { currentSession } from "../../core/policy/session.mjs";
-import { printNotices } from "../../lib/notices.mjs";
+import { parse, fail, guard, transact, targetSession, show } from "../session.mjs";
 import { ROOT } from "../session.mjs";
-import { gatesOf } from "../../core/policy/gates.mjs";
-import { signNotes } from "../../core/policy/sign/notes.mjs";
 
-// 签收只在面板上按：账本上必须读得出「人按的」——程序跑的命令与人在页面上按的那一下，
-// 落款要分得开。命令行这条路留一句指路。
+// 签收是人的决定，所以正常只有一个入口：人在面板上按，账本记 via:"panel"。
+// 命令行不提供「替人签」的便捷路径——agent 读到的任何一句话都不是当事人的签收。
+//
+// 唯一的例外由当事人开口：他明确要求 agent 代签时，agent 可以记一条 via:"cmd"、forced:true 的签收，
+// 带上当事人的原话。这条路径执行前要先提醒一次（--yes 才真的记账），因为 agent 很容易
+// 在没有明确指令时顺手把这一期收掉。
 //
 // 另一件是「把这一期搁下」：不签收，也不再往里加活，理由写在账本上。
-// 它与人按不按无关——它是当事人（或替当事人做决定的那一位）说「这一期到此为止」，
-// 所以命令面要走得通：deed sign --shelve --why "…"。
 export default function sign(argv) {
   const { flags } = parse(argv, "sign");
   guard(() => {
-    // 强制签收（D9）：当事人明知还有没结清的，也要把这一期收掉。它带着标记留在案上：
-    // 此后不再往里交活，但账本上读得出「这不是一次干净的签收」。
     if (flags.force && !flags.shelve) {
-      if (!flags.words) fail("强制签收要写下当事人那句原话：--words \"…\"");
+      if (!flags.words) fail('强制签收要写下当事人的原话：--words "…"');
+      if (!flags.yes)
+        fail(
+          '这一条会替当事人签收：账本记一条 by:"user"、via:"cmd"、forced:true，并写下这句原话：' + String(flags.words) + "\n" +
+            "  只有当事人明确让你代签时才执行。确认之后加 --yes 再跑一次；不加就什么也不记。",
+        );
       const { doc } = transact(flags, (doc0) => {
         const one = targetSession(doc0, flags);
         if (one.closeKind) fail("这一期已经结束了：" + one.id);
@@ -28,35 +29,17 @@ export default function sign(argv) {
         };
       });
       show(doc);
-      console.log("强制签收 · 这一期到此为止（还带着没结清的条目，标记留在账本上）：" + String(flags.words));
-      return;
-    }
-    // 人在对话里答的那一句：agent 把问题问出去、人答了，把那句原话记下来。
-    // 面板上按的那一下仍然是唯一另一个入口，账本上两者分得开（via:"ask" 与 "panel"）。
-    if (flags.said && !flags.shelve && !flags.force) {
-      const { doc } = transact(flags, (doc0) => {
-        const one = targetSession(doc0, flags);
-        const gate = gatesOf(doc0, doc0.config).sign;
-        if (!gate.open) fail(gate.why);
-        const at = new Date().toISOString();
-        return {
-          k: "sign", s: one.id, title: flags.title ?? gate.title, words: String(flags.said),
-          by: "user", via: "ask", at,
-        };
-      });
-      show(doc);
-      console.log("签收 · 这一期到此为止：" + String(flags.said) + "（人在对话里答的）");
-      for (const note of signNotes(currentSession(doc))) console.log("  " + note);
-      printNotices(ROOT, currentSession(doc), "sign");
+      console.log("强制签收 · 账本记下 via:\"cmd\"、forced:true，原话：" + String(flags.words));
       return;
     }
     if (!flags.shelve)
       fail(
-        "签收不在命令行做：打开面板（deed panel）在验收屏写下那句原话、按下「签收这一期」。\n" +
-          "  账本上会记下谁、什么时候、说了什么；这一行只有一个来源。\n" +
-          "  要把这一期搁下（不签收，也不再往里加活）：deed sign --shelve --why \"为什么\"",
+        "签收由人自己做：打开面板（deed panel），在验收屏写下那句原话，按下「签收这一期」。\n" +
+          "  账本上会记下谁、什么时候、说了什么——这一个入口是面板。\n" +
+          "  当事人明确让你代签：deed sign --force --words \"当事人的原话\" --yes（执行前会再提醒一次）。\n" +
+          '  要把这一期搁下：deed sign --shelve --why "为什么"',
       );
-    if (!flags.why) fail("搁下这一期要写清为什么：--why \"…\"——账本上只留这一句给后面的人");
+    if (!flags.why) fail('搁下这一期要写清为什么：--why "…"——账本上只留这一句给后面的人');
     const { doc } = transact(flags, (doc0) => {
       const one = targetSession(doc0, flags);
       if (one.closeKind) fail("这一期已经结束了：" + one.id);
@@ -64,6 +47,6 @@ export default function sign(argv) {
       return { k: "shelve", s: one.id, why: String(flags.why), by: "user", at };
     });
     show(doc);
-    console.log("搁下 · 这一期到此为止：" + String(flags.why));
+    console.log("已搁下 · 这一期到此为止：" + String(flags.why));
   });
 }

@@ -15,13 +15,13 @@ import { gatesOf } from "../core/policy/gates.mjs";
 import {
   CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof,
   writeLines, planFile, writePlan, readPlan,
-  addTask, deliverTask, undoDelivery, dropTask,
+  addTask, deliverTask, undoDelivery, dropTask, boot,
 } from "./support/cli.mjs";
 
 
 test("doctor keeps saying it until the workspace tells its agents where to ask", () => {
   const cwd = workspace("doctor-words");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   assert.match(deed(cwd, "check", "--ledger").stdout, /接入 · 这个工作区没有 AGENTS\.md/);
   fs.writeFileSync(path.join(cwd, "AGENTS.md"), "# 管理\n\n下一步看 `deed state`。\n");
   const told = deed(cwd, "check", "--ledger");
@@ -37,7 +37,7 @@ test("doctor keeps saying it until the workspace tells its agents where to ask",
 
 test("doctor names the line that broke the ledger and the only repair it allows", () => {
   const cwd = workspace("ledger");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   assert.match(deed(cwd, "check", "--ledger").stdout, /账本干净/);
   const dir = path.join(cwd, ".deed", "ledger", "global");
   const file = fs.readdirSync(dir).find((one) => one.endsWith(".jsonl"));
@@ -53,7 +53,7 @@ test("doctor names the line that broke the ledger and the only repair it allows"
 test("a config.json saved with a BOM reads the same as one without", () => {
   // 记事本存 UTF-8 会带 BOM；这个文件本来就是给人改的，编码不该变成"审查设置 JSON 坏了"。
   const cwd = workspace("config-bom");
-  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  assert.equal(boot(cwd, "开始").status, 0);
   const configFile = path.join(cwd, ".deed", "config.json");
   fs.writeFileSync(configFile, "\uFEFF" + fs.readFileSync(configFile, "utf8"));
   const state = deed(cwd, "state");
@@ -90,14 +90,16 @@ test("a panel comes up with the first command, and the next one leaves it alone"
   // 声明号现挑一格空号：一个工作区只有一个面板，撞上机器上真在跑的那一条就不是在测这段代码了。
   const free = await emptyPort();
   try {
-    run("init", "--said", "起点", "--port", String(free));
-    const first = run("say", "--from", "dsh:t:1", "看看面板");
+    const first = run("init", "--port", String(free));
     assert.equal(first.status, 0, first.stderr);
-    assert.match(first.stdout, /面板 · http:\/\/127\.0\.0\.1:\d+/, "第一条命令就把面板拉起来了");
-
-    const second = run("state");
+    // 接上之前的命令还没有账本，拉不起面板；接上之后的第一条命令拉起它。
+    const second = run("open", "--goal", "起点");
     assert.equal(second.status, 0, second.stderr);
-    assert.doesNotMatch(second.stdout, /面板 · /, "已经在跑就不再拉第二个，也不再刷屏");
+    assert.match(second.stdout, /面板 · http:\/\/127\.0\.0\.1:\d+/, "接上之后的第一条命令就把面板拉起来了");
+
+    const third = run("state");
+    assert.equal(third.status, 0, third.stderr);
+    assert.doesNotMatch(third.stdout, /面板 · /, "已经在跑就不再拉第二个，也不再刷屏");
 
     const now = run("panel");
     assert.equal(now.status, 0, now.stderr);
@@ -127,7 +129,8 @@ test("the panel can be replaced in place, on the same address", async () => {
   const port = await emptyPort();
   const url = (out) => Number(out.match(/127\.0\.0\.1:(\d+)/)[1]);
   try {
-    assert.equal(run("init", "--said", "起点", "--port", String(port)).status, 0);
+    assert.equal(run("init", "--port", String(port)).status, 0);
+    run("open", "--goal", "起点");
     const first = run("panel");
     assert.equal(url(first.stdout), port, "先起来在声明的那一格");
     const before = readPanel(cwd);
@@ -153,9 +156,10 @@ test("a taken port is named, and the panel appears there once it is free", async
   const listen = () => new Promise((ok) => held.listen(base, "127.0.0.1", ok));
   const give = () => new Promise((ok) => held.close(() => ok()));
   try {
-    assert.equal(run("init", "--said", "起点", "--port", String(base)).status, 0);
+    assert.equal(run("init", "--port", String(base)).status, 0);
+    // 先把这一格占住再看：init 只接钩子，不碰面板；接上之后的第一条命令才会去起它。
     await listen();
-    const taken = run("say", "--from", "dsh:t:2", "看看面板");
+    const taken = run("open", "--goal", "起点");
     assert.equal(taken.status, 0, "面板起不来不该让命令失败：" + taken.stderr);
     assert.match(taken.stdout, new RegExp("面板没起来 —— .*（端口 " + base + "）"), "占着就说清，不换号：" + taken.stdout);
     assert.doesNotMatch(taken.stdout, /面板 · http:/, "不许另开第二条页面");
@@ -184,7 +188,8 @@ test("no panel comes up unless it is asked for", () => {
   delete env.DEED_NO_PANEL;
   delete env.DEED_PANEL;
   const run = (...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
-  assert.equal(run("init", "--said", "起点").status, 0);
+  assert.equal(run("init").status, 0);
+  run("open", "--goal", "起点");
   const said = run("say", "--from", "dsh:t:3", "随手一条命令");
   assert.equal(said.status, 0, said.stderr);
   assert.doesNotMatch(said.stdout, /面板 · /, "没要过就不许自己起");
@@ -200,7 +205,8 @@ test("the off switch still wins over the auto switch", () => {
   const cwd = workspace("panel-off");
   const env = { ...process.env, DEED_PANEL: "1", DEED_NO_PANEL: "1" };
   const run = (...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
-  assert.equal(run("init", "--said", "起点").status, 0);
+  assert.equal(run("init").status, 0);
+  run("open", "--goal", "起点");
   const said = run("state");
   assert.doesNotMatch(said.stdout, /面板 · /, "DEED_NO_PANEL=1 时一条都不许起");
   assert.equal(readPanel(cwd), null);
@@ -232,12 +238,12 @@ test("a panel is replaced when any module it loaded changes, not only its own fi
 
 test("init refuses to overwrite a workspace that is already bound", () => {
   const cwd = workspace("rebind");
-  deed(cwd, "init", "--said", "开始");
-  const again = deed(cwd, "init", "--said", "又一次");
+  boot(cwd, "开始");
+  const again = deed(cwd, "init");
   assert.equal(again.status, 0);
   assert.match(again.stdout, /已经接过钩子/);
   assert.match(again.stdout, /deed panel/, "已经接过的也要说一次剩下的可选项");
-  assert.equal(kinds(cwd).length, 4, "首次 init 记两格设置（门、端口）、开一份档案、记第一轮；再 init 不落新行");
+  assert.equal(kinds(cwd).length, 4, "首次 init 记两格设置（门、端口），open 记开档与目标句；再 init 不落新行");
 });
 
 
@@ -255,7 +261,8 @@ test("init --print-agents hands over the rules without writing into the workspac
 // 一期要做成什么：写在清单第一行，可改，账本留每一次；签收核对与签收都拿它当尺子。
 test("a period says what it is for in the first line of the plan, and the sentence can change", () => {
   const cwd = workspace("goal-set");
-  deed(cwd, "init", "--said", "开始");
+  deed(cwd, "init");
+  deed(cwd, "open");
   // 只改第一行下面的那句：条目本身还在文件里，改目的不该动清单。
   const aim = (text) => {
     const lines = readPlan(cwd).split("\n");
@@ -287,7 +294,7 @@ test("a period says what it is for in the first line of the plan, and the senten
 // 4 MB 以上没称重的文件以前直接跳过：只声明文档的交付能把它盖过去，段还判"免审"。
 test("a file too large to weigh still counts as a change", () => {
   const cwd = workspace("unweighed");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "写文档", "读完能上手", "--files", "docs/a.md");
   fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "docs", "a.md"), "# a\n");
@@ -304,7 +311,7 @@ test("a file too large to weigh still counts as a change", () => {
 // The slip the review found: an action that fold refuses must leave nothing behind.
 test("a refused action never reaches the ledger, and the workspace keeps working", () => {
   const cwd = workspace("refused");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "写文档", "读完能上手", "--files", "docs/a.md");
   deliverTask(cwd, "T1", "一次");
   const before = readEvents(cwd).length;
@@ -330,7 +337,7 @@ test("a refused action never reaches the ledger, and the workspace keeps working
 // 所以 --print／--format／--force 都不在了，敲它们会被当成拼错的开关拒掉。
 test("plan writes the file once, and nothing has to be printed or forced", () => {
   const cwd = workspace("plan-one-job");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const first = deed(cwd, "plan");
   assert.equal(first.status, 0);
   assert.match(first.stdout, /改它，再 deed submit/u);
@@ -348,7 +355,7 @@ test("plan writes the file once, and nothing has to be printed or forced", () =>
 // 每一次拒绝在 .deed/tmp 里留一行，账本上一个字都不多。
 test("a refusal leaves no ledger line, and no side record either", () => {
   const cwd = workspace("refusal-count");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const before = readEvents(cwd).length;
   const refused = deed(cwd, "submit");
   assert.equal(refused.status, 1);
@@ -360,7 +367,8 @@ test("a refusal leaves no ledger line, and no side record either", () => {
 // 多段的期才把它按尺子的名字印出来，缺席也只在真要用的地方说（期审退场后名字是「整期的目的」）。
 test("the goal line shows up as a ruler only when a period has more than one segment", () => {
   const cwd = workspace("goal-ruler");
-  deed(cwd, "init", "--said", "开始");
+  deed(cwd, "init");
+  deed(cwd, "open");
   // 单段、没写目的：不催。
   addTask(cwd, "只做一条", "跑得通");
   const one = deed(cwd, "state").stdout;
@@ -387,7 +395,7 @@ test("the goal line shows up as a ruler only when a period has more than one seg
 // 名字：开一期时只有编号顶着，`deed name` 之后列表与标题都按名字走；旧名留在账本里。
 test("a period has a name, and the number stands in until it does", () => {
   const cwd = workspace("state-name");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   assert.match(deed(cwd, "name").stdout, /还没有名字/u, "没有名字时说清还没有");
   assert.equal(deed(cwd, "name", "第一件事").status, 0);
   assert.match(deed(cwd, "state").stdout, /档案 S01 · 第一件事 ·/u, "状态那一行按名字印");
@@ -404,7 +412,7 @@ test("a memo holds what does not belong here, and is mentioned once when a perio
   deed(cwd, "memo", "装不进这件事的一条");
   deed(cwd, "memo", "第二条");
   assert.match(deed(cwd, "memo").stdout, /备忘 · 2 条/u);
-  const opened = deed(cwd, "init", "--said", "开始");
+  const opened = boot(cwd, "开始");
   assert.match(opened.stdout, /备忘 · 还有 2 条/u, "开新会话那一刻提一次");
   const later = deed(cwd, "say", "这一句属于这一期");
   assert.doesNotMatch(later.stdout, /备忘/u, "同一期里再说话不提备忘");
@@ -415,7 +423,7 @@ test("a memo holds what does not belong here, and is mentioned once when a perio
 // 档案库的一眼：活跃、等签收、归档三段，界线是算出来的（D76）。
 test("the archive lists what is live, what waits for a signature, and what is filed", () => {
   const cwd = workspace("sessions-list");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const start = deed(cwd, "sessions").stdout;
   assert.match(start, /活跃 · 1/u);
   assert.match(start, /等签收 · 0/u);

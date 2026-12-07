@@ -16,12 +16,12 @@ import {
   writeLines, planFile, writePlan, readPlan,
   freshPlan,
 
-  addTask, deliverTask, undoDelivery, dropTask, startReview, answer, globalDir } from "./support/cli.mjs";
+  addTask, deliverTask, undoDelivery, dropTask, startReview, answer, globalDir , boot} from "./support/cli.mjs";
 
 
 test("naming a segment the ledger does not have lists the ones it does", () => {
   const cwd = workspace("segment-typo");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "甲", "c");
   const run = startReview(cwd, "S01.7");
   assert.equal(run.status, 1);
@@ -33,7 +33,7 @@ test("naming a segment the ledger does not have lists the ones it does", () => {
 test("a lock that names no usable holder still gets its grace, not an instant steal", () => {
   for (const body of [{ start: Date.now() }, { pid: 0, start: Date.now() }]) {
     const cwd = workspace("lock-blank-" + (body.pid ?? "none"));
-    deed(cwd, "init", "--said", "开始");
+    boot(cwd, "开始");
     const lockPath = path.join(cwd, ".deed", "ledger", "lock");
     fs.writeFileSync(lockPath, JSON.stringify(body));
     const born = fs.statSync(lockPath).mtimeMs;
@@ -49,7 +49,7 @@ test("a lock that names no usable holder still gets its grace, not an instant st
 
 test("--session that names no period is refused by every verb that takes one", () => {
   const cwd = workspace("session-matrix");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "写文档", "读完能上手", "--files", "docs/a.md");
   const refused = deed(cwd, "submit", "--session", "S99");
   assert.equal(refused.status, 1, "submit 要点名真存在的会话");
@@ -68,7 +68,7 @@ test("--session that names no period is refused by every verb that takes one", (
 
 test("an invented kind with no writer version is still a broken line", () => {
   const cwd = workspace("hand-written-kind");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   writeLines(cwd, [{ v: 1, at: new Date().toISOString(), k: "task.block", s: "S01", id: "T1", why: "手写的" }]);
   const doctor = deed(cwd, "check", "--ledger");
   assert.equal(doctor.status, 1);
@@ -80,7 +80,7 @@ test("an invented kind with no writer version is still a broken line", () => {
 
 test("every line records the deed that wrote it", () => {
   const cwd = workspace("writer-version");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "改重放", "总账能重放");
   const written = readEvents(cwd).map((one) => one.w);
   assert.ok(written.length >= 5);
@@ -113,7 +113,7 @@ test("asking a verb that takes no arguments answers with its line, not the whole
 
 test("asking what a verb takes does not run it", () => {
   const cwd = workspace("verb-help");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const before = briefs(cwd).length;
   const asked = deed(cwd, "review", "--help");
   assert.equal(asked.status, 0);
@@ -129,7 +129,7 @@ test("asking what a verb takes does not run it", () => {
 
 test("the word --help inside evidence is evidence", () => {
   const cwd = workspace("help-in-words");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "写文档", "读完能上手", "--files", "docs/a.md");
   const done = deliverTask(cwd, "T1", "跑过 review --help 与 task --help，都只打用法");
   assert.equal(done.status, 0, "交付记录里出现 --help 不该被当成在问用法");
@@ -141,7 +141,7 @@ test("the word --help inside evidence is evidence", () => {
 // 旧账本里同批的那些行照读：批号是当时写下的事实，撤回不改变它原本几条。
 test("a batch written into an old ledger still reads, and taking one back does not shrink it", () => {
   const cwd = workspace("plan-batchundo");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   deed(cwd, "say", "一次交两条");
   fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "docs", "a.md"), "a", "utf8");
@@ -180,7 +180,7 @@ test("a batch written into an old ledger still reads, and taking one back does n
 
 test("the draft keeps a closed segment's entry out of the todo list", () => {
   const cwd = workspace("plan-draft-accepted");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   deed(cwd, "say", "写一条");
   writePlan(cwd, ["# 这一期要做成什么", "写一句话。", "", "- ? 写一句话", "  标准：看：docs/a.md 有一句话（命令退出 0）"].join("\n"));
   assert.equal(deed(cwd, "submit").status, 0);
@@ -204,7 +204,7 @@ test("the draft keeps a closed segment's entry out of the todo list", () => {
 // 删掉一个文件也算「动过」：两个检查点之间少了它，范围里就有它——由 git 说话，不由字节说话。
 test("deleting a file counts as a change", () => {
   const cwd = workspace("delete-is-a-change");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "docs", "big.md"), "x".repeat(15000));
   addTask(cwd, "写一份文档", "它在");
@@ -224,7 +224,7 @@ test("deleting a file counts as a change", () => {
 test("a verb that takes no flags still says so instead of ignoring them", () => {
   // 只读动词以前不过开关表：拼错的开关被当成没写，命令照常 exit 0。
   const cwd = workspace("readonly-flags");
-  deed(cwd, "init", "--said", "起点");
+  boot(cwd, "起点");
   const one = deed(cwd, "state", "--digset", "a.md");
   assert.equal(one.status, 1, "state 带了不认的开关却说没事：" + one.stdout);
   assert.match(one.stderr, /不认 --digset/);
@@ -240,7 +240,7 @@ test("a verb that takes no flags still says so instead of ignoring them", () => 
 
 test("a red run cannot be handed in, and the refusal says what failed", () => {
   const cwd = workspace("run-red");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   fs.writeFileSync(
     path.join(cwd, "x.test.mjs"),
     'import test from "node:test";\ntest("one", () => { throw new Error("boom"); });\n',
@@ -262,7 +262,7 @@ test("a red run cannot be handed in, and the refusal says what failed", () => {
 // 声明进账本，状态是算出来的，所以它可以退回去。
 test("a workspace is not a project until it says so, and the standing is computed", () => {
   const cwd = workspace("standing");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const plain = deed(cwd, "check");
   assert.equal(plain.status, 0, "体检不因为没有项目而失败");
   assert.match(plain.stdout, /没有声明（工作区模式/u);
@@ -301,8 +301,8 @@ test("a workspace is not a project until it says so, and the standing is compute
 // 旧名字不静默消失：敲 tick 要当场被拒，并且指到新名字。
 test("the old round verb points at the new one instead of doing nothing", () => {
   const cwd = workspace("moved");
-  deed(cwd, "init", "--said", "开始");
-  const old = deed(cwd, "tick", "--said", "一句话");
+  boot(cwd, "开始");
+  const old = deed(cwd, "tick");
   assert.equal(old.status, 1);
   assert.match(old.stderr, /tick 已经改成/, "被拒时要说清新名字是什么");
   assert.match(old.stderr, /deed say --from/u, "被拒时要说清原文现在从哪来");
@@ -313,7 +313,7 @@ test("the old round verb points at the new one instead of doing nothing", () => 
 // 「把这一期搁下」回到 sign 了（签收要求全部结清，做不到的那一期得有一条走得通的出口）。
 test("the old names either point at their new home or say they are gone", () => {
   const cwd = workspace("moved-again");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   const seal = deed(cwd, "seal", "--why", "不用审");
   assert.equal(seal.status, 1);
   assert.match(seal.stderr, /没有这个动作：seal/u, "封存退场了：它不再有一条新写法可指");
@@ -340,7 +340,7 @@ test("the old names either point at their new home or say they are gone", () => 
 // 账本坏一行时，体检的第一条先红：别的检查都没有输入，也不该报一个通过率。
 test("a broken ledger turns the first check red and says where to look", () => {
   const cwd = workspace("broken-ledger");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   writeLines(cwd, [{ k: "no-such-kind", at: "2026-11-01T00:00:00.000Z", v: EVENT_VERSION }]);
   const run = deed(cwd, "check");
   assert.equal(run.status, 1, "账本读不动时退出码是 1，不是 0");
@@ -353,7 +353,7 @@ test("a broken ledger turns the first check red and says where to look", () => {
 // 下一步是签收，不是再出一份没人回答的清单。审查是可选工具（§17.3）。
 test("a fail whose named work was given up settles into signing, not another sheet", () => {
   const cwd = workspace("fail-all-dropped");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "一", "跑得通");
   addTask(cwd, "二", "跑得通");
   assert.equal(deliverTask(cwd, "T1", "跑：跑得通").status, 0);
@@ -374,6 +374,5 @@ test("a fail whose named work was given up settles into signing, not another she
   dropTask(cwd, "T2", "改主意了");
   const out = deed(cwd, "state").stdout;
   assert.match(out, /下一步 · user · 签收/u, "活都有着落：下一步是签收：" + out.split("下一步")[1]?.slice(0, 120));
-  assert.match(out, /deed sign/u);
-  assert.doesNotMatch(out, /deed panel/u, "不再指到面板：那是可选通道，不是唯一入口");
+  assert.match(out, /deed panel/u, "签收由人在面板上按");
 });

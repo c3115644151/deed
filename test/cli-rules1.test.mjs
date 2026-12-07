@@ -15,19 +15,19 @@ import { gatesOf } from "../core/policy/gates.mjs";
 import {
   CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof,
   writeLines, planFile, writePlan, readPlan,
-  addTask, deliverTask, undoDelivery, dropTask, startReview, answer, moreSegments } from "./support/cli.mjs";
+  addTask, deliverTask, undoDelivery, dropTask, startReview, answer, moreSegments , boot} from "./support/cli.mjs";
 
 
-test("init binds the workspace and records the first turn", () => {
+test("init binds the workspace, and opening an archive records its goal", () => {
   const cwd = workspace("init");
-  const first = deed(cwd, "init", "--said", "开始");
+  const first = boot(cwd, "开始");
   assert.equal(first.status, 0);
   const config = JSON.parse(fs.readFileSync(path.join(cwd, ".deed", "config.json"), "utf8"));
   // 「哪些路径必须审」这一条声明撤掉了（§17.4）：审查没有门之后它没有读者。
   // 账本里留下的是门与端口两格，加上第一轮。
   assert.equal(config.review, undefined, "不再往配置里写审查路径");
   assert.deepEqual(config.gates, { commit: [], check: [] });
-  assert.deepEqual(kinds(cwd), ["config.change", "config.change", "session.open", "turn"], "设置的基线、开出来的那份档案、第一轮都落在账本里");
+  assert.deepEqual(kinds(cwd), ["config.change", "config.change", "session.open", "goal.set"], "设置的基线、开出来的那份档案、目标句都落在账本里；轮次只由钩子记");
 });
 
 
@@ -41,7 +41,7 @@ test("a check leaves no trace, before or after the workspace is connected", () =
   const all = deed(cwd, "check", "--all");
   assert.equal(all.status, 0);
   assert.equal(fs.existsSync(path.join(cwd, ".deed")), false, "连 --all 也一样");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   assert.equal(deed(cwd, "check", "--all").status, 0);
   // .deed/tmp/ 是系统自己的临时根（交付的运行缓存、审查者的临时区），init 会建它；
   // 这里说的是体检不往里写：接过之后也不该多出一份体检的历史。
@@ -71,7 +71,7 @@ test("init refuses a git without identity, and does not write one itself", () =>
   const cwd = workspace("no-identity", { git: false });
   const iso = { GIT_CONFIG_GLOBAL: path.join(cwd, "empty-global"), GIT_CONFIG_SYSTEM: path.join(cwd, "empty-system") };
   launchSync("git", ["init", "-q"], { cwd, encoding: "utf8", env: { ...OFF, ...iso } });
-  const out = launchSync(process.execPath, [CLI, "init", "--said", "开始"], { cwd, encoding: "utf8", env: { ...OFF, ...iso } });
+  const out = launchSync(process.execPath, [CLI, "init"], { cwd, encoding: "utf8", env: { ...OFF, ...iso } });
   assert.equal(out.status, 1);
   assert.match(out.stderr, /身份/u);
   const email = launchSync("git", ["config", "user.email"], { cwd, encoding: "utf8", env: { ...OFF, ...iso } });
@@ -82,7 +82,7 @@ test("init refuses a git without identity, and does not write one itself", () =>
 
 test("init says what else can be done, so one round can finish it", () => {
   const cwd = workspace("init-optional");
-  const out = deed(cwd, "init", "--said", "开始", "--port", "7420");
+  const out = deed(cwd, "init", "--port", "7420");
   assert.equal(out.status, 0);
   for (const one of ["deed init --print-agents", "deed panel", "deed check --all", "deed check --ledger", "deed check --gates", "deed init --force"])
     assert.ok(out.stdout.includes(one), one + " 应该出现在 init 的反馈里");
@@ -97,7 +97,7 @@ test("init lays out the specs the host already has, and says which ones deed lea
   const cwd = workspace("init-neighbors");
   fs.writeFileSync(path.join(cwd, "AGENTS.md"), "# 规则\n", "utf8");
   fs.writeFileSync(path.join(cwd, "package.json"), JSON.stringify({ name: "host", scripts: { test: "node --test", lint: "eslint ." } }), "utf8");
-  const out = deed(cwd, "init", "--said", "开始");
+  const out = deed(cwd, "init");
   assert.equal(out.status, 0);
   assert.match(out.stdout, /这个目录里已经有的规范（deed 不读、不改，也不重复管）/);
   assert.match(out.stdout, /AGENTS\.md/, "宿主已有的规则文件要点名");
@@ -108,7 +108,7 @@ test("init lays out the specs the host already has, and says which ones deed lea
 
 test("a turn must say what was said", () => {
   const cwd = workspace("say");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   assert.equal(deed(cwd, "say").status, 1);
 });
 
@@ -117,7 +117,7 @@ test("a turn must say what was said", () => {
 // 下一步都是签收——不再有人出一份只复述各段结局的期审清单。
 test("a period signs on its segments' verdicts, with no period judgement to hand out", () => {
   const cwd = workspace("single-whole");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   fs.mkdirSync(path.join(cwd, "core"), { recursive: true });
   fs.writeFileSync(path.join(cwd, "core", "a.mjs"), "a\n");
   addTask(cwd, "甲", "能跑", "--files", "core/a.mjs");
@@ -152,7 +152,7 @@ test("a turn cannot record a did it never wrote", () => {
 
 test("a signed archive still takes work, and no verb invents an archive", () => {
   const cwd = workspace("closed");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   addTask(cwd, "写文档", "读完能上手");
   // 交付之后活都有着落，这一段自己关上——审查是可选的，跳过不用写理由。
   assert.equal(deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" }).status, 0);
@@ -174,7 +174,7 @@ test("a signed archive still takes work, and no verb invents an archive", () => 
 // it without a trace; now the file is a mirror and the difference is reported.
 test("the file on disk is a mirror: judgments read the threshold out of the ledger", () => {
   const cwd = workspace("config-drift");
-  assert.equal(deed(cwd, "init", "--said", "开始").status, 0);
+  assert.equal(boot(cwd, "开始").status, 0);
   const configFile = path.join(cwd, ".deed", "config.json");
   const config = JSON.parse(fs.readFileSync(configFile, "utf8"));
   config.board.port = 7318;
@@ -204,7 +204,7 @@ test("a workspace that never had an archive says that, not that the last one clo
 
 test("a lock left by a dead process is taken at once, not after ten seconds", () => {
   const cwd = workspace("lock-dead");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   fs.writeFileSync(path.join(cwd, ".deed", "ledger", "lock"), JSON.stringify({ pid: 999999, start: Date.now() }));
   const began = Date.now();
   const added = addTask(cwd, "写服务", "能推事件", "--files", "core/serve.mjs");
@@ -214,7 +214,7 @@ test("a lock left by a dead process is taken at once, not after ten seconds", ()
   assert.ok(Date.now() - began < 8000, "不该为一把死锁等满等待预算（10 秒）");
   assert.deepEqual(
     kinds(cwd).filter((one) => !["config.change", "segment.plan", "session.open"].includes(one)),
-    ["turn", "task.add"],
+    ["goal.set", "task.add"],
     "锁被接手之后落下的还是那两条（条目自己开出来的那段先不算）",
   );
 });
@@ -229,7 +229,7 @@ test("a lock left by a dead process is taken at once, not after ten seconds", ()
 
 test("a ledger written by a newer deed says so instead of calling itself broken", () => {
   const cwd = workspace("newer-ledger");
-  deed(cwd, "init", "--said", "开始");
+  boot(cwd, "开始");
   writeLines(cwd, [{ v: 1, at: new Date().toISOString(), k: "task.block", s: "S01", id: "T1", why: "0.9 才有的事件", w: "9.9.9" }]);
   const doctor = deed(cwd, "check", "--ledger");
   assert.equal(doctor.status, 1, "读不动就是读不动：不猜语义");
