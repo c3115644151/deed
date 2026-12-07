@@ -43,8 +43,8 @@ export function when(at, zone = "UTC") {
 export const LED = { todo: "todo", done: "done", accepted: "accepted", deferred: "deferred", dropped: "dropped" };
 export const STATUS_WORD = { todo: "未做", done: "已交付 · 待判", accepted: "已判", deferred: "延后", dropped: "放弃" };
 export const READING = { idle: "空", discuss: "讨论", execute: "执行", accept: "验收" };
-export const PLACE = { idle: "没有在推进的会话", discuss: "这一期还在说事", execute: "正在做", accept: "做完了，等一句话" };
-export const STAMP = { exempt: "免审", missing: "要审", empty: "没有可判的", pass: "审过", fail: "审查不合格", skip: "跳过", stale: "要重审" };
+export const PLACE = { idle: "没有在推进的会话", discuss: "讨论中", execute: "执行中", accept: "已完成，等待签收" };
+export const STAMP = { exempt: "免审", missing: "可审查", empty: "无可判定内容", pass: "审查通过", fail: "审查不合格", skip: "跳过", stale: "需要重审" };
 
 export const tag = (kind, text) => '<span class="tag ' + kind + '">' + esc(text) + "</span>";
 const cut = (text) => String(text ?? "");

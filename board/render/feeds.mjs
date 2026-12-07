@@ -22,7 +22,7 @@ export function turnLine(who, at, text, anchor, zone) {
 }
 
 export function turnsBlock(timeline, row, recent) {
-  if (timeline.length === 0) return '<p class="quiet">还没有轮次</p>';
+  if (timeline.length === 0) return '<p class="quiet">还没有原文</p>';
   const older = timeline.slice(0, Math.max(0, timeline.length - recent));
   const live = timeline.slice(Math.max(0, timeline.length - recent));
   return (

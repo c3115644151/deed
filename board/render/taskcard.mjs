@@ -48,7 +48,7 @@ export function taskRow(task, zone, anchors, session) {
     (pins === 0 ? "" : '<span class="tpins">' + pins + " 份" + "</span>") +
     (batched ? '<span class="tbatch">同批</span>' : "") +
     ((task.undone && task.undone.length > 0) ? '<span class="tundone">撤 ' + task.undone.length + "</span>" : "") +
-    ((task.revived && task.revived.length > 0) ? '<span class="trevived">撤回过放弃</span>' : "") +
+    ((task.revived && task.revived.length > 0) ? '<span class="trevived">曾撤回，后放弃</span>' : "") +
     (judged && !judged.outgrown && !judged.voidedAt
       ? '<span class="tjudge ' + (judged.verdict === "met" ? "ok" : "no") + '">' + (judged.verdict === "met" ? "判过" : "没过") + "</span>"
       : "") +
@@ -70,7 +70,7 @@ export function taskRow(task, zone, anchors, session) {
     (proofs ? '<ul class="proofs">' + proofs + "</ul>" : '<p class="quiet">还没有交付</p>') +
     (undone ? '<ul class="undones">' + undone + "</ul>" : "") +
     (task.changed && task.changed.length > 0 ? '<p class="k">交付时真动过</p><p class="moved">' + esc(task.changed.join("  ")) + "</p>" : "") +
-    (task.why ? '<p class="k">停在这里</p><p class="quiet">' + esc(task.why) + "</p>" : "") +
+    (task.why ? '<p class="k">停止原因</p><p class="quiet">' + esc(task.why) + "</p>" : "") +
     "</div></details>"
   );
 }

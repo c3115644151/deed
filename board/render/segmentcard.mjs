@@ -56,13 +56,13 @@ export function segmentBlock(session, segment, index, config, zone, anchors, gat
     (gates?.review?.open === true && gates.review.segment === segment.id
       ? '<p class="why">这一段碰了要审的路径：' + esc(pathsOf(session, segment).join("  ")) + "</p>" +
         '<form class="gate small" data-gate="review-start" data-segment="' + esc(segment.id) + '">' +
-        '<span class="gask">这一段可以看一眼（审查是可选的，跳过也行）</span>' +
+        '<span class="gask">这一段可以审查（审查可选，也可跳过）</span>' +
         '<button class="gpress" type="submit">开始审查 ' + esc(segment.id) + "</button></form>"
       : "") +
     (stage === "stale"
-      ? '<p class="why">结论早于最后一次交付：审的是旧内容，要重审一次</p>'
+      ? '<p class="why">结论早于最后一次交付：结论针对旧内容，需要重新审查</p>'
       : stage === "judging" && state === "stale"
-        ? '<p class="why">上一份结论审的是旧内容：新的一份已经交出去了，正在判</p>'
+        ? '<p class="why">上一份结论针对旧内容；新清单已发出，正在审查</p>'
         : "") +
     (review
       ? '<p class="revline"><span class="k">审查</span>' + esc(review.by) + " · " + when(review.at, zone) +
@@ -71,7 +71,7 @@ export function segmentBlock(session, segment, index, config, zone, anchors, gat
       : "") +
     (review && review.findings.length
       ? '<div class="fds"><p class="fdshead"><span class="k">审查者点了 ' + review.findings.length +
-        ' 条</span><span class="fx">点开看依据</span></p>' + findingList(review.findings) + "</div>"
+        ' 条</span><span class="fx">展开依据</span></p>' + findingList(review.findings) + "</div>"
       : "") +
     // 段里的条目与清单同一个次序：在做（一条）→ 等着 → 已完成 → 撤回或放弃。
     '<div class="tasks">' +

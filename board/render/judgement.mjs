@@ -22,7 +22,7 @@ export function judgedParagraph(judged, zone) {
       ? '<p class="k">最近一次判定</p><p class="judged ' + (judged.verdict === "met" ? "ok" : "no") + '">' +
         esc(judged.verdict === "met" ? "达成" : judged.verdict === "unmet" ? "没达成" : judged.verdict) +
         " · " + esc(judged.by ?? "审查者") + " · " + when(judged.at, zone) +
-        (judged.voidedAt ? "（那条结论作废了）" : judged.outgrown ? "（这条之后改过，判定说的是旧内容）" : "") +
+        (judged.voidedAt ? "（该结论已作废）" : judged.outgrown ? "（之后有改动，判定针对旧内容）" : "") +
         (judged.note ? " · " + esc(judged.note) : "") + "</p>"
       : ""
   );

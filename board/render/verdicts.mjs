@@ -36,9 +36,9 @@ export function verdictCard(session, segment, config, zone) {
     '<span class="vword">' + esc(word) + "</span>" +
     '<span class="vmeta">' +
       (review ? esc(review.by) + " · " + when(review.at, zone)
-        : segment.verdict === "exempt" ? "免审 · " + (segment.sealedWhy ? esc(segment.sealedWhy) : "当时没写理由")
+        : segment.verdict === "exempt" ? "免审 · " + (segment.sealedWhy ? esc(segment.sealedWhy) : "未记录理由")
         : "还没有结论") + "</span>" +
-    '<span class="vcount">' + count.total + " 条 · " + (review ? "点了 " + review.findings.length + " 条" : "没有发现") + "</span>" +
+    '<span class="vcount">' + count.total + " 条 · " + (review ? "发现 " + review.findings.length + " 条" : "没有发现") + "</span>" +
     (logs.length > 1 || sheets.length > 1
       ? '<span class="vtrace">第 ' + sheets.length + " 份清单 · 判过 " + logs.length + " 次</span>"
       : "") +

@@ -222,7 +222,7 @@ test("a gate that cannot be pressed is not drawn", () => {
   const openWork = [...events, { v: EVENT_VERSION, at: T(9), k: "task.add", s: null, id: "T3", title: "还没做", criteria: "看：做完（命令退出 0）" }];
   const html = renderBoard(fold(openWork), config, { zone, events: openWork.length });
   assert.doesNotMatch(html, /data-gate="sign"/, "还有没交付的活：没有签收的按钮");
-  assert.match(html, /先把上面挡路的清掉/);
+  assert.match(html, /先处理上面列出的阻塞项/);
 });
 
 test("a notice is an input to the page, not something the page looks up", () => {
@@ -559,7 +559,7 @@ test("a segment shows how it got here: every sheet, every verdict, and what each
   assert.match(hist, /s011-c\.md/u, "最后一份也在");
   assert.match(hist, /作废/u, "被后来的结论顶掉的要标出来");
   assert.match(page, /最近一次判定/u, "每条条目印它最近一次被判成什么");
-  assert.match(page, /这条之后改过，判定说的是旧内容/u, "判过之后又改过的，不假装那句判定还算数");
+  assert.match(page, /之后有改动，判定针对旧内容/u, "判过之后又改过的，不假装那句判定还算数");
 });
 
 // 清单交出去了、还没人回答：这一段此刻"在判"。屏上写成"要审"或"等判决"都说不清谁在动。

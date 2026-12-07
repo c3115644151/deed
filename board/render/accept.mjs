@@ -41,7 +41,7 @@ export function acceptScreen(doc, session, config, zone, on, gates) {
     '<aside class="col side">' +
     '<h3 class="colh">签收</h3>' +
     '<ul class="checks">' +
-    check(sealed.length === segments.length, "每一段都关了", segments.length - sealed.length ? "还有 " + (segments.length - sealed.length) + " 段没关：段里的活还没着落" : "") +
+    check(sealed.length === segments.length, "每一段都关了", segments.length - sealed.length ? "还有 " + (segments.length - sealed.length) + " 段未关闭：段内还有条目没有结果" : "") +
     check(todo === 0, "没有未做的条目", todo ? "还有 " + todo + " 条" : "") +
     check(blocks.length === 0, "没有挡住的项", blocks.length ? blocks.length + " 条，见下" : "") +
     "</ul>" +
@@ -50,13 +50,13 @@ export function acceptScreen(doc, session, config, zone, on, gates) {
       : !signOpen
         ? blocks.length
           ? '<ul class="blockers">' + blocks.map((one) => "<li>" + esc(one) + "</li>").join("") + "</ul>" +
-            '<p class="quiet">先把上面挡路的清掉，再签这一句原话</p>'
+            '<p class="quiet">先处理上面列出的阻塞项，再写下签收原话</p>'
           : '<p class="quiet">' + esc(gates?.sign?.why ?? "还不能签收") + "</p>"
-        : '<p class="ok">签收可行 · 该结的都结了</p>' +
+        : '<p class="ok">签收可行 · 全部条件已满足</p>' +
           '<form class="gate" data-gate="sign">' +
           '<input class="gwords" type="text" placeholder="这一句就是你的原话" aria-label="签收要说的一句话">' +
           '<button class="gpress" type="submit">签收这一期</button></form>' +
-          '<p class="quiet">按下去只写一行账：谁、什么时候、说了什么。命令行那条路已经关了。</p>') +
+          '<p class="quiet">按下后写入一行：谁、何时、签收原话。</p>') +
     (unreviewed.length
       ? '<p class="k">没经过审查</p><ul class="exempts">' +
         unreviewed.map((segment) => "<li>" + esc(segment.id) + (segment.sealedWhy ? " · " + esc(segment.sealedWhy) : "") + "</li>").join("") +

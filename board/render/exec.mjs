@@ -38,7 +38,7 @@ export function executeScreen(session, config, zone, on, gates) {
     '<div class="segs">' +
     (segments.length
       ? [...segments].reverse().map((segment, index) => segmentBlock(session, segment, segments.length - index, config, zone, anchors, gates)).join("")
-      : '<p class="quiet">清单是空的：还没有一条任务</p>') +
+      : '<p class="quiet">清单为空：还没有条目</p>') +
     "</div></section>"
   );
 }

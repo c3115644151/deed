@@ -70,7 +70,7 @@ function footer(doc, session, config, sign, state, live) {
     (tally
       ? '<span class="ft">已交 ' + (tally.done + tally.accepted) + "　未做 " + tally.todo + "　延后 " + tally.deferred + "　放弃 " + tally.dropped + "</span>"
       : "") +
-    '<span class="fs">' + (session ? (sign.length === 0 ? "签收可行" : "签收差：" + esc(sign.join("；"))) : PLACE[reading(doc)]) + "</span>" +
+    '<span class="fs">' + (session ? (sign.length === 0 ? "签收可行" : "签收缺少：" + esc(sign.join("；"))) : PLACE[reading(doc)]) + "</span>" +
     '<span class="live" id="live">' + esc(live) + "</span>" +
     "</footer>"
   );

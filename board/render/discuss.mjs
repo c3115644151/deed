@@ -22,9 +22,9 @@ export function discussScreen(session, zone, on) {
     ? '<div class="mainline" id="aim">' +
       '<span class="mlabel">这一期</span>' +
       '<p class="mtext">' + esc(nameOf(session)) + "</p>" +
-      '<span class="mmeta">目标 · ' + esc(goalOf(session) ?? "（还没写：deed goal \"一句话说清这件事做成什么样\"）") + "</span>" +
+      '<span class="mmeta">目标 · ' + esc(goalOf(session) ?? "（未写；deed goal \"一句话说清这件事做成什么样\"）") + "</span>" +
       "</div>" +
-      '<p class="quiet">讨论的产物以后是速记与计划文档；现在没有，原文都在右边</p>'
+      '<p class="quiet">讨论的产物是速记与计划文档；当前没有，原文列在下方</p>'
     : "";
   return (
     '<section class="screen' + (on ? " on" : "") + '" data-screen="discuss" id="screen-discuss">' +
