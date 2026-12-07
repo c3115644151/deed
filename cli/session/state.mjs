@@ -128,8 +128,11 @@ export function printState(doc, events) {
     const owed = debt(open);
     if (owed.deferred.length + owed.dropped.length > 0)
       console.log("  未结 · 延后 " + show(owed.deferred) + " · 放弃 " + show(owed.dropped));
-    const blockers = signBlockers(doc, open, config);
-    console.log("  签收 " + (blockers.length === 0 ? "可行" : "缺少：" + blockers.join("；")));
+    // 结束的一期没有「签收可行」这回事：它已经签过或搁下了。
+    if (!open.closeKind) {
+      const blockers = signBlockers(doc, open, config);
+      console.log("  签收 " + (blockers.length === 0 ? "可行" : "缺少：" + blockers.join("；")));
+    }
     const watch = pressure(open);
     if (watch && watch.tasks > 3) console.log("  提示 · 这一段有 " + watch.tasks + " 条，其中 " + watch.undecided + " 条待判定");
     // 没立任务就动了项目文件：唯一一种真异常。照样量得到、照样说，但不拒也不回退——

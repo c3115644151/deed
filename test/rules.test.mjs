@@ -67,6 +67,17 @@ test("signing waits for every segment's work to settle, not for a review", () =>
   assert.ok(!blocked.some((one) => /审查/u.test(one)), "挡住它的不是审查，是那一条还没着落");
 });
 
+// 结束的一期不再要一次签收：账本不收新工作，下一步只能是决定下一期做什么。
+test("a signed period's next step is opening the next one, not signing again", () => {
+  const doc = { ...fold([
+    turn(1), add(2, "T1", ["docs/a.md"]), done(3, "T1", "docs/a.md"),
+    { v: 1, at: T(4), k: "sign", s: "S01", title: "t", words: "这一版我认了", by: "user", via: "panel" },
+  ]), focus: "S01" };
+  const step = nextAction(doc, config);
+  assert.equal(step.what, "开新一期", "签过的一期不再要求签收");
+  assert.match(step.command, /deed open --goal/u);
+});
+
 test("an empty period reads as discussing, a delivered batch as executing, a judged one as accepting", () => {
   assert.equal(reading(fold([])), "idle");
   assert.equal(reading(fold([turn(1)])), "discuss");

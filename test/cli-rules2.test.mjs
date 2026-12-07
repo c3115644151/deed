@@ -126,6 +126,10 @@ test("signing says when a period has no goal to sign against", () => {
   assert.equal(signHere(cwd, "可以").status, 0);
   const signed = signHere(cwd, "再来一次");
   assert.equal(signed.status, 1, "这一期已经结束了");
+  // 签过的一期：状态屏不再说「签收 可行」，下一步是开新一期。
+  const after = deed(cwd, "state").stdout;
+  assert.doesNotMatch(after, /签收 可行/u);
+  assert.match(after, /下一步 · user · 开新一期/u);
   // 先看签收那一刻说了什么：这一期还没有目标句，它要说出来。
   const again = workspace("sign-no-decide-2");
   deed(again, "init");

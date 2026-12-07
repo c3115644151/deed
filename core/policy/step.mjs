@@ -14,6 +14,8 @@ import { handedSeat, reviewSeat } from "./step/review.mjs";
 export function nextAction(doc, config) {
   const session = currentSession(doc);
   if (!session) return phrase({ kind: "begin" });
+  // 已经签收或搁下的一期，账本不再收新的工作：下一步只能是决定下一期做什么。
+  if (session.closeKind) return phrase({ kind: "period-closed", session });
   const segment = openSegment(session) ?? session.segments[session.segments.length - 1];
   const seat =
     openingSeat(session) ??

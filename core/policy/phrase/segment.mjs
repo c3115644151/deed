@@ -18,6 +18,15 @@ export const signBlocked = (seat) => ({
 });
 
 
+// 一期已经结束（签收或搁下）：下一步不是再签一次，而是决定下一期做什么。
+export const periodClosed = (seat) => ({
+  who: "user",
+  what: "开新一期",
+  text: `${seat.session.id} 已${seat.session.closeKind === "signed" ? (seat.session.sign?.forced ? "强制签收" : "签收") : "搁下"}，账本不再往里记新的工作。要接着做，开一期新的并写下目标`,
+  command: 'deed open --goal "下一期要做成什么"',
+});
+
+
 export const deliver = (seat) => ({
   who: "agent",
   what: "交付",
