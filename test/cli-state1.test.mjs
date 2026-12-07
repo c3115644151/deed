@@ -91,7 +91,7 @@ test("a panel comes up with the first command, and the next one leaves it alone"
   const free = await emptyPort();
   try {
     run("init", "--said", "起点", "--port", String(free));
-    const first = run("say", "看看面板");
+    const first = run("say", "--from", "dsh:t:1", "看看面板");
     assert.equal(first.status, 0, first.stderr);
     assert.match(first.stdout, /面板 · http:\/\/127\.0\.0\.1:\d+/, "第一条命令就把面板拉起来了");
 
@@ -155,7 +155,7 @@ test("a taken port is named, and the panel appears there once it is free", async
   try {
     assert.equal(run("init", "--said", "起点", "--port", String(base)).status, 0);
     await listen();
-    const taken = run("say", "看看面板");
+    const taken = run("say", "--from", "dsh:t:2", "看看面板");
     assert.equal(taken.status, 0, "面板起不来不该让命令失败：" + taken.stderr);
     assert.match(taken.stdout, new RegExp("面板没起来 —— .*（端口 " + base + "）"), "占着就说清，不换号：" + taken.stdout);
     assert.doesNotMatch(taken.stdout, /面板 · http:/, "不许另开第二条页面");
@@ -185,7 +185,7 @@ test("no panel comes up unless it is asked for", () => {
   delete env.DEED_PANEL;
   const run = (...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
   assert.equal(run("init", "--said", "起点").status, 0);
-  const said = run("say", "随手一条命令");
+  const said = run("say", "--from", "dsh:t:3", "随手一条命令");
   assert.equal(said.status, 0, said.stderr);
   assert.doesNotMatch(said.stdout, /面板 · /, "没要过就不许自己起");
   assert.equal(readPanel(cwd), null, "连记号都不该有：起了才有记号");
@@ -246,7 +246,7 @@ test("init --print-agents hands over the rules without writing into the workspac
   const said = deed(cwd, "init", "--print-agents");
   assert.equal(said.status, 0);
   assert.match(said.stdout, /deed state/, "那段里得点名查下一步的命令");
-  assert.match(said.stdout, /deed say/);
+  assert.doesNotMatch(said.stdout, /deed say/, "原文由钩子来，规则里不再教 agent 记轮次");
   assert.equal(fs.existsSync(path.join(cwd, ".deed")), false, "只打印，不建账本");
   assert.equal(fs.existsSync(path.join(cwd, "AGENTS.md")), false, "规则归属人，deed 不替它写文件");
 });

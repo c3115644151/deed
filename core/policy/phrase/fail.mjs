@@ -31,7 +31,7 @@ export const failNewPeriod = (seat) => ({
   who: "user",
   what: "开新一期",
   text: `${seat.segment.id} 的不合格（${seat.review.by}）没有点名要重做的条目：没有可结清的东西，这一期到此为止——开新一期把要补的记进去`,
-  command: 'deed say "开新一期，把要补的记进去"',
+  command: 'deed open --goal "把要补的做成什么"',
 });
 
 

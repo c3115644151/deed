@@ -11,7 +11,7 @@
 
 辅助清单两件：
 
-- [`STRUCTURE.md`](STRUCTURE.md)：一行一个文件、它回答什么问题；体检里 `tree` 那条拿它和目录对账。
+- `.deed/map.md`：一行一个文件、它回答什么问题（`deed map --write` 从首句注释重出）；体检里 `tree` 那条拿它和目录对账。
 - [`deed-architecture.html`](deed-architecture.html)：架构图（单文件、可交互）；同目录的 `deed-architecture.candidate.json` 是它的图源，`architecture.png` 是它的一张截图，给 README 用。
 
 

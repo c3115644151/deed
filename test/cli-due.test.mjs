@@ -36,13 +36,13 @@ test("a host can hand the raw turn in, and the same message is recorded once", (
 test("a piped turn keeps its own quotes and line breaks", () => {
   const cwd = workspace("say-stdin");
   deed(cwd, "init", "--said", "开始");
-  const run = launchSync(process.execPath, [CLI, "say"], {
+  const run = launchSync(process.execPath, [CLI, "say", "--from", "dsh:piped:m-9"], {
     cwd, encoding: "utf8", env: OFF, input: '第一行 "引号"\n第二行\n',
   });
   assert.equal(run.status, 0, run.stderr);
   const row = readEvents(cwd).filter((one) => one.k === "turn").at(-1);
   assert.equal(row.said, '第一行 "引号"\n第二行', "引号与换行一个字没少");
-  assert.equal(row.mid, undefined, "没有 --from 就不是钩子交来的");
+  assert.equal(row.mid, "m-9", "钩子交来的那一轮带着它自己的消息号");
   assert.match(deed(cwd, "state").stdout, /2 轮/, "这一轮记进了会话");
 });
 

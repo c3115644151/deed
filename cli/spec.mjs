@@ -31,10 +31,8 @@ export const SPEC = {
   say: {
     flags: ["session", "from"],
     usage: [
-      'deed say "…" [--session S01]   记下一轮：只记你和用户之间那一轮，said 是位置参数',
-      "                 没有位置参数时读 stdin（钩子交来的原文走这条路：引号与换行不被拆坏）",
-      'deed say --from dsh:<会话>:<消息号> [--session S01]   原文由宿主交来：记 via:"hook"，同一个消息号只记一次',
-      '                 我自己的进展写进交付记录或结论，不记成轮次',
+      "deed say --from <宿主>:<会话>:<消息号> [--session S01]   原文入口：钩子交来一轮（原文走 stdin，记 via:\"hook\"，同号只记一次）",
+      "                 没有钩子的工作区对话不进账本；agent 不替人记话，也不替人补记",
     ],
   },
   goal: {
@@ -174,10 +172,10 @@ export const SPEC = {
 // 命令按三种状态分组：讨论把不确定说清，执行把说清的做出来，验收判它过没过。
 // 管理面是与状态无关的手（装、看、声明、起面板）。帮助与 ORDER 都从这一处出。
 export const GROUPS = [
-  { title: "讨论 · 把讨论说清", verbs: ["say", "reply", "brief"] },
+  { title: "讨论 · 把讨论说清", verbs: ["reply", "brief"] },
   { title: "执行 · 把说清的做出来", verbs: ["plan", "submit"] },
   { title: "验收 · 判它过没过", verbs: ["review", "sign"] },
-  { title: "管理 · 装它、看它、声明它", verbs: ["init", "open", "focus", "sessions", "project", "map", "state", "check", "diff", "panel"] },
+  { title: "管理 · 装它、看它、声明它", verbs: ["init", "open", "focus", "sessions", "project", "map", "state", "check", "diff", "panel", "say"] },
 ];
 
 export const ORDER = GROUPS.flatMap((one) => one.verbs);

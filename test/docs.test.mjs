@@ -21,7 +21,7 @@ test("the README carries exactly the block init --print-agents prints", () => {
 
 test("the block names the commands an agent needs, and no verb it does not have", () => {
   // verify 动词已经删了：账本不再对字节，规则里不许再提它。
-  for (const verb of ["deed say", "deed state", "deed plan", "deed submit", "deed review", "deed sign", "deed check --ledger"])
+  for (const verb of ["deed state", "deed plan", "deed submit", "deed review", "deed sign", "deed check --ledger"])
     assert.ok(BLOCK.includes(verb), "那段里少了 " + verb);
   assert.doesNotMatch(BLOCK, /deed (start|close|switch)\b/u, "没有的动作不要写进规则里");
 });
@@ -79,14 +79,13 @@ test("no retired word is left in the prose or the code", () => {
 });
 // 同一个动作，帮助、文档、代码三处各说一句，读的人就会照着最松的那一句做事。
 // 轮次这件事现在是"只有一个说法"：say 不收 --who，代码只认用户那一轮，文档也这么写。
-test("the round is a user's round in the help, the docs and the code alike", () => {
+test("轮次只有一条入口：宿主钩子把人说的那句交进来", () => {
   const usage = SPEC.say.usage.join("\n");
   assert.doesNotMatch(usage, /--who/u, "say 不收 --who：轮次只有人开口的那一轮");
-  assert.doesNotMatch(usage, /--said/u, "said 是位置参数：再给一个 --said 就有两个说法");
+  assert.doesNotMatch(usage, /--said/u, "said 不需要第二个开关名");
+  assert.match(usage, /--from/u, "say 只收钩子交来的那一轮：没有消息号就不该记");
   assert.deepEqual(WHO, ["user"], "代码里只认用户那一轮");
-  for (const name of ["README.md"]) {
-    const text = fs.readFileSync(path.join(ROOT, name), "utf8");
-    assert.match(text, /deed say "…"/u, name + " 里要写清轮次怎么记");
-    assert.doesNotMatch(text, /deed tick/u, name + " 里不能再留旧动词");
-  }
+  const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
+  assert.doesNotMatch(readme, /deed say "…"/u, "README 不再教 agent 替人记话：原文由钩子同步");
+  assert.doesNotMatch(readme, /deed tick/u, "README 里不能再留旧动词");
 });

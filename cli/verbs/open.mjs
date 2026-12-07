@@ -23,11 +23,11 @@ export default function open(argv) {
     console.log("档案 · " + id + " · " + rel(ROOT, dir));
     if (text) {
       const { doc: aimed } = transact(flags, () => ({ k: "goal.set", s: id, text, by: "agent" }));
-      console.log("  目标 · " + text + "：deed plan 出清单（讨论还没说完就先 deed say 记几轮）");
+      console.log("  目标 · " + text + "：deed plan 出清单（讨论的原文由钩子记，不必手记）");
       printNotices(ROOT, sessionById(aimed, id), "goal");
       return;
     }
-    console.log("  焦点在它上面了：deed say \"…\" 记一轮 → deed goal \"…\" 定目标 → deed plan 出清单");
+    console.log("  焦点在它上面了：deed goal \"…\" 定目标 → deed plan 出清单（原文由钩子记）");
     printNotices(ROOT, home, "open");
   });
 }

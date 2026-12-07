@@ -6,6 +6,7 @@ import { currentSession, goalOf, phaseOf, statusOf } from "../../core/policy/ses
 import { nextAction } from "../../core/policy/step.mjs";
 import { userTurns } from "../../core/facts/turns.mjs";
 import { dirOf } from "../../lib/session-dir.mjs";
+import { hookConnected, hookNotice } from "../../lib/heartbeat.mjs";
 import { ROOT } from "./base.mjs";
 
 // 同一份判断的机器读法：宿主钩子按它决定要不要提醒、提醒哪一组。
@@ -32,6 +33,8 @@ export function showState(doc) {
           tasks: count(home),
         }
       : null,
+    // 原文进不进账本，是这一屏该说的硬事实：没接钩子时对话一个字都不会留下。
+    hook: { connected: hookConnected(ROOT), notice: hookNotice(ROOT) },
     next: { who: step.who, what: step.what, text: step.text, command: step.command },
     archives: doc.sessions.map((one) => ({
       id: one.id,

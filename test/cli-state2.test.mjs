@@ -305,8 +305,8 @@ test("the old round verb points at the new one instead of doing nothing", () => 
   const old = deed(cwd, "tick", "--said", "一句话");
   assert.equal(old.status, 1);
   assert.match(old.stderr, /tick 已经改成/, "被拒时要说清新名字是什么");
-  assert.match(old.stderr, /deed say/u);
-  assert.equal(deed(cwd, "say", "一句话").status, 0);
+  assert.match(old.stderr, /deed say --from/u, "被拒时要说清原文现在从哪来");
+  assert.doesNotMatch(old.stderr, /deed tick/u);
 });
 
 // 旧名字不静默消失：退场的动词当场说「没有这个动作」；写目的并进清单第一行；

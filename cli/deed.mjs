@@ -110,7 +110,7 @@ if (panelAuto() && verb !== "serve" && verb !== "panel") {
 // 改过名的动作：拒绝，并把新写法写在拒绝里。留着旧名比删掉更糟——
 // 两条路通向同一件事，读账本的人就分不清哪条是真入口。
 const MOVED = {
-  tick: 'deed say "…"',
+  tick: '原文只由宿主的钩子交来（deed say --from <宿主>:<会话>:<消息号>）；没有钩子时对话不进账本，deed state 会说',
   doctor: 'deed check --ledger',
   verify: "deed check --ledger（账本能否重放）；交付记录不比对字节，那是历史",
   gate: 'deed check --gates',

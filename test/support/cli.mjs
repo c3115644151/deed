@@ -16,7 +16,15 @@ import { gatesOf } from "../../core/policy/gates.mjs";
 export const CLI = path.join(import.meta.dirname, "..", "..", "cli", "deed.mjs");
 // 面板默认关掉：每条命令都去拉一个后台服务，测试就成了端口和进程的集合。
 export const OFF = { ...process.env, DEED_NO_PANEL: "1" };
-export const deed = (cwd, ...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env: OFF });
+// say 只有一个入口：宿主的钩子。用例不模拟"agent 替人记话"那条路——给每句配一个消息号，
+// 与钩子交来的一模一样；同一句交两次（同号）照样只记一次。
+let mids = 0;
+export const mid = () => "dsh:test:" + process.pid + ":" + ++mids;
+export const deed = (cwd, ...args) => {
+  const withHook =
+    args[0] === "say" && !args.includes("--from") ? ["say", "--from", mid(), ...args.slice(1)] : args;
+  return launchSync(process.execPath, [CLI, ...withHook], { cwd, encoding: "utf8", env: OFF });
+};
 export const later = (cwd, ...args) =>
   new Promise((resolve) => {
     const child = launch(process.execPath, [CLI, ...args], { cwd, env: OFF });

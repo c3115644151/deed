@@ -19,7 +19,7 @@ export const VALIDATE = {
       // 第 12 版起轮次只记人开口的那一轮。旧行里的 agent 轮照读：
       // 拿新规矩去核旧行，会把当时合法的历史全判成坏账（doctor 会逐行核）。
       if (meaning >= MEANING.userOnlyRounds && !WHO.includes(ev.who))
-        throw new Error(`轮次只记你和用户之间的一轮：你自己的进展写进交付记录或结论，不记成轮次（deed say 只写人开口的那一轮）`);
+        throw new Error(`轮次只记你和用户之间的一轮：你自己的进展写进交付记录或结论，不记成轮次（原文入口只收钩子交来的人话）`);
       need(ev, "said");
       // 主人由客户端层给：它是发起这一期的那个会话的号，不是 agent 自己起的名字（D67）。
       if (ev.own !== undefined && typeof ev.own !== "string")

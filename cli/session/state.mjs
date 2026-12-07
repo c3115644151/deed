@@ -46,6 +46,7 @@ import { showSegments } from "./segments.mjs";
 
 // 不从门面（cli/session.mjs）反向引：门面 re-export 本文件，那样就成了一个环。
 import { show } from "./look.mjs";
+import { hookConnected } from "../../lib/heartbeat.mjs";
 
 // cli/session/state.mjs：deed state 印出来的那几屏字——这一期、下一步、段与条目、欠着什么。
 // 它只印，不算：该谁动由 core/policy/step.mjs 说，这里照抄。
@@ -72,6 +73,7 @@ export function printState(doc, events) {
           (standing.missing.length ? "（未通过：" + standing.missing.join("、") + "）" : "（已认可）")
       : "项目 · 没有声明（工作区模式：三种状态照常）",
   );
+  if (!hookConnected(ROOT)) console.log("原文 · 不进账本（宿主钩子未接：对话不会被记下来，这不是你该补的事）");
   console.log("状态 · " + ({ idle: "没有在推进的会话", discuss: "讨论", execute: "执行", accept: "验收", archived: "归档（还聚焦着，接着写就变回活跃）" }[reading(doc)]));
   if (!open) {
     console.log(
