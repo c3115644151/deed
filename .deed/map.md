@@ -172,7 +172,6 @@
 | `core/facts/topic-state.mjs` | facts/topic-state.mjs：议题与要点的状态只从这里改。 |
 | `core/facts/turns.mjs` | facts/turns: 轮次——只有人开口的那一轮数进去；编号是给讨论里的引用一个锚点。 |
 | `core/fold.mjs` | fold: 账本 -> 文档。纯的：同样的行永远得到同一份文档；这里没有时钟（时刻来自行本身）。 |
-| `core/policy/gate/frozen.mjs` | policy/gate/frozen：审查期间的冻结——哪些行此刻不许落。 |
 | `core/policy/gate/queued.mjs` | policy/gate/queued：清单预排的段只记条目——前面那段判过、关闭之后它才接过活。 |
 | `core/policy/gate/write.mjs` | policy/gate/write：一行要进账本之前，先过这扇门。 |
 | `core/policy/gates.mjs` | policy/gates：人该在哪儿出手——哪一格开着、为什么关着。 |
@@ -221,7 +220,7 @@
 | `core/policy/step/fail-closed.mjs` | policy/step/fail-closed: 没有压着的条目了——旧账本没点名 / 点名的放弃了 / 已经重新交付。 |
 | `core/policy/step/fail-stuck.mjs` | policy/step/fail-stuck: 不合格压着还没重新交付的条目。延后不是放弃：说"先重新交付"才是实话。 |
 | `core/policy/step/fail.mjs` | policy/step/fail: 不合格还在案——先看有没有压着的条目，再看清单，最后看账本上还有什么可结。 |
-| `core/policy/step/missing.mjs` | policy/step/missing: 这一段还没有结论。清单在身上就落它，不在就等人按「开始审查」。 |
+| `core/policy/step/missing.mjs` | policy/step/missing：清单在手上、还没落结论——只有这一种给座位。 |
 | `core/policy/step/named.mjs` | policy/step/named: 不合格点名的条目——按 id 从账本里找回那几条（找不到的就不是这一期的事）。 |
 | `core/policy/step/opening.mjs` | policy/step/opening: 还没有段——范围说完就在清单里写第一条任务，段跟着条目开出来。 |
 | `core/policy/step/pin.mjs` | policy/step/pin：这一步已经撤掉。 |

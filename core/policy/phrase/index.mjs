@@ -2,7 +2,7 @@
 import { begin, openSegmentSay } from "./start.mjs";
 
 import { deliver, pinFiles, signBlocked, signClear } from "./segment.mjs";
-import { missingFresh, missingRetry, missingStart } from "./review.mjs";
+import { missingFresh } from "./review.mjs";
 import { failDropped, failFresh, failNewPeriod, failRestart, failStuck, failStuckDeferred } from "./fail.mjs";
 
 const SAY = {
@@ -13,8 +13,6 @@ const SAY = {
   deliver,
   "pin-files": pinFiles,
   "verdict-missing-fresh": missingFresh,
-  "verdict-missing-start": missingStart,
-  "verdict-missing-retry": missingRetry,
   "fail-stuck-deferred": failStuckDeferred,
   "fail-stuck": failStuck,
   "fail-fresh": failFresh,

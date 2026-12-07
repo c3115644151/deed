@@ -33,23 +33,6 @@ test("a ledger that was never bound refuses both entries", () => {
   assert.equal(written.ev.k, "config.change");
 });
 
-// 冻结也走这扇门：清单发出去之后，两个入口都不许再换掉审查者手上的字节。
-test("the frozen segment refuses a delivery from either entry", () => {
-  const cwd = workspace("record-frozen");
-  deed(cwd, "init", "--said", "开始");
-  addTask(cwd, "做一", "跑得通");
-  deliverTask(cwd, "T1", "跑了：跑得通", { file: "a.md" });
-  assert.equal(startReview(cwd, "S01.1").status, 0, "先发清单");
-  const before = readEvents(cwd).length;
-  assert.throws(
-    // 一条形式合法的交付（指着一次改到的文件）：这样拒它的才轮到"这一段在审"那扇门，
-    // 而不是事件层那句"什么也没指着"。
-    () => record(cwd, () => ({ k: "task.done", s: null, id: "T1", evidence: "又跑了一遍", by: "agent", changed: ["a.md"] })),
-    /在审|不能交付/u,
-  );
-  assert.equal(readEvents(cwd).length, before, "被拒的交付没进账本");
-});
-
 // 一次只交一条也是这扇门的规矩：一次 submit 只量了一次差，两条交付共用同一份
 // 「改了什么」，读账本的人再也分不出哪一处改动属于哪一条。
 // 这条原来只写在 cli/submit/finish.mjs 里——手写一行、或别的通道，绕得过去。

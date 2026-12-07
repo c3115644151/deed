@@ -77,9 +77,6 @@ const RUN = {
     console.log("  角色包 · " + guide + "（怎么审）");
     console.log("  结论文件 · " + answer + "（改这一份，然后 deed review --submit）");
     for (const one of hintOf(nth)) console.log("  " + one);
-    // 手上这份清单里列着的条目先别改：审查者读的是它发出的那一刻。清单里没列的照收。
-    if (made.todo.length > 0)
-      console.log("  这几条在结论落下之前先别改（审查者读的是发出那一刻）：" + made.todo.join("、"));
     nextLine(after);
   },
 

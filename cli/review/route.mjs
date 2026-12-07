@@ -25,6 +25,8 @@ export const reviewPlan = ({ flags, doc, session, probe, read }) => {
   if (flags.why && !flags.withdraw && !flags.rebut)
     return { refusal: "--why 不再跟结论一起用：跳过与不通过的理由写在结论文件的「为什么」里，再 deed review --submit" };
   if (flags.on && !flags.rebut) return { refusal: "--on 只跟 --rebut 一起用：说清是对着哪一条判定写的" };
+  // 审查随时可发起：不点段名时，范围就是当前这一段里已交付、还没被判过的条目。
+  // 手上有一份等结论的清单，撤回与落结论都先找它。
   const door = segmentDoor({ flags, session, config: doc.config });
   if (door.refusal) return door;
   const seg = door.seg;

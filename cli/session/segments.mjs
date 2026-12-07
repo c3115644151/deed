@@ -3,6 +3,7 @@
 import { countIn } from "../../core/policy/task.mjs";
 import { frontOf } from "../../core/policy/session.mjs";
 import { reviewOf } from "../../core/policy/review/verdict.mjs";
+import { awaitingVerdict } from "../../core/facts/review.mjs";
 import { stageOf, STAGE } from "../../core/policy/stage.mjs";
 import { findStaleTasks } from "../../core/stale.mjs";
 import { stamp0 } from "../../lib/format.mjs";
@@ -42,6 +43,8 @@ export function showSegments(config, open, shown) {
       ? (shown.verdict === "exempt" ? "免审 · " : shown.verdict === "pass" ? "审查通过 · " : "已关闭 · ") + stamp0(shown.closedAt)
       : STAGE[stageOf(open, shown, config)]),
   );
+  // 清单在手上只占一行提示：它不挡下一步，也不挡签收（§17.3）。
+  if (awaitingVerdict(open, shown)) console.log("      清单在等结论（不挡任何动作；落结论用 deed review --submit）");
   const front = frontOf(open, shown);
   const unmetOf = (task) => front.unmet.find((one) => one.task.id === task.id) ?? null;
   if (front.doing) {

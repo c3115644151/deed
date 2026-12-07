@@ -10,17 +10,4 @@ export const missingFresh = (seat) => ({
 });
 
 
-export const missingStart = (seat) => ({
-  who: "agent",
-  what: "开始审查",
-  text: `${seat.segment.id} 的 ${seat.total} 条都交付了，要一份独立结论：出清单（拿不准就先问人）`,
-  command: `deed review --segment ${seat.segment.id}`,
-});
 
-
-export const missingRetry = (seat) => ({
-  who: "agent",
-  what: "重新开始审查",
-  text: `${seat.segment.id} 的 ${seat.total} 条都交付了，要一份独立结论：另出一份清单（拿不准就先问人）`,
-  command: `deed review --segment ${seat.segment.id}`,
-});

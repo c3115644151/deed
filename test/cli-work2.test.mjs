@@ -743,22 +743,22 @@ test("a segment in review still takes new entries, but not new deliveries of lis
   const plan = fs.readFileSync(planFile(cwd), "utf8").replace("- [ ] T1 做一", "- [x] T1 做一");
   fs.writeFileSync(planFile(cwd), plan.replace(/\s*$/u, "") + "\n  交付：写了 a.md\n", "utf8");
   assert.equal(deed(cwd, "submit").status, 0);
-  assert.equal(startReview(cwd, "S01.1").status, 0, "清单发出去，这一段冻结");
+  assert.equal(startReview(cwd, "S01.1").status, 0, "清单发出去");
 
-  // 冻结期间：新的一条照样收（它进下一份清单）。
+  // 清单在手上时：新的一条照样收（它进下一份清单）。
   const withNew = fs.readFileSync(planFile(cwd), "utf8") + "\n- ? 临时加一条\n  标准：看：也跑得通（命令退出 0）\n";
   fs.writeFileSync(planFile(cwd), withNew, "utf8");
   const added = deed(cwd, "submit");
   assert.equal(added.status, 0, added.stderr);
   assert.equal(kinds(cwd).filter((one) => one === "task.add").length, 2, "第二条进账了");
 
-  // 但手上那份清单里列出的 T1 要再交一版：仍然被拒。
-  // 取消勾选要写在条目自己那几行里（理由 跟在标题下面），不是甩到文件尾巴上。
-  // 交过的那条折起来了：写回来才能试「在审的段不许动清单里那几条」。
+  // 清单里列出的 T1 要再交一版：取消勾选写理由，再勾上交，两下都照收。
   writeEntry(cwd, "T1", { box: " ", why: "再改一版" });
-  const refused = deed(cwd, "submit");
-  assert.equal(refused.status, 1, "冻结的是清单里的条目");
-  assert.match(refused.stderr, /在审|撤回/u);
+  const undone = deed(cwd, "submit");
+  assert.equal(undone.status, 0, undone.stderr + undone.stdout);
+  writeEntry(cwd, "T1", { box: "x", claim: "再写一遍" });
+  const redone = deed(cwd, "submit");
+  assert.equal(redone.status, 0, redone.stderr + redone.stdout);
 });
 
 // 清单读得完读不完，靠它自己折起，不靠条数闸：还没出过清单的段也一样。

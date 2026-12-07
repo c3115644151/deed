@@ -4,7 +4,6 @@
 import { takingSegment } from "../../core/policy/segment.mjs";
 import { onTheSheet } from "../../core/facts/sheet.mjs";
 import { refuse } from "./refusal.mjs";
-import { underReview } from "../../core/policy/phrase/segment.mjs";
 import { queuedRefusal, notYet } from "../../core/policy/gate/queued.mjs";
 import { alreadyDelivered } from "./redelivery.mjs";
 
@@ -20,7 +19,6 @@ export const deliver = (ctx, item, task) => {
   const home = one.segments.find((seg) => seg.id === task.segment);
   // 新条目只要不在手上那份清单里，冻结就管不着它——它进的是下一份清单。
   // 句子只有 policy 那一份（写侧的门念的也是它）：命令面先说，所以人看到的就是这一句。
-  if (task.status === "todo" && home && onTheSheet(one, task.segment, task.id)) refuse(underReview(task.segment));
   if (!take)
     refuse(item.id + " 在段 " + task.segment + " 里，还没有收活的那一段：先在清单里排一段，或者等这一段关上");
   // 排队那一段拒不拒，问 policy 那一份（这里原来自己又写了一遍条件，与写侧的门各说各话）。

@@ -6,7 +6,6 @@
 //
 // 它只回答「能不能写」，不印字、不落盘；说给谁听由通道自己决定（fail / refuse）。
 import { noway } from "../../facts/errors.mjs";
-import { frozenRefusal } from "./frozen.mjs";
 
 const BOUND = "这个目录还没接 deed：先 deed init（没有设置基线的账本，读不出状态，也判不了任何一段）";
 
@@ -35,5 +34,4 @@ export const writable = (doc, evs, { mayBind = false } = {}) => {
   const binding = evs.some((one) => one.k === "config.change");
   if (!mayBind && !doc.config && !binding) noway(BOUND, "not-here");
   deliveryRefusal(evs);
-  frozenRefusal(doc, evs);
 };

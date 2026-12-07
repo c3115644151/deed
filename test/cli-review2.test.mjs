@@ -84,16 +84,10 @@ test("new work lands in the next segment, and a brief only ages when its own seg
   // 前一段由活关着，排在后面的那一段收交付。
   deliverTask(cwd, "T2", "也做了", { file: "proof.txt" });
   assert.equal(startReview(cwd, "S01.2").status, 0);
-  // 清单发出去之后这一段冻结：再交一遍会被拒——要改，先撤回这份清单。
-  // 这一段每条都已交付：勾上已交的条目在 submit 里不产生新的交付，
-  // 拒的是"没有要落的改动"，不是"在审"；冻结对交付的拦截在这里量不到。
-  const frozen = deliverTask(cwd, "T2", "又做了一遍", { file: "proof.txt" });
-  assert.equal(frozen.status, 1, "在审的段落不能交付");
-  assert.match(frozen.stderr, /在审/, "拒的时候说清是冻结");
-  assert.equal(deed(cwd, "review", "--segment", "S01.2", "--withdraw", "--why", "要按新的一版重交").status, 0, "撤回要指明是哪一段手上那份清单");
-  // 已经交过的那条要再交一版：先取消勾选写理由，再勾上写新的交付。
+  // 清单在等结论时什么都不挡：撤回那条交付再交一版，照收。
   assert.equal(undoDelivery(cwd, "T2", "上一版作废，按新的一版重交").status, 0);
-  assert.equal(deliverTask(cwd, "T2", "又做了一遍", { file: "proof.txt" }).status, 0, "撤回之后这一段回到执行态");
+  assert.equal(deliverTask(cwd, "T2", "又做了一遍", { file: "proof.txt" }).status, 0, "等结论的清单不挡重交");
+  assert.equal(deed(cwd, "review", "--segment", "S01.2", "--withdraw", "--why", "要按新的一版重交").status, 0, "老清单可以撤回");
   assert.equal(startReview(cwd, "S01.2").status, 0, "撤回之后要重出一份清单");
   const older = answer(cwd, "S01.2", { verdict: "不通过", rows: [{ id: "T2", verdict: "unmet", note: "再看法" }], why: "再看法" });
   assert.equal(older.status, 0, older.stdout + older.stderr);
@@ -160,34 +154,19 @@ test("a verdict is per item, and the next brief stops asking for ones already ju
   assert.equal(live.verdict, "pass");
 });
 
-// 清单没被回答之前这一段冻结；撤回是唯一的出路，账本上留着谁、为什么。
-test("a frozen segment refuses work until the brief is withdrawn, and the withdrawal is recorded", () => {
-  const cwd = workspace("frozen");
+// 清单在等结论时不挡任何动作：交付、撤回照收——审查是回头的工具，不是门。
+test("a brief waiting for a verdict blocks nothing, and the withdrawal is still recorded", () => {
+  const cwd = workspace("brief-blocks-nothing");
   deed(cwd, "init", "--said", "开始");
   addTask(cwd, "甲", "能跑");
   deliverTask(cwd, "T1", "node --test 1/1", { file: "a.mjs" });
   assert.equal(startReview(cwd, "S01.1").status, 0);
 
-  // 交付那条也走 deliverTask：这一段每条都已交付，submit 对已交条目不产生交付事件，
-  // 拒的是"没有要落的改动"，不是"在审"；冻结对交付的拦截在这里量不到。
-  for (const [what, attempt] of [
-    ["交付", () => deliverTask(cwd, "T1", "又跑了一遍", { file: "a.mjs" })],
-    ["撤回交付", () => undoDelivery(cwd, "T1", "说错了话")],
-  ]) {
-    const refused = attempt();
-    assert.equal(refused.status, 1, what + "在冻结的段里不该被收下");
-    assert.match(refused.stderr, /在审/, what + "要说出冻结这件事");
-  }
-  // 冻结挡的是文件改动：记录层面的交互照旧——记轮次、放弃一条。
-  assert.equal(deed(cwd, "say", "再看看").status, 0, "记轮次不受冻结影响");
-  // 新活不进冻结的段：清单里另开空标题的一节，submit 时领下一段的号。
-  freshPlan(cwd);
-  const frozenLines = readPlan(cwd).replace(/\s*$/u, "").split("\n");
-  const frozenAt = frozenLines.findIndex((one) => /^## （/u.test(one));
-  writePlan(cwd, [...frozenLines.slice(0, frozenAt), "", "## ", "", "- ? 又想起一条", "  标准：看：跑得通（命令退出 0）"].join("\n") + "\n");
-  assert.equal(deed(cwd, "submit").status, 0, "新活不进冻结的段");
-  assert.equal(dropTask(cwd, "T2", "不做了").status, 0, "放弃是记录，不是换字节");
-  assert.equal(fold(readEvents(cwd)).sessions[0].tasks.find((one) => one.id === "T2").segment, "S01.2");
+  // 清单在手上时，撤回一条交付与重新交付照收：账本只记事实，审查者读的是它自己那一份。
+  const undo = undoDelivery(cwd, "T1", "说错了话");
+  assert.equal(undo.status, 0, undo.stderr + undo.stdout);
+  const again = deliverTask(cwd, "T1", "又跑了一遍", { file: "a.mjs" });
+  assert.equal(again.status, 0, again.stderr + again.stdout);
 
   const left = deed(cwd, "review", "--segment", "S01.1", "--withdraw");
   assert.equal(left.status, 1, "撤回要写清为什么");
@@ -198,10 +177,8 @@ test("a frozen segment refuses work until the brief is withdrawn, and the withdr
   const told = readEvents(cwd).find((one) => one.k === "review.withdraw");
   assert.equal(told.why, "要按新的一版重交", "撤回的理由留在账本上");
   assert.equal(told.by, "agent");
-  // 已交过的那条要再交一版：先取消勾选写理由，再勾上写新的交付。
-  assert.equal(undoDelivery(cwd, "T1", "上一版作废，按新的一版重交").status, 0);
-  assert.equal(deliverTask(cwd, "T1", "又跑了一遍", { file: "a.mjs" }).status, 0, "撤回之后这一段回到执行态");
 });
+
 
 test("a brief handed out before the ledger moved is replaced, not answered", () => {
   const cwd = workspace("brief-moved");
@@ -216,12 +193,10 @@ test("a brief handed out before the ledger moved is replaced, not answered", () 
   const again = startReview(cwd, "S01.1");
   assert.match(again.stdout, /已经出过清单，正在判/, "账本没动时，同一份清单就继续等结论");
 
-  // 清单在等结论时这一段是冻结的：撤回一条交付会被拒——要改就先撤回清单。
+  // 清单在等结论也不挡撤回：审查读的是它自己那一份，账本照记。
   const blocked = undoDelivery(cwd, "T1", "那条交付说错了话");
-  assert.equal(blocked.status, 1, "在审的段落不能改");
-  assert.match(blocked.stderr, /在审/);
+  assert.equal(blocked.status, 0, "等结论的清单不挡撤回");
   assert.equal(deed(cwd, "review", "--segment", "S01.1", "--withdraw", "--why", "要按新的一版重交").status, 0);
-  undoDelivery(cwd, "T1", "那条交付说错了话");
   deliverTask(cwd, "T1", "第二次交付", { file: "proof.txt" });
   const third = startReview(cwd, "S01.1");
   assert.match(third.stdout, /第 2 份/, "撤回之后重出，是这一段的第二份");
@@ -576,7 +551,7 @@ test("an agent may hand out a sheet itself, and the same gate still says when no
   const first = deed(cwd, "review", "--segment", "S01.1");
   assert.equal(first.status, 0, first.stderr);
   assert.match(first.stdout, /审查清单 · \.deed\/sessions\/S01\/accept\/S01\.1-\d+\.md/u);
-  assert.match(first.stdout, /这几条在结论落下之前先别改/, "出清单的代价要先说出来");
+  assert.doesNotMatch(first.stdout, /先别改/, "出清单不冻结任何东西：它只是一份等着被回答的清单");
   const brief = readEvents(cwd).filter((one) => one.k === "review.brief").at(-1);
   assert.equal(brief.via, "cmd", "通道记号：这一行是命令写的");
   assert.equal(brief.by, "agent");

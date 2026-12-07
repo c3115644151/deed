@@ -102,9 +102,9 @@ test("a reworked delivery has no standing verdict left", () => {
   assert.equal(reviewState(config, session, session.segments[0]), "missing", "要重新审,不能沿用旧结论");
 });
 
-// 清单已经交出去，下一步就是落结论——哪怕在案的结论是旧的。
-// 再叫一次「另出一份」会让审查者去读一份没人回答过的旧纸，而新的那份已经在他手上。
-test("a brief handed out after the last change is answered, not replaced", () => {
+// 清单在手上不插队：各段结了、每条有着落，下一步就是签收——审查随时能做，结论回来再处理。
+// 只有「没有别的事可做、签收也还轮不到」时，等结论的那一份才轮到当下一步。
+test("a brief in hand waits its turn instead of outranking the signature", () => {
   const base = [
     turn(1), goal(2),
     add(3, "T1", ["core/a.mjs"]), done(4, "T1"),
@@ -118,20 +118,13 @@ test("a brief handed out after the last change is answered, not replaced", () =>
   const old = fold(base);
   // 签收核对把它那条结论作废了：这一段回到没人判过的样子，不是「结论旧了」。
   assert.equal(reviewState(config, old.sessions[0], old.sessions[0].segments[0]), "missing");
-  assert.equal(nextAction(old, config).what, "落结论", "清单还在手上、没人回答：这一步是落结论，不是再发一份");
+  const step = nextAction(old, config);
+  assert.equal(step.what, "签收", "清单还在手上，但各段都结了：下一步是签收，不是落结论");
   const fresh = fold([...base,
     { v: 6, at: T(12), k: "review.brief", s: null, segment: "S01.1", brief: "S01.1-2.md", briefDigest: "d".repeat(64) },
   ]);
-  const step = nextAction(fresh, config);
-  assert.equal(step.what, "落结论");
-  // 这一步是哪一件事由 kind 说（"verdict-missing-start"），那句话怎么写由 what 说。
-  // 板面按 kind 决定开哪一屏：拿中文名词当枚举，改一个字的说法就会让屏静悄悄开错。
-  assert.equal(step.kind, "verdict-missing-fresh");
-  assert.match(step.text, /S01\.1-2\.md/);
-  // 结论从结论文件交回来：下一步指到 --submit，不再是一串判决开关。
-  assert.match(step.command, /--submit/u);
+  assert.equal(nextAction(fresh, config).what, "签收", "换一份新清单也不改变这一步");
 });
-
 // 段审的启动权归 agent：条件满足就自己出清单，拿不准才问人。第 51 版起审查是可选工具，
 // fail 点名的条目先要重新交付；重交之后段自己关上，下一步是签收，不再等一份新清单。
 test("a failed segment hands its next move to the executor, not to the panel", () => {

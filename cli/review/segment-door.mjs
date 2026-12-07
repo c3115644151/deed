@@ -17,14 +17,16 @@ export const segmentDoor = ({ flags, session, config }) =>
     // 不写段号：手上那份还没人回答的清单就是「此刻这一段」——撤回、落结论都先找它；
     // 没有在手上的，才问「该给哪一段出一份新的」（review/target）——段关了也能回头看。
     const handed = [...session.segments].reverse().find((one) => awaitingVerdict(session, one)) ?? null;
+    // 审查不绑段：点不点段名，范围都落在「这一段交付过的条目」上。
+    // 没有在手上的清单时，默认取当前这一段（收活的那一段；都关了取最后一段）。
     const seg = flags.segment
       ? session.segments.find((one) => one.id === flags.segment)
-      : handed ?? reviewTarget(config, session);
+      : handed ?? session.segments.at(-1) ?? reviewTarget(config, session);
     if (!seg)
       refuse(
         flags.segment
           ? "会话 " + session.id + " 里没有段 " + flags.segment + "：账本里的段是 " + (session.segments.map((one) => one.id).join("、") || "（一个都没有）")
-          : "现在没有待审的段",
+          : "这个会话还没有段：先 deed plan 与 deed submit 把活立起来",
       );
     // 排在后头的段还没轮到：前一段判过、它接过活，才谈得上审它。
     const take = takingSegment(session);
