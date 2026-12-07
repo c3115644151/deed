@@ -32,8 +32,8 @@ export const neighbors = (root) => {
   for (const [rel, what, note] of [
     ["AGENTS.md", "给 agent 的规则", "deed 不读、不改；其中可判定的那几条可以换成机制（deed init --print-agents 看能接管什么）"],
     ["CLAUDE.md", "给 agent 的规则", "deed 不读、不改；同一批规则的两份副本，改一处要改两处"],
-    ["CONTRIBUTING.md", "怎么贡献", "deed 只接管「放行」那一段，其余流程归它"],
-    ["README.md", "对外说明", "deed 不掺和"],
+    ["CONTRIBUTING.md", "怎么贡献", "deed 只接管交付与签收，其余流程归它"],
+    ["README.md", "对外说明", "deed 不读取它"],
   ]) {
     if (exists(rel)) out.push({ where: rel, what, note });
   }
