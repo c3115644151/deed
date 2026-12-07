@@ -19,10 +19,13 @@ test("the README carries exactly the block init --print-agents prints", () => {
   assert.ok(readme.includes("\`\`\`md\n" + BLOCK + "\n\`\`\`"), "README 里那段要和命令输出逐字相同（改了命令就重跑一次，把这段换掉）");
 });
 
-test("the block names the commands an agent needs, and no verb it does not have", () => {
-  // verify 动词已经删了：账本不再对字节，规则里不许再提它。
-  for (const verb of ["deed state", "deed plan", "deed submit", "deed review", "deed sign", "deed check --ledger"])
-    assert.ok(BLOCK.includes(verb), "那段里少了 " + verb);
+test("the block describes the system and the flow, not a command list", () => {
+  // 那段是「重置之后还记得什么」：系统存在、流程固定、交付不留自述、收尾不归 agent。
+  // 它只点一处命令（state）——其余用法由命令输出与打回的消息按需说。
+  assert.ok(BLOCK.includes("deed state"), "唯一该常驻的那一处：下一步在哪问");
+  for (const verb of ["deed plan", "deed submit", "deed review", "deed sign"])
+    assert.ok(!BLOCK.includes(verb), "用法不该写进常驻规则：" + verb + " 由事件披露");
+  assert.match(BLOCK, /签收/u, "收尾归人这一条要在里面");
   assert.doesNotMatch(BLOCK, /deed (start|close|switch)\b/u, "没有的动作不要写进规则里");
 });
 
