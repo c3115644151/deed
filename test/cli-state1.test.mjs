@@ -314,6 +314,23 @@ test("plan writes the file once, and nothing has to be printed or forced", () =>
   }
 });
 
+test("a new session cannot open a segment before it has a goal", () => {
+  const cwd = workspace("no-goal-gate");
+  assert.equal(deed(cwd, "init").status, 0);
+  assert.equal(deed(cwd, "open").status, 0);
+  const state = deed(cwd, "state");
+  assert.match(state.stdout, /写目标/u);
+  const plan = deed(cwd, "plan");
+  assert.equal(plan.status, 0, "清单草稿可以写");
+  writePlan(cwd, ["# 这一期要做成什么", "", "## 段", "- ? 做一条", "  标准：看：做完了（命令退出 0）", ""].join("\n"));
+  const submit = deed(cwd, "submit");
+  assert.equal(submit.status, 1, "目标没成立，提交被挡");
+  assert.match(submit.stderr, /先写目标/u);
+  assert.equal(deed(cwd, "goal", "把这件事做完").status, 0);
+  assert.equal(deed(cwd, "submit").status, 0, "目标成立后清单才写进账本");
+  assert.ok(fs.existsSync(path.join(cwd, ".deed", "sessions", "S01", "discuss", "notes.md")), "目标成立时速记出现");
+});
+
 // 被拒的动作不进账本（那是原则），但"这个面好不好用"要靠数回答：
 // 每一次拒绝在 .deed/tmp 里留一行，账本上一个字都不多。
 test("a refusal leaves no ledger line, and no side record either", () => {
@@ -332,7 +349,8 @@ test("the goal line shows up as a ruler only when a period has more than one seg
   const cwd = workspace("goal-ruler");
   deed(cwd, "init");
   deed(cwd, "open");
-  // 单段、没写目的：不催。
+  // 目标先成立，才能开段。
+  assert.equal(deed(cwd, "goal", "写一句").status, 0);
   addTask(cwd, "只做一条", "跑得通");
   const one = deed(cwd, "state").stdout;
   // 目的有两个入口：清单第一行与 deed goal。这一条只核对后者能写、且与前者同源。
@@ -340,19 +358,16 @@ test("the goal line shows up as a ruler only when a period has more than one seg
   assert.match(deed(cwd, "brief").stdout, /目标 · 写一句/u);
   assert.doesNotMatch(one, /目的 · 还没有/, "单段不催目的");
   assert.doesNotMatch(one, /整期的目的/, "单段不把它当尺子");
-  // 单段、写了目的：照常印出来，但不改名字。
-  const plan = readPlan(cwd).replace("（还没写：一句话说清这一期要做成什么）", "只做一件事");
-  writePlan(cwd, plan);
-  assert.equal(deed(cwd, "submit").status, 0);
+  // 单段、目标已写：照常印出来，但不改名字。
   const single = deed(cwd, "state").stdout;
-  assert.match(single, /目的 · 只做一件事/u);
+  assert.match(single, /目的 · 写一句/u);
   assert.doesNotMatch(single, /整期的目的/u);
   // 多段：印成尺子。
   const more = readPlan(cwd) + "\n## 段\n- [?] 下一段的活\n  标准：看：跑得通（命令退出 0）\n";
   writePlan(cwd, more);
   assert.equal(deed(cwd, "submit").status, 0);
   const multi = deed(cwd, "state").stdout;
-  assert.match(multi, /整期的目的 · 只做一件事/u, "多段才按尺子的名字印");
+  assert.match(multi, /整期的目的 · 写一句/u, "多段才按尺子的名字印");
 });
 
 // 名字：开一期时只有编号顶着，`deed name` 之后列表与标题都按名字走；旧名留在账本里。

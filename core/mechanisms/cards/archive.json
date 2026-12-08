@@ -2,7 +2,7 @@
   "id": "archive",
   "version": 1,
   "tier": "optional",
-  "default": "off",
+  "default": "on",
   "intent": "签收/搁下后自动开一份无目标的新会话，只记原文，焦点转过去。",
   "requires": [
     "sign",

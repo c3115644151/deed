@@ -157,6 +157,7 @@ test("a signed archive still takes work, and no verb invents an archive", () => 
   // 交付之后活都有着落，这一段自己关上——审查是可选的，跳过不用写理由。
   assert.equal(deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" }).status, 0);
   moreSegments(cwd);
+  assert.equal(deed(cwd, "mechanism", "disable", "archive").status, 0, "这一条只看归档后还能接活，不让归档另开一期");
   signHere(cwd, "可以");
   // 签收只是归档：这一份还聚焦着，新活照收，它自己变回活跃（状态是算出来的）。
   assert.equal(addTask(cwd, "又一件", "x").status, 0, "归档的档案指回来就能接着写");

@@ -20,6 +20,7 @@ const point = (n, id, text, topic = null, replaces = null) => ({ v: V, at: T(n),
 const create = (n, id, title, points, body, replaces) => ({ v: V, at: T(n), k: "topic.create", s: null, id, title, points, body, by: "agent:claude", ...(replaces ? { replaces } : {}) });
 const establish = (n, id) => ({ v: V, at: T(n), k: "topic.establish", s: null, id, body: "成文", points: [], by: "user", via: "panel" });
 const release = (n, id) => ({ v: V, at: T(n), k: "topic.release", s: null, id, by: "user", via: "panel" });
+const aim = (n, text) => ({ v: V, at: T(n), k: "goal.set", s: null, text, by: "agent" });
 
 test("points have no state; establishment absorbs them without deleting a line", () => {
   const events = [turn(1, "聊讨论"), point(2, "P1", "原文归系统"), point(3, "P2", "要点无状态"),
@@ -79,7 +80,8 @@ test("要点同 id 再记一条是更新；已收编的不能改", () => {
 test("a round nobody wrote down drives the plan; no retired box blocks signing", () => {
   const head = [turn(1, "聊")];
   const fresh = fold(head).sessions[0];
-  assert.equal(nextAction(fold(head), null).what, "开段", "有一轮、还没有段，下一步是往清单里写第一条");
+  assert.equal(nextAction(fold(head), null).what, "写目标", "有一轮、还没有目标：先写目标，不开段");
+  assert.equal(nextAction(fold([...head, aim(2, "把这件事说清")]), null).what, "开段", "目标成立后才往清单里写第一条");
   assert.ok(!signBlockers(null, fresh, null).some((b) => b.includes("格")), "四格不挡签收：它回答定到哪了，不是门");
 });
 

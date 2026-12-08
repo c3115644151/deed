@@ -6,7 +6,7 @@
 // 开档要先把这一份写进账本，目标句才有一个能指过去的名字。
 import { nextSessionId } from "../../core/facts/session.mjs";
 import { sessionById } from "../../core/mechanisms/executors/session.mjs";
-import { ensureSessionDirs } from "../../lib/session-dir.mjs";
+import { ensureNotes, ensureSessionDirs } from "../../lib/session-dir.mjs";
 import { rel } from "../../lib/store.mjs";
 import { printNotices } from "../../lib/notices.mjs";
 import { memoReminder } from "../../lib/memo.mjs";
@@ -21,6 +21,7 @@ export default function open(argv) {
     const { doc } = transact(flags, () => ({ k: "session.open", s: null, id }));
     const home = sessionById(doc, id);
     const dir = ensureSessionDirs(ROOT, home);
+    if (text) ensureNotes(ROOT, home);
     console.log("档案 · " + id + " · " + rel(ROOT, dir));
     // 备忘只在开新档案这一刻提一次（D69）：别的时候不出声。
     const memo = memoReminder(ROOT);

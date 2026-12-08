@@ -11,6 +11,7 @@ import { EVENT_VERSION, validateEvent } from "../core/events/index.mjs";
 import { panelRecord, buildNow, watchedFiles } from "../lib/panel.mjs";
 import { applyGate } from "../board/gates.mjs";
 import { gatesOf } from "../core/policy/gates.mjs";
+import { signNotes } from "../core/policy/sign/notes.mjs";
 import {
   CLI, OFF, deed, later, gate, judgeAll, judgeHere, signHere, judged, kinds, briefs, proof,
   writeLines, planFile, writePlan, readPlan,
@@ -121,24 +122,13 @@ test("signing says when a period has no goal to sign against", () => {
   const cwd = workspace("sign-no-decide");
   deed(cwd, "init");
   deed(cwd, "open");
-  addTask(cwd, "写文档", "读完能上手");
-  deliverTask(cwd, "T1", "写完了", { file: "docs/a.md" });
-  assert.equal(signHere(cwd, "可以").status, 0);
-  const signed = signHere(cwd, "再来一次");
-  assert.equal(signed.status, 1, "这一期已经结束了");
-  // 签过的一期：状态屏不再说「签收 可行」，下一步是开新一期。
-  const after = deed(cwd, "state").stdout;
-  assert.doesNotMatch(after, /签收 可行/u);
-  assert.match(after, /下一步 · user · 开新一期/u);
-  // 先看签收那一刻说了什么：这一期还没有目标句，它要说出来。
-  const again = workspace("sign-no-decide-2");
-  deed(again, "init");
-  deed(again, "open");
-  addTask(again, "写文档", "读完能上手");
-  deliverTask(again, "T1", "写完了", { file: "docs/a.md" });
-  const out = signHere(again, "可以");
-  assert.equal(out.status, 0, out.stderr);
-  assert.match(out.stdout, /这一期还没有目标句/, "空的尺子要点名");
+  const session = fold(readEvents(cwd)).sessions[0];
+  assert.match(signNotes(session).join("\n"), /这一期还没有目标句/u, "空的尺子要点名");
+  deed(cwd, "plan");
+  writePlan(cwd, ["# 这一期要做成什么", "", "## 段", "- ? 写文档", "  标准：看：读完能上手（命令退出 0）", ""].join("\n"));
+  const blocked = deed(cwd, "submit");
+  assert.equal(blocked.status, 1);
+  assert.match(blocked.stderr, /先写目标句/u);
 });
 
 // agent 代签是例外：当事人开口才走，且执行前先提醒一次——不给 --yes 一个字也不记。

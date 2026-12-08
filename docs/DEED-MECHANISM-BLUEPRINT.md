@@ -273,7 +273,7 @@ deed 的长期演变方向：
 |---|---|---|
 | flow | 正式流程，缺了就断 | session、plan、delivery、sign |
 | experimental | 实验阶段，可关，不挡主流 | review |
-| optional | 可选增强 | archive、prompt、checks |
+| optional | 可选增强；archive 默认开，签收同批开下一期 | archive、prompt、checks |
 | surface | 界面入口 | panel |
 | integration | 宿主接入 | adapter |
 

@@ -279,6 +279,7 @@ test("a plan lands as one batch: a ? takes a number, a tick is a delivery", () =
 test("a period can be put down instead of signed", () => {
   const cwd = workspace("shelve");
   boot(cwd, "开始");
+  assert.equal(deed(cwd, "mechanism", "disable", "archive").status, 0, "这一条只搁下，不另开一期");
   addTask(cwd, "做一条", "在做");
   const bare = deed(cwd, "sign", "--shelve");
   assert.equal(bare.status, 1, "不写理由不放行");

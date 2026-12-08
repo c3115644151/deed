@@ -40,9 +40,14 @@ import { runGate } from "../submit/gate.mjs";
 export default function submit(argv) {
     const { flags } = parse(argv, "submit");
     guard(() => {
-      const file = tasksOf(ROOT, targetSession(load().doc, flags));
+      const aimed = targetSession(load().doc, flags);
+      const file = tasksOf(ROOT, aimed);
       if (!fs.existsSync(file)) fail("还没有清单：先 deed plan 出一份草稿，改完再 deed submit");
       const plan = parsePlan(fs.readFileSync(file, "utf8"));
+      const aimedGoal = String(aimed.goal?.text ?? "").trim();
+      const planGoal = String(plan.goal ?? "").trim();
+      if (!aimedGoal && (!planGoal || planGoal.startsWith("（还没写")))
+        fail('还在讨论域：先写目标句，再交清单——deed goal "一句话说清这一期要做成什么"，或写在清单第一行');
       if (plan.problems.length > 0)
         fail("清单有 " + plan.problems.length + " 处看不懂，一个字都没落：" + "\n" + "  " + plan.problems.join("\n" + "  "));
       // 先跑，再量：--run 与期望都会动工作区（测试会写临时文件），

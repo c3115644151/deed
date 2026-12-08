@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ensureDirs, rel } from "../../lib/store.mjs";
-import { ensureSessionDirs, tasksOf } from "../../lib/session-dir.mjs";
+import { ensureNotes, ensureSessionDirs, tasksOf } from "../../lib/session-dir.mjs";
 import { printNotices } from "../../lib/notices.mjs";
 import { draft as planDraft } from "../../core/mechanisms/executors/plan.mjs";
 import { ROOT, targetSession, fail } from "../session.mjs";
@@ -19,6 +19,7 @@ export default read("plan", ({ doc, flags }) => {
     fail("清单已在 " + rel(ROOT, file) + "。直接编辑它，改完运行 deed submit；要按账本重画，加 --redo");
   ensureDirs(ROOT);
   ensureSessionDirs(ROOT, one);
+  ensureNotes(ROOT, one);
   fs.writeFileSync(file, planDraft(one) + "\n", "utf8");
   console.log((flags.redo && fs.existsSync(file) ? "重画" : "清单") + " · " + rel(ROOT, file) + " · " + one.id + " · " + one.tasks.length + " 条");
   console.log("  编辑清单后运行 deed submit；写法印在文件开头。");

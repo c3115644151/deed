@@ -86,6 +86,7 @@ export function printState(doc, events) {
     console.log(
       "档案 " + open.id + (open.name?.text ? " · " + open.name.text : "") + " · 开于 " + stamp0(open.openedAt) + " · " + userTurns(open).length + " 轮 · " + open.segments.length + " 段",
     );
+    if (!open.name?.text) console.log('  名字 · 未定（deed name "一句话的档案名"）');
     // 状态（生命周期）与阶段（在干什么）分开说：目录只是文档的住处，这两样都是算出来的。
     console.log("  状态 · " + ({ active: "活跃", awaiting: "待签收", archived: "归档" }[statusOf(open)] ?? "—") + " · 阶段 · " + ({ discuss: "讨论", execute: "执行", accept: "验收", archived: "归档" }[phaseOf(open)] ?? "—"));
     // 这一期要做成什么，是签收的尺子，也是审查者回头看直接时的背景。

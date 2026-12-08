@@ -407,6 +407,7 @@ test("the one write the panel accepts is a gate, and signing happens there", asy
     });
   run("init");
   run("open", "--goal", "开始");
+  assert.equal(run("mechanism", "disable", "archive").status, 0, "这一条只看签收闸，不让归档另开一期");
   addTask(root, "改重放", "同账本同文档");
   fs.mkdirSync(path.join(root, "core"), { recursive: true });
   fs.writeFileSync(path.join(root, "core", "a.mjs"), "a\n");

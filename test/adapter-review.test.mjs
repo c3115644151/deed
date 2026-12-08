@@ -9,7 +9,7 @@ import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
 import { fold } from "../core/fold.mjs";
 import { reviewDue } from "../core/mechanisms/executors/review.mjs";
-import { deed, addTask, deliverTask, startReview, answer , boot} from "./support/cli.mjs";
+import { deed, addTask, deliverTask, startReview, answer, signHere, boot} from "./support/cli.mjs";
 
 // 钩子不再拉起面板：面板手动起，这几条用例没有一处要它。
 
@@ -353,4 +353,33 @@ test("a disabled review mechanism is not asked and starts no reviewer", async ()
   handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
   assert.equal(await waitFor(() => started.length === 1, 3000), false, "停用后不起审查者");
   assert.equal(started.length, 0);
+});
+
+// 人在面板上签收之后，agent 可能正闲着：适配器要用 followup 把最新状态开一轮送回它眼前。
+test("signing in the panel sends the latest state back to the agent", async () => {
+  const cwd = workspace("adapter-sign");
+  assert.equal(boot(cwd, "开始").status, 0);
+  addTask(cwd, "做一", "跑得通");
+  fs.writeFileSync(path.join(cwd, "a.md"), "改动\n");
+  assert.equal(deliverTask(cwd, "T1", "跑：跑得通", { file: "a.md" }).status, 0);
+  const followed = [];
+  const services = {
+    agents: {
+      get: () => ({ session: sessionOf(cwd), followup: (input) => followed.push(input) }),
+    },
+    subagents: { listChildren: async () => [], sendMessage: async () => {} },
+  };
+  const { ctx, handlers } = host(cwd, services);
+  const mod = await import("../adapters/dsh/index.js");
+  mod.apply(ctx, {});
+  handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
+  await new Promise((one) => setTimeout(one, 120));
+  const signed = signHere(cwd, "我认了");
+  assert.equal(signed.status, 0, signed.stderr);
+  assert.ok(await waitFor(() => followed.length >= 1), "签收后开了一轮");
+  const message = followed.find((one) => one.content[0].text.includes("签收"));
+  assert.ok(message, "送到的是签收这件事");
+  assert.match(message.content[0].text, /S01/u);
+  assert.match(message.content[0].text, /deed state/u, "把最新状态指回 deed state");
+  assert.equal(message.source.kind, "deed-verdict");
 });

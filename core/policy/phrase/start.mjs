@@ -7,9 +7,17 @@ export const begin = () => ({
 });
 
 
+export const needGoal = () => ({
+  who: "agent",
+  what: "写目标",
+  text: "还在讨论域，目标句还没写：先和用户说清这一期要做成什么，写一句能被判成过去了的话；目标成立之前不会开段。",
+  command: `deed goal "…"`,
+});
+
+
 export const openSegmentSay = () => ({
   who: "agent",
   what: "开段",
-  text: "清单里还没有条目。deed plan 生成草稿；为每条写清标准，改完运行 deed submit 记账，段随条目建立",
+  text: "讨论域：目标句成立。过程写进 discuss/notes.md；要开始执行时，deed plan 写清单并开段，计划文档可选、不写不挡动作。",
   command: `deed plan`,
 });

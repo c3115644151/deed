@@ -4,6 +4,7 @@
 // 不带参数就报现在那一句：问「目标是什么」不该逼着人先想起来怎么问。
 import { printNotices } from "../../lib/notices.mjs";
 import { ROOT, load, parse, targetSession, transact } from "../session.mjs";
+import { ensureNotes } from "../../lib/session-dir.mjs";
 
 export default function goal(argv) {
   const { flags, words } = parse(argv, "goal");
@@ -23,6 +24,7 @@ export default function goal(argv) {
     console.log("目标 · " + one.id + " · 还是这一句");
     return;
   }
+  ensureNotes(ROOT, one);
   const { ev } = transact(flags, () => ({
     k: "goal.set",
     s: one.id,

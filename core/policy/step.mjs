@@ -5,6 +5,7 @@
 import { currentSession } from "../mechanisms/executors/session.mjs";
 import { openSegment } from "./segment.mjs";
 import { phrase } from "./phrase/index.mjs";
+import { discussSeat } from "./step/discuss.mjs";
 import { openingSeat } from "./step/opening.mjs";
 import { signSeat } from "./step/sign.mjs";
 import { deliverSeat } from "./step/deliver.mjs";
@@ -18,6 +19,7 @@ export function nextAction(doc, config) {
   if (session.closeKind) return phrase({ kind: "period-closed", session });
   const segment = openSegment(session) ?? session.segments[session.segments.length - 1];
   const seat =
+    discussSeat(session) ??
     openingSeat(session) ??
     signSeat(doc, session, segment, config) ??
     deliverSeat(session, segment) ??
