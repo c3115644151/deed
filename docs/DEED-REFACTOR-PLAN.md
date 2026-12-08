@@ -108,3 +108,4 @@
 - 2026-12-08：plan 的清单草稿与解析迁进 `core/mechanisms/executors/plan.mjs`；卡上声明 executor，CLI 与测试改从执行器入口取，旧 `cli/plan.mjs` 已删。`deed mechanism run plan` 在有会话时返回清单文本。
 - 2026-12-08：会话坐标 `policy/session` 迁进 `core/mechanisms/executors/session.mjs`；卡上声明 executor，policy、CLI、board、测试改从执行器入口取，旧 `core/policy/session.mjs` 已删。`deed mechanism run session` 返回当前期编号/名字/目标/阶段。节点词汇与能力端口定案：`core/mechanisms/nodes.mjs` 统一点号节点，`core/mechanisms/ports.mjs` 定契约、`lib/ports.mjs` 实现 fs/git/proc/clock；delivery 迁进执行器，经 `ports.git` 量范围；panel 与 adapter 固定为 surface/integration 入口，不再假装是决定机制。10 条机制全部落位，L2 到此为止。
 - 2026-12-08：节点词表进审计，卡上 owns.nodes 越表即红；`deed mechanism graph` 给节点、依赖边、执行器/入口；全量 394/394 绿（403s）。
+- 2026-12-09：L2 收尾提交并推送 `8e4721e`；全量 394/394（380s），部署副本同步到 8e4721e。
