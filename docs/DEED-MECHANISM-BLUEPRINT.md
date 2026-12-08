@@ -98,13 +98,28 @@
 |---|---|---|
 | 触发 | 事件类型注册；机制卡声明 trigger；适配器 `fs.watch` 账本，按 `mechanismsFor(events)` 过滤 | 无进程内事件总线；跨平台 watch 可靠性未长期验证 |
 | 输入 | fold 从账本折出 doc；卡里声明 reads | reads 尚未被运行时使用 |
-| 判定 | policy 纯函数；registry + dispatch 匹配；卡上声明 executor | 内置决定机制已接执行器；流程派发尚未全量走同一缝 |
+| 判定 | policy 纯函数；registry + dispatch 匹配；卡上声明 executor | 决定缝是同步纯函数；写入前要拿到结论，不走事件派发 |
 | 落点 | record 唯一 append + 校验 | 事件形状仍散在各域 |
-| 反应 | 适配器按机制触发起审查；`dispatchExecutors` 可按 trigger 跑卡上的执行器；面板已改为手动 | 内置流程尚未全部走这条派发；无幂等键、无 effect 记录 |
+| 反应 | 适配器按机制触发起审查；`dispatchExecutors` 可按 trigger 跑卡上的执行器；面板已改为手动 | 派发只接反应；反应仍无幂等键与 effect 记录 |
 | 退化 | 卡里声明 fallback；命令自身仍有拒绝与提示 | 运行时尚未统一执行 fallback |
 | 依据 | `deed check --mechanisms` 校验字段、事件类型、动词、依据文件；测试 6 条 | 无按机制分的 state 行与成本计量 |
 
 提示层：`core/mechanisms/executors/prompt.mjs` 已有三条提示（interrupt / review-running / sign-ready），适配器已改用 interrupt；另外两条已声明，尚未在对应事件上递出。
+
+### 8.1 执行缝定案（2026-12-09）
+
+结论：执行缝分成两条，不合并成一条。
+
+| 缝 | 性质 | 谁走 | 为什么 |
+|---|---|---|---|
+| 决定缝 | 同步纯函数 | flow 四条在 policy、board、cli 的读取点 | 下一步、页闸、清单渲染都在同步调用里；改成异步会传染全部读取面 |
+| 效果缝 | 异步执行器 | 机制卡命中事件后的反应 | 只有反应需要装载、失败隔离、外部模块 |
+
+流程动作不伪造事件再派发。它们在写入前要拿到判断——签收闸、交付范围、清单草稿——这些判断是同步纯函数，直接调用执行器模块。执行器模块仍由卡声明；`deed mechanism run` 用同一装载器跑一次。
+
+事件派发只接反应：适配器命中的 prompt、review 等，按 trigger 与启用状态跑卡上的执行器；缺执行器跳过，抛错只记一条 error。它不接管流程动作，也不替流程动作补事件。
+
+因此，原先写作“内置流程全部走 dispatchExecutors”的下一步不再是待办；它是被否掉的设计。真正剩余的是给反应派发补“事件 id + 机制 id”幂等与 effect 记录，防止同一反应重复。
 
 ## 9. 已完成与下一步
 
@@ -120,11 +135,9 @@
 
 下一步：
 
-1. 把每条机制的 decide / effect 接进单一执行缝，并用事件 id + 机制 id 幂等。
-2. 用审查机制做第一条完整迁移：段闭合自动请求 → 起审 → 结论写入账本。
-3. 归档后自动开新会话（archive 卡）。
-4. 把 review-running / sign-ready 两条提示接到对应事件。
-5. 全部测试与一次真实演示通过后，再谈记忆机制。
+1. 给反应派发补“事件 id + 机制 id”幂等与 effect 记录；只影响 reaction，不改 flow 决定缝。
+2. 把 review-running / sign-ready 两条提示接到对应事件。
+3. 全部测试与一次真实演示通过后，再谈记忆机制。
 
 ## 10. 本体与插件（定案）
 
