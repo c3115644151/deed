@@ -4,8 +4,9 @@
 // 一条不剩的是等签收；已经结束的是归档。归档不是回收站，随时可以回来查。
 import { currentSession, nameOf, phaseOf, statusOf } from "../../core/policy/session.mjs";
 import { load, parse } from "../session.mjs";
+import { stamp0 } from "../../lib/format.mjs";
 
-const when = (at) => (at ? at.slice(5, 16).replace("T", " ") : "—");
+const when = (at) => stamp0(at);
 // 三种状态由 policy 算（statusOf），这一屏不再自己推一遍：活跃 / 待签收 / 归档。
 // 归档不是回收站：它还聚焦着就还是"现在这一份"，指回来就接着写。
 const PHASE = { discuss: "讨论", execute: "执行", accept: "验收", archived: "归档", idle: "—" };
