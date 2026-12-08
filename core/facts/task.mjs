@@ -3,7 +3,7 @@
 
 import { mustFind } from "./lookup.mjs";
 
-export const taskOf = (session, id) => mustFind(session.tasks, id, "任务");
+export const taskOf = (session, id) => mustFind(session.tasks, id, "条目");
 
 export const rederive = (task) => {
   const paths = [];

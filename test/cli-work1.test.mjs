@@ -166,7 +166,7 @@ test("taking a delivery back from the plan records the bytes too", () => {
 test("taking back a delivery that never landed is refused, and nothing is written", () => {
   const cwd = workspace("undo-empty");
   boot(cwd, "开始");
-  addTask(cwd, "一条还没交的任务", "做完了");
+  addTask(cwd, "一条还没交的条目", "做完了");
   const run = undoDelivery(cwd, "T1", "手滑");
   assert.equal(run.status, 1);
   // 拒的时候要点名说是哪一条：只回一句"没有要落的改动"，写的人不知道该去哪找。
@@ -305,12 +305,12 @@ test("a period can be put down instead of signed", () => {
   assert.equal(fold(readEvents(cwd)).focus, born.id, "焦点跟着新档案走");
 });
 
-// 一条任务只有标题与标准，读的人不知道它为什么在这儿——陌生人接手时只能猜。
+// 一条条目只有标题与标准，读的人不知道它为什么在这儿——陌生人接手时只能猜。
 // 背景是写给人理解用的那一行；它与标准分开放，判定不读它。
 // 标准写的是「代码里有什么」时，它跟着实现走：实现被删，这句话就永远立不住。
 // 现象不这样过期——现象没了就是真没做到。所以点了文件的标准要被问一句怎么核。
 // 段可以提前存在：审查还没开始时，往哪一段写活都行，甚至可以往后开段。
-// 但执行只发生在当前段——要做段外的活，先把那条任务挪进本段（D10）。
+// 但执行只发生在当前段——要做段外的活，先把那条条目挪进本段（D10）。
 test("a segment can be opened ahead, and only the taking one takes deliveries", () => {
   const cwd = workspace("preplan");
   boot(cwd, "开始");

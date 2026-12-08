@@ -27,7 +27,7 @@ export const HANDLERS = {
         // 就把它判成坏账——读的一侧只读，拦在写的一侧（core/policy/gate/frozen.mjs 的 frozenRefusal）。
         touch(task, ev.at);
         if (task.status !== "todo" && task.status !== "done")
-          noway(`任务 ${task.id} 不在未做状态：${task.status}`, "not-now");
+          noway(`条目 ${task.id} 不在未做状态：${task.status}`, "not-now");
         markDone(task, ev.at);
         // A delivery pins the content of every file it says it produced. Old
         // 老账本里的单文件交付记的是 digest + digestPath；新行记一串路径。
@@ -50,7 +50,7 @@ export const HANDLERS = {
           // 交付时跑的那条命令与它报的条数：清单上的数从这一格读，不从文本读。
           run: ev.run ?? null,
           expects: ev.expects ?? [],
-          // 这条交付的终点检查点：与任务开工那一个之间，就是它真正动过的范围。
+          // 这条交付的终点检查点：与条目开工那一个之间，就是它真正动过的范围。
           ck: ev.ck
             ? { sha: ev.ck.sha, paths: ev.ck.paths ?? [], adds: ev.ck.adds ?? null, dels: ev.ck.dels ?? null }
             : null,

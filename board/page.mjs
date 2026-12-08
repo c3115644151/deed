@@ -187,7 +187,7 @@ details.body[open] > summary::after { content: ""; }
 .turn:target { box-shadow: inset 0 0 0 1px var(--warn); }
 .tlink { color: var(--warn); text-decoration: none; border-bottom: 1px dotted var(--warn); }
 .tlink:hover { border-bottom-style: solid; }
-/* 任务依据里的直链：点它切到讨论屏并滚过去；落点闪一下边框好找。 */
+/* 条目依据里的直链：点它切到讨论屏并滚过去；落点闪一下边框好找。 */
 .xref { color: var(--signal); text-decoration: none; border-bottom: 1px dotted var(--signal); }
 .xref:hover { border-bottom-style: solid; }
 .turn:target, .clue:target, .qa:target { box-shadow: inset 0 0 0 1px var(--warn); }

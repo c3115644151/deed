@@ -37,7 +37,7 @@ export const VALIDATE = {
         if (typeof one.at !== "string" || !Number.isInteger(one.size) || one.size < 2)
           throw new Error("task.done 的 batch 要有 at 与不少于 2 的 size");
       }
-      // 检查点：交付那一刻又拍了一次，两个 sha 之间就是这条任务的范围。
+      // 检查点：交付那一刻又拍了一次，两个 sha 之间就是这条条目的范围。
       // 旧行没有这一格，读成「没有范围」——不判它异常。
       if (ev.ck !== undefined) {
         const one = ev.ck;

@@ -34,7 +34,7 @@ export const queuedSegments = (session) => {
 
 
 
-// 这一段最后一次被改动是什么时候。加一条任务也算——清单写的是一份清单，
+// 这一段最后一次被改动是什么时候。加一条条目也算——清单写的是一份清单，
 // 清单变了，发出去那份就不再是这一段的事，结论也就回答不了它。
 export const lastSegmentChange = (session, segment) => {
   const times = tasksIn(session, segment)

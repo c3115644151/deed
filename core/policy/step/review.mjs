@@ -20,7 +20,7 @@ export const reviewSeat = (config, session, segment) => {
   const total = countIn(session, segment).total;
   // 审查是可选工具：结论落过、或者没有可判的东西时，这里不给座位——
   // 段由活有没有着落自己关（§17.3），阻塞的活由交付那一步先接走。
-  // 只在还空着的一段上给一句：范围说完就把第一条任务写进去。
+  // 只在还空着的一段上给一句：范围说完就把第一条条目写进去。
   const emptySeat = segment && total === 0 ? { kind: "open-segment" } : null;
   return (
     pinSeat(config, session, segment, state) ??

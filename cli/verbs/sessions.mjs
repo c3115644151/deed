@@ -14,7 +14,7 @@ const PHASE = { discuss: "讨论", execute: "执行", accept: "验收", archived
 const line = (one) => {
   const open = one.segments.filter((seg) => seg.closedAt === null).length;
   const todo = one.tasks.filter((task) => task.status === "todo").length;
-  const tail = statusOf(one) === "archived" ? when(one.closedAt) : open + " 段开着 · " + todo + " 条没做";
+  const tail = statusOf(one) === "archived" ? when(one.closedAt) : open + " 段未关闭 · " + todo + " 条未做";
   const named = one.name?.text ? " · " + one.name.text : "";
   return "  " + one.id + named + " · " + PHASE[phaseOf(one)] + " · " + tail;
 };

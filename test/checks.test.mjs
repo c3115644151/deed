@@ -441,7 +441,7 @@ test("unregistered fields are listed, not judged; registered ones are judged har
   assert.equal(checkAll(doc(software()), wrong).find((x) => x.id === "state-owners").verdict, "fail", "登记过的字段写错人照旧红");
 });
 
-// 还没开工的一期不该被判不过：清单是第一条任务落下来时才有的事，拿它当入场券等于把因果倒过来。
+// 还没开工的一期不该被判不过：清单是第一条条目落下来时才有的事，拿它当入场券等于把因果倒过来。
 // （初始化那一步就卡在这：干净仓库怎么都过不了 13 条的一条。）
 test("a new project with nothing started yet passes the structure check", () => {
   const files = ["core/x.mjs", "app/y.mjs", "tests/x.test.mjs"];
@@ -450,11 +450,11 @@ test("a new project with nothing started yet passes the structure check", () => 
   const one = checkAll(fresh, empty).find((it) => it.id === "shape");
   assert.equal(one.verdict, "pass", one.detail);
   assert.match(one.detail, /清单还没写/u);
-  // 有任务却没清单，仍然要红：那才是「系统读不到自己那份清单」。
+  // 有条目却没清单，仍然要红：那才是「系统读不到自己那份清单」。
   const working = { ...fresh, sessions: [{ id: "S01", turns: [], tasks: [{ id: "T1" }] }] };
   const red = checkAll(working, empty).find((it) => it.id === "shape");
   assert.equal(red.verdict, "fail");
-  assert.match(red.detail, /有任务却没有可读/u);
+  assert.match(red.detail, /有条目却没有可读/u);
   // 一个什么文件都还没写的仓库：格子还没写入账本，也不该红——否则干净的起点永远过不了认证。
   const bare = checkAll(fresh, tree([], [], false)).find((it) => it.id === "shape");
   assert.equal(bare.verdict, "pass", bare.detail);

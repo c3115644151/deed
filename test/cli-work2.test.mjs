@@ -82,7 +82,7 @@ test("a delivery says whether anything can check it, at the moment it lands", ()
   assert.match(bare.stdout, /交付 · T2 · 什么也没带 · 只是说法/u, "只有一句话就说它只是说法");
 });
 
-// 一条任务的范围不靠自述：写进清单那一刻拍一棵，勾上记账那一刻再拍一棵，
+// 一条条目的范围不靠自述：写进清单那一刻拍一棵，勾上记账那一刻再拍一棵，
 // 两棵之间动过的东西就是它的范围。账本只记 sha 与路径，逐行内容用 deed diff 现取。
 test("a task's range is the two checkpoints around it, and deed diff shows the lines", () => {
   const cwd = workspace("two-checkpoints");
@@ -202,7 +202,7 @@ test("one submit takes one delivery, not a batch", () => {
 });
 
 
-// 一次 submit 不能既新增又交付同一条：任务得在交付之前记账。
+// 一次 submit 不能既新增又交付同一条：条目得在交付之前记账。
 
 test("an entry that is new cannot be ticked in the same submit", () => {
   const cwd = workspace("plan-newtick");

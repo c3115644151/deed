@@ -6434,15 +6434,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="fine" x="265" y="576" class="t-frontend" font-size="7" text-anchor="middle">只收人的动作</text>
         </g>
 
-        <g id="node-replay" data-node-id="replay" data-node-label="重放 core/replay/" tabindex="0" role="button" aria-label="聚焦重放 core/replay/，把账本折成档案、段、任务、交付、结论, 规则层 · 只算不写" aria-pressed="false" data-node-kind="backend" data-node-sublabel="把账本折成档案、段、任务、交付、结论" data-node-tag="纯函数，只读记录" data-node-context="规则层 · 只算不写">
-          <title>重放 core/replay/ · 把账本折成档案、段、任务、交付、结论 · 规则层 · 只算不写 · 纯函数，只读记录</title>
+        <g id="node-replay" data-node-id="replay" data-node-label="重放 core/replay/" tabindex="0" role="button" aria-label="聚焦重放 core/replay/，把账本折成档案、段、条目、交付、结论, 规则层 · 只算不写" aria-pressed="false" data-node-kind="backend" data-node-sublabel="把账本折成档案、段、条目、交付、结论" data-node-tag="纯函数，只读记录" data-node-context="规则层 · 只算不写">
+          <title>重放 core/replay/ · 把账本折成档案、段、条目、交付、结论 · 规则层 · 只算不写 · 纯函数，只读记录</title>
           <rect x="299" y="772" width="248" height="72" rx="8" class="c-mask"/>
           <rect x="299" y="772" width="248" height="72" rx="8" class="c-backend" data-animate="node" style="--step:4" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(305 778) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="423" y="806" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">重放 core/replay/</text>
-        <text data-detail="context" x="423" y="822" class="t-muted" font-size="10.5" text-anchor="middle">把账本折成档案、段、任务、交付、结论</text>
+        <text data-detail="context" x="423" y="822" class="t-muted" font-size="10.5" text-anchor="middle">把账本折成档案、段、条目、交付、结论</text>
         <text data-detail="fine" x="423" y="836" class="t-backend" font-size="7" text-anchor="middle">纯函数，只读记录</text>
         </g>
 
@@ -6825,7 +6825,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </div>
         <ul>
           <li>规范不是供 agent 阅读的文件，而是程序认识的结构：每件事有固定位置、进入条件与可核的来源</li>
-          <li>工程习惯成为入口条件：先有目标、每条任务带能当场验的标准、交付说清动了哪些文件与跑了什么、活没着落就进不了下一段</li>
+          <li>工程习惯成为入口条件：先有目标、每条条目带能当场验的标准、交付说清动了哪些文件与跑了什么、条目没有结果就进不了下一段</li>
           <li>视野按档案切分：一份档案对应一类工作，agent 每次只取此刻要的那一段，细节留成文件而不是摘要</li>
           <li>档案长期留存，成为项目的记忆：返工时有记录可读，档案之间可互相参照，签收过的做法可沉淀复用，几份档案并行时交接读同一套记录</li>
         </ul>
@@ -6863,10 +6863,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>四条入口条件与两道人的闸</h3>
         </div>
         <ul>
-          <li>开工前先有目标：这一期要做成什么，一句话；没有它，任务拆不出来</li>
-          <li>每条任务必须带一个能当场验证的标准；写不出标准，这条任务收不进来</li>
+          <li>开工前先有目标：这一期要做成什么，一句话；没有它，条目拆不出来</li>
+          <li>每条条目必须带一个能当场验证的标准；写不出标准，这条条目收不进来</li>
           <li>交付要说清动了哪些文件、跑了什么：文件由检查点量出来，数字由命令当场执行后采集</li>
-          <li>段的活没着落，这一段关不上；各段关闭、每条有下落，才轮得到人按下签收——人的两个动作：签收、在面板上开始审查；账本记 by 与 via</li>
+          <li>段内条目没有结果，这一段不能关闭；各段关闭、每条有结果，才轮得到人按下签收——人的两个动作：签收、在面板上开始审查；账本记 by 与 via</li>
         </ul>
       </div>
     </div>
@@ -6953,7 +6953,7 @@ html .archify-update-notice[data-header] .archify-update-notice__pill{border-col
 html[data-present="true"] .archify-update-notice,html[data-embed="true"] .archify-update-notice{display:none}
 @media (min-width:1080px){html:not([data-present="true"], [data-embed="true"]):has(.archify-update-notice[data-viewer]) .header-row{width:fit-content;max-width:100%}}
 @media print{.archify-update-notice{display:none!important}}</style>
-<div class="archify-update-notice no-print" data-archify-update-notice="" data-installed-version="3.3.2" data-available-version="3.3.4" role="note" aria-label="Archify 更新"><div class="archify-update-notice__pill"><span class="archify-update-notice__text">↑ Archify 3.3.4 可用</span><button class="archify-update-notice__copy" type="button" hidden data-prompt="请帮我把已安装的 Archify 更新到 3.3.4（先确认当前安装方式和范围，再按 https://archify.si/llms.txt 执行更新）。" data-copied-label="已复制，可发给 Agent"><span aria-live="polite">复制更新指令</span></button><a class="archify-update-notice__link" href="https://github.com/tt-a1i/archify/releases/tag/v3.3.4" target="_blank" rel="noopener noreferrer">说明</a><label class="archify-update-notice__close" title="关闭更新提醒"><input class="archify-update-notice__dismiss" type="checkbox" aria-label="关闭更新提醒"><span aria-hidden="true">×</span></label></div><script>(() => {
+<div class="archify-update-notice no-print" data-archify-update-notice="" data-installed-version="3.3.2" data-available-version="3.3.5" role="note" aria-label="Archify 更新"><div class="archify-update-notice__pill"><span class="archify-update-notice__text">↑ Archify 3.3.5 可用</span><button class="archify-update-notice__copy" type="button" hidden data-prompt="请帮我把已安装的 Archify 更新到 3.3.5（先确认当前安装方式和范围，再按 https://archify.si/llms.txt 执行更新）。" data-copied-label="已复制，可发给 Agent"><span aria-live="polite">复制更新指令</span></button><a class="archify-update-notice__link" href="https://github.com/tt-a1i/archify/releases/tag/v3.3.5" target="_blank" rel="noopener noreferrer">说明</a><label class="archify-update-notice__close" title="关闭更新提醒"><input class="archify-update-notice__dismiss" type="checkbox" aria-label="关闭更新提醒"><span aria-hidden="true">×</span></label></div><script>(() => {
   const notice = document.currentScript.parentElement;
   const copy = notice.querySelector('.archify-update-notice__copy');
   const label = copy.firstElementChild;

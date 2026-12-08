@@ -22,7 +22,7 @@ export const snap = (root, one, message, project = null) => {
   }
 };
 
-// 一条任务真正动过的范围：它的起点到现在这一棵之间。起点缺失时（旧账本里的行）
+// 一条条目真正动过的范围：它的起点到现在这一棵之间。起点缺失时（旧账本里的行）
 // 就只有「上一棵到现在」，读到的人自己知道这条不是完整的一段。
 export const rangeOf = (root, task, nowSha) => {
   const from = startOf(task) ?? nowSha;

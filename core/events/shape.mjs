@@ -134,7 +134,7 @@ export const need = (ev, field) => {
   return value;
 };
 
-// 任务上下文只有一个字段：依据。标题写要做成什么，标准写怎么算做完。
+// 条目上下文只有一个字段：依据。标题写要做成什么，标准写怎么算做完。
 export const contextShape = (ev) => {
   if (ev.source !== undefined && ev.source !== null && (typeof ev.source !== "string" || ev.source.trim() === ""))
     throw new Error("task 的 source 要是非空的一句话");

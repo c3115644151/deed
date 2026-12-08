@@ -135,8 +135,8 @@ export function printState(doc, events) {
     }
     const watch = pressure(open);
     if (watch && watch.tasks > 3) console.log("  提示 · 这一段有 " + watch.tasks + " 条，其中 " + watch.undecided + " 条待判定");
-    // 没立任务就动了项目文件：唯一一种真异常。照样量得到、照样说，但不拒也不回退——
-    // 出路是补一条任务把它认领下来（那条任务的起点用上一个检查点，§17.1）。
+    // 没立条目就动了项目文件：唯一一种真异常。照样量得到、照样说，但不拒也不回退——
+    // 出路是补一条条目把它认领下来（那条条目的起点用上一个检查点，§17.1）。
     for (const line of loose(open, ROOT)) console.log("  " + line);
   }
   for (const one of doc.sessions)

@@ -45,7 +45,7 @@ export const UNDO_HANDLERS = {
           }
         }
         const last = task.evidence[task.evidence.length - 1];
-        if (!last) noway("任务 " + task.id + " 没有可撤回的交付");
+        if (!last) noway("条目 " + task.id + " 没有可撤回的交付");
         task.evidence.pop();
         // 撤回的那条还带着它的批号：剩下同批的那条，数目不能因为撤回而变小。
         // 也带着它记下的内容：撤回之后账本里再没有那句话，而"它当时指着哪份字节"

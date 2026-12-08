@@ -27,7 +27,7 @@ export const undelivered = ({ subject, inScope, sheet = null }) => {
 };
 
 export const resultsShape = ({ session, verdict, results, inScope, sheet = null, rework = null }) => {
-  // 跳过不是一种判断：它不要求逐条判定，也不改任何任务状态。
+  // 跳过不是一种判断：它不要求逐条判定，也不改任何条目状态。
   if (verdict === "skip") return { ok: true };
   const judged = new Set(results.map((one) => one.id));
   // 沿用的判定也算数：这一条自上次判定以来没动过，那一判还是对它下的。

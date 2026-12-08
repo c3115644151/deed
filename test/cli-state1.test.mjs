@@ -213,7 +213,7 @@ test("the off switch still wins over the auto switch", () => {
 });
 
 
-// 先做后记：文件在任务被记下之前就写好了，那条任务记的是既成事实。
+// 先做后记：文件在条目被记下之前就写好了，那条条目记的是既成事实。
 // doctor 只报事实，不算坏账。
 
 
@@ -326,7 +326,7 @@ test("a refused action never reaches the ledger, and the workspace keeps working
   assert.equal(fold(readEvents(cwd)).sessions[0].segments[0].closedAt !== null, true, "交完就关了");
   const afterClose = readEvents(cwd).length;
   const sealed = deliverTask(cwd, "T1", "关过之后又改", { keep: true });
-  assert.equal(sealed.status, 1, "关上的段不能再往这条任务上写");
+  assert.equal(sealed.status, 1, "关上的段不能再往这条条目上写");
   assert.match(sealed.stderr, /已经交付过|没有要落的改动/u);
   assert.equal(readEvents(cwd).length, afterClose, "那一次交付被拒，账本一个字都没多");
   assert.equal(deed(cwd, "state").status, 0, "工作区没被写坏");

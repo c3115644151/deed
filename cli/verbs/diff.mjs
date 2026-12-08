@@ -1,4 +1,4 @@
-// cli/verbs/diff.mjs：一条任务到底动了什么——逐行，从 git 现取。
+// cli/verbs/diff.mjs：一条条目到底动了什么——逐行，从 git 现取。
 //
 // 账本里只有两个 sha 与一份路径清单；内容永远现读，所以它不会过期，
 // 也不会因为账本长了多少而变慢。
@@ -9,7 +9,7 @@ import { diffOf, diffStat } from "../../lib/checkpoint.mjs";
 
 export default read("diff", ({ doc, flags, words }) => {
   const id = words[0];
-  if (!id) throw new Error("deed diff 后面要跟任务号：deed diff T188");
+  if (!id) throw new Error("deed diff 后面要跟条目号：deed diff T188");
   const one = targetSession(doc, flags);
   const task = (one?.tasks ?? []).find((t) => t.id === id);
   if (!task) throw new Error("账本里没有 " + id);

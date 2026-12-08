@@ -27,5 +27,5 @@ export const printVerdict = (plan, after) => {
   }
   console.log("审查跳过 · " + plan.segment + " · 这一次不判 · " + plan.why);
   console.log("  清单 " + plan.brief + " · 结论文件 " + plan.answer);
-  console.log("  它不改变任何任务状态，也不构成通过结论；这一段按自身进度继续");
+  console.log("  它不改变任何条目状态，也不构成通过结论；这一段按自身进度继续");
 };

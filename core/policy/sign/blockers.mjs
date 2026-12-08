@@ -6,10 +6,10 @@ import { topicStop } from "./topic-stop.mjs";
 
 export function signBlockers(doc, session, config = null) {
   if (!session) return ["现在没有在推进的会话"];
-  const blockers = session.segments.length === 0 ? ["还没有交付过任何东西"] : [];
+  const blockers = session.segments.length === 0 ? ["还没有交付过任何条目"] : [];
   return [
     ...blockers,
-    // 签收的条件只有两条：各段都关了，每条任务都有着落（§17.3）。审查不参与——
+    // 签收的条件只有两条：各段都关了，每条条目都有着落（§17.3）。审查不参与——
     // 但它没读过哪一段，签收屏最前面要说出来：那是两件事。
     ...segmentStop(session),
     ...workStop(session),

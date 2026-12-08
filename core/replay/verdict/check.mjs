@@ -8,7 +8,7 @@ import { checkResults } from "./results.mjs";
 import { undelivered } from "../../policy/review/shape.mjs";
 
 export function checkVerdict(session, ev, meaning) {
-        // 它看的是这一期全部任务；它通过时所有还没封的段一起封。
+        // 它看的是这一期全部条目；它通过时所有还没封的段一起封。
         const scope = ev.scope === "session" ? "session" : "segment";
         const segment = scope === "session" ? null : segmentById(session, ev.segment);
         const subject = segment ? `段 ${segment.id}` : `这一期 ${session.id}`;
@@ -69,7 +69,7 @@ export function checkVerdict(session, ev, meaning) {
             ? results.filter((one) => one.verdict === "unmet").map((one) => one.id)
             : ev.rework ?? [];
         // 点名要重做的条目：记录写入账本之前先确认它们都在这一段里，否则一条
-        // 打回会写到别的段的任务上，而账本只说"已打回"。
+        // 打回会写到别的段的条目上，而账本只说"已打回"。
         if (ev.verdict === "fail" && meaning >= 3 && rework.length === 0)
           noway(`${subject} 判不合格要有没达成的条目：没有一条 unmet，就没有可退回的活`);
         const sessionRework = meaning >= MEANING.segmentRework;
@@ -81,7 +81,7 @@ export function checkVerdict(session, ev, meaning) {
           if (segment) {
             const task = taskOf(session, id);
             if (task.segment !== segment.id)
-              noway(`任务 ${task.id} 不在段 ${segment.id} 里（它在 ${task.segment}），打回不能跨段`);
+              noway(`条目 ${task.id} 不在段 ${segment.id} 里（它在 ${task.segment}），打回不能跨段`);
           } else if (!session.segments.some((one) => one.id === id)) {
             noway(`签收核对点名的是段（${id} 不是段）：段里的条目由那一段的审查者点名`);
           }

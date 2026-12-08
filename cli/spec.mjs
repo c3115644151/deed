@@ -156,7 +156,7 @@ export const SPEC = {
       'deed project --area "core:source,test:test"         项目区：diff 只算这些路径（逗号连着一次写全——它整批替换现有的区，盘上没有的目录会被拒）',
           ],
   },
-  diff: { flags: [], usage: ["deed diff T188  一条任务真正动过什么（逐行，从 git 现取）"] },
+  diff: { flags: [], usage: ["deed diff T188  一条条目真正动过什么（逐行，从 git 现取）"] },
   serve: { flags: ["port"], usage: ["deed serve [--port 7317]"] },
   panel: {
     flags: ["stop", "restart"],

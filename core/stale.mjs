@@ -1,6 +1,6 @@
-// stale: 机械判一条任务的标准是不是已经过期。
+// stale: 机械判一条条目的标准是不是已经过期。
 //
-// 任务的标准写的是"当时怎么做"：deed say --topic I1、deed ask answer…。做法一改，
+// 条目的标准写的是"当时怎么做"：deed say --topic I1、deed ask answer…。做法一改，
 // 标准就成了悬空的句子——陌生 agent 照着敲，只会得到一个"不认这个开关"，还不知道
 // 该怀疑标准本身。这里把"悬空"变成能列出来的事实：只比对能复核的东西——命令名与开关名，
 // 取自命令面自己（SPEC），不靠我记性。
@@ -42,14 +42,14 @@ const add = (name, kind, seen, out) => {
   out.push({ verb: name, flag: null, ref: "deed " + name, kind });
 };
 
-// 只查还没关口的段里的任务：已关闭段是历史，它的标准当时成立过。
+// 只查还没关口的段里的条目：已关闭段是历史，它的标准当时成立过。
 export function findStaleTasks(tasks, segments, surface) {
   if (!surface || typeof surface !== "object") return [];
   const open = new Set((segments ?? []).filter((one) => one.closedAt == null).map((one) => one.id));
   const out = [];
   for (const task of tasks ?? []) {
-    // 只有"还没做完、且段还开着"的任务才需要被陌生 agent 读懂。
-    // 已交付/已放弃的任务，标准写的是当时的做法，当时成立过——那不是过期，是历史。
+    // 只有"还没做完、且段还开着"的条目才需要被陌生 agent 读懂。
+    // 已交付/已放弃的条目，标准写的是当时的做法，当时成立过——那不是过期，是历史。
     if (task.status !== "todo") continue;
     if (!open.has(task.segment)) continue;
     // 问题与依据是稳定的，不做比对；只有标准里写的做法才算引用。

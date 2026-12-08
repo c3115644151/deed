@@ -97,7 +97,7 @@ test("a round belongs to the user, and an agent cannot open one", () => {
   assert.match(deed(cwd, "state").stdout, /· 1 轮 ·/);
 });
 
-// 审查设置的一半是规模，而手工 --digest 常常指一份这次没动、但这条任务得担着的文件：
+// 审查设置的一半是规模，而手工 --digest 常常指一份这次没动、但这条条目得担着的文件：
 // 它不在工作区差里，不称就一直「称不出」，审查设置只好按要审算。
 
 // 开关写错一个字：要认出来、说出写错的是哪个、猜最近的那个；一路静默吞掉是最坏的一种。

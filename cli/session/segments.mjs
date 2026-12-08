@@ -34,7 +34,7 @@ const tally = (label, tasks) =>
 
 export function showSegments(config, open, shown) {
   if (!shown) {
-    console.log("  还没有段：确定范围后写第一条条目");
+    console.log("  还没有段：确定范围后在清单里写第一条");
     return;
   }
   const count = countIn(open, shown);

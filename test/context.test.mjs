@@ -7,11 +7,11 @@ import { references, findStaleTasks } from "../core/stale.mjs";
 
 const at = "2026-11-27T00:00:00.000Z";
 const base = { v: EVENT_VERSION, at, s: null, by: "agent", w: "0.28.0" };
-// 第 55 版起档案是显式对象：一条 session.open 开出来，那一轮与任务都落在它上面。
+// 第 55 版起档案是显式对象：一条 session.open 开出来，那一轮与条目都落在它上面。
 const opened = validateEvent({ ...base, at: "2026-11-25T23:59:00.000Z", k: "session.open", id: "S01" });
 const turn = validateEvent({ ...base, at: "2026-11-26T00:00:00.000Z", k: "turn", who: "user", said: "开一期" });
 
-// 任务只有三样该有的信息：标题（说人话，解决什么）、标准（怎么算完）、依据（出处）。
+// 条目只有三样该有的信息：标题（说人话，解决什么）、标准（怎么算完）、依据（出处）。
 test("task.add carries a source; old rows without one still read", () => {
   const ev = validateEvent({
     ...base,
@@ -27,7 +27,7 @@ test("task.add carries a source; old rows without one still read", () => {
   assert.equal(t.source, "R3 的第 2 轮");
 
   // 老账本没有依据：照旧读。
-  const old = validateEvent({ ...base, v: 9, k: "task.add", id: "T2", title: "老任务", criteria: "旧标准" });
+  const old = validateEvent({ ...base, v: 9, k: "task.add", id: "T2", title: "老条目", criteria: "旧标准" });
   const t2 = fold([opened, turn, ev, old]).sessions[0].tasks.find((one) => one.id === "T2");
   assert.equal(t2.source, null);
 });
@@ -44,9 +44,9 @@ test("task.context fills in the source without touching title, criteria or statu
 
 test("task.title corrects a jargon title and keeps the old one in history", () => {
   const add = validateEvent({ ...base, k: "task.add", id: "T1", title: "放出那道闸", criteria: "标准" });
-  const fix = validateEvent({ ...base, at: "2026-11-27T03:00:00.000Z", k: "task.title", id: "T1", title: "让人在面板上确认议题后才拆任务" });
+  const fix = validateEvent({ ...base, at: "2026-11-27T03:00:00.000Z", k: "task.title", id: "T1", title: "让人在面板上确认议题后才拆条目" });
   const t = fold([opened, turn, add, fix]).sessions[0].tasks[0];
-  assert.equal(t.title, "让人在面板上确认议题后才拆任务");
+  assert.equal(t.title, "让人在面板上确认议题后才拆条目");
   assert.equal(t.criteria, "标准", "改标题不动标准");
   assert.equal(t.status, "todo");
 });

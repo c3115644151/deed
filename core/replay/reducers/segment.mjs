@@ -44,7 +44,7 @@ export const HANDLERS = {
         const segment = segmentById(session, ev.segment);
         if (segment.judgedAt !== null) noway(`段 ${segment.id} 已经判过了（${segment.judgedAt}）`, "not-now");
         const todo = session.tasks.filter((one) => one.segment === segment.id && one.status === "todo");
-        if (todo.length > 0) noway(`段 ${segment.id} 还有没做完的：${todo.map((one) => one.id).join("、")}`);
+        if (todo.length > 0) noway(`段 ${segment.id} 还有未完成的条目：${todo.map((one) => one.id).join("、")}`);
         const ever = session.reviews.filter((one) => one.segment === segment.id);
         const live = ever.filter((one) => one.voidedAt === null);
         const review = live[live.length - 1] ?? null;
@@ -72,7 +72,7 @@ export const HANDLERS = {
         for (const id of ev.tasks) {
           const task = taskOf(session, id);
           if (task.segment !== segment.id)
-            noway(`任务 ${task.id} 不在段 ${segment.id} 里（它在 ${task.segment}），打回不能跨段`);
+            noway(`条目 ${task.id} 不在段 ${segment.id} 里（它在 ${task.segment}），打回不能跨段`);
         backToTodo(task);
           rederive(task);
         }

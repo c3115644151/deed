@@ -47,26 +47,26 @@ export const HANDLERS = {
         }
         const home = from === null ? null : session.topics.find((one) => one.id === from) ?? null;
         if (home) {
-          if (home.state !== "released") noway(`议题 ${home.id} 还没锁定出口：它还不能拆成任务`);
+          if (home.state !== "released") noway(`议题 ${home.id} 还没锁定出口：它还不能拆成条目`);
         exportTo(home, ev.id, ev.at);
         }
         session.tasks.push({
           id: ev.id,
           title: ev.title,
           criteria: ev.criteria,
-          // 任务自带依据：能点回原文的锚点。标题自己说清要解决什么现象。
+          // 条目自带依据：能点回原文的锚点。标题自己说清要解决什么现象。
           source: ev.source ?? null,
           topic: from,
           files: ev.files ?? [],
           segment: segment.id,
           createdAt: ev.at,
-          // 这一段最后一次"被改动"的时刻，任务自己的生命周期都算：加了、交了、
+          // 这一段最后一次"被改动"的时刻，条目自己的生命周期都算：加了、交了、
           // 收回了、延后了、弃掉了。清单与结论都拿它比新旧。
           touchedAt: ev.at,
           status: "todo",
           evidence: [],
           undone: [],
-          // 撤回过的放弃：放弃错了撤回来，这条任务要能说清它走过那一遭。
+          // 撤回过的放弃：放弃错了撤回来，这条条目要能说清它走过那一遭。
           revived: [],
           // 同段里谁先做。它不进门也不进结论，只决定印出来的顺序。
           order: ev.order ?? null,
@@ -75,7 +75,7 @@ export const HANDLERS = {
           changed: [],
           sizes: {},
           deferredWhy: null,
-          // 开工那一刻的检查点：交付时用它算「这条任务到底动了什么」。
+          // 开工那一刻的检查点：交付时用它算「这条条目到底动了什么」。
           checkpoints: ev.ck ? [ev.ck] : [],
         });
         return;

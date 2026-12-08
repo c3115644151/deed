@@ -26,7 +26,7 @@ export const revise = (ctx, item, task) => {
     ctx.specs.push({ k: "task.criteria", s: one.id, id: item.id, criteria: item.criteria, why: item.why });
   }
   // 依据是能补的：写清出处，落一条 task.context，不动标题/标准/状态。
-  // 这正是"事后给老任务补上下文"的正路——不必伪造工作区改动，也不改写历史。
+  // 这正是"事后给老条目补上下文"的正路——不必伪造工作区改动，也不改写历史。
   const context = {};
   if (item.source !== undefined && item.source !== (task.source ?? null)) context.source = item.source;
   if (Object.keys(context).length > 0) ctx.specs.push({ k: "task.context", s: one.id, id: item.id, ...context });

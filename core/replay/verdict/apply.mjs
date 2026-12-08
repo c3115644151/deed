@@ -20,7 +20,7 @@ export function applyVerdict({ session, ev, segment, scope, meaning, id, rework,
         if (ev.verdict === "pass" && meaning >= MEANING.judgement) {
           if (segment) reviewedPass(segment, ev.at, ev.by);
         } else if (ev.verdict === "skip") {
-          // 跳过不是一种判断：段头的 reviewVerdict 记成 skip，任务与段的状态一个都不动。
+          // 跳过不是一种判断：段头的 reviewVerdict 记成 skip，条目与段的状态一个都不动。
         } else if (ev.verdict === "fail" && segment && meaning >= MEANING.judgement) {
           // 不合格把这一段交回执行：它不再"等你判决"。少了这一步，先判 pass 再判 fail，
           // 段头上会一直挂着 pass——冻结、判决按钮、签收差三处全说错话。

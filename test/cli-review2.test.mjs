@@ -247,7 +247,7 @@ test("a pass names the segment it settled, and the next step is the signature", 
   assert.match(resubmit.stderr, /没有等结论的清单/);
 });
 
-// 跳过是一种结论，不是一种判断：它不改任何任务状态、不算记录在账本上 pass，理由要写下来。
+// 跳过是一种结论，不是一种判断：它不改任何条目状态、不算记录在账本上 pass，理由要写下来。
 test("a skipped review leaves every task where it was, and must say why", () => {
   const cwd = workspace("skip-verdict");
   boot(cwd, "开始");
@@ -263,7 +263,7 @@ test("a skipped review leaves every task where it was, and must say why", () => 
   const one = fold(readEvents(cwd)).sessions[0];
   assert.equal(one.reviews.at(-1).verdict, "skip");
   assert.deepEqual(one.reviews.at(-1).results, [], "跳过不要求逐条判定");
-  assert.equal(one.tasks.find((task) => task.id === "T1").status, "done", "跳过不改任何任务状态");
+  assert.equal(one.tasks.find((task) => task.id === "T1").status, "done", "跳过不改任何条目状态");
   assert.equal(one.segments[0].reviewVerdict, "skip", "段头上记着它，但它不是 pass");
   assert.doesNotMatch(deed(cwd, "state").stdout, /审查通过/);
   assert.match(deed(cwd, "state").stdout, /签收/, "跳过之后下一步还是签收：不算记录在账本上 pass，也不催新清单");

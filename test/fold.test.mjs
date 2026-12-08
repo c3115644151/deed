@@ -208,7 +208,7 @@ test("an unknown session id in the ledger is a broken ledger, not a silent reset
 });
 
 test("a judgement cannot close a segment holding unfinished tasks", () => {
-  assert.throws(() => fold([turn(1), add(2, "T1"), judgePass(3, "S01.1")]), /还有没做完/);
+  assert.throws(() => fold([turn(1), add(2, "T1"), judgePass(3, "S01.1")]), /还有未完成的条目/);
 });
 
 // The guarantees the review asked for: writing into last period, inventing a
@@ -341,7 +341,7 @@ test("a rework takes back the paths the delivered work touched, not just the cla
     turn(1), add(2, "T1"), touched(3, "T1", [".gitignore", "notes.md"]),
     { v: 3, at: T(4), k: "review.log", s: null, segment: "S01.1", by: "qa", verdict: "fail", brief: "b.md", why: "不够", rework: ["T1"] },
   ]);
-  assert.deepEqual(justReworked.sessions[0].tasks[0].changed, [], "退回当场，那批路径就不在任务上了");
+  assert.deepEqual(justReworked.sessions[0].tasks[0].changed, [], "退回当场，那批路径就不在条目上了");
 });
 test("taking a delivery back, or sending it to rework, also gives its paths back", () => {
   const touched = (n, id, changed) => ({

@@ -1,4 +1,4 @@
-// policy/sign/topic-stop: 讨论域还等你按的那几下——议题没出口就不该变成任务。
+// policy/sign/topic-stop: 讨论域还等你按的那几下——议题没出口就不该变成条目。
 export const topicStop = (session) => {
   const liveTopics = (session.topics ?? []).filter((one) => one.state !== "released");
   if (liveTopics.length === 0) return [];

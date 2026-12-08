@@ -1,4 +1,4 @@
-// taskcard: 一条任务现在是什么样——状态、份数、最近一次判定、交付记录、撤回。
+// taskcard: 一条条目现在是什么样——状态、份数、最近一次判定、交付记录、撤回。
 // 「最近一次判定」那一段的措辞在 judgement.mjs；这里只把它摆进卡片。
 
 import { LED, STATUS_WORD, chip, esc, linkRefs, pinsOf, when } from "./parts.mjs";

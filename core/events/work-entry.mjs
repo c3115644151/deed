@@ -19,7 +19,7 @@ export const VALIDATE = {
       if (ev.ck !== undefined) {
         if (!ev.ck || typeof ev.ck.sha !== "string" || ev.ck.sha.length < 7)
           throw new Error("task.add 的 ck 要写一个 git 对象：{\"sha\": \"…\"}");
-        // from 是量范围的一端：第一条任务没有上一个检查点时，可以是那一棵树。
+        // from 是量范围的一端：第一条条目没有上一个检查点时，可以是那一棵树。
         if (ev.ck.from !== undefined && (typeof ev.ck.from !== "string" || ev.ck.from.length < 7))
           throw new Error("task.add 的 ck.from 要写一个 git 对象：{\"from\": \"<tree|commit>\"}");
       }

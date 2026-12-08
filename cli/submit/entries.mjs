@@ -1,5 +1,5 @@
 // cli/submit/entries.mjs
-// 新条目怎么变成一条任务。这份文件只回答一个问题：清单里 - ? 那一行，
+// 新条目怎么变成一条条目。这份文件只回答一个问题：清单里 - ? 那一行，
 // 领什么号、进哪一段、排第几；来自：的那个号账本里有没有。
 //
 // 纯的：号与段表都在 ctx 上，不读盘。
@@ -31,8 +31,8 @@ export const addNew = (ctx, item) => {
   ctx.seq += 1;
   ctx.specs.push({
     k: "task.add", s: one.id, id, title: item.title, criteria: item.criteria, files: [],
-    // 起点是**上一个检查点**（第一条任务没有时，是 HEAD 那一棵或空树），不是这一次拍的
-    // 这一棵（§17.1）：盘上已经改好、还没落到哪条任务名下的东西，从这一刻起由这条任务认领。
+    // 起点是**上一个检查点**（第一条条目没有时，是 HEAD 那一棵或空树），不是这一次拍的
+    // 这一棵（§17.1）：盘上已经改好、还没落到哪条条目名下的东西，从这一刻起由这条条目认领。
     ck: ctx.startOfNew ? { sha: ctx.snap.sha, from: ctx.startOfNew } : { sha: ctx.snap.sha },
     source: item.source ?? null,
     ...(item.background === undefined ? {} : { background: item.background }),

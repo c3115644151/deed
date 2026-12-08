@@ -1,5 +1,5 @@
 // cli/submit/subject.mjs
-// 这一行指的是哪一条。这份文件只回答一个问题：清单上的这一行，在账本里是哪条任务，
+// 这一行指的是哪一条。这份文件只回答一个问题：清单上的这一行，在账本里是哪条条目，
 // 它现在叫什么、该排第几；勾上了却没编号、写了账本里没有的号，都在这里拒。
 //
 // 纯的：标题与位置是清单与账本比出来的，不读盘。
@@ -9,7 +9,7 @@ export const identify = (ctx, item) => {
   const { one, known, mentioned } = ctx;
   if (item.box === "x" && !item.id)
     refuse(
-      "第 " + item.at + " 行勾上了却没有编号：一次 submit 不能既新增又交付——先把条目写成任务，做完再勾上交",
+      "第 " + item.at + " 行勾上了却没有编号：一次 submit 不能既新增又交付——先把条目写成条目，做完再勾上交",
     );
   const task = known.get(item.id);
   if (!task) refuse("第 " + item.at + " 行的 " + item.id + " 账本里没有：新条目写成 - ? 标题，submit 时领号");

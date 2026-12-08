@@ -1,7 +1,7 @@
-// cli/session/loose.mjs：这一屏上那句「不属于任何任务」。
+// cli/session/loose.mjs：这一屏上那句「不属于任何条目」。
 //
-// 盘上的改动要么在某条开着的任务名下，要么不属于任何人。不拒、不回退：
-// 看见了就说出来，出路是补一条任务把它认领下来。
+// 盘上的改动要么在某条开着的条目名下，要么不属于任何人。不拒、不回退：
+// 看见了就说出来，出路是补一条条目把它认领下来。
 import { drift } from "../../lib/checkpoint.mjs";
 import { lastCheckpoint } from "../../core/facts/checkpoint.mjs";
 import { takingSegment } from "../../core/policy/segment.mjs";
@@ -24,7 +24,7 @@ export const loose = (open, root) => {
   const shown = one.paths.slice(0, MAX).join("、");
   const more = one.paths.length > MAX ? " 等 " + one.paths.length + " 个" : "";
   return [
-    "不属于任何任务 · " + shown + more + "（+" + one.adds + " −" + one.dels + "）：没有任务开着，这些改动不挂在谁名下；" +
-      "要认领就补一条任务再 deed submit，那条的起点用上一个检查点",
+    "不属于任何条目 · " + shown + more + "（+" + one.adds + " −" + one.dels + "）：没有条目开着，这些改动不挂在谁名下；" +
+      "要认领就补一条条目再 deed submit，那条的起点用上一个检查点",
   ];
 };

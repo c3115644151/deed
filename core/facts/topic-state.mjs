@@ -32,7 +32,7 @@ export const attach = (topic, pointId) => {
   topic.points = [...new Set([...topic.points, pointId])];
 };
 
-// 议题出口过：记下它是哪一条任务出口的（同一条只记第一次的时间）。
+// 议题出口过：记下它是哪一条条目出口的（同一条只记第一次的时间）。
 export const exportTo = (topic, taskId, at) => {
   topic.exportedAt = topic.exportedAt ?? at;
   topic.exported = [...(topic.exported ?? []), taskId];

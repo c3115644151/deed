@@ -34,7 +34,7 @@ test("the block describes the system and the flow, not a command list", () => {
 // keeps "we renamed it" true after the grep that found it is forgotten.
 // 往里加一个词要同时做两件事：把它在仓里的每一处换成正式说法，并在这里的
 // 「用词对照表」保留区写一行「旧词 → 换成什么」。只做前一件，下一个人只学到一个新词。
-const RETIRED = ["承诺", "判据", "折叠", "任务书", "白纸", "物料", "三态", "读数", "钉住", "证据", "事实账本", "出纸", "门槛", "收口", "欠账", "落账", "钉子", "封段", "搬", "收活", "在案", "压着", "判没过", "读法", "落盘", "顺手", "一眼"];
+const RETIRED = ["承诺", "判据", "折叠", "条目书", "白纸", "物料", "三态", "读数", "钉住", "证据", "事实账本", "出纸", "门槛", "收口", "欠账", "落账", "钉子", "封段", "搬", "收活", "在案", "压着", "判没过", "读法", "落盘", "顺手", "一眼"];
 const SKIP_DIRS = new Set(["node_modules", ".git", ".deed", ".deed-test", ".tmp", ".shots", ".archify", ".idea", ".vscode"]);
 
 function prose(root, found = []) {
