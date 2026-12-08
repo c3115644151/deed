@@ -1,4 +1,4 @@
-// policy/review/brief: 审查者手上那份清单是哪一份、还新不新鲜。
+// policy/review/brief: 审查者已发出的那份清单是哪一份、还新不新鲜。
 import { tasksIn } from "../task.mjs";
 
 
@@ -10,7 +10,7 @@ export const lastBrief = (session, segmentId) =>
 const sheetOf = (brief) => (Array.isArray(brief?.tasks) ? brief.tasks : null);
 
 
-// 手上那份清单还算数吗：没撤回、还没有人回答。
+// 已发出的那份清单还算数吗：没撤回、还没有人回答。
 // 从前这里还问「发出去之后这一段动过没有」——那件事在审期间本来就不该发生：
 // 段是冻的，动不了；真动了，该由「这一段在审、不能交付」那道门去拦，不该在结论这里判。
 export const sheetHolds = (session, segment) => {

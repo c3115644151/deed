@@ -17,7 +17,7 @@ export const loose = (open, root) => {
   // 也不是「谁动了项目」——系统自己写的东西不进这一屏。
   const one = { ...raw, paths: raw.paths.filter((p) => !p.startsWith(".deed/")) };
   if (one.paths.length === 0) return [];
-  // 有活在做（收活的那一段里还有没做完的条目）时，盘上的改动可能是它的，不另说一句。
+  // 有活在做（接收交付的那一段里还有没做完的条目）时，盘上的改动可能是它的，不另说一句。
   const take = takingSegment(open);
   const busy = take ? open.tasks.some((t) => t.segment === take.id && t.status === "todo") : false;
   if (busy) return [];

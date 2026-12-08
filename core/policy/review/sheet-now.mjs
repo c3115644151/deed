@@ -10,8 +10,8 @@ import { unjudgedIn } from "./unjudged.mjs";
 export const sheetNow = (config, session, segment) => {
   const one = standing(config, session, segment);
   if (!one.judgeable)
-    return { ok: false, why: segment.id + " 没有交付，也没有在案结论：没有可判的东西（审查是可选工具，跳过也行）" };
-  // 结论在案、判的还是现在这份内容：再出一份只会在同一批字节上判第二遍。
+    return { ok: false, why: segment.id + " 没有交付，也没有记录在账本上结论：没有可判的东西（审查是可选工具，跳过也行）" };
+  // 结论记录在账本上、判的还是现在这份内容：再出一份只会在同一批字节上判第二遍。
   // 但段里若还有「通过之后才加进来、一份结论都没判过」的条目，那就要一份新的，只判它们
   // （那些活没判过：下一份清单只判它们）。
   const behind = unjudgedIn(session, segment);

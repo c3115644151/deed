@@ -24,11 +24,11 @@ export function segmentBlock(session, segment, index, config, zone, anchors, gat
   const state = reviewState(config, session, segment);
   const review = reviewOf(session, segment);
   // 这一段此刻是什么样，只问 policy 的 stageOf；这一格不再自己排一条优先级链。
-  // 从前它的第一条就是"不是收活段 → 等前面"，于是在判的段被说成"等前面"，
+  // 从前它的第一条就是"不是接收交付段 → 等前面"，于是在判的段被说成"等前面"，
   // 而同一个段在"正在判"的面板其他地方又说成在判。
   const stage = stageOf(session, segment, config);
   const here = stage === "taking" || stage === "judging";
-  // 手上那份清单还没人回答：这一段在判。判决那一层退场之后，一段不再等任何人点头——
+  // 已发出的那份清单还没人回答：这一段在判。判决那一层退场之后，一段不再等任何人点头——
   // 关了没有由 reviewState 的另一句说（判过/要重审/免审）。
   const stamp =
     stage === "judging" ? tag("grit", STAGE.judging) :
@@ -51,7 +51,7 @@ export function segmentBlock(session, segment, index, config, zone, anchors, gat
     '<div class="segbody">' +
     // 「要审」和「要重审」是同一扇门：结论旧了也得有按钮，不然人只剩一句「要重审」，
     // agent 又被「出清单只在面板上按」挡着——这一段谁也推不动（实测过一次）。
-    // 按钮只由闸表决定（review 这一格说的是「收活的那一段、有新改动、没人在判」）。
+    // 按钮只由闸表决定（review 这一格说的是「接收交付的那一段、有新改动、没人在判」）。
     // 原来这里自己再算一遍四条件，与 gatesOf 走散过一次：规则说能按，页面上没按钮。
     (gates?.review?.open === true && gates.review.segment === segment.id
       ? '<p class="why">这一段碰了要审的路径：' + esc(pathsOf(session, segment).join("  ")) + "</p>" +

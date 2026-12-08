@@ -32,7 +32,7 @@ const goal = (n, text = "把这一期收干净") => ({ v: 1, at: T(n), k: "goal.
 const sealed = (n, segment = "S01.1") => ({ v: 5, at: T(n), k: "review.log", s: null, segment, by: "qa", verdict: "pass", brief: "b.md", findings: [] });
 
 // 一屏只放要动的活：79 条一段时，53 条已交付 + 24 条撤回/放弃逐条列出来，只会把"现在该做什么"推远。
-// 判没过的那几条要带上审查者当时的原话——那正是下一条要改的地方。
+// 判定未通过的那几条要带上审查者当时的原话——那正是下一条要改的地方。
 test("a segment's screen keeps the live work and what the reviewer said about it", () => {
   const seg = { id: "S01.1" };
   const task = (id, status, order) => ({ id, status, title: id, criteria: "c-" + id, order, segment: seg.id, evidence: [] });
@@ -51,7 +51,7 @@ test("a segment's screen keeps the live work and what the reviewer said about it
   assert.deepEqual(front.done.map((one) => one.id), ["T3", "T5"]);
   assert.deepEqual(front.closed.map((one) => one.id), ["T4"]);
 
-  // 交付过、后来判没过的条目不在 todo 里，也就不在 unmet 里：它已经了结，等的是重开，不是再做。
+  // 交付过、后来判定未通过的条目不在 todo 里，也就不在 unmet 里：它已经了结，等的是重开，不是再做。
   session.tasks[0].status = "done";
   session.reviews[0].results.push({ id: "T1", verdict: "unmet", note: "另一句" });
   const again = frontOf(session, seg);
@@ -90,7 +90,7 @@ test("a failing review does not hold the segment open", () => {
   const session = doc.sessions[0];
   assert.equal(reviewState(config, session, session.segments[0]), "fail");
   // 不合格不锁段：活都有着落，段就由活自己关（§17.3）。旧行不重算 closedAt，
-  // 但今天的读法问的是 settledSegment。
+  // 但今天的判定以 settledSegment 为准。
   assert.equal(settledSegment(session, session.segments[0]), true, "活都有着落：审查的 fail 不挂住这一段");
 });
 
@@ -113,7 +113,7 @@ test("a reworked delivery has no standing verdict left", () => {
   assert.equal(reviewState(config, session, session.segments[0]), "missing", "要重新审,不能沿用旧结论");
 });
 
-// 清单在手上不插队：各段结了、每条有着落，下一步就是签收——审查随时能做，结论回来再处理。
+// 清单已发出不插队：各段结了、每条有着落，下一步就是签收——审查随时能做，结论回来再处理。
 // 只有「没有别的事可做、签收也还轮不到」时，等结论的那一份才轮到当下一步。
 test("a brief in hand waits its turn instead of outranking the signature", () => {
   const base = [
@@ -130,7 +130,7 @@ test("a brief in hand waits its turn instead of outranking the signature", () =>
   // 签收核对把它那条结论作废了：这一段回到没人判过的样子，不是「结论旧了」。
   assert.equal(reviewState(config, old.sessions[0], old.sessions[0].segments[0]), "missing");
   const step = nextAction(old, config);
-  assert.equal(step.what, "签收", "清单还在手上，但各段都结了：下一步是签收，不是落结论");
+  assert.equal(step.what, "签收", "清单还在手上，但各段都结了：下一步是签收，不是写结论");
   const fresh = fold([...base,
     { v: 6, at: T(12), k: "review.brief", s: null, segment: "S01.1", brief: "S01.1-2.md", briefDigest: "d".repeat(64) },
   ]);
@@ -322,7 +322,7 @@ test("a fail without new work does not summon another sheet", () => {
 });
 
 // T173：一段一条交付都没有（三条全放弃），那不是「要审」的段——出清单只是让审查者
-// 去读「这一段什么也没做」。可判的东西只有一种：有交付，或者有结论在案要落回来。
+// 去读「这一段什么也没做」。可判的东西只有一种：有交付，或者有结论记录在账本上要落回来。
 // 这一条用例盯的是三处口径一致：reviewable 说 false，reviewDue 说没有，下一步不是起审查。
 test("a segment with nothing delivered is not something to review", () => {
   const drop = (n, id) => ({ v: 1, at: T(n), k: "task.drop", s: null, id, why: "改主意不做了", by: "agent" });
@@ -332,7 +332,7 @@ test("a segment with nothing delivered is not something to review", () => {
   assert.equal(reviewable(all.sessions[0], segment), false, "一条交付都没有：没有可判的东西");
   assert.equal(reviewDue(all, config), null, "没人该被叫起来审这一段");
   // 三条全放弃也是着落：段自己关了，下一步是签收，不是再出一份没人答的卷子。
-  assert.equal(settledSegment(all.sessions[0], segment), true, "活都有着落：段关了（旧行没重算 closedAt，今日读法看 settledSegment）");
+  assert.equal(settledSegment(all.sessions[0], segment), true, "活都有着落：段关了（旧行没重算 closedAt，今日判定以 settledSegment 为准）");
   assert.match(nextAction(all, config).command, /deed panel/, "下一步是签收，不该是起审查");
 
   // 有交付的那一段照常要审：这一条防的是"把不审的规矩用宽了"。

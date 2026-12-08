@@ -30,7 +30,7 @@ export default write("project", {
     return { k: "project.declare", shape, background, layers, parts, extras, areas, by: "agent" };
   },
   say: (ev, doc) => {
-    // 通过率照着这一条声明当场算：压着的目录与空背景都在这两句里说出口。
+    // 通过率照着这一条声明当场算：阻塞的目录与空背景都在这两句里说出口。
     const after = projectState(
       { ...doc, project: { shape: ev.shape, background: ev.background, layers: ev.layers, parts: ev.parts, extras: ev.extras, areas: ev.areas } },
       treeOf(ROOT),

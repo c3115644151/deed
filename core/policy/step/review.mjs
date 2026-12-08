@@ -1,5 +1,5 @@
 // policy/step/review: 段审这一段该轮到谁——清单在审查者手上，还是该出一份新的。
-// 「手上有清单」这一问要先于签收：签收不等审查，但已经有人在读的那一份总得有人落结论。
+// 「有已发出的清单」这一问要先于签收：签收不等审查，但已经有人在读的那一份总得有人写结论。
 import { countIn } from "../task.mjs";
 import { freshBrief } from "../review/brief.mjs";
 import { reviewState } from "../review/state.mjs";
@@ -19,7 +19,7 @@ export const reviewSeat = (config, session, segment) => {
   const state = reviewState(config, session, segment);
   const total = countIn(session, segment).total;
   // 审查是可选工具：结论落过、或者没有可判的东西时，这里不给座位——
-  // 段由活有没有着落自己关（§17.3），压着的活由交付那一步先接走。
+  // 段由活有没有着落自己关（§17.3），阻塞的活由交付那一步先接走。
   // 只在还空着的一段上给一句：范围说完就把第一条任务写进去。
   const emptySeat = segment && total === 0 ? { kind: "open-segment" } : null;
   return (

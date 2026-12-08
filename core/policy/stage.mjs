@@ -24,7 +24,7 @@ const waitingOn = (session, segment) =>
   awaitingVerdict(session, segment) ? "judging" : null;
 
 
-// 收活的那一段是「新活会落进去的那一节」，与 facts 的落点同一个判断：
+// 接收交付的那一段是「新活会落进去的那一节」，与 facts 的落点同一个判断：
 // takingSegment 回答的是清单排版用的老问题，两者在"手上那批停着"时不是同一段。
 const landingStage = (session, segment) => {
   const land = landingOf(session);
@@ -35,7 +35,7 @@ export const stageOf = (session, segment, config) => {
   if (segment.closedAt !== null) return "closed";
   const asked = waitingOn(session, segment);
   if (asked) return asked;
-  // 还有没交的活：这一段在收活——新活就落在这里，比"有结论可判"更该先说。
+  // 还有没交的活：这一段在接收交付——新活就落在这里，比"有结论可判"更该先说。
   // 手上没事可做了，才把"审查是可选的"那一句说出来。
   const land = landingStage(session, segment);
   if (hasTodo(session, segment)) return land;

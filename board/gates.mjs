@@ -68,7 +68,7 @@ export function applyGate(root, action = {}) {
     // 已经有一份在手上：按第二次是把路径再报一遍，不写第二份。
     return { ok: true, said: (gate.segment ?? "") + " 已经出过清单，正在判：" + String(gate.reuse), ev: null };
   }
-  // 开始审查那一格长在收活的那一段上：面板不写段号时照闸表补上，人不必知道它叫什么。
+  // 开始审查那一格长在接收交付的那一段上：面板不写段号时照闸表补上，人不必知道它叫什么。
   // 别的几格（议题）面板按钮本来就带着议题号——那是这一步「说的是哪一份」，
   // 不能替它猜：空白就是没说清。
   if (kind === "review-start") return write(root, { ...action, segment: gate.segment ?? action.segment });

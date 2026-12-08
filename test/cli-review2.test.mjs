@@ -162,7 +162,7 @@ test("a brief waiting for a verdict blocks nothing, and the withdrawal is still 
   deliverTask(cwd, "T1", "node --test 1/1", { file: "a.mjs" });
   assert.equal(startReview(cwd, "S01.1").status, 0);
 
-  // 清单在手上时，撤回一条交付与重新交付照收：账本只记事实，审查者读的是它自己那一份。
+  // 清单已发出时，撤回一条交付与重新交付照收：账本只记事实，审查者读的是它自己那一份。
   const undo = undoDelivery(cwd, "T1", "说错了话");
   assert.equal(undo.status, 0, undo.stderr + undo.stdout);
   const again = deliverTask(cwd, "T1", "又跑了一遍", { file: "a.mjs" });
@@ -247,7 +247,7 @@ test("a pass names the segment it settled, and the next step is the signature", 
   assert.match(resubmit.stderr, /没有等结论的清单/);
 });
 
-// 跳过是一种结论，不是一种判断：它不改任何任务状态、不算在案 pass，理由要写下来。
+// 跳过是一种结论，不是一种判断：它不改任何任务状态、不算记录在账本上 pass，理由要写下来。
 test("a skipped review leaves every task where it was, and must say why", () => {
   const cwd = workspace("skip-verdict");
   boot(cwd, "开始");
@@ -266,7 +266,7 @@ test("a skipped review leaves every task where it was, and must say why", () => 
   assert.equal(one.tasks.find((task) => task.id === "T1").status, "done", "跳过不改任何任务状态");
   assert.equal(one.segments[0].reviewVerdict, "skip", "段头上记着它，但它不是 pass");
   assert.doesNotMatch(deed(cwd, "state").stdout, /审查通过/);
-  assert.match(deed(cwd, "state").stdout, /签收/, "跳过之后下一步还是签收：不算在案 pass，也不催新清单");
+  assert.match(deed(cwd, "state").stdout, /签收/, "跳过之后下一步还是签收：不算记录在账本上 pass，也不催新清单");
 });
 
 // 规模规则得在真工作区里说得通：一次只碰两份小文档的交付免审，一份大文档就要审。
@@ -329,7 +329,7 @@ test("the second and third brief of one segment say how many there have been", (
   addTask(cwd, "甲", "能跑");
   deliverTask(cwd, "T1", "node --test 1/1", { file: "a.mjs" });
   assert.match(startReview(cwd, "S01.1").stdout, /S01\.1 的第 1 份/);
-  // 这一段在等结论时冻结：要改这一段的活，先撤回手上那份清单，再重出一份。
+  // 这一段在等结论时冻结：要改这一段的活，先撤回已发出的那份清单，再重出一份。
   assert.equal(deed(cwd, "review", "--segment", "S01.1", "--withdraw", "--why", "要交新的一版").status, 0);
   undoDelivery(cwd, "T1", "上一版作废，要交新的一版");
   deliverTask(cwd, "T1", "node --test 2/2", { file: "a.mjs" });

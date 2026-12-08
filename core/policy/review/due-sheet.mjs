@@ -1,9 +1,9 @@
-// policy/review/due-sheet: 这一段的清单发不发——手上那份还算数就落结论，否则另出一份。
+// policy/review/due-sheet: 这一段的清单发不发——已发出的那份还算数就写结论，否则另出一份。
 import { freshBrief } from "./brief.mjs";
 
 
 export const dueSheet = (session, segment, hand) => {
-  // 这是这一段的第几份清单。手上那份就是他要读的那一份：说"第几份"时数的是它，
+  // 这是这一段的第几份清单。已发出的那份就是他要读的那一份：说"第几份"时数的是它，
   // 不是"再来一份会变成第几份"——清单已经出了，多算一份会让第一次复审被说成第二次。
   const sheets = (session.briefs ?? []).filter((one) => one.scope === "segment" && one.segment === segment.id);
   const handed = freshBrief(session, segment);

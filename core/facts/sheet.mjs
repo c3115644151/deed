@@ -1,5 +1,5 @@
 // facts/sheet: 这一条在不在当前那份清单上——在审的那一份。
-// 清单外新加的条目不在这一问里：它们是下一份清单的事，不能把在案的结论挡死。
+// 清单外新加的条目不在这一问里：它们是下一份清单的事，不能把记录在账本上的结论挡死。
 import { awaitingVerdict } from "./review.mjs";
 
 export const onTheSheet = (session, segmentId, taskId) => {

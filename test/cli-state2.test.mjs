@@ -216,7 +216,7 @@ test("deleting a file counts as a change", () => {
   const run = deliverTask(cwd, "T2", "docs/big.md 已删", { keep: true });
   assert.equal(run.status, 0, run.stderr);
   const events = readEvents(cwd).filter((one) => one.k === "task.done" && one.id === "T2");
-  assert.deepEqual(events.at(-1).changed, ["docs/big.md"], "删也算动过，路径记在案上");
+  assert.deepEqual(events.at(-1).changed, ["docs/big.md"], "删也算动过，路径记记录在账本上上");
   assert.equal(events.at(-1).bytes, undefined, "不称字节");
 });
 

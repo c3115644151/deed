@@ -1,6 +1,6 @@
 // sessions: 档案库概览——哪些在活跃、哪些等签收、哪些已经归档。
 //
-// 三段的界线是算出来的（D76），不是谁设的：手上还有活的是活跃（有段没关、或有未做条目），
+// 三段的界线是算出来的（D76），不是谁设的：还有待办条目的是活跃（有段未关闭、或有未做条目），
 // 一条不剩的是等签收；已经结束的是归档。归档不是回收站，随时可以回来查。
 import { currentSession, nameOf, phaseOf, statusOf } from "../../core/policy/session.mjs";
 import { load, parse } from "../session.mjs";
@@ -10,7 +10,7 @@ const when = (at) => (at ? at.slice(5, 16).replace("T", " ") : "—");
 // 归档不是回收站：它还聚焦着就还是"现在这一份"，指回来就接着写。
 const PHASE = { discuss: "讨论", execute: "执行", accept: "验收", archived: "归档", idle: "—" };
 
-// 一条档案的一行：号 · 名字 · 状态 · 阶段 · 手上的活。名字没有时用编号顶着，一样能被指到。
+// 一条档案的一行：号 · 名字 · 状态 · 阶段 · 待办条目。没有名字时用编号指代。
 const line = (one) => {
   const open = one.segments.filter((seg) => seg.closedAt === null).length;
   const todo = one.tasks.filter((task) => task.status === "todo").length;

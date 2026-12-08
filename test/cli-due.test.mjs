@@ -47,7 +47,7 @@ test("a piped turn keeps its own quotes and line breaks", () => {
 });
 
 
-// 「现在该谁审」：只读，回答清单在哪、交给哪个名字；清单在手上时报的是落结论那一步。
+// 「现在该谁审」：只读，回答清单在哪、交给哪个名字；清单已发出时报的是写结论那一步。
 test("the due query says what needs a reviewer, and never asks the person", () => {
   const cwd = workspace("review-due");
   boot(cwd, "开始");
@@ -72,7 +72,7 @@ test("the due query says what needs a reviewer, and never asks the person", () =
   const handed = readEvents(cwd).filter((one) => one.k === "review.brief").at(-1);
   assert.equal(handed.segment, "S01.1", "记账的是这一段的那一份");
   const then = due(cwd);
-  assert.equal(then.needs, "verdict", "清单已经交出去：这一步是落结论");
+  assert.equal(then.needs, "verdict", "清单已经交出去：这一步是写结论");
   assert.equal(then.hand, "r-s01-1", "复用的是同一个名字");
   assert.ok(fs.existsSync(path.join(cwd, then.brief)), "due 报的清单路径真的在盘上");
   assert.ok(fs.existsSync(path.join(cwd, then.guide)), "角色包也在盘上");

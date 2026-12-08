@@ -89,7 +89,7 @@ export const HANDLERS = {
   },
   "sign": (doc, ev) => {
     const session = sessionOf(doc, ev);
-    // 强制签收（D9）：当事人明知还有没结清的，仍把这一期收掉——它带着标记留在案上。
+    // 强制签收（D9）：当事人明知还有没结清的，仍把这一期收掉——它带着标记留记录在账本上上。
     const forced = meaningOf(ev) >= MEANING.forcedSign && ev.forced === true;
     // 有着落＝交付、收下、放弃（facts/segment.mjs 的 settledStatus）：交付过就是有着落，
     // 审查是可选的，不再要求「判过」。

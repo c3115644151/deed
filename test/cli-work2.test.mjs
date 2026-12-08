@@ -252,7 +252,7 @@ test("removing a file in a submit counts as a change", () => {
   const run = deed(cwd, "submit");
   assert.equal(run.status, 0, run.stderr);
   const done = readEvents(cwd).filter((one) => one.k === "task.done" && one.id === "T2").at(-1);
-  assert.deepEqual(done.changed, ["docs/big.md"], "删也算动过，路径记在案上");
+  assert.deepEqual(done.changed, ["docs/big.md"], "删也算动过，路径记记录在账本上上");
   assert.equal(done.bytes, undefined, "不称字节");
   assert.match(deed(cwd, "state").stdout, /已交付|接收交付|已关闭/u, "删掉一个文件也算这一段动过它，状态照常印");
 });
@@ -508,7 +508,7 @@ test("the order of the rows is the order the work happens in", () => {
 
 
 // 清单里的每一节就是一个段：空标题的节 submit 领号，成为排好的下一段；
-// 只有收活的那一段能交付，前一段判过它才轮到。
+// 只有接收交付的那一段能交付，前一段判过它才轮到。
 test("the plan can line up several segments, and only the first takes work", () => {
   const cwd = workspace("segments-queued");
   boot(cwd, "开始");
@@ -539,7 +539,7 @@ test("the plan can line up several segments, and only the first takes work", () 
   assert.equal(one.tasks.find((t) => t.title === "下一段的一条").segment, "S01.2", "条目不挤进当前那段");
   assert.equal(kinds(cwd).filter((k) => k === "segment.plan").length, 2, "两节都是账本上写下的行");
 
-  // 排好的那一段此刻不收活：交付与送审都被拒，理由指得出现在收活的是哪一段。
+  // 排好的那一段此刻不接收交付：交付与送审都被拒，理由指得出现在接收交付的是哪一段。
   fs.writeFileSync(path.join(cwd, "proof.txt"), "p\n");
   const queued = deliverTask(cwd, "T2", "试试看");
   assert.equal(queued.status, 1, "还没轮到的那一段不能交付");
@@ -575,8 +575,8 @@ test("the draft's own next-section heading takes a new item", () => {
   assert.equal(one.tasks[0].segment, one.segments[0].id);
 });
 
-// 冻结管的是"手上那份清单里列的条目"，不是这一段的门：新加的活照收。
-// 但段在交付之后已经由活算清、关上了（§17.3），所以新的一条落进下一段，不换掉审查者手上的清单。
+// 冻结管的是"已发出的那份清单里列的条目"，不是这一段的门：新加的活照收。
+// 但段在交付之后已经由活算清、关上了（§17.3），所以新的一条落进下一段，不换掉审查者已发出的清单。
 test("a segment waiting for its verdict still takes new entries, in the next segment", () => {
   const cwd = workspace("frozen-takes-items");
   boot(cwd, "开始");
@@ -592,7 +592,7 @@ test("a segment waiting for its verdict still takes new entries, in the next seg
   assert.equal(landed.status, 0, landed.stdout + landed.stderr);
   const doc = fold(readEvents(cwd));
   const added = doc.sessions[0].tasks.find((t) => t.title === "在审时加的一条");
-  assert.equal(added.segment, "S01.2", "段已经关了：新的一条落进下一段，不换掉审查者手上的清单");
+  assert.equal(added.segment, "S01.2", "段已经关了：新的一条落进下一段，不换掉审查者已发出的清单");
 });
 
 // 标准不是想改就改：只有它引用的命令与开关今天已经不在命令面上（照它敲只会撞上
@@ -600,7 +600,7 @@ test("a segment waiting for its verdict still takes new entries, in the next seg
 test("a criteria that still names live commands is not rewritten through the plan", () => {
   const cwd = workspace("criteria-stale-only");
   boot(cwd, "开始");
-  addTask(cwd, "看一眼", "deed state 印得出下一步");
+  addTask(cwd, "看直接", "deed state 印得出下一步");
   const file = planFile(cwd);
   // 手上的命令都还在：标准不能改。
   const live = fs.readFileSync(file, "utf8").replace(/标准：看：.*（命令退出 0）\n/u, "标准：看：说成一句话就落一行（命令退出 0）\n  理由：想换个说法\n");
@@ -634,11 +634,11 @@ test("a criteria that still names live commands is not rewritten through the pla
 test("a delivery may carry a command, and the command is recorded as it ran", () => {
   const cwd = workspace("deliver-by-proof");
   boot(cwd, "开始");
-  addTask(cwd, "看一眼", "印得出 hi");
+  addTask(cwd, "看直接", "印得出 hi");
   const file = planFile(cwd);
   const proved = fs
     .readFileSync(file, "utf8")
-    .replace(/- \[ \] T1 (.+)\n/u, '- [x] T1 $1\n  交付：看一眼的输出；期望：node -e "console.log(12345)" => 12345\n');
+    .replace(/- \[ \] T1 (.+)\n/u, '- [x] T1 $1\n  交付：看直接的输出；期望：node -e "console.log(12345)" => 12345\n');
   fs.writeFileSync(file, proved, "utf8");
   const accepted = deed(cwd, "submit");
   assert.equal(accepted.status, 0, accepted.stdout + accepted.stderr);
@@ -733,7 +733,7 @@ test("the landed check reports a file that changed, emptied, or vanished", async
   assert.deepEqual(checkLanded(cwd, [{ k: "task.done", files: [], bytes: {} }]), [], "靠 期望 自证的交付没有文件可指");
 });
 
-// 冻结管的是"手上那份清单里列的条目"，不是"这一段的门"：新加的活进下一份清单。
+// 冻结管的是"已发出的那份清单里列的条目"，不是"这一段的门"：新加的活进下一份清单。
 test("a segment in review still takes new entries, but not new deliveries of listed ones", () => {
   const cwd = workspace("frozen-takes-entries");
   boot(cwd, "开始");
@@ -745,7 +745,7 @@ test("a segment in review still takes new entries, but not new deliveries of lis
   assert.equal(deed(cwd, "submit").status, 0);
   assert.equal(startReview(cwd, "S01.1").status, 0, "清单发出去");
 
-  // 清单在手上时：新的一条照样收（它进下一份清单）。
+  // 清单已发出时：新的一条照样收（它进下一份清单）。
   const withNew = fs.readFileSync(planFile(cwd), "utf8") + "\n- ? 临时加一条\n  标准：看：也跑得通（命令退出 0）\n";
   fs.writeFileSync(planFile(cwd), withNew, "utf8");
   const added = deed(cwd, "submit");
@@ -808,7 +808,7 @@ test("a plan that was broken by hand can be redrawn from the ledger", () => {
 });
 
 // 改到下一段是决定，不是判决：要能撤回。
-// 撤回之后条目回到收活的那一段；它走后空掉的那一段跟着消失，别留下一个只剩格子的"下一段"。
+// 撤回之后条目回到接收交付的那一段；它走后空掉的那一段跟着消失，别留下一个只剩格子的"下一段"。
 test("a carry can be taken back, and the segment it left disappears", () => {
   const cwd = workspace("carry-back");
   boot(cwd, "开始");
@@ -847,7 +847,7 @@ test("a carry can be taken back, and the segment it left disappears", () => {
   const back = deed(cwd, "submit");
   assert.equal(back.status, 0, back.stdout + back.stderr);
   doc = fold(readEvents(cwd));
-  assert.equal(doc.sessions[0].tasks.find((one) => one.id === "T2").segment, "S01.1", "回到收活的那一段");
+  assert.equal(doc.sessions[0].tasks.find((one) => one.id === "T2").segment, "S01.1", "回到接收交付的那一段");
 
   // 把 T3 也拿回来：S01.2 只剩格子，跟着消失。
   const again = drop(text().split("\n"), "T3 做三");

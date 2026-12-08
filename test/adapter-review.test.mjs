@@ -11,7 +11,7 @@ import { fold } from "../core/fold.mjs";
 import { reviewDue } from "../core/policy/review/due.mjs";
 import { deed, addTask, deliverTask, startReview, answer , boot} from "./support/cli.mjs";
 
-// 钩子会顺手把面板拉起来（ensurePanelSoon）：那是有意留的常驻进程，这几条用例没有一处
+// 钩子会同时把面板拉起来（ensurePanelSoon）：那是有意留的常驻进程，这几条用例没有一处
 // 要它，起了也没人收——一轮跑完在机器上留一串页面，还占着 7317 这类号给下一个工作区制造假冲突。
 process.env.DEED_NO_PANEL = "1";
 
@@ -84,7 +84,7 @@ test("the same segment's review goes back to the same agent", async () => {
   const doc = () => fold(readEvents(cwd));
   assert.equal(reviewDue(doc(), doc().config).kind, "segment", "这一段此刻该审");
 
-  // 出清单只在面板上按（人同意过才开审）：测试按下那一下，再让钩子看到"该落结论"。
+  // 出清单只在面板上按（人同意过才开审）：测试按下那一下，再让钩子看到"该写结论"。
   const pressed = startReview(cwd, "S01.1");
   assert.equal(pressed.status, 0, pressed.stderr);
   handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
@@ -181,7 +181,7 @@ test("a reviewer that already settled does not get the next brief", async () => 
 });
 
 // 一段审查通过、活也交完了：这一段由活自己关（§17.3），之后加的活落在下一段。
-// 通过的那份结论仍在案上（新活不在它判的那份清单里），也没有「等你判决」这一步了；
+// 通过的那份结论仍记录在账本上上（新活不在它判的那份清单里），也没有「等你判决」这一步了；
 // 审查是可选的工具，下一段要不要出清单是 agent 的判断，钩子只说出来、不自己起人。
 test("work added after a pass lands in the next segment, and the hook starts no second reader", async () => {
   const cwd = workspace("adapter-outgrown");
@@ -218,10 +218,10 @@ test("work added after a pass lands in the next segment, and the hook starts no 
   fs.writeFileSync(path.join(cwd, "b.md"), "二版\n");
   deliverTask(cwd, "T2", "跑：跑得通", { file: "b.md" });
 
-  // 结论没有因为后来交的活被顶掉：那一段关着、结论在案，新活是下一段自己的事。
+  // 结论没有因为后来交的活被顶掉：那一段关着、结论记录在账本上，新活是下一段自己的事。
   const one = fold(readEvents(cwd));
   const first = one.sessions[0].segments[0];
-  assert.equal(first.verdict, "pass", "通过的那份结论仍在案");
+  assert.equal(first.verdict, "pass", "通过的那份结论仍记录在账本上");
   assert.equal(first.closedAt !== null, true, "这一段由活自己关着");
   assert.match(deed(cwd, "state").stdout, /签收/u, "下一步是签收：审查是可选的，不挡签收");
   assert.doesNotMatch(deed(cwd, "state").stdout, /等你判决|判决通过/u, "判决那一层不在了");

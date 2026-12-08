@@ -1,5 +1,5 @@
 // cli/say/source: 这一轮的原话从哪来——位置参数、stdin，或宿主交来的 --from。
-// 读法与写法（引号、换行、消息号）的规矩都在这里；动词只管把那句话记进账本。
+// 解析方式与写法（引号、换行、消息号）的规则都在这里；动词只负责把原话记进账本。
 import fs from "node:fs";
 import { fail } from "../session.mjs";
 

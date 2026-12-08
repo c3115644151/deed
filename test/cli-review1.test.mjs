@@ -67,7 +67,7 @@ test("a delivery still needs its own words, and a review is optional now", () =>
   assert.equal(deed(cwd, "review", "--segment", "S01.1").status, 0, "想审就自己出一份清单");
   const passed = answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] });
   assert.equal(passed.status, 0, passed.stderr);
-  assert.match(passed.stdout, /结论已记录/u, "审查只落结论，不关段");
+  assert.match(passed.stdout, /结论已记录/u, "审查只写结论，不关段");
   const sign = signHere(cwd, "可以");
   assert.equal(sign.status, 0, sign.stdout + sign.stderr);
 });
@@ -123,7 +123,7 @@ test("handing the brief out is a fact, and a verdict answers that document", () 
   assert.equal(logged.briefDigest, undefined, "结论不再对清单的指纹");
   assert.deepEqual(logged.findings, ["没有并发记录"]);
   assert.deepEqual(fold(readEvents(cwd)).sessions[0].reviews[0].rework, ["T1"], "要退回的那条由「没达成」推出来");
-  assert.equal(briefs(cwd).length, 3, "落结论不再现写一份");
+  assert.equal(briefs(cwd).length, 3, "写结论不再现写一份");
 });
 
 
@@ -271,7 +271,7 @@ test("a named entry that was given up settles, and the verdict says so", () => {
   const logged = readEvents(cwd).find((one) => one.k === "review.log" && one.verdict === "pass");
   assert.deepEqual(logged.gaveUp, [{ id: "T1", why: "这一期不做了：重放改到下一期" }], "放弃与理由要进账本：只印在终端里，读账本的人看不到");
   const sheet = fs.readFileSync(path.join(cwd, logged.brief), "utf8");
-  assert.match(sheet, /- 放弃：这一期不做了/, "审查者手上那份要看得出为什么放弃");
+  assert.match(sheet, /- 放弃：这一期不做了/, "审查者已发出的那份要看得出为什么放弃");
 });
 
 
@@ -439,7 +439,7 @@ test("the sheet carries each entry's background and what the last verdict named"
 
 
 // T184：一期有一个强制出口（D9）——当事人明知还有没结清的，也要把这一期收掉。
-// 它是「带着标记的签收」，不是「完全归档」：验收屏写着强制签收，此后不再往里收活。
+// 它是「带着标记的签收」，不是「完全归档」：验收屏写着强制签收，此后不再往里接收交付。
 test("a period can be force-signed with its mark, and then takes no more work", () => {
   const cwd = workspace("force-sign");
   boot(cwd, "开始");

@@ -1,4 +1,4 @@
-// segment 域：段的开与关，以及旧账本里那两种结局（judge.pass / judge.rework）的读法。
+// segment 域：段的开与关，以及旧账本里那两种结局（judge.pass / judge.rework）的判定规则。
 // 纯重放：doc 与 ev 进，改 doc；不读盘、不看时钟。
 // 一个 kind 一个函数——加一类事实就是加一个函数，不改别人的分支。
 import { voidIt } from "../../facts/review-state.mjs";
@@ -51,7 +51,7 @@ export const HANDLERS = {
         if (ever.length > 0 && !review)
           noway(`段 ${segment.id} 的审查结论已经被打回作废：重新审一次再判`);
         if (review && review.verdict !== "pass")
-          noway(`段 ${segment.id} 的在案结论是不合格（${review.by}）：补完再判`);
+          noway(`段 ${segment.id} 的记录在账本上结论是不合格（${review.by}）：补完再判`);
         const delivered = session.tasks
           .filter((one) => one.segment === segment.id)
           .flatMap((one) => one.evidence.map((proof) => proof.at))

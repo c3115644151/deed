@@ -13,7 +13,7 @@ export const retreat = (ctx, item, task) => {
     ctx.specs.push({ k: "task.drop", s: one.id, id: item.id, why: item.why });
     return true;
   }
-  // 这一段送审之后不再收活：没做的条目写一行 改到下一段： 就落到下一段。
+  // 这一段送审之后不再接收交付：没做的条目写一行 改到下一段： 就落到下一段。
   // 这里不能看清单画的那个勾：清单给自己交过的条目画的就是 [x]，按勾判会让
   // 这一行被当成"没变化"静默吞掉——用户写了 改到下一段：，得到的却是一句"没有要落的改动"。
   // 改到下一段只对还没动手的条目成立。
@@ -28,7 +28,7 @@ export const retreat = (ctx, item, task) => {
     ctx.specs.push({ k: "task.carry", s: one.id, id: item.id });
     return true;
   }
-  // 已经改到下一段的条目要拿回来：把它写回"收活的那一节"、去掉 改到下一段：，
+  // 已经改到下一段的条目要拿回来：把它写回"接收交付的那一节"、去掉 改到下一段：，
   // 再写一行 理由：。改到下一段是决定，不是判决——它得有回头路。
   {
     const take = takingSegment(one);

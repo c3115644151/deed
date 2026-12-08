@@ -88,7 +88,7 @@ export function printState(doc, events) {
     );
     // 状态（生命周期）与阶段（在干什么）分开说：目录只是文档的住处，这两样都是算出来的。
     console.log("  状态 · " + ({ active: "活跃", awaiting: "待签收", archived: "归档" }[statusOf(open)] ?? "—") + " · 阶段 · " + ({ discuss: "讨论", execute: "执行", accept: "验收", archived: "归档" }[phaseOf(open)] ?? "—"));
-    // 这一期要做成什么，是签收的尺子，也是审查者回头看一眼时的背景。
+    // 这一期要做成什么，是签收的尺子，也是审查者回头看直接时的背景。
     // 单段的期里它只是背景，不必天天催一句「还没有」；多段的期每段之后还要对着它说通不通，
     // 才把它按尺子的名字印出来。缺席只在它真的要用的地方说，其余时候不吭声。
     const aim = goalOf(open);
@@ -96,11 +96,11 @@ export function printState(doc, events) {
     if (aim) console.log("  " + (multi ? "整期的目的 · " : "目的 · ") + aim);
     else if (multi)
       console.log('  整期的目的 · 未写（写在清单第一行「# 这一期要做成什么」之下，deed submit 记账）；签收以它为标准');
-    // 手上有两段时（一段在审、一段在收活）两段都要露脸：只印"当前那一段"，
-    // 读者会以为后来的活没地方去。在审的那一段排在前面说一句，收活的那一段照旧细印。
+    // 手上有两段时（一段在审、一段在接收交付）两段都要露脸：只印"当前那一段"，
+    // 读者会以为后来的活没地方去。在审的那一段排在前面说一句，接收交付的那一段照旧细印。
     const unclosed = open.segments.filter((one) => one.closedAt === null);
-    // 收活的是哪一段只问 policy：这一屏从前自己按 verdict 与位置猜了一遍（还取最后一个），
-    // 与交付真正落点不是同一段时，屏上说"正在收活"的地方与活实际去的地方对不上。
+    // 接收交付的是哪一段只问 policy：这一屏从前自己按 verdict 与位置猜了一遍（还取最后一个），
+    // 与交付真正落点不是同一段时，屏上说"正在接收交付"的地方与活实际去的地方对不上。
     const taking = takingSegment(open);
     const shown = taking ?? seg ?? open.segments[open.segments.length - 1];
     // 一段只印一遍：shown 之外的段才走这一句概述（从前每段按 verdict 猜标签，

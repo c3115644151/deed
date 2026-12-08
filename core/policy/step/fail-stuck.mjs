@@ -1,4 +1,4 @@
-// policy/step/fail-stuck: 不合格压着还没重新交付的条目。延后不是放弃：说"先重新交付"才是实话。
+// policy/step/fail-stuck: 不合格阻塞还没重新交付的条目。延后不是放弃：说"先重新交付"才是实话。
 import { namedOf } from "./named.mjs";
 
 

@@ -71,9 +71,9 @@ export const groupsOf = (tasks) => {
 };
 
 
-// 一段此刻该看的东西：正在做的那一条、等着的那几条、被判没过还没重交的那几条。
+// 一段此刻该看的东西：正在做的那一条、等着的那几条、被判定未通过还没重交的那几条。
 // 其余的了结条目只报数——一次只做一件事，一屏只放要动的活。
-// 「上次判没过」读的是事实层的 lastResultOf（审查者当时留下的原话），不另算一遍。
+// 「上次判定未通过」读的是事实层的 lastResultOf（审查者当时留下的原话），不另算一遍。
 export const frontOf = (session, segment) => {
   const tasks = tasksIn(session, segment);
   const todo = tasks.filter((one) => one.status === "todo");

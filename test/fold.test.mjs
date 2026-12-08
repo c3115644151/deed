@@ -54,7 +54,7 @@ const carryOld = (n, id) => carry(n, id, 14);
 const brief = (n, segment) => ({
   v: 1, at: T(n), k: "review.brief", s: null, segment, brief: "b.md", briefDigest: "a".repeat(64), guideDigest: "c".repeat(64),
 });
-// 第 11 版起：手上那份清单还在等结论时，新活自己开下一段。这条规矩按写它的版本重放。
+// 第 11 版起：已发出的那份清单还在等结论时，新活自己开下一段。这条规矩按写它的版本重放。
 const add11 = (n, id) => ({ ...add(n, id), v: 11 });
 
 test("an entry not yet done moves to the planned next segment, and that segment takes what comes after it", () => {
@@ -67,7 +67,7 @@ test("an entry not yet done moves to the planned next segment, and that segment 
   assert.equal(session.segments.length, 2, "一批挪动只落一段：十条未做的条目不该开出十个段");
   for (const id of ["T2", "T3"])
     assert.equal(session.tasks.find((one) => one.id === id).segment, "S01.2", id + " 落进清单排好的那一段");
-  // 手写的一条新活没写节，落在收活的那一段（S01.1）——排好的段只由清单往里放。
+  // 手写的一条新活没写节，落在接收交付的那一段（S01.1）——排好的段只由清单往里放。
   assert.equal(session.tasks.find((one) => one.id === "T4").segment, "S01.1");
   assert.equal(session.segments[0].closedAt, null, "原来那一段没被封：它只是不再收东西");
 });
@@ -106,7 +106,7 @@ test("a second brief supersedes the first one nobody answered: the segment stops
 });
 
 test("there is one next segment, and work written after it lands in it", () => {
-  // 送审的那一批不再收活，接下来的活全进同一个预备段：后来的新活不该每批开一个新段。
+  // 送审的那一批不再接收交付，接下来的活全进同一个预备段：后来的新活不该每批开一个新段。
   const doc = fold([
     turn(1), add11(2, "T1"), done(3, "T1"), brief(4, "S01.1"),
     add11(5, "T2"), add11(6, "T3"), add11(7, "T4"),
@@ -288,7 +288,7 @@ test("signing refuses to close a period with work still owed", () => {
   assert.throws(() => fold([turn(1), add(2, "T1"), sign(3)]), /没结清/);
 });
 
-// 更早的账本里那些没点名的结论一样挡着 pass：规则是在案那条说了什么，
+// 更早的账本里那些没点名的结论一样挡着 pass：规则是记录在账本上那条说了什么，
 // 不是它当时是第几版。否则同一条历史结论会因为"新来的那行是第 4 版"而变得可以被覆盖。
 test("a standing fail written before verdicts named anything still blocks a later pass", () => {
   const old = { v: 2, at: T(5), k: "review.log", s: null, segment: "S01.1", by: "qa", verdict: "fail", brief: "b.md", findings: ["x"] };
@@ -301,7 +301,7 @@ test("a standing fail written before verdicts named anything still blocks a late
 });
 
 // 一条不合格不会被后一条 pass 悄悄顶掉：它点名的条目得先重新交付。
-// 判没判过看的是在案那条记录说了什么——不是新来的那条带着几版的版本号（每行都是最新版）。
+// 判没判过看的是记录在账本上那条记录说了什么——不是新来的那条带着几版的版本号（每行都是最新版）。
 test("a standing fail outranks a later pass until the work it named is delivered again", () => {
   const fail = { v: 3, at: T(5), k: "review.log", s: null, segment: "S01.1", by: "qa", verdict: "fail", brief: "b.md", findings: ["x"], rework: ["T1"], why: "没跑" };
   const pass = { v: 3, at: T(7), k: "review.log", s: null, segment: "S01.1", by: "qa", verdict: "pass", brief: "b2.md" };

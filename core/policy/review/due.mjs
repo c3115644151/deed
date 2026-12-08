@@ -7,7 +7,7 @@ import { dueSegment } from "./due-segment.mjs";
 
 export function reviewDue(doc, config = null) {
   const one = dueOf(doc, config);
-  // 顺手把「哪些清单已经有结局」带出去：宿主插件不必再去读账本尾巴解这个。
+  // 同时把「哪些清单已经有结局」带出去：宿主插件不必再去读账本尾巴解这个。
   return one ? { ...one, settled: settledSheets(currentSession(doc)) } : null;
 }
 

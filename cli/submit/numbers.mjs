@@ -5,7 +5,7 @@
 import { refuse } from "./refusal.mjs";
 
 // 清单的每一节是一个段：写了段号的落那一段，空着节的当场领一个新号（预备段）。
-// 收活只有一段：这一段之外的段只能记条目，交付要等它轮到。
+// 接收交付只有一段：这一段之外的段只能记条目，交付要等它轮到。
 export const sectionTarget = (ctx, item) => {
   const { one } = ctx;
   if (ctx.bySection.has(item.section)) return ctx.bySection.get(item.section);
@@ -21,7 +21,7 @@ export const sectionTarget = (ctx, item) => {
     // 以前把新条目也挡在外面，结果是每有一笔临时活就得多开一段。
     id = title;
   } else if (ctx.take && ![...ctx.bySection.values()].includes(ctx.take.id)) {
-    // 空标题的第一节就是现在收活的那一段：草稿里它本来写着段号，
+    // 空标题的第一节就是现在接收交付的那一段：草稿里它本来写着段号，
     // 手写一份没写号时按"手上那一段"理解，不然一条活都落不下去。
     // 前面已经认领过它的话，再一个空节就是新的一段。
     // 同样：手上这一段在审也照收新条目（它们进下一份清单）。
@@ -41,7 +41,7 @@ export const sectionTarget = (ctx, item) => {
 
 // 先把各节对应的段定下来（该领号的先领）：条目按文件顺序落，而 改到下一段 依赖
 // "下一段已经排好"，所以段的声明必须走在条目前面。每一节都排在队里——哪怕它只印着
-// 历史条目（那一节对上的是已经关闭的段，从此不再认领"现在收活的那一段"）。
+// 历史条目（那一节对上的是已经关闭的段，从此不再认领"现在接收交付的那一段"）。
 export const declareSections = (ctx) => {
   const { plan, one } = ctx;
   for (const sec of plan.sections) {

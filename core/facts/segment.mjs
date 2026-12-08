@@ -1,4 +1,4 @@
-// facts/segment: 段的事实——哪一段在收活、这一段还收不收新条目、活都着落了没有。
+// facts/segment: 段的事实——哪一段在接收交付、这一段还收不收新条目、活都着落了没有。
 // 纯函数：doc/session/segment 进，值出。
 import { roster } from "./session-state.mjs";
 import { MEANING } from "../events/index.mjs";
@@ -8,8 +8,8 @@ import { awaitingVerdict } from "./review.mjs";
 
 export const segmentById = (session, id) => mustFind(session.segments, id, "段");
 
-// 「下一条活会落进哪一段」——只读版：不建段。手上那份清单还没人回答时是新开的那一段，
-// 不然就是收活的那一段。标签（stageOf）与清单排版读它，账本重放读 segmentOf。
+// 「下一条活会落进哪一段」——只读版：不建段。已发出的那份清单还没人回答时是新开的那一段，
+// 不然就是接收交付的那一段。标签（stageOf）与清单排版读它，账本重放读 segmentOf。
 export const landingOf = (session) => {
   const open = (session?.segments ?? []).filter((one) => one.closedAt === null);
   // 队列头上的那一段：它与 policy/segment.mjs 的 takingSegment 是同一个判断。
@@ -19,17 +19,17 @@ export const landingOf = (session) => {
   // 结论落过不算停着：那一段照收新活。
   const stuck = awaitingVerdict(session, pick);
   // （上一版在这里返回"除它以外最后一个开着段"，那与 segmentOf 不一样：它把预排的那一段
-  // 也说成收活，于是屏上说 S01.2 收活、写闸按 queue 拒 S01.2 的交付。）
+  // 也说成接收交付，于是屏上说 S01.2 接收交付、写闸按 queue 拒 S01.2 的交付。）
   return stuck ? null : pick;
 };
 
 export function segmentOf(session, at, v = 1) {
   settle(session);
   const open = session.segments.filter((one) => one.closedAt === null);
-  // 清单排过段以后，新活落在收活的那一段（排队中的段只由清单往里放）；
-  // 没排过段时按旧读法：落在最末那个未关闭段。
-  // 含义第 50 版起，新活落在队列头上的那一段（排过段的也是它：轮到它了，它就收活）。
-  // 更早的行按当时的写法读：那时没有在收活的段时，新活落在第一个开着的段——
+  // 清单排过段以后，新活落在接收交付的那一段（排队中的段只由清单往里放）；
+  // 没排过段时按旧规则：落在最末那个未关闭段。
+  // 含义第 50 版起，新活落在队列头上的那一段（排过段的也是它：轮到它了，它就接收交付）。
+  // 更早的行按当时的写法读：那时没有在接收交付的段时，新活落在第一个开着的段——
   // 重放旧账本要找的是当年那个格子。
   const planned = open.some((one) => one.plannedAt !== null);
   const last =
@@ -40,7 +40,7 @@ export function segmentOf(session, at, v = 1) {
         : open.at(-1) ?? null;
   if (!last) return nextSegment(session, at);
   // 结论落过不再等谁点头：通过之后追加的活仍落在这一段，它们进下一份清单。
-  // 只有「手上那份清单还没人回答」时才另开一段——审查者正在读的字节不能换。
+  // 只有「已发出的那份清单还没人回答」时才另开一段——审查者正在读的字节不能换。
   const waiting = awaitingVerdict(session, last);
   if (v < 11 || !waiting) return last;
   // 等结论时新写的活自己开一段。
@@ -71,9 +71,9 @@ export function nextSegment(session, at, carried = false) {
   return segment;
 }
 
-// 这一段手上那份清单还没人回答，它就是"{等结论}"的状态：新活不再往里放，自己开下一段。
-// 决定收不收活的地方必须在这一层——只在 submit 里挡，重放出来的段仍会多出一条任务。
-// 这一段手上那份清单还没人回答：它就是等结论的样子。清单里写新条目时也要问同一句
+// 这一段已发出的那份清单还没人回答，它就是"{等结论}"的状态：新活不再往里放，自己开下一段。
+// 决定是否接收交付的地方必须在这一层——只在 submit 里挡，重放出来的段仍会多出一条任务。
+// 这一段已发出的那份清单还没人回答：它就是等结论的样子。清单里写新条目时也要问同一句
 // ——新条目落不落进这一段，只由这里说得算。
 
 // 空着的"下一段"不是一个段：它是某次改段开出来又没接住活的格子，留着会让下一条新活
@@ -130,7 +130,7 @@ export const settleSegments = (session) => {
 // write cannot leave work stranded inside a segment nobody will judge again.
 
 // 段关着不挡改写：关不关是「这一段还有没有活挂着」算出来的一个当下状态（D54），
-// 不是一把锁。它只决定两件事：新活落在哪一段、交付能不能往这里加（submit 的收活判断）。
+// 不是一把锁。它只决定两件事：新活落在哪一段、交付能不能往这里加（submit 的接收交付判断）。
 // 一条已经算清的活改个标题，不会让这段重新成为没干完的活——所以这里只交出段本身。
 export function editable(session, task, { fate = false } = {}) {
   return segmentById(session, task.segment);

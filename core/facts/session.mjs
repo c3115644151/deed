@@ -35,7 +35,7 @@ export function newSession(doc, at, own = null, id = null) {
     tasks: [],
     asks: [],
     // 讨论域：原文在 turns / replies。四格（主线、已定、未定、已否）退场了，产物换成
-    // 速记与计划文档；四个字段与 points / topics 一样只留作旧账本的读法，不再产生新的。
+    // 速记与计划文档；四个字段与 points / topics 一样只留作旧账本的读取方式，不再产生新的。
     points: [],
     topics: [],
     main: null,

@@ -26,7 +26,7 @@ export const HANDLERS = {
         if (taken(session, ev.id)) noway(`这个会话里已经有 ${ev.id} 了`, "twice");
         session.ids.add(ev.id);
         // 清单已经把这条活排进某一段时，就落在那一段：它可能还在排队，
-        // 收不收活是规则的事，重放只负责把行读对。
+        // 是否接收交付是规则的事，重放只负责把行读对。
         const planned = ev.segment === undefined ? null : session.segments.find((one) => one.id === ev.segment) ?? null;
         if (ev.segment !== undefined && !planned) noway(`账本里没有段 ${ev.segment}：条目不能落在没声明过的段上`, "not-here");
         if (planned && planned.closedAt !== null) noway(`段 ${planned.id} 已经关闭：新条目进不去`, "not-now");

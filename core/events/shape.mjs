@@ -106,7 +106,7 @@ export const MEANING = {
   sessionName: 53,
   // 四格退场：讨论的产物换成速记与计划文档（docs/DESIGN.md）。主线 / 已定 / 未定 / 已否
   // 不再是讨论的对象——只有结论槽、没有主题与起点终点，留着会把人往"填格"上带。
-  // 旧账本里 decision 的行照读（replay、facts 与面板的读法都留着），新的行一律拒。
+  // 旧账本里 decision 的行照读（replay、facts 与面板的读取方式都留着），新的行一律拒。
   decideRetired: 54,
 };
 

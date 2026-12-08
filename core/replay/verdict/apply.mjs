@@ -40,7 +40,7 @@ export function applyVerdict({ session, ev, segment, scope, meaning, id, rework,
           for (const named of rework) {
             const home = session.segments.find((one) => one.id === named);
             // 这一段原先的结论回答的是它自己那份清单；签收核对说这一期不对，
-            // 那条结论就不再是在案的：留史（voidedAt），段回到没人判过的样子。
+            // 那条结论就不再是记录在账本上的：留史（voidedAt），段回到没人判过的样子。
             for (const older of session.reviews)
               if (older.scope === "segment" && older.segment === home.id && older.voidedAt === null) {
   replacedBy(older, ev.at, ev.by, id);

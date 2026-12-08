@@ -1,4 +1,4 @@
-// policy/step/fail-brief: 手上那份清单是审查者的活：清单发出去、还没人回答，下一步是落结论。
+// policy/step/fail-brief: 已发出的那份清单是审查者的活：清单发出去、还没人回答，下一步是写结论。
 import { freshBrief } from "../review/brief.mjs";
 
 

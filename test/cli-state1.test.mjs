@@ -181,7 +181,7 @@ test("a taken port is named, and the panel appears there once it is free", async
 });
 
 
-// 默认就不起：开发 deed 的时候，一条命令顺手拉起一个常驻页面是净负担。
+// 默认就不起：开发 deed 的时候，一条命令同时拉起一个常驻页面是净负担。
 test("no panel comes up unless it is asked for", () => {
   const cwd = workspace("panel-manual");
   const env = { ...process.env };
@@ -269,11 +269,11 @@ test("a period says what it is for in the first line of the plan, and the senten
     lines[1] = text;
     writePlan(cwd, lines.join("\n"));
   };
-  writePlan(cwd, ["# 这一期要做成什么", "把面板做到一眼看懂", "", "- ? 把面板做完", "  标准：看：一眼能看懂（命令退出 0）"].join("\n"));
+  writePlan(cwd, ["# 这一期要做成什么", "把面板做到直接看懂", "", "- ? 把面板做完", "  标准：看：直接能看懂（命令退出 0）"].join("\n"));
   const first = deed(cwd, "submit");
   assert.equal(first.status, 0, first.stderr);
   assert.equal(kinds(cwd).filter((one) => one === "goal.set").length, 1, "第一行的目的随清单记账");
-  assert.match(deed(cwd, "state").stdout, /目的 · 把面板做到一眼看懂/);
+  assert.match(deed(cwd, "state").stdout, /目的 · 把面板做到直接看懂/);
 
   // 改一句也是账本上的一次：旧的那句留在历史里，不是被覆盖。
   aim("这一期只把面板做完");
@@ -285,7 +285,7 @@ test("a period says what it is for in the first line of the plan, and the senten
 
   // 清空第一行抹不掉目的：账本只追加，要改就再写一句（清空只是清单上没写字）。
   aim("");
-  writePlan(cwd, readPlan(cwd).replace("  标准：看：一眼能看懂（命令退出 0）", "  标准：看：一眼能看懂（命令退出 0）\n\n- ? 再写一句\n  标准：看：说清（命令退出 0）"));
+  writePlan(cwd, readPlan(cwd).replace("  标准：看：直接能看懂（命令退出 0）", "  标准：看：直接能看懂（命令退出 0）\n\n- ? 再写一句\n  标准：看：说清（命令退出 0）"));
   assert.equal(deed(cwd, "submit").status, 0);
   assert.equal(fold(readEvents(cwd)).sessions[0].goal.text, "这一期只把面板做完");
 });
@@ -420,7 +420,7 @@ test("a memo holds what does not belong here, and is mentioned once when a perio
   assert.match(deed(cwd, "memo").stdout, /备忘 · 0 条/u);
 });
 
-// 档案库的一眼：活跃、等签收、归档三段，界线是算出来的（D76）。
+// 档案库的直接：活跃、等签收、归档三段，界线是算出来的（D76）。
 test("the archive lists what is live, what waits for a signature, and what is filed", () => {
   const cwd = workspace("sessions-list");
   boot(cwd, "开始");

@@ -114,7 +114,7 @@ const deedInvocation = (root, config) => {
 
 export function apply(ctx, config = {}) {
   const live = new Map(); // 会话 id → 活着的 agent（起子代理要用「精确的在线父级」）
-  // hand → { childId }：同一个段的重审交给同一个审查者。落盘是因为重启之后内存就空了，
+  // hand → { childId }：同一个段的重审交给同一个审查者。写入账本是因为重启之后内存就空了，
   // 而"这一段一直由同一个人判"这件事不该因为宿主重启而换人。
   const hands = new Map();
   let handsRoot = null;
@@ -198,7 +198,7 @@ export function apply(ctx, config = {}) {
   // 挡上几十毫秒；钩子不该让用户等它。
   // 面板：从宿主进程起，不从一条命令的作业里起。
   //
-  // 为什么这一步必须在这里：面板是 detached 的，但它原来是某条 deed 命令顺手拉起来的，
+  // 为什么这一步必须在这里：面板是 detached 的，但它原来是某条 deed 命令同时拉起来的，
   // 而那条命令跑在某一轮的执行作业里——作业一收，面板跟着收。DSH 一重启，页面就断，
   // 而且不会自己回来（要等你下一条命令）。从这里起，它的父是宿主进程；DSH 重启之后
   // 第一个钩子事件会再问一句「面板在不在」，不在就把它拉回来。
@@ -422,14 +422,14 @@ export function apply(ctx, config = {}) {
     const key = handKey(due);
     loadHands(root);
     if (inflight.has(key)) return; // 同一份材料只起一次：并发问两次会起两个审查者
-    // 这个工作区一次只判一件事：手上已经有别人在判（他的那一份还没被回答），就等它落结论。
+    // 这个工作区一次只判一件事：手上已经有别人在判（他的那一份还没被回答），就等它写结论。
     // 同时起好几个审查者，先是消息排队，接着就是"判 → 叫醒 → 再判"的轮子。
     // 已经回答过的那一份不算"在判"：那个审查者是空闲的，同一段的新一份还要发回给他。
     // 哪几份清单已经有结局：问 due 那一句（它从账本重放出来，宿主不必自己解账本）。
     const answered = due.settled ?? [];
     const busy = [...hands.entries()].filter(([, one]) => one.brief && !answered.includes(one.brief));
     if (busy.length > 0 && !busy.some(([old]) => old === key)) {
-      note(root, "已经有人在判（" + busy.map(([old]) => old).join("、") + "） · 等它落结论 · 不再另起");
+      note(root, "已经有人在判（" + busy.map(([old]) => old).join("、") + "） · 等它写结论 · 不再另起");
       return;
     }
 
@@ -470,7 +470,7 @@ export function apply(ctx, config = {}) {
 
     if (known && known.brief === due.brief) {
       // 这一份已经在他手上：再发一遍只是让他把同一段话再读一次。
-      note(root, "这一份还在他手上 · " + String(due.segment));
+      note(root, "这一份仍在审查者处 · " + String(due.segment));
       return;
     }
     if (known && typeof subagents.sendMessage === "function") {

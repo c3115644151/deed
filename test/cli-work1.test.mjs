@@ -44,14 +44,14 @@ test("a fail sends the named work back, so a pass cannot land until it is delive
   assert.match(back.stdout, /deed submit/, "点名的那条回到未做，下一步是在清单里再勾一次");
   // 那一条还没交：这一段出不了清单，也就落不下一份 pass。
   const early = startReview(cwd, "S01.1");
-  assert.equal(early.status, 1, "在案的不合格不能被一份新清单顶掉");
+  assert.equal(early.status, 1, "记录在账本上的不合格不能被一份新清单顶掉");
   assert.match(early.stderr, /还有没交付的条目/u);
   assert.equal(readEvents(cwd).filter((one) => one.k === "review.log").length, 1, "被拒的那条不进账本");
   assert.equal(deliverTask(cwd, "T1", "跑了 8 个并发").status, 0);
   startReview(cwd, "S01.1");
   const after = answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] });
   assert.equal(after.status, 0, "重新交付、重新审过才放行");
-  assert.match(after.stdout, /结论已记录/, "审查通过只落结论，不再等第二个人的判决");
+  assert.match(after.stdout, /结论已记录/, "审查通过只写结论，不再等第二个人的判决");
   assert.match(deed(cwd, "state").stdout, /下一步 · user · 签收/, "活都有着落：下一步是签收");
 });
 
@@ -326,7 +326,7 @@ test("a segment can be opened ahead, and only the taking one takes deliveries", 
   const segments = fold(readEvents(cwd)).sessions[0].segments;
   assert.deepEqual(segments.map((one) => one.id), ["S01.1", "S01.2"], "往后那一段也开出来了");
   assert.equal(fold(readEvents(cwd)).sessions[0].tasks[1].segment, "S01.2", "条目落在它自己那一节");
-  // 往后面那一段交付：拒，并指到当前收活的是哪一段。
+  // 往后面那一段交付：拒，并指到当前接收交付的是哪一段。
   const planned = readPlan(cwd).replace("- [ ] T2 第二条", "- [x] T2 第二条")
     .replace("  标准：看：b.txt 在（命令退出 0）", "  标准：看：b.txt 在（命令退出 0）\n  交付：写了 b.txt");
   writePlan(cwd, planned);

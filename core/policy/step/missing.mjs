@@ -1,4 +1,4 @@
-// policy/step/missing：清单在手上、还没落结论——只有这一种给座位。
+// policy/step/missing：清单已发出、还没写结论——只有这一种给座位。
 // 审查随时可发起，不由系统在段完成时提醒：那是 agent 自己的判断（§17.3）。
 import { freshBrief } from "../review/brief.mjs";
 

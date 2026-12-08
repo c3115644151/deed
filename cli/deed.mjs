@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 命令面只做一件事：认出动词，把参数交给它。每个动词在自己的文件里，规则在 core/。
 //
-// 一个动作的顺序在动词里：先重放，再落盘。会被拒的动作一个字也不进账本，
+// 一个动作的顺序在动词里：先重放，再写入账本。会被拒的动作一个字也不进账本，
 // 所以一次手滑（交付两遍、判一个已封的段）不会把工作区写死。
 import { currentVersion } from "../lib/version.mjs";
 
@@ -60,7 +60,7 @@ const HELP = [
   "",
   ...GROUPS.flatMap((group) => ["", "── " + group.title + " ──", ...group.verbs.flatMap((one) => SPEC[one].usage)]),
   "",
-  "所有写操作都先重放后落盘：会被拒的动作一个字也不会进账本。",
+  "所有写操作都先重放后写入账本：会被拒的动作一个字也不会进账本。",
 ].join("\n");
 
 const commands = { init, open, focus, say, reply, brief, goal, name, memo, sessions, topic, project, map, check, plan, submit, review, sign, state, diff, serve, panel };
@@ -91,7 +91,7 @@ if (verb === "--version" || verb === "-v" || verb === "version") {
   console.log(currentVersion());
   process.exit(0);
 }
-// 面板默认不起：一条命令顺手拉起一个常驻页面，在开发 deed 的时候是净负担，
+// 面板默认不起：一条命令同时拉起一个常驻页面，在开发 deed 的时候是净负担，
 // 重构期间更是随时会坏的东西。要旧行为（跟着命令走）就显式打开 DEED_PANEL=1；
 // serve 与 panel 自己不算（它们就是在做这件事）；还没接 deed 的目录由 ensurePanel 放过。
 if (panelAuto() && verb !== "serve" && verb !== "panel") {

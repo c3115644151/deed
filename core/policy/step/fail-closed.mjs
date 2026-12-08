@@ -1,4 +1,4 @@
-// policy/step/fail-closed: 没有压着的条目了——旧账本没点名 / 点名的放弃了 / 已经重新交付。
+// policy/step/fail-closed: 没有阻塞的条目了——旧账本没点名 / 点名的放弃了 / 已经重新交付。
 import { namedOf } from "./named.mjs";
 
 

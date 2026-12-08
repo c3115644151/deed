@@ -1,5 +1,5 @@
-// cli/session/segments.mjs：状态里「这一段现在是什么样」那一屏——要动的活、判没过的原话、结论。
-// 它只印；一段收了多少、哪几条要动、「上次判没过」是审查者哪句话，都从 core 的问句里取。
+// cli/session/segments.mjs：状态里「这一段现在是什么样」那一屏——要动的活、判定未通过的原话、结论。
+// 它只印；一段收了多少、哪几条要动、「上次判定未通过」是审查者哪句话，都从 core 的问句里取。
 import { countIn } from "../../core/policy/task.mjs";
 import { frontOf } from "../../core/policy/session.mjs";
 import { reviewOf } from "../../core/policy/review/verdict.mjs";
@@ -26,7 +26,7 @@ const lineOf = (task, criteria) =>
 const unmetLine = (one) =>
   "      上次判定未通过 · " + (one.last.note ?? "该清单未留下意见（结论时间 " + stamp0(one.last.at) + "）");
 
-// 「已完成 53 条」不列号：一屏里五十三条号换不来一个动作；八条以内就顺手列出来。
+// 「已完成 53 条」不列号：一屏里五十三条号换不来一个动作；八条以内就同时列出来。
 const tally = (label, tasks) =>
   tasks.length === 0
     ? null
@@ -34,7 +34,7 @@ const tally = (label, tasks) =>
 
 export function showSegments(config, open, shown) {
   if (!shown) {
-    console.log("  还没有段：确定范围后写第一条任务");
+    console.log("  还没有段：确定范围后写第一条条目");
     return;
   }
   const count = countIn(open, shown);
@@ -43,7 +43,7 @@ export function showSegments(config, open, shown) {
       ? (shown.verdict === "exempt" ? "免审 · " : shown.verdict === "pass" ? "审查通过 · " : "已关闭 · ") + stamp0(shown.closedAt)
       : STAGE[stageOf(open, shown, config)]),
   );
-  // 清单在手上只占一行提示：它不挡下一步，也不挡签收（§17.3）。
+  // 清单已发出只占一行提示：它不挡下一步，也不挡签收（§17.3）。
   if (awaitingVerdict(open, shown)) console.log("      清单已发出，等待结论（不阻塞任何动作；写结论用 deed review --submit）");
   const front = frontOf(open, shown);
   const unmetOf = (task) => front.unmet.find((one) => one.task.id === task.id) ?? null;

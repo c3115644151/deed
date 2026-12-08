@@ -6,7 +6,7 @@ import { ROOT } from "../session.mjs";
 //
 // 唯一的例外由当事人开口：他明确要求 agent 代签时，agent 可以记一条 via:"cmd"、forced:true 的签收，
 // 带上当事人的原话。这条路径执行前要先提醒一次（--yes 才真的记账），因为 agent 很容易
-// 在没有明确指令时顺手把这一期收掉。
+// 在没有明确指令时同时把这一期收掉。
 //
 // 另一件是「把这一期搁下」：不签收，也不再往里加活，理由写在账本上。
 export default function sign(argv) {

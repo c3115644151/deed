@@ -60,7 +60,7 @@ export default function init(argv) {
           by: "agent",
         }),
         undefined,
-        true, // 设置落盘之前这个目录还不算接过：init 是唯一的例外
+        true, // 设置写入账本之前这个目录还不算接过：init 是唯一的例外
       );
     }
     writeConfig(ROOT, config);

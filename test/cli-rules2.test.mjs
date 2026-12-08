@@ -51,8 +51,8 @@ test("a directory with no ledger cannot be written into, or read as if it were f
   const tick = deed(cwd, "say", "我先说一句");
   assert.equal(tick.status, 1);
   assert.equal(tick.stderr.trim(), "deed: 这个目录还没接 deed：先 deed init（没有设置基线的账本，读不出状态，也判不了任何一段）");
-  assert.deepEqual(kinds(cwd), [], "被拒的那一轮一个字也不该落盘");
-  // 被拒是"什么都没发生"：拿锁时顺手建出来的东西也得擦干净，否则明天有人
+  assert.deepEqual(kinds(cwd), [], "被拒的那一轮一个字也不该写入账本");
+  // 被拒是"什么都没发生"：拿锁时同时建出来的东西也得擦干净，否则明天有人
   // 看见 .deed/ 会以为这个目录接过了。
   assert.equal(fs.existsSync(path.join(cwd, ".deed")), false, "被拒的写操作不该在目录里留下 .deed/");
 

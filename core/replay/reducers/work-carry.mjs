@@ -37,7 +37,7 @@ export const CARRY_HANDLERS = {
                 " 里：改到下一段得先有下一段——在清单里加一节 ## 段，submit 时领号",
             );
         } else {
-          // 旧行按当时那套读法逐字重放（那时"下一段"是个自己开出来的格子）：
+          // 旧行按当时的规则逐字重放（那时"下一段"是个自己开出来的格子）：
           // 从它里面再改出去时原地不动，否则落进去，没有就开一个。
           const prep =
             session.segments
@@ -73,7 +73,7 @@ export const CARRY_HANDLERS = {
       noway(`${task.id} 不是还没动手的条目（${task.status}）：只有没做的能从下一段拿回来`);
     const take = session.segments.find((one) => one.closedAt === null && one.plannedAt === null) ?? null;
     const to = ev.to ? session.segments.find((one) => one.id === ev.to) : take;
-    if (!to) noway(`${task.id} 要回到哪一段？现在没有收活的段`);
+    if (!to) noway(`${task.id} 要回到哪一段？现在没有接收交付的段`);
     if (to.closedAt !== null) noway(`${to.id} 已经封闭：条目回不去`);
     if (to.id === task.segment) noway(`${task.id} 已经在这一段（${to.id}）：没有可撤回的`);
     const from = task.segment;

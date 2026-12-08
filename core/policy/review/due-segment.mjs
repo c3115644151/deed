@@ -1,4 +1,4 @@
-// policy/review/due-segment: 段审该不该开始——手上那份还没人回答就先落它，否则问 target 该审哪一段，
+// policy/review/due-segment: 段审该不该开始——已发出的那份还没人回答就先落它，否则问 target 该审哪一段，
 // 能不能出清单问 sheet-now。
 import { awaitingVerdict } from "../../facts/review.mjs";
 import { handOf } from "./hand.mjs";

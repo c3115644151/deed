@@ -711,7 +711,7 @@ if (window.EventSource) {
   }
 }
 // 带着 #screen-execute 或 #S02.20 这样的地址进来，直接落在那一屏、那一段；
-// 后面接 ?find=S02.9 就是顺手把这一屏筛一遍（筛在切屏之后，筛的是要落的那一屏）。
+// 后面接 ?find=S02.9 就是同时把这一屏筛一遍（筛在切屏之后，筛的是要落的那一屏）。
 if (location.hash) {
   const whole = String(location.hash).slice(1);
   const cut = whole.indexOf("?");

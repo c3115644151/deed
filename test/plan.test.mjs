@@ -189,7 +189,7 @@ test("the two shapes the draft no longer prints are still read", () => {
   assert.equal(plan.problems.length, 0);
 });
 
-// 排好的下一段还没轮到：清单里那一节要说清现在收活的是谁，人别把活往那里放。
+// 排好的下一段还没轮到：清单里那一节要说清现在接收交付的是谁，人别把活往那里放。
 test("a queued segment in the draft says who is taking work now", () => {
   const cwd = workspace("plan-queued-line");
   boot(cwd, "开始");
@@ -201,7 +201,7 @@ test("a queued segment in the draft says who is taking work now", () => {
   assert.match(
     text,
     /<!-- 段 S01\.2 排队中：现在接收交付的是 S01\.1；它关闭之后，这一段才开始接收交付 -->/u,
-    "排队的段要说清谁在收活",
+    "排队的段要说清谁在接收交付",
   );
 });
 
@@ -229,14 +229,14 @@ test("a pre-arranged segment with no items is still shown, and takes the next on
   assert.equal(home.segment, "S01.2", "新条目落进排好的那一段");
   assert.deepEqual(after.segments.map((seg) => seg.id), ["S01.1", "S01.2"], "没有多开出 S01.3");
 
-  // 手写一份没写段号的一节（## 段 后面空着）：那一条落进「现在收活的那一段」，
+  // 手写一份没写段号的一节（## 段 后面空着）：那一条落进「现在接收交付的那一段」，
   // 不是另开一段。这里判的正是 prologue 的 take——它必须和 takingSegment 同一个答案。
   const loose = "## 段\n\n- [ ] T2 下一件事\n  标准：看：做成了（命令退出 0）\n- [?] T3 空标题里的一条\n  标准：看：也能跑（命令退出 0）\n";
   fs.writeFileSync(file, loose, "utf8");
   const second = deed(cwd, "submit");
   assert.equal(second.status, 0, second.stderr);
   const final = fold(readEvents(cwd)).sessions.at(-1);
-  assert.equal(final.tasks.find((task) => task.id === "T3").segment, "S01.2", "空标题的那一条落进收活的段");
+  assert.equal(final.tasks.find((task) => task.id === "T3").segment, "S01.2", "空标题的那一条落进接收交付的段");
   assert.deepEqual(final.segments.map((seg) => seg.id), ["S01.1", "S01.2"], "还是没有多开段");
 });
 

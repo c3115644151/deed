@@ -4,7 +4,7 @@
 // 条件满足就出清单，条件不够就去问人——所以这里指的是命令，并且说清它该不该问。
 export const missingFresh = (seat) => ({
   who: "reviewer",
-  what: "落结论",
+  what: "写结论",
   text: `${seat.segment.id} 的清单与结论文件已发出：${seat.brief}（共 ${seat.total} 条，均已交付）。把结论写进同名 -answer.md，再运行 deed review --segment ${seat.segment.id} --submit`,
   command: `deed review --segment ${seat.segment.id} --submit`,
 });

@@ -17,10 +17,10 @@ export const deliver = (ctx, item, task) => {
   const { one, by, observed, earlierRun, expectsOf } = ctx;
   const take = takingSegment(one);
   const home = one.segments.find((seg) => seg.id === task.segment);
-  // 新条目只要不在手上那份清单里，冻结就管不着它——它进的是下一份清单。
+  // 新条目只要不在已发出的那份清单里，冻结就管不着它——它进的是下一份清单。
   // 句子只有 policy 那一份（写侧的门念的也是它）：命令面先说，所以人看到的就是这一句。
   if (!take)
-    refuse(item.id + " 在段 " + task.segment + " 里，还没有收活的那一段：先在清单里排一段，或者等这一段关上");
+    refuse(item.id + " 在段 " + task.segment + " 里，还没有接收交付的那一段：先在清单里排一段，或者等这一段关上");
   // 排队那一段拒不拒，问 policy 那一份（这里原来自己又写了一遍条件，与写侧的门各说各话）。
   const queued = queuedRefusal(task, home, one);
   if (queued) refuse(queued);

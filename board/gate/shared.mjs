@@ -38,7 +38,7 @@ export const periodOf = (doc, session) => "第 " + (doc.sessions.indexOf(session
 export const recheck = (doc, gateOf, made) => {
   const gate = gateOf(doc);
   if (gate.open) return gate;
-  // 关着就把它那句话交回去，顺手把刚写下的那两份文件删掉：账本没记这一行，
+  // 关着就把它那句话交回去，同时把刚写下的那两份文件删掉：账本没记这一行，
   // 文件不该留在这一份档案的 accept/ 里。
   if (made) removeScratch(made);
   demand(gate.why);

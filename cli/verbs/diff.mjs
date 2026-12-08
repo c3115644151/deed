@@ -18,7 +18,7 @@ export default read("diff", ({ doc, flags, words }) => {
   if (!from) throw new Error(id + " 没有起点检查点：它是旧账本里的条目，拍不出范围");
   if (!to) throw new Error(id + " 还没有交付：范围要等勾上、记账那一刻才落下来");
   const stat = diffStat(ROOT, from, to);
-  console.log("任务 · " + id + " · " + task.title);
+  console.log("条目 · " + id + " · " + task.title);
   console.log("  范围 " + from.slice(0, 8) + " → " + to.slice(0, 8) + " · " + stat.paths.length + " 个文件 · +" + stat.adds + " −" + stat.dels);
   const text = diffOf(ROOT, from, to);
   if (text.trim()) console.log(text.replace(/\s+$/u, ""));

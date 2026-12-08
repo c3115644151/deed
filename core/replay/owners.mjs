@@ -52,7 +52,7 @@ export const OWNERS = {
   topics: ["facts/session-state.mjs"],
   segments: ["facts/session-state.mjs"],
   // 审查与议题
-  // 交出那一份清单被谁回答：结论落盘时写，只有这一处。
+  // 交出那一份清单被谁回答：结论写入账本时写，只有这一处。
   answeredBy: ["replay/verdict/apply.mjs"],
   // 清单被撤回：与「被回答」是同族的两条出路，写者也只有一处。
   withdrawnAt: ["replay/reducers/brief.mjs"],

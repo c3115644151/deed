@@ -19,7 +19,7 @@ export const load = () => {
   return { events, doc: fold(events) };
 };
 
-// 一条：先重放、再过闸、再落盘；被拒的动作一个字也不进账本。
+// 一条：先重放、再过闸、再写入账本；被拒的动作一个字也不进账本。
 export function transact(flags, build, commit, mayBind = false) {
   let written;
   try {
@@ -27,7 +27,7 @@ export function transact(flags, build, commit, mayBind = false) {
   } catch (error) {
     say(error);
   }
-  // commit 只在这一行已经落盘之后跑：派生状态（工作区快照）不为一条被拒的事件挪动。
+  // commit 只在这一行已经写入账本之后跑：派生状态（工作区快照）不为一条被拒的事件挪动。
   if (commit) commit(written.ev);
   return { doc: written.doc, ev: written.ev };
 }

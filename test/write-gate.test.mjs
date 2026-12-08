@@ -50,5 +50,5 @@ test("two deliveries in one batch are refused at the door, not only in the comma
       ]),
     /一次只交一条/u,
   );
-  assert.equal(readEvents(cwd).length, before, "半批也不该落盘");
+  assert.equal(readEvents(cwd).length, before, "半批也不该写入账本");
 });

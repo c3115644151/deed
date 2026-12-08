@@ -52,7 +52,7 @@ export const CHECKS = [
 const projectOf = (doc) => doc?.project ?? null;
 
 // 状态是算出来的，不是记下来的：没声明就没有状态可言；声明了才谈通过率。
-// 两套读法：checkAll 读全部（测试与 deed check --all 用它），checkStands 只读「接管得了」的那几条
+// 两套判定范围：checkAll 读全部（测试与 deed check --all 用它），checkStands 只读「接管得了」的那几条
 // （命令默认用它）。默认值放在命名上，不放在一个布尔开关上——不然哪天有人忘了传，体检会悄悄回到 12 条。
 const run = (doc, tree, ledger, keep) => {
   const project = projectOf(doc);

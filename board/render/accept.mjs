@@ -11,10 +11,10 @@ export function acceptScreen(doc, session, config, zone, on, gates) {
   const tasks = session ? session.tasks : [];
   // 签收这一格开不开、差在哪，只有 policy 的闸表说（gates.sign 带 blockers）。
   // 这里从前自己算一遍 signBlockers、也自己取"第一个没关的段"（那是 openSegment，
-  // 不是收活的那一段），于是同一屏上的两句判断各有一份。
+  // 不是接收交付的那一段），于是同一屏上的两句判断各有一份。
   const signOpen = Boolean(gates?.sign?.open);
   const blocks = gates?.sign?.blockers ?? [];
-  // 没经过审查的段：有可判的东西、却没有在案结论（审查是可选的，跳过也行）。
+  // 没经过审查的段：有可判的东西、却没有记录在账本上结论（审查是可选的，跳过也行）。
   const unreviewed = exemptSegments(session);
   const sealed = segments.filter((segment) => segment.closedAt !== null);
   const todo = tasks.filter((task) => task.status === "todo").length;

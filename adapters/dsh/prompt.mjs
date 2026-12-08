@@ -1,4 +1,4 @@
-// adapters/dsh/prompt：要交给审查者的那几行字，以及 --due 答案里那三个小问题的读法。
+// adapters/dsh/prompt：要交给审查者的那几行字，以及 --due 答案里那三个小问题的解析方式。
 //
 // 它是通道里唯一「说给人听」的地方：第一次要角色包 + 清单 + 结论文件，复审只给这一次变化的部分。
 // 除了这两段文字，它还回答三件小事：这一份绑在哪个名字上、第几份、要重判哪几条——
@@ -28,7 +28,7 @@ export const promptFor = (root, due, { deed, nth = 1, redo = [] }) => {
       "清单：" + path.join(root, due.brief),
       "结论写进这份文件（每行行尾补 达成／没达成：为什么／看不出：缺什么）：",
       "  " + path.join(root, due.answer ?? ""),
-      "落结论：",
+      "写结论：",
       "  " + submit(due, deed),
     ].join("\n");
   }

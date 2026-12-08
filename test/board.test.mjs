@@ -330,7 +330,7 @@ test("a port somebody else already holds is named, not routed around", async () 
   process.off("uncaughtException", quiet);
   try {
     assert.match(said, /端口 \d+ 被占着，面板不再换号/, "占着就明说，不换号：" + said);
-    assert.match(said, /\/__deed/, "顺手给出确认它是谁的办法");
+    assert.match(said, /\/__deed/, "同时给出确认它是谁的办法");
     server.close();
   } finally {
     await new Promise((resolve) => other.close(resolve));
@@ -452,7 +452,7 @@ test("the one write the panel accepts is a gate, and signing happens there", asy
 
     const closed = fold(readEvents(root)).sessions[0].segments[0];
     assert.equal(closed.closedAt !== null, true, "交完最后一条活，这一段自己关了");
-    assert.equal(closed.verdict, "pass", "审查的结论在案");
+    assert.equal(closed.verdict, "pass", "审查的结论记录在账本上");
     const open = await get(port, "/");
     assert.match(open.body, /data-gate="sign"/, "段都判过、每条都有着落：签收的闸开在这里");
 
@@ -580,7 +580,7 @@ test("a segment waiting on its sheet is judged, not sent back for another one", 
   const page = renderBoard(fold(ledger), config, { zone, events: ledger.length });
   const seg = page.slice(page.indexOf('id="S01.1"'));
   const head = seg.slice(0, 600);
-  assert.match(head, /在判/, "手上那份清单还没人回答：此刻在判");
+  assert.match(head, /在判/, "已发出的那份清单还没人回答：此刻在判");
 });
 test("a segment whose sheet is out says it is being judged", () => {
   const ledger = [
@@ -699,7 +699,7 @@ test("the panel refuses a gate the table says is shut, so the page and the write
   addTask(cwd, "还没做的一条", "还没做");
   const doc = fold(readEvents(cwd));
   const gate = gatesOf(doc, doc.config).review;
-  assert.equal(gate.open, false, "没有交付、也没有在案结论：这一段不用审");
+  assert.equal(gate.open, false, "没有交付、也没有记录在账本上结论：这一段不用审");
   let said = "";
   try {
     applyGate(cwd, { action: "review-start" });
@@ -783,7 +783,7 @@ test("every gate the rules say is open is a button on the page, and no other", (
   agree("review");
 });
 
-// 这一段此刻是什么样，一处定义、两处印。从前卡片自己排一条优先级链（第一格是"不是收活段
+// 这一段此刻是什么样，一处定义、两处印。从前卡片自己排一条优先级链（第一格是"不是接收交付段
 // → 等前面"），状态屏自己按 verdict 猜，于是同一个段在卡片上说"在判"、在状态屏上说
 // "清单发出去、等结论"——读的人以为是两件事。
 test("one segment, one word: the card and the state screen name the same stage", () => {
@@ -793,7 +793,7 @@ test("one segment, one word: the card and the state screen name the same stage",
   fs.mkdirSync(path.dirname(plan), { recursive: true });
   fs.writeFileSync(plan, ["## 段", "- ? 先做一条", "  标准：看：做完能用（命令退出 0）", "- ? 再做一条", "  标准：看：也能用（命令退出 0）", ""].join("\n"), "utf8");
   assert.equal(deed(cwd, "submit").status, 0);
-  // 交掉一条、还留着一条：这一段还在收活（最后一条活有着落它才关，§17.3）。
+  // 交掉一条、还留着一条：这一段还在接收交付（最后一条活有着落它才关，§17.3）。
   deliverTask(cwd, "T1", "跑了：能用");
   const doc = fold(readEvents(cwd));
   const session = doc.sessions[0];
@@ -823,8 +823,8 @@ test("the lock-time recheck refuses a second sheet even after the outer check pa
   assert.doesNotMatch(JSON.stringify(review(after).reuse ?? ""), /^$/, "闸表把那一份的路径交回来了");
 });
 
-// 屏上说哪一段收活，写闸就往哪一段放活——同一份账本上这两句话必须一致。
-// 曾经不一致：stageOf 拿"除它以外最后一个开着段"当落点，把预排的那一段说成收活，
+// 屏上说哪一段接收交付，写闸就往哪一段放活——同一份账本上这两句话必须一致。
+// 曾经不一致：stageOf 拿"除它以外最后一个开着段"当落点，把预排的那一段说成接收交付，
 // 而 queuedRefusal 按队列拒它的交付——一张页面上同一段三种说法。
 test("a planned segment that is not the anchor is queued, not taking", () => {
   const cwd = workspace("planned-not-anchor");
@@ -835,7 +835,7 @@ test("a planned segment that is not the anchor is queued, not taking", () => {
   assert.equal(deed(cwd, "submit").status, 0);
   const doc = fold(readEvents(cwd));
   const session = doc.sessions[0];
-  assert.equal(takingSegment(session).id, "S01.1", "第一段收活");
+  assert.equal(takingSegment(session).id, "S01.1", "第一段接收交付");
   assert.deepEqual(queuedSegments(session).map((one) => one.id), ["S01.2"], "第二段排队");
   assert.equal(stageOf(session, session.segments[0], doc.config), "taking");
   assert.equal(stageOf(session, session.segments[1], doc.config), "queued");
@@ -846,7 +846,7 @@ test("a planned segment that is not the anchor is queued, not taking", () => {
   assert.equal(startReview(cwd, "S01.1").status, 0, "关了的段照样能审：审查是回头看的工具");
   const after = fold(readEvents(cwd)).sessions[0];
   assert.equal(stageOf(after, after.segments[0], doc.config), "closed");
-  assert.equal(stageOf(after, after.segments[1], doc.config), "taking", "前一段关了：预排的那一段轮到收活");
+  assert.equal(stageOf(after, after.segments[1], doc.config), "taking", "前一段关了：预排的那一段轮到接收交付");
 });
 
 // 「这一段此刻能不能出一份清单」只有一个判断：面板上那一格（gates/review）与

@@ -36,7 +36,7 @@ export const findSheet = ({ flags, session }) => {
   if (!handed) refuse("段 " + id + " 没有等结论的清单：先 deed review --segment " + id + " 出一份");
   // 旧清单（第 52 版以前）没有结论文件：它的结论是开关写下的，不能拿文件补。
   if (!handed.answer)
-    refuse("段 " + id + " 手上那份清单是旧写法（没有结论文件）：先 deed review --segment " + id + " 另出一份");
+    refuse("段 " + id + " 已发出的那份清单是旧写法（没有结论文件）：先 deed review --segment " + id + " 另出一份");
   return { seg, handed };
 };
 

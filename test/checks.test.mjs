@@ -125,7 +125,7 @@ test("a top-level directory with nothing tracked is a stray root, whatever it is
   const one = checkAll(doc(software()), dirty).find((x) => x.id === "trash");
   assert.equal(one.verdict, "fail");
   assert.match(one.detail, /%SystemDrive%/u);
-  assert.match(one.detail, /\.archify/u, "不认名字：一眼看不出来的那个也点名");
+  assert.match(one.detail, /\.archify/u, "不认名字：直接看不出来的那个也点名");
   const clean = tree(["core/a.mjs", ".tmp/x", ".deed/y"], [], true, { freeNames: {}, trackedTops: ["core", ".deed", ".tmp"] });
   assert.equal(checkAll(doc(software()), clean).find((x) => x.id === "trash").verdict, "pass");
 });
@@ -160,7 +160,7 @@ test("the registry is an ordered list of named checks", () => {
 });
 
 test("without a project, only the workspace check applies", () => {
-  // 默认读法是「只跑接管得了的那三条」，这里要的是全表，显式说要全部的。
+  // 默认判定范围是「只跑接管得了的那三条」，这里要的是全表，显式说要全部的。
   const state = projectState(doc(), tree([]), { ok: true }, { stands: false });
   assert.equal(state.declared, false);
   assert.equal(state.missing.length, 0, "不适用不算未结项");
@@ -455,7 +455,7 @@ test("a new project with nothing started yet passes the structure check", () => 
   const red = checkAll(working, empty).find((it) => it.id === "shape");
   assert.equal(red.verdict, "fail");
   assert.match(red.detail, /有任务却没有可读/u);
-  // 一个什么文件都还没写的仓库：格子还没落盘，也不该红——否则干净的起点永远过不了认证。
+  // 一个什么文件都还没写的仓库：格子还没写入账本，也不该红——否则干净的起点永远过不了认证。
   const bare = checkAll(fresh, tree([], [], false)).find((it) => it.id === "shape");
   assert.equal(bare.verdict, "pass", bare.detail);
   assert.match(bare.detail, /盘上还没有：core、app、tests/u);

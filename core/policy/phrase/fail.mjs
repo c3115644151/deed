@@ -1,4 +1,4 @@
-// policy/phrase/fail: 不合格还在案那几句——点名压着、清单在身上、账本上已经没有可结的。
+// policy/phrase/fail: 不合格仍在账本上那几句——点名阻塞、清单在身上、账本上已经没有可结的。
 // 括号里那句「几条发现」是排版，不是判断：有才写。
 const aside = (findings) => (findings > 0 ? `（${findings} 条发现）` : "");
 
@@ -21,7 +21,7 @@ export const failStuck = (seat) => ({
 
 export const failFresh = (seat) => ({
   who: "reviewer",
-  what: "落结论",
+  what: "写结论",
   text: `${seat.segment.id} 审查不合格（${seat.review.by}），新清单已发出：${seat.brief}。把结论写进同名 -answer.md，再运行 --submit`,
   command: `deed review --segment ${seat.segment.id} --submit`,
 });

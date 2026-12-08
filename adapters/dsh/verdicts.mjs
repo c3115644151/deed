@@ -28,7 +28,7 @@ export function newVerdicts(root, after, log = null) {
 
 // 一轮只唤醒一次：同一次落下的好几条（结论 + 签收）合成一句，别连开好几轮。
 // 排队会滞后：长回合里这条消息可能十几分钟后才送到，那时账本早走远了。
-// 所以每条都带上它自己在账本上的时间——读的人一眼看得出"这是哪一刻的事"。
+// 所以每条都带上它自己在账本上的时间——读的人直接看得出"这是哪一刻的事"。
 const stampOf = (at) => String(at ?? "").slice(11, 19) + "Z";
 
 export function wakeMessage(rows, doc) {

@@ -1,5 +1,5 @@
 // panel: 面板——手动一按就起一格；自动跟随是显式开关（DEED_PANEL=1），默认不起。
-// 开发 deed 本身的时候，一条命令顺手拉起一个常驻页面是净负担，面板还会随代码改动换代。
+// 开发 deed 本身的时候，一条命令同时拉起一个常驻页面是净负担，面板还会随代码改动换代。
 import { launch } from "../lib/proc.mjs";
 import fs from "node:fs";
 import net from "node:net";

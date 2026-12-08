@@ -46,7 +46,7 @@ export const SPEC = {
   sessions: {
     flags: [],
     usage: [
-      "deed sessions          档案库概览：活跃、等签收、归档三段，各带名字、主人与手上的活",
+      "deed sessions          档案库概览：活跃、等签收、归档三段，各带名字、主人与待办条目",
     ],
   },
   memo: {
@@ -124,7 +124,7 @@ export const SPEC = {
       'deed sign --shelve --why "为什么"      把这一期搁下：不签收，也不再往里加活，理由留在账本上',
     ],
   },
-  state: { flags: ["json"], usage: ["deed state", "deed state --json        同一份判断的机器读法（宿主钩子按阶段决定要不要提醒）"] },
+  state: { flags: ["json"], usage: ["deed state", "deed state --json        同一份判断的机器可读格式（宿主钩子按阶段决定要不要提醒）"] },
   // 体检层：只读。它回答"这个工作区还是不是一个项目、差哪几条"，
   // 不产生行动，也不挡三种状态。
   map: {
