@@ -870,7 +870,7 @@ test("a reason with nothing to undo names the entry it belongs to", () => {
   const r = deed(cwd, "submit");
   assert.equal(r.status, 1);
   assert.match(r.stdout + r.stderr, /T1 没有改到下一段，也没有交付或放弃可撤回/u);
-  assert.match(r.stdout + r.stderr, /没有可撤的东西/u);
+  assert.match(r.stdout + r.stderr, /没有可撤回的内容/u);
 });
 
 // 段关着不是一把锁：它只决定新活落到哪一段、交付往哪里加（§17.3）。

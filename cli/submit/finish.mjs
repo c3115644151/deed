@@ -14,7 +14,7 @@ export const closeBatch = (ctx) => {
     const was = known.get(item.id);
     if (was && (was.status === "dropped" || was.status === "deferred")) continue;
     refuse(
-      item.id + " 没有改到下一段，也没有交付或放弃可撤回：这行 理由： 没有可撤的东西" +
+      item.id + " 没有改到下一段，也没有交付或放弃可撤回：这一行「理由：」没有可撤回的内容" +
         (item.box === "x" ? "（勾着的条目：交付要写 交付：，撤回要把它改回 - [ ]）" : ""),
     );
   }

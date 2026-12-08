@@ -95,7 +95,7 @@ export const runExpectations = (item) => {
     const shown = text.trim().split("\n").slice(0, 2).join(" / ").slice(0, 200);
     fail(
       item.id + " 的期望没跑出来：命令「" + one.command + "」要看到「" + one.want + "」，实际是「" + shown + "」" +
-        (text.trim() === "" ? "。这条命令没有输出——「要看到什么」只能写它印出来的字，空输出无法表达：换成一条会打印东西的命令，或者把这一条写成 看：" : ""),
+        (text.trim() === "" ? "。这条命令没有输出——「要看到什么」只能写它印出来的字，空输出无法表达：改为一条会打印内容的命令，或把这一条写成 看：" : ""),
     );
   }
   return done;

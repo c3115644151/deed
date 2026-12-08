@@ -27,7 +27,7 @@ export const row = (line) => {
   const title = body.slice(0, tail.at).trim();
   const rest = body.slice(tail.end).trim();
   if (tail.mark === "达成") {
-    if (rest) return { problem: "「达成」后面不要再写东西（要写理由就写「没达成：…」或「看不出：…」）" };
+    if (rest) return { problem: "「达成」之后不要再写内容（理由写在「没达成：…」或「看不出：…」后）" };
     return { id: id[1], verdict: "met", note: null, title };
   }
   const note = /^[：:]\s*(.+)$/u.exec(rest);
