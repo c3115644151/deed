@@ -5,7 +5,7 @@
 // 纯的：不读盘、不写盘、不印话。每一条路交回一份 plan（或一句 refusal），
 // 由 cli/verbs/review.mjs 去读盘、记账、印话。
 
-import { reviewDue } from "../../core/policy/review/due.mjs";
+import { reviewDue } from "../../core/mechanisms/executors/review.mjs";
 import { segmentDoor } from "./segment-door.mjs";
 import { submitPlan } from "./submit.mjs";
 import { segmentSheetPlan } from "./segment-sheet.mjs";

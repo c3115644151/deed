@@ -1,5 +1,5 @@
 import { parse, load, targetSession } from "../session.mjs";
-import { goalOf } from "../../core/policy/session.mjs";
+import { goalOf } from "../../core/mechanisms/executors/session.mjs";
 
 // 讨论这一期长什么样：名字、目标句，和说过几轮、留了几条原文。
 //

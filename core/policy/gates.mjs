@@ -4,7 +4,7 @@
 // 它只读文档、只回答，不写盘、不印字——按下去之后写什么，是 board/gate/* 的事。
 // 每一格一个文件：加一种「人该按的地方」就加一个文件，再在这张表里排一行。
 import { reviewGate } from "./gates/review.mjs";
-import { signGate } from "./gates/sign.mjs";
+import { signGate } from "../mechanisms/executors/sign.mjs";
 import { sessionOf } from "./gates/shared.mjs";
 
 export function gatesOf(doc, config = doc.config) {

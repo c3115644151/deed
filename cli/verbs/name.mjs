@@ -3,7 +3,7 @@
 // 开一期时只有编号顶着（列表里用编号），讨论结束、计划定下来那一刻改成一句话名，签收时人可以再改一次。
 // 不带参数就报现在那个名字：问「它叫什么」不该逼着人先想起来怎么问。
 import path from "node:path";
-import { sessionById } from "../../core/policy/session.mjs";
+import { sessionById } from "../../core/mechanisms/executors/session.mjs";
 import { syncName } from "../../lib/session-dir.mjs";
 import { load, parse, targetSession, transact, fail, ROOT } from "../session.mjs";
 

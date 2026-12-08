@@ -5,17 +5,17 @@ import { settledSince } from "../core/policy/review/settled-result.mjs";
 import { onTheSheet } from "../core/facts/sheet.mjs";
 import { byOrder, pointsAtNothing, unpinned } from "../core/policy/task.mjs";
 import { freshBrief, sheetHolds } from "../core/policy/review/brief.mjs";
-import { reviewDue } from "../core/policy/review/due.mjs";
+import { reviewDue } from "../core/mechanisms/executors/review.mjs";
 import { verdictStands } from "../core/policy/review/stands.mjs";
 import { reviewable } from "../core/policy/review/gate.mjs";
 import { reviewOf } from "../core/policy/review/verdict.mjs";
 import { reviewState } from "../core/policy/review/state.mjs";
 import { nextAction } from "../core/policy/step.mjs";
-import { frontOf, reading } from "../core/policy/session.mjs";
+import { frontOf, reading } from "../core/mechanisms/executors/session.mjs";
 import { settledSegment } from "../core/facts/segment.mjs";
 import { signBlockers } from "../core/policy/sign/blockers.mjs";
 import { pinStop as pinStopFull } from "../core/policy/sign/pin-stop.mjs";
-import { draft } from "../cli/plan.mjs";
+import { draft } from "../core/mechanisms/executors/plan.mjs";
 
 const config = { review: { required: ["src/**", "core/**", "apps/**"], exempt: ["docs/**", "*.md"] } };
 

@@ -12,6 +12,6 @@ test("the packed artifact carries the product, not this workspace's ledger", () 
   const paths = one.files.map((file) => file.path);
   const stray = paths.filter((path) => path.startsWith(".deed/") || path === ".deed");
   assert.deepEqual(stray, [], "工作区自己的账本不该进包");
-  for (const must of ["cli/deed.mjs", "lib/store.mjs", "core/checks.mjs", "adapters/dsh/index.js", "docs/DESIGN.md"])
+  for (const must of ["cli/deed.mjs", "lib/store.mjs", "core/mechanisms/executors/checks.mjs", "adapters/dsh/index.js", "docs/DESIGN.md"])
     assert.ok(paths.includes(must), "包里必须有 " + must);
 });

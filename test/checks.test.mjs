@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { CHECKS, checkAll, projectState } from "../core/checks.mjs";
+import { CHECKS, checkAll, projectState } from "../core/mechanisms/executors/checks.mjs";
 
 const here = fileURLToPath(import.meta.url);
 

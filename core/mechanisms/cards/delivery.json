@@ -1,0 +1,55 @@
+{
+  "id": "delivery",
+  "version": 1,
+  "tier": "flow",
+  "default": "on",
+  "intent": "交付一条：量出这次动了什么，写进 task.done。",
+  "requires": [
+    "session",
+    "plan"
+  ],
+  "trigger": [
+    "task.done",
+    "task.undo",
+    "task.defer",
+    "task.drop"
+  ],
+  "reads": [
+    "doc",
+    "tasks",
+    "checkpoint"
+  ],
+  "decides": [
+    "deliveryRange"
+  ],
+  "writes": [
+    "task.done",
+    "task.undo",
+    "task.defer",
+    "task.drop"
+  ],
+  "reacts": [
+    "checkpoint"
+  ],
+  "gate": "delivery must point at something",
+  "fallback": "deed submit",
+  "evidence": [
+    "test/cli-work1.test.mjs",
+    "test/cli-work2.test.mjs"
+  ],
+  "cost": "per delivery",
+  "owns": {
+    "question": "delivery-range",
+    "nodes": [
+      "delivery.recorded"
+    ],
+    "prompts": [],
+    "commands": [
+      "submit"
+    ]
+  },
+  "executor": {
+    "module": "executors/delivery.mjs",
+    "export": "decide"
+  }
+}

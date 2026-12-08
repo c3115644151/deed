@@ -81,43 +81,6 @@ const emptyPort = () =>
   });
 
 
-// 显式要了「跟着命令走」（DEED_PANEL=1）：你不必记得先跑 serve，也不必在 dsh 重启之后手动把它拉回来。
-test("a panel comes up with the first command, and the next one leaves it alone", async () => {
-  const cwd = workspace("panel");
-  const env = { ...process.env, DEED_PANEL: "1" };
-  delete env.DEED_NO_PANEL;
-  const run = (...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
-  // 声明号现挑一格空号：一个工作区只有一个面板，撞上机器上真在跑的那一条就不是在测这段代码了。
-  const free = await emptyPort();
-  try {
-    const first = run("init", "--port", String(free));
-    assert.equal(first.status, 0, first.stderr);
-    // 接上之前的命令还没有账本，拉不起面板；接上之后的第一条命令拉起它。
-    const second = run("open", "--goal", "起点");
-    assert.equal(second.status, 0, second.stderr);
-    assert.match(second.stdout, /面板 · http:\/\/127\.0\.0\.1:\d+/, "接上之后的第一条命令就把面板拉起来了");
-
-    const third = run("state");
-    assert.equal(third.status, 0, third.stderr);
-    assert.doesNotMatch(third.stdout, /面板 · /, "已经在跑就不再拉第二个，也不再刷屏");
-
-    const now = run("panel");
-    assert.equal(now.status, 0, now.stderr);
-    const port = Number(now.stdout.match(/127\.0\.0\.1:(\d+)/)[1]);
-    // 探到的号可能在这两句之间被机器上另一份测试拿走：那时面板会往后挨一格开，
-    // 命令照样跑通。这一条测的是「你不必先起 serve」，不是「那一格一定空着」。
-    assert.ok(port >= free && port <= free + 9, "面板开在声明号或它后面那几格：" + port + " / " + free);
-
-    const stop = run("panel", "--stop");
-    assert.match(stop.stdout, /面板已停/);
-    const after = run("state");
-    assert.match(after.stdout, /面板 · http:\/\/127\.0\.0\.1:\d+/, "停掉之后下一条命令又把它拉起来");
-  } finally {
-    run("panel", "--stop");
-  }
-});
-
-
 // 一个工作区只有一个面板：声明的号被占着时不再换号（换号=同时两条页面），
 // 只说清是谁占着，命令照跑；号让出来之后，下一条命令在原格上把面板拉起来。
 // 按原端口重启：一条命令，地址不变，pid 换了。中间那一步是旧的把号让出来（不是被杀）。
@@ -159,13 +122,13 @@ test("a taken port is named, and the panel appears there once it is free", async
     assert.equal(run("init", "--port", String(base)).status, 0);
     // 先把这一格占住再看：init 只接钩子，不碰面板；接上之后的第一条命令才会去起它。
     await listen();
-    const taken = run("open", "--goal", "起点");
-    assert.equal(taken.status, 0, "面板起不来不该让命令失败：" + taken.stderr);
-    assert.match(taken.stdout, new RegExp("面板没起来 —— .*（端口 " + base + "）"), "占着就说清，不换号：" + taken.stdout);
+    const taken = run("panel");
+    assert.equal(taken.status, 1, "手动起的时候，号被占着就拒绝");
+    assert.match(taken.stdout + taken.stderr, new RegExp("端口 " + base + " 占用中"), "占着就说清，不换号");
     assert.doesNotMatch(taken.stdout, /面板 · http:/, "不许另开第二条页面");
     // 号让出来：下一条命令把它起在声明的这一格上，地址就是收藏的那一条
     await give();
-    const again = run("state");
+    const again = run("panel");
     assert.equal(again.status, 0, again.stderr);
     assert.equal(url(again.stdout), base, "就在声明的那一格上起来");
     // 记号里写的是它自己：pid、端口，以及它手里那版代码的指纹（= 当前这份代码）。
@@ -200,15 +163,15 @@ test("no panel comes up unless it is asked for", () => {
   run("panel", "--stop");
 });
 
-// 关的开关仍然一票否决：DEED_PANEL=1 加 DEED_NO_PANEL=1 时一条都不起。
-test("the off switch still wins over the auto switch", () => {
+// 环境开关不再决定面板：面板只手动起，DEED_PANEL=1 也不会让命令同时拉起它。
+test("no environment switch starts a panel", () => {
   const cwd = workspace("panel-off");
   const env = { ...process.env, DEED_PANEL: "1", DEED_NO_PANEL: "1" };
   const run = (...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
   assert.equal(run("init").status, 0);
   run("open", "--goal", "起点");
   const said = run("state");
-  assert.doesNotMatch(said.stdout, /面板 · /, "DEED_NO_PANEL=1 时一条都不许起");
+  assert.doesNotMatch(said.stdout, /面板 · /, "环境开关不该拉起面板");
   assert.equal(readPanel(cwd), null);
 });
 

@@ -2,7 +2,7 @@
 //
 // 三段的界线是算出来的（D76），不是谁设的：还有待办条目的是活跃（有段未关闭、或有未做条目），
 // 一条不剩的是等签收；已经结束的是归档。归档不是回收站，随时可以回来查。
-import { currentSession, nameOf, phaseOf, statusOf } from "../../core/policy/session.mjs";
+import { currentSession, nameOf, phaseOf, statusOf } from "../../core/mechanisms/executors/session.mjs";
 import { load, parse } from "../session.mjs";
 import { stamp0 } from "../../lib/format.mjs";
 

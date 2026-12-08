@@ -1,7 +1,7 @@
 // discuss: 讨论屏——先是这一期的名字与目标句，再是原文时间线（怎么走到这里的）。
 // 四格退场了：讨论的产物以后是速记与可选计划文档（docs/DESIGN.md），屏上先只摆已有的两样。
 // 屏只负责摆顺序；两条长列表在 feeds.mjs。
-import { goalOf, nameOf } from "../../core/policy/session.mjs";
+import { goalOf, nameOf } from "../../core/mechanisms/executors/session.mjs";
 import { turnNumbers } from "../../core/facts/turns.mjs";
 import { esc, screenHead, screenNav } from "./parts.mjs";
 import { turnLine, turnsBlock } from "./feeds.mjs";

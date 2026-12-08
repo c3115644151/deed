@@ -1,0 +1,44 @@
+{
+  "id": "adapter",
+  "version": 1,
+  "tier": "integration",
+  "default": "off",
+  "intent": "把宿主的原文、审查时点与结论交回账本；不判断。",
+  "requires": [
+    "session",
+    "review"
+  ],
+  "trigger": [
+    "host:session"
+  ],
+  "reads": [
+    "doc",
+    "ledger"
+  ],
+  "decides": [],
+  "writes": [
+    "turn",
+    "reply"
+  ],
+  "reacts": [
+    "say",
+    "reply",
+    "launch-reviewer"
+  ],
+  "gate": "hook errors are swallowed",
+  "fallback": "deed say",
+  "evidence": [
+    "test/adapter-review.test.mjs",
+    "test/adapter-verdicts.test.mjs"
+  ],
+  "cost": "per host event",
+  "owns": {
+    "question": "host-translation",
+    "nodes": [
+      "host.connected"
+    ],
+    "prompts": [],
+    "commands": []
+  },
+  "entry": "adapters/dsh/index.js"
+}

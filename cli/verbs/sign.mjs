@@ -1,4 +1,6 @@
-import { parse, fail, guard, transact, targetSession, show } from "../session.mjs";
+import { parse, fail, guard, transactMany, targetSession, show } from "../session.mjs";
+import { enabledOf } from "../../core/mechanisms/state.mjs";
+import { archiveEvent } from "../../core/mechanisms/executors/archive.mjs";
 import { ROOT } from "../session.mjs";
 
 // 签收是人的决定，所以正常只有一个入口：人在面板上按，账本记 via:"panel"。
@@ -19,17 +21,24 @@ export default function sign(argv) {
           '这一条会替当事人签收：账本记一条 by:"user"、via:"cmd"、forced:true，并写下这句原话：' + String(flags.words) + "\n" +
             "  只有当事人明确让你代签时才执行。确认之后加 --yes 再跑一次；不加就什么也不记。",
         );
-      const { doc } = transact(flags, (doc0) => {
+      let opened = null;
+      const { doc } = transactMany(flags, (doc0) => {
         const one = targetSession(doc0, flags);
         if (one.closeKind) fail("这一期已经结束了：" + one.id);
         const at = new Date().toISOString();
-        return {
+        const events = [{
           k: "sign", s: one.id, title: one.title ?? one.goal?.text ?? "（没写名字的一期）",
           words: String(flags.words), forced: true, by: "user", via: "cmd", at,
-        };
+        }];
+        if (enabledOf(doc0).has("archive")) {
+          const next = archiveEvent(doc0);
+          opened = next.id;
+          events.push(next);
+        }
+        return events;
       });
       show(doc);
-      console.log("强制签收 · 账本记下 via:\"cmd\"、forced:true，原话：" + String(flags.words));
+      console.log("强制签收 · 账本记下 via:\"cmd\"、forced:true，原话：" + String(flags.words) + (opened ? " · 已开下一期 " + opened : ""));
       return;
     }
     if (!flags.shelve)
@@ -40,13 +49,20 @@ export default function sign(argv) {
           '  要把这一期搁下：deed sign --shelve --why "为什么"',
       );
     if (!flags.why) fail('搁下这一期要写清为什么：--why "…"——账本上只留这一句给后面的人');
-    const { doc } = transact(flags, (doc0) => {
+    let opened = null;
+    const { doc } = transactMany(flags, (doc0) => {
       const one = targetSession(doc0, flags);
       if (one.closeKind) fail("这一期已经结束了：" + one.id);
       const at = new Date().toISOString();
-      return { k: "shelve", s: one.id, why: String(flags.why), by: "user", at };
+      const events = [{ k: "shelve", s: one.id, why: String(flags.why), by: "user", at }];
+      if (enabledOf(doc0).has("archive")) {
+        const next = archiveEvent(doc0);
+        opened = next.id;
+        events.push(next);
+      }
+      return events;
     });
     show(doc);
-    console.log("已搁下 · 这一期到此为止：" + String(flags.why));
+    console.log("已搁下 · 这一期到此为止：" + String(flags.why) + (opened ? " · 已开下一期 " + opened : ""));
   });
 }

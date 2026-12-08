@@ -5,7 +5,7 @@
 // 带着 --goal 开：目标和开档是同一条链上的两句话，分两次问只是多一步。两笔各自成行——
 // 开档要先把这一份写进账本，目标句才有一个能指过去的名字。
 import { nextSessionId } from "../../core/facts/session.mjs";
-import { sessionById } from "../../core/policy/session.mjs";
+import { sessionById } from "../../core/mechanisms/executors/session.mjs";
 import { ensureSessionDirs } from "../../lib/session-dir.mjs";
 import { rel } from "../../lib/store.mjs";
 import { printNotices } from "../../lib/notices.mjs";

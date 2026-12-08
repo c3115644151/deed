@@ -14,7 +14,7 @@ import { hintOf, noticeOf, planBrief, removeScratch, writeBrief } from "../../li
 import { rel } from "../../lib/store.mjs";
 import { tasksOf } from "../../lib/session-dir.mjs";
 
-import { draft as planDraft } from "../plan.mjs";
+import { draft as planDraft } from "../../core/mechanisms/executors/plan.mjs";
 
 import { nextLine } from "../command.mjs";
 

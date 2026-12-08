@@ -1,6 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
-import { checkAll, checkStands, offNow, projectState } from "../../core/checks.mjs";
+import { checkAll, checkStands, offNow, projectState } from "../../core/mechanisms/executors/checks.mjs";
+import { auditMechanisms } from "../../core/mechanisms/audit.mjs";
+import { resolve } from "../../core/mechanisms/host.mjs";
+import { enabledOf } from "../../core/mechanisms/state.mjs";
+import { EVENT_KINDS } from "../../core/events/index.mjs";
+import { NODE_IDS } from "../../core/mechanisms/nodes.mjs";
+import { SPEC } from "../spec.mjs";
 import { currentVersion } from "../../lib/version.mjs";
 import { treeOf } from "../../lib/tree.mjs";
 import { ROOT, guard, load, parse } from "../session.mjs";
@@ -14,6 +20,37 @@ export default function check(argv) {
   // 因为这两样是"这个工作区还成不成立"，不是"通过了几条"。
   const { flags, words } = parse(argv, "check");
   guard(() => {
+    if (flags.mechanisms) {
+      let doc = null;
+      try {
+        doc = load().doc;
+      } catch {
+        // 账本读不动时，装配按默认启停算；前面的账本检查会单独说清。
+      }
+      const enabled = enabledOf(doc);
+      const rows = auditMechanisms({
+        kinds: EVENT_KINDS,
+        nodes: NODE_IDS,
+        verbs: Object.keys(SPEC),
+        exists: (file) => fs.existsSync(path.join(ROOT, file)),
+      });
+      console.log("");
+      console.log("机制 · " + rows.length + " 条 · 启用 " + enabled.size);
+      for (const one of rows) {
+        const on = enabled.has(one.id);
+        console.log(
+          "  " + (one.ok ? (on ? MARK.pass : "—") : MARK.fail) + " " + one.id + " · " + one.tier +
+            (one.source === "builtin" ? "" : " · " + one.source) +
+            (one.ok ? "" : " · " + one.bad.join("、")),
+        );
+      }
+      const plan = resolve({ enabled });
+      console.log("");
+      console.log("装配 · " + (plan.ok ? "通过" : "未通过") + " · " + plan.order.join(" → "));
+      for (const one of plan.problems) console.log("  " + MARK.fail + " " + one.detail);
+      if (rows.some((one) => !one.ok) || !plan.ok) process.exitCode = 1;
+      return;
+    }
     if (!flags.ledger && !flags.gates) {
       // 账本读不动的时候，后面的检查都没有输入：先把它当作一条事实交进去，
       // 表里的第一条会红，剩下两条显示"前置没成立"，而不是假装通过率是 k/n。

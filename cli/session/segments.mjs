@@ -1,7 +1,7 @@
 // cli/session/segments.mjs：状态里「这一段现在是什么样」那一屏——要动的活、判定未通过的原话、结论。
 // 它只印；一段收了多少、哪几条要动、「上次判定未通过」是审查者哪句话，都从 core 的问句里取。
 import { countIn } from "../../core/policy/task.mjs";
-import { frontOf } from "../../core/policy/session.mjs";
+import { frontOf } from "../../core/mechanisms/executors/session.mjs";
 import { reviewOf } from "../../core/policy/review/verdict.mjs";
 import { awaitingVerdict } from "../../core/facts/review.mjs";
 import { stageOf, STAGE } from "../../core/policy/stage.mjs";

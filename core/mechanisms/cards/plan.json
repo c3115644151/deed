@@ -1,0 +1,44 @@
+{
+  "id": "plan",
+  "version": 1,
+  "tier": "flow",
+  "default": "on",
+  "intent": "在讨论域写出一段清单；段与条目从此有坐标。",
+  "requires": [
+    "session"
+  ],
+  "trigger": [
+    "segment.plan"
+  ],
+  "reads": [
+    "doc",
+    "currentSession"
+  ],
+  "decides": [
+    "planShape"
+  ],
+  "writes": [
+    "segment.plan"
+  ],
+  "reacts": [
+    "open-segment"
+  ],
+  "gate": "no plan without a session",
+  "fallback": "deed plan",
+  "evidence": [
+    "test/plan.test.mjs"
+  ],
+  "cost": "per plan",
+  "owns": {
+    "question": "next-plan",
+    "nodes": [],
+    "prompts": [],
+    "commands": [
+      "plan"
+    ]
+  },
+  "executor": {
+    "module": "executors/plan.mjs",
+    "export": "decide"
+  }
+}

@@ -5,12 +5,12 @@ import path from "node:path";
 
 import { nextAction } from "../../core/policy/step.mjs";
 
-import { sessionById } from "../../core/policy/session.mjs";
+import { sessionById } from "../../core/mechanisms/executors/session.mjs";
 
 import { rel } from "../../lib/store.mjs";
 
 
-import { draft as planDraft, parse as parsePlan } from "../plan.mjs";
+import { draft as planDraft, parse as parsePlan } from "../../core/mechanisms/executors/plan.mjs";
 
 
 import { ROOT, parse, load, transactMany, targetSession, nextId, fail, guard, undoesOf, commandSurface } from "../session.mjs";

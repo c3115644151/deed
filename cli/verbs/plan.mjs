@@ -3,7 +3,7 @@ import path from "node:path";
 import { ensureDirs, rel } from "../../lib/store.mjs";
 import { ensureSessionDirs, tasksOf } from "../../lib/session-dir.mjs";
 import { printNotices } from "../../lib/notices.mjs";
-import { draft as planDraft } from "../plan.mjs";
+import { draft as planDraft } from "../../core/mechanisms/executors/plan.mjs";
 import { ROOT, targetSession, fail } from "../session.mjs";
 import { read } from "../command.mjs";
 

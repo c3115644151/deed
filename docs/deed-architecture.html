@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark light">
   <meta name="generator" content="archify 3.3.2">
   <meta name="archify-reader-contract" content="declared-wide-v1">
-  <title>deed：机制驱动规范</title>
+  <title>deed：一次交互怎么走</title>
   <script>
     // Resolve the theme before first paint so light-preference users don't
     // see a dark flash. The toolbar script below re-applies with UI state.
@@ -6260,21 +6260,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
            data-preset-badge-blueprint="蓝图 / 修订 01"
            data-preset-badge-editorial="编辑风格 / 现场笔记">
         <div class="pulse-dot"></div>
-        <h1>deed：机制驱动规范</h1>
+        <h1>deed：一次交互怎么走</h1>
       </div>
-      <p class="subtitle">规范不是供 agent 阅读的文件，而是程序认识的结构。三层单向依赖：入口只收动作、规则只算不写、记录只存事实；四条入口条件把每一步判定落在一次写入上。</p>
+      <p class="subtitle">入口只翻译，写入闸只判断，账本只追加，重放折出当前状态；启用的机制在节点反应，面板与适配器只负责看与递话。</p>
     </div>
 
 
 
-    <script id="archify-source-evidence-data" type="application/json">{"schemaVersion":1,"verified":true,"repository":{"url":"https://github.com/c3115644151/deed","revision":"fb4a63831b35b2de1eec8329f3846c0f412df4ae","shortRevision":"fb4a638","label":"c3115644151/deed","href":"https://github.com/c3115644151/deed/tree/fb4a63831b35b2de1eec8329f3846c0f412df4ae"},"referenceCount":12,"nodes":{"agent":[{"path":"lib/words.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/fb4a63831b35b2de1eec8329f3846c0f412df4ae/lib/words.mjs#L1"}],"human":[{"path":"cli/verbs/sign.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/fb4a63831b35b2de1eec8329f3846c0f412df4ae/cli/verbs/sign.mjs#L1"}],"cli":[{"path":"cli/deed.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/fb4a63831b35b2de1eec8329f3846c0f412df4ae/cli/deed.mjs#L1"}],"panel":[{"path":"board/serve.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/fb4a63831b35b2de1eec8329f3846c0f412df4ae/board/serve.mjs#L1"}],"replay":[{"path":"core/fold.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/fb4a63831b35b2de1eec8329f3846c0f412df4ae/core/fold.mjs#L1"}],"policy":[{"path":"core/policy/gates.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/fb4a63831b35b2de1eec8329f3846c0f412df4ae/core/policy/gates.mjs#L1"}],"write":[{"path":"cli/session/write.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/fb4a63831b35b2de1eec8329f3846c0f412df4ae/cli/session/write.mjs#L1"}],"ledger":[{"path":"lib/store.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/fb4a63831b35b2de1eec8329f3846c0f412df4ae/lib/store.mjs#L1"}],"archive":[{"path":"core/facts/session.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/fb4a63831b35b2de1eec8329f3846c0f412df4ae/core/facts/session.mjs#L1"}],"ckpt":[{"path":"lib/checkpoint.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/fb4a63831b35b2de1eec8329f3846c0f412df4ae/lib/checkpoint.mjs#L1"}],"host":[{"path":"adapters/dsh/index.js","line":1,"href":"https://github.com/c3115644151/deed/blob/fb4a63831b35b2de1eec8329f3846c0f412df4ae/adapters/dsh/index.js#L1"}],"ci":[{"path":"cli/ledger.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/fb4a63831b35b2de1eec8329f3846c0f412df4ae/cli/ledger.mjs#L1"}]}}</script>
+    <script id="archify-source-evidence-data" type="application/json">{"schemaVersion":1,"verified":true,"repository":{"url":"https://github.com/c3115644151/deed","revision":"af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf","shortRevision":"af3e509","label":"c3115644151/deed","href":"https://github.com/c3115644151/deed/tree/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf"},"referenceCount":22,"nodes":{"human":[{"path":"cli/verbs/sign.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/cli/verbs/sign.mjs#L1"}],"agent":[{"path":"lib/words.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/lib/words.mjs#L1"}],"host":[{"path":"adapters/dsh/index.js","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/adapters/dsh/index.js#L1"}],"ci":[{"path":"cli/ledger.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/cli/ledger.mjs#L1"}],"l5":[{"path":"cli/deed.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/cli/deed.mjs#L1"}],"k-envelope":[{"path":"core/events/index.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/core/events/index.mjs#L1"}],"k-ledger":[{"path":"lib/store.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/lib/store.mjs#L1"}],"k-replay":[{"path":"core/fold.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/core/fold.mjs#L1"}],"k-gate":[{"path":"lib/record.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/lib/record.mjs#L1"}],"k-host":[{"path":"core/policy/step.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/core/policy/step.mjs#L1"}],"k-nodes":[{"path":"core/policy/step.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/core/policy/step.mjs#L1"}],"k-ports":[{"path":"lib/proc.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/lib/proc.mjs#L1"}],"k-observe":[{"path":"core/checks.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/core/checks.mjs#L1"}],"p-flow":[{"path":"core/facts/session.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/core/facts/session.mjs#L1"}],"p-review":[{"path":"core/policy/step.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/core/policy/step.mjs#L1"}],"p-optional":[{"path":"core/checks.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/core/checks.mjs#L1"}],"p-surface":[{"path":"board/serve.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/board/serve.mjs#L1"}],"p-adapter":[{"path":"adapters/dsh/index.js","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/adapters/dsh/index.js#L1"}],"p-cards":[{"path":"core/events/index.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/core/events/index.mjs#L1"}],"s-archive":[{"path":"lib/session-dir.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/lib/session-dir.mjs#L1"}],"s-ckpt":[{"path":"lib/checkpoint.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/lib/checkpoint.mjs#L1"}],"s-config":[{"path":"cli/init/config.mjs","line":1,"href":"https://github.com/c3115644151/deed/blob/af3e509d3bf4fbd62ccfdaa70ef9326de50e27cf/cli/init/config.mjs#L1"}]}}</script>
     <script id="archify-i18n-data" type="application/json">{"locale":"zh-CN","messages":{"viewer.kind.frontend":"前端","viewer.kind.backend":"后端","viewer.kind.database":"数据库","viewer.kind.cloud":"云服务","viewer.kind.security":"安全","viewer.kind.messagebus":"消息总线","viewer.kind.external":"外部系统","viewer.kind.neutral":"中性","viewer.kind.node":"节点","viewer.kind.start":"开始","viewer.kind.active":"活动","viewer.kind.waiting":"等待","viewer.kind.decision":"决策","viewer.kind.success":"成功","viewer.kind.failure":"失败","viewer.toolbar.actions":"图表操作","viewer.diagnosis.button":"架构诊断","viewer.diagnosis.title":"架构诊断","viewer.diagnosis.local":"Archify 自带，在本机运行","viewer.diagnosis.starMapTitle":"环形星图","viewer.diagnosis.starMap":"用环形星图查看文件和函数之间的依赖关系。","viewer.diagnosis.modelTitle":"可旋转 3D 模型","viewer.diagnosis.model":"旋转 3D 模型，查看各模块是怎么连在一起的。","viewer.diagnosis.countsTitle":"组件问题数","viewer.diagnosis.counts":"在这张图上查看各组件的问题数，找出依赖最密集的区域、循环依赖，以及图中没画出的依赖。","viewer.diagnosis.findingsTitle":"源码与 AI 修复","viewer.diagnosis.findings":"每条发现都能点开查看对应的源码，也能交给 AI 作为修复任务。","viewer.diagnosis.ask":"对你的 AI 助手说：","viewer.diagnosis.prompt":"用 Archify 为当前项目生成架构图，并启动架构诊断","viewer.diagnosis.copy":"复制提示词","viewer.theme.toggle.title":"切换主题（T）","viewer.theme.toggle":"切换颜色主题","viewer.theme.dark":"深色","viewer.theme.light":"浅色","viewer.preset.choose.title":"选择视觉风格（S 循环切换）","viewer.preset.choose":"选择视觉风格","viewer.preset.style":"风格","viewer.preset.menu":"视觉风格","viewer.preset.identity":"视觉表达","viewer.preset.cycles":"循环切换","viewer.preset.classic":"经典","viewer.preset.classic.short":"经典","viewer.preset.classic.hint":"稳定的技术默认风格","viewer.preset.flow":"信号流","viewer.preset.flow.short":"流动","viewer.preset.flow.hint":"突出动态流向","viewer.preset.blueprint":"蓝图","viewer.preset.blueprint.hint":"工程评审","viewer.preset.editorial":"编辑风格","viewer.preset.editorial.hint":"适合发布与上线说明","viewer.preset.badge.signalFlow":"信号流","viewer.preset.badge.blueprint":"蓝图 / 修订 01","viewer.preset.badge.editorial":"编辑风格 / 现场笔记","viewer.preset.badge.editorialPlate":"ARCHIFY / 图版 04","viewer.preset.current":"当前视觉风格：{style}。选择视觉风格","viewer.motion.live":"动态","viewer.motion.still":"静态","viewer.motion.pause":"暂停动效","viewer.motion.resume":"恢复动效","viewer.motion.reduced":"已根据减少动态效果偏好暂停动效","viewer.motion.hidden":"页面不可见时已暂停动效","viewer.motion.yielding":"暂停动效；当前让位于{owner}","viewer.motion.yielding.title":"动态预览已启用 · 正在让位于{owner}","viewer.owner.route":"路径探测","viewer.owner.lens":"语义透镜","viewer.owner.relationship":"关系预览","viewer.owner.intent":"意图追踪","viewer.owner.focus":"语义聚焦","viewer.owner.legend":"图例预览","viewer.owner.reader":"读者交互","viewer.present.enter":"进入演示模式","viewer.present.enter.title":"演示模式（F）","viewer.present.exit":"退出演示模式","viewer.present.exit.title":"退出演示模式（F 或 Escape）","viewer.present.present":"演示","viewer.present.exit.label":"退出","viewer.export.button":"导出","viewer.export.button.title":"导出图表（E）","viewer.export.diagram":"导出图表","viewer.export.menu":"导出","viewer.export.subtitle":"便携、整洁的输出","viewer.export.share":"分享","viewer.export.shareCard":"分享卡片","viewer.export.routeShareCard":"路径分享卡片","viewer.export.reachShareCard":"可达范围分享卡片","viewer.export.copyDiagram":"复制图表","viewer.export.clipboardPng":"复制 PNG 到剪贴板","viewer.export.raster":"位图","viewer.export.image":"图像","viewer.export.lossless":"无损图像","viewer.export.compact":"紧凑图像","viewer.export.modern":"现代图像格式","viewer.export.vectorMotion":"矢量与动效","viewer.export.vectorMotion.heading":"矢量与动效","viewer.export.editable":"可编辑矢量图","viewer.export.svg.auto":"SVG · 自动","viewer.export.svg.auto.hint":"匹配宿主主题","viewer.export.svg.light":"SVG · 浅色","viewer.export.svg.light.hint":"始终浅色","viewer.export.svg.dark":"SVG · 深色","viewer.export.svg.dark.hint":"始终深色","viewer.export.motion6s":"6 秒动效","viewer.export.unsupported":"当前浏览器不支持","viewer.export.clipboardUnsupported":"当前浏览器不支持写入图片剪贴板","viewer.export.clipboardUnsupported.short":"此浏览器不支持写入图片剪贴板。","viewer.export.motionUnavailable":"当前浏览器无法录制动效","viewer.export.webmUnavailable":"当前浏览器不支持 WebM","viewer.export.failed":"导出失败：{message}","viewer.export.unknownVariant":"未知的分享卡片类型：{variant}","viewer.export.routeRequired":"请先追踪路径，再导出路径分享卡片","viewer.export.reachRequired":"请先追踪编写可达范围，再导出可达范围分享卡片","viewer.export.unknown":"未知错误","viewer.export.routeFailed":"路径分享卡片导出失败：{message}","viewer.export.reachFailed":"可达范围分享卡片导出失败：{message}","viewer.export.copyFailed":"复制失败：{message}","viewer.export.copiedPng":"已将 PNG 复制到剪贴板","viewer.export.downloadedRoute":"已下载路径分享卡片","viewer.export.downloadedReach":"已下载可达范围分享卡片","viewer.export.downloadedWebm":"已下载 WebM","viewer.export.recording":"正在录制 6 秒动效…","viewer.export.card.routeSummary.one":"路径：{source} → {target} · {count} 步","viewer.export.card.routeSummary.other":"路径：{source} → {target} · {count} 步","viewer.export.card.reachSummary":"从{origin}开始的编写{direction} · {nodes} · {links} · 最深 {hops}","viewer.export.card.node.one":"{count} 个节点","viewer.export.card.node.other":"{count} 个节点","viewer.export.card.link.one":"{count} 条连接","viewer.export.card.link.other":"{count} 条连接","viewer.export.card.hop.one":"{count} 跳","viewer.export.card.hop.other":"{count} 跳","viewer.export.card.routeBadge":"ARCHIFY · 路径 · {hops}","viewer.export.card.reachBadge":"ARCHIFY · {direction}可达范围","viewer.export.direction.upstream":"上游","viewer.export.direction.downstream":"下游","viewer.export.error.canvasUnavailable":"无法为{label}使用画布","viewer.export.error.contextUnavailable":"无法为{label}创建二维画布上下文","viewer.export.error.toBlobUnavailable":"{label}无法使用 canvas.toBlob","viewer.export.error.toBlobNull":"{label}的 canvas.toBlob 未返回数据","viewer.export.error.variantsCombined":"无法同时组合多种分享卡片类型","viewer.export.error.viewerState":"分享卡片导出无法移除临时 Viewer 状态","viewer.export.error.routeState":"路径卡片导出无法安全保留已解析路径","viewer.export.error.reachState":"可达范围卡片导出无法安全保留编写的可达范围","viewer.export.error.webmRequirements":"WebM 动效导出需要追踪动画及浏览器 MediaRecorder 支持","viewer.export.error.mediaRecorder":"MediaRecorder 录制失败","viewer.export.error.emptyWebm":"MediaRecorder 生成了空的 WebM","viewer.export.error.webmBackground":"无法为 WebM 导出加载 SVG 背景","viewer.guide.title":"探索此系统","viewer.focus.selectedNodes":"已选择 {count} 个节点","viewer.guide.eyebrow":"图表指南","viewer.guide.close":"关闭图表指南","viewer.guide.inspecting":"正在检查已编译语义","viewer.guide.actions":"图表探索操作","viewer.guide.find":"查找任意节点","viewer.guide.find.hint":"搜索标签、职责、类型和稳定 ID。","viewer.guide.route":"追踪路径","viewer.guide.route.aria":"追踪有向路径","viewer.guide.route.hint":"查看两个语义节点如何按编写方向连接。","viewer.guide.map":"查看完整系统","viewer.guide.map.hint":"打开带实时视口和稳定节点的语义雷达。","viewer.guide.lens":"比较语义类型","viewer.guide.lens.hint":"统计角色、显示流量并比较直接编写的连接。","viewer.guide.present":"进入演示模式","viewer.guide.present.hint":"让实时图表占满视口，同时不改变导出。","viewer.guide.shortcuts":"其他键盘快捷键","viewer.guide.shortcut.export":"导出","viewer.guide.shortcut.theme":"主题","viewer.guide.shortcut.style":"风格","viewer.guide.shortcut.reset":"重置","viewer.guide.shortcut.zoomIn":"放大","viewer.guide.shortcut.zoomOut":"缩小","viewer.guide.shortcut.close":"关闭","viewer.guide.credit":"觉得好用？在 GitHub 给 Archify 点个 Star","viewer.guide.star":"Star","viewer.feedback.label":"反馈与支持","viewer.feedback.tagline":"把你想理解、规划或分享的事，变成可以互动的可视化作品。","viewer.feedback.trigger":"反馈","viewer.feedback.issue":"提交 Issue","viewer.feedback.issueHint":"反馈问题或功能建议","viewer.feedback.email":"发邮件反馈","viewer.feedback.copyEmail":"复制邮箱地址","viewer.feedback.starPrompt":"如果 Archify 帮到了你","viewer.feedback.star":"点个 Star","viewer.feedback.starLabel":"在 GitHub 给 Archify 点 Star","viewer.feedback.starTitle":"在 GitHub 支持 Archify","viewer.feedback.starBody":"你的每一颗 Star，都是我们持续开源打磨的最大动力。","viewer.guide.facts":"{nodes} · {relationships}","viewer.guide.fact.node.one":"{count} 个语义节点","viewer.guide.fact.node.other":"{count} 个语义节点","viewer.guide.fact.relationship.one":"{count} 条关系","viewer.guide.fact.relationship.other":"{count} 条关系","viewer.guide.open":"打开图表指南","viewer.finder.title":"查找节点","viewer.finder.close":"关闭节点查找器","viewer.finder.placeholder":"搜索标签或 ID","viewer.finder.search":"搜索图表节点","viewer.finder.results":"图表节点","viewer.finder.empty":"没有匹配的节点","viewer.finder.result.focus":"聚焦{label}","viewer.finder.result.routeStart":"选择{label}作为路径起点","viewer.finder.result.routeTarget":"选择{label}作为路径终点，{links}","viewer.finder.status.empty":"没有匹配的节点","viewer.finder.status.count.one":"{count} 个匹配节点","viewer.finder.status.count.other":"{count} 个匹配节点","viewer.finder.noun.nodes":"个节点","viewer.finder.link.one":"{count} 条连接","viewer.finder.link.other":"{count} 条连接","viewer.finder.result.focus.one":"聚焦{label}，{count} 条相关连接","viewer.finder.result.focus.other":"聚焦{label}，{count} 条相关连接","viewer.finder.status.filtered":"{visible}/{available} {noun}","viewer.finder.status.all":"{available} {noun}","viewer.passport.eyebrow":"语义护照","viewer.passport.metadata":"节点元数据","viewer.passport.evidence":"已验证的源代码证据","viewer.passport.verified":"已验证来源","viewer.passport.verificationScope":"已按固定修订版本验证本地 Git 证据，未检查远程访问权限。","viewer.passport.payload":"载荷","viewer.passport.payload.role.request":"请求","viewer.passport.payload.role.response":"响应","viewer.passport.payload.role.flow":"数据流","viewer.passport.payload.diff":"新增 {added} · 删除 {removed} · 修改 {modified} · 未变 {unchanged}","viewer.passport.payload.unchanged":"{count} 个未变字段","viewer.passport.payload.sample":"示例载荷（只读）","viewer.passport.payload.after":"变更后的载荷（只读）","viewer.passport.payload.before":"变更前的载荷（只读）","viewer.passport.payload.field.added":"新增 {path}：{after}","viewer.passport.payload.field.removed":"删除 {path}：{before}","viewer.passport.payload.field.modified":"修改 {path}：{before} → {after}","viewer.passport.payload.field.unchanged":"{path}：{after}","viewer.passport.reach":"编写可达范围","viewer.passport.reach.trace":"追踪编写的可达性","viewer.passport.upstream":"上游","viewer.passport.downstream":"下游","viewer.passport.upstream.trace":"追踪上游编写可达性","viewer.passport.downstream.trace":"追踪下游编写可达性","viewer.passport.close":"关闭语义护照","viewer.passport.move":"移动语义护照。可拖动、使用方向键移动，或按 Home 恢复自动位置。","viewer.passport.copy":"复制链接","viewer.passport.copy.focus":"复制聚焦节点的链接","viewer.passport.relations":"关系","viewer.passport.relations.show":"显示关联关系","viewer.passport.relations.hide":"隐藏关联关系","viewer.passport.relations.list":"关联关系","viewer.passport.copyRelation":"复制关系","viewer.passport.copyNode":"复制节点","viewer.passport.copyPinned":"复制固定关系的链接","viewer.passport.copySource":"复制来源节点的链接","viewer.passport.copy.focused.success":"已复制聚焦节点链接","viewer.passport.copy.pinned.success":"已复制固定关系链接","viewer.passport.copy.focused.failed":"无法复制聚焦节点链接","viewer.passport.copy.pinned.failed":"无法复制固定关系链接","viewer.passport.relationship.none":"没有关联关系","viewer.passport.relationship.count.one":"{count} 条关系","viewer.passport.relationship.count.other":"{count} 条关系","viewer.passport.relationship.show.one":"显示 {count} 条关联关系","viewer.passport.relationship.show.other":"显示 {count} 条关联关系","viewer.passport.relationship.summary":"{out} 条出向 · {in} 条入向{loops}","viewer.passport.relationship.loops":" · {count} 条自环","viewer.passport.relationship.explorer":"直接关系浏览器","viewer.passport.relationship.help":"使用方向键浏览关系。按 Enter 或空格键固定详情；按 Escape 清除。","viewer.passport.relationship.loopsBack":"回环","viewer.passport.relationship.connectsTo":"连接到","viewer.passport.relationship.connectsFrom":"连接自","viewer.passport.relationship.pinned":"已固定关系 · {from} → {to} · {label}","viewer.passport.relationship.inspect":"检查第 {index}/{total} 条关系：{from} 到 {to}，{label}。按 Enter 查看详情。","viewer.passport.relationship.group.out":"出向","viewer.passport.relationship.group.in":"入向","viewer.passport.relationship.group.loop":"自环","viewer.passport.relationship.row":"{group}：{relationship}，{neighbor}","viewer.passport.relationship.direction.out":"出 →","viewer.passport.relationship.direction.in":"← 入","viewer.passport.relationship.direction.loop":"自环","viewer.passport.sourceCount.one":"{count} 个已验证来源引用","viewer.passport.sourceCount.other":"{count} 个已验证来源引用","viewer.passport.repository.open":"打开已验证的仓库修订版本 {revision}","viewer.passport.source.open":"打开修订版本 {revision} 中已验证的来源 {path}","viewer.passport.source.openLink":"打开 ↗","viewer.passport.reach.upstream.one":"追踪 {count} 个上游编写节点","viewer.passport.reach.upstream.other":"追踪 {count} 个上游编写节点","viewer.passport.reach.downstream.one":"追踪 {count} 个下游编写节点","viewer.passport.reach.downstream.other":"追踪 {count} 个下游编写节点","viewer.passport.reach.noUpstream":"没有上游编写节点","viewer.passport.reach.noDownstream":"没有下游编写节点","viewer.passport.reach.status":"{direction} · {nodes} 个节点 · {links} 条连接 · 最深 {hops} 跳","viewer.route.eyebrow":"路径","viewer.route.start":"点击路径的起点","viewer.route.start.find":"查找起点","viewer.route.start.find.aria":"查找路径起点","viewer.route.copy":"复制链接","viewer.route.copy.aria":"复制已追踪路径的链接","viewer.route.clear":"清除","viewer.route.clear.aria":"清除路径探测","viewer.route.traced":"路径","viewer.route.pickTwo":"在图上点两个节点","viewer.route.pickOne":"在图上点一个节点","viewer.route.controls":"路径旅程控制","viewer.route.previous":"上一个路径位置","viewer.route.play":"播放路径旅程","viewer.route.pause":"暂停路径旅程","viewer.route.replay":"重播路径旅程","viewer.route.next":"下一个路径位置","viewer.route.journey":"旅程","viewer.route.pause.label":"暂停","viewer.route.replay.label":"重播","viewer.route.overview":"总览","viewer.route.overview.aria":"显示完整路径总览","viewer.route.instructions":"先点起点，再点终点，沿箭头方向找路。","viewer.route.destination":"从{label}出发，走到哪里？","viewer.route.destination.find":"查找目标","viewer.route.destination.find.aria":"查找可达的路径目标","viewer.route.differentDestination":"选择其他目标","viewer.route.distinct":"请选两个不同的节点。","viewer.route.unreachable":"走不到{label}","viewer.route.unreachable.detail":"沿箭头方向，从{source}走不到{target}。请选一个高亮节点。","viewer.route.start.instructions":"接着选终点，能走到的节点会亮起。","viewer.route.copy.success":"已复制路径链接","viewer.route.copy.failed":"无法复制路径链接","viewer.route.position":"路径位置 {index}/{total}：{label}","viewer.route.step":"第 {index}/{total} 步 · {phase} · {label}","viewer.route.motionRequired":"自动旅程需要动态模式","viewer.route.trigger.clear":"清除已追踪路径","viewer.route.overview.status":"{nodes} · {hops} · 最短路径","viewer.route.overview.node.one":"{count} 个节点","viewer.route.overview.node.other":"{count} 个节点","viewer.route.overview.hop.one":"{count} 步","viewer.route.overview.hop.other":"{count} 步","viewer.route.phase.playing":"播放中","viewer.route.phase.complete":"已完成","viewer.route.phase.inspecting":"检查中","viewer.route.destination.count.one":"有 {count} 个能走到的节点已高亮，点一下。","viewer.route.destination.count.other":"有 {count} 个能走到的节点已高亮，点一个。","viewer.route.noOutgoing":"这个节点没有向外的箭头。清除后换一个起点。","viewer.route.result.title":"{source} 到 {target}","viewer.route.finder.source.title":"选择路径起点","viewer.route.finder.source.placeholder":"搜索路径来源","viewer.route.finder.source.empty":"没有匹配的路径来源","viewer.route.finder.source.results":"可作为路径起点的节点","viewer.route.finder.source.noun":"个路径来源","viewer.route.finder.source.badge":"起点","viewer.route.finder.target.title":"从{label}出发的目标","viewer.route.finder.target.placeholder":"搜索可达目标","viewer.route.finder.target.empty":"没有匹配的可达目标","viewer.route.finder.target.results":"可达路径目标","viewer.route.finder.target.noun":"个可达目标","viewer.route.hop.one":"{count} 跳","viewer.route.hop.other":"{count} 跳","viewer.lens.eyebrow":"语义透镜","viewer.lens.title":"比较系统角色","viewer.lens.close":"关闭语义透镜","viewer.lens.instruction":"最多选择两种语义类型。选择一种可显示其真实流量；选择两种只比较直接编写的关系。","viewer.lens.kinds":"语义类型","viewer.lens.choose":"选择一种类型以检查其节点和相连关系。","viewer.lens.copy":"复制语义透镜链接","viewer.lens.clear":"清除语义透镜","viewer.lens.open":"打开语义透镜","viewer.lens.openActive":"打开当前语义透镜","viewer.lens.legend":"语义图例","viewer.lens.legend.inspect.one":"检查{label}，{count} 个节点","viewer.lens.legend.inspect.other":"检查{label}，{count} 个节点","viewer.lens.kind.count.one":"{label}，{count} 个节点","viewer.lens.kind.count.other":"{label}，{count} 个节点","viewer.lens.compare.one":"{first} → {second}：{forward} · {second} → {first}：{reverse} · 共 {count} 条直接关系","viewer.lens.compare.other":"{first} → {second}：{forward} · {second} → {first}：{reverse} · 共 {count} 条直接关系","viewer.lens.single":"{nodes} · {relationships} · 已连接节点保持可见","viewer.lens.node.one":"{count} 个{label}节点","viewer.lens.node.other":"{count} 个{label}节点","viewer.lens.relationship.one":"{count} 条相连关系","viewer.lens.relationship.other":"{count} 条相连关系","viewer.radar.title":"语义雷达","viewer.radar.building":"正在构建总览","viewer.radar.openFull":"打开完整语义雷达","viewer.radar.open":"打开雷达","viewer.radar.close":"关闭语义雷达","viewer.radar.surface":"图表总览。点击节点进行聚焦，或使用方向键平移。","viewer.radar.click":"点击节点","viewer.radar.drag":"拖动平移","viewer.radar.space":"语义雷达需要更多地图可见空间。","viewer.radar.nodes":"语义图表雷达节点","viewer.radar.focus":"从语义雷达聚焦{label}","viewer.radar.status":"{count} 个节点 · {viewport}","viewer.radar.fullMap":"{count} 个节点 · 完整地图","viewer.radar.compacted":"已收紧雷达，避免遮挡语义护照或地图控件。","viewer.radar.cancelWaiting":"取消等待更多地图空间的语义雷达","viewer.radar.needsSpace":"语义雷达需要更多可见地图空间","viewer.radar.viewport.full":"完整地图","viewer.radar.viewport.width":"宽度 {percent}%","viewer.radar.viewport.scale":"视口 {percent}%","viewer.nav.controls":"图表视图控制","viewer.nav.route":"追踪有向路径","viewer.nav.route.title":"追踪路径（R）","viewer.nav.route.short":"路径","viewer.nav.radar":"打开语义雷达","viewer.nav.radar.title":"语义雷达（M）","viewer.nav.radar.short":"地图","viewer.nav.lens":"打开语义透镜","viewer.nav.lens.title":"语义透镜（L）","viewer.nav.lens.short":"透镜","viewer.nav.find":"查找节点","viewer.nav.find.title":"查找节点（/）","viewer.outline.title":"节点索引","viewer.rail.show":"要点与索引","viewer.rail.controls":"侧栏","viewer.rail.collapse":"收起侧栏","viewer.rail.bottom":"移到图下方","viewer.rail.right":"移到图右侧","viewer.nav.guide":"打开图表指南","viewer.nav.guide.title":"图表指南（?）","viewer.nav.zoomOut":"缩小","viewer.nav.zoomOut.title":"缩小（-）","viewer.nav.reset":"重置图表视图","viewer.nav.reset.title":"重置视图（0）","viewer.nav.read":"阅读","viewer.nav.zoomIn":"放大","viewer.nav.zoomIn.title":"放大（+）","viewer.nav.camera":"{hint}。重置图表视图","viewer.nav.camera.title":"{semantic}{hint} · 重置视图（0）","viewer.nav.camera.semantic":"语义相机已启用 · ","viewer.nav.level.map":"概览","viewer.nav.level.read":"阅读","viewer.nav.level.full":"完整","viewer.nav.level.auto":"自动","viewer.nav.detail.map":"放大以显示关系标签和节点上下文","viewer.nav.detail.read":"再次放大以显示标签和注释","viewer.nav.detail.full":"完整图表详情","viewer.intent.summary":"{label}。{out} 条出向，{in} 条入向{loops}。共 {total} 条连接。按 Enter 查看详情。","viewer.intent.loops":"，{count} 条自环","viewer.common.copied":"已复制","viewer.common.copyFailed":"复制失败","viewer.common.copyLink":"复制链接","viewer.common.clear":"清除","viewer.common.close":"关闭","viewer.passport.explain":"解释","viewer.passport.explain.show":"显示此节点的解释","viewer.passport.explanation":"解释","viewer.passport.explanation.back":"{label} 的解释。激活以返回语义护照","viewer.passport.explanation.backLink":"返回语义护照","viewer.passport.drilldowns":"子图","viewer.passport.drilldowns.list":"打开子图","viewer.passport.drilldowns.hint":"Ctrl+单击或双击打开列表第一项","viewer.passport.drilldowns.open":"打开{label}","viewer.passport.back":"返回上一级","viewer.passport.back.aria":"返回父级图","viewer.nav.back":"返回","viewer.nav.back.title":"返回父级图"}}</script>
     <!-- Main Diagram -->
     <div class="diagram-container" data-detail-level="read"
          data-preset-badge-editorial-plate="ARCHIFY / 图版 04">
-      <svg viewBox="0 0 1136 1342" role="img" lang="zh-CN" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="standard" data-node-ui="" data-reader-fit="intrinsic-height" data-reader-min-text="7.5" data-reader-primary-text="14">
-        <title id="archify-diagram-title">deed：机制驱动规范</title>
-        <desc id="archify-diagram-description">规范不是供 agent 阅读的文件，而是程序认识的结构。三层单向依赖：入口只收动作、规则只算不写、记录只存事实；四条入口条件把每一步判定落在一次写入上。</desc>
+      <svg viewBox="0 0 945 1036" role="img" lang="zh-CN" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="" data-reader-fit="intrinsic-height" data-reader-min-text="7.5" data-reader-primary-text="14">
+        <title id="archify-diagram-title">deed：一次交互怎么走</title>
+        <desc id="archify-diagram-description">入口只翻译，写入闸只判断，账本只追加，重放折出当前状态；启用的机制在节点反应，面板与适配器只负责看与递话。</desc>
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -6319,304 +6319,502 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <rect width="100%" height="100%" fill="url(#grid)" />
 
         <!-- Boundaries (behind everything) -->
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="入口层 · 只收动作" x="71" y="442" width="729.5" height="162" rx="12" class="c-region" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="外部 · 谁在推、谁在看、谁在签" x="0" y="50" width="200" height="462" rx="12" class="c-region" stroke-width="1"/>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="1" data-composition-frame-label="规则层 · 只算不写" x="229" y="702" width="676" height="162" rx="12" class="c-region" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="1" data-composition-frame-label="内核 · 一条写入回路" x="225" y="40" width="220" height="928" rx="12" class="c-region" stroke-width="1"/>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="2" data-composition-frame-label="记录层 · 只存事实" x="48" y="1102" width="1047.5" height="172" rx="12" class="c-region" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="2" data-composition-frame-label="机制 · 可装、可停、可迁移" x="464" y="44" width="212" height="696" rx="12" class="c-region" stroke-width="1"/>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="3" data-composition-frame-label="外面 · 谁在推、谁在按" x="81" y="48" width="709.5" height="374" rx="12" class="c-region" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="3" data-composition-frame-label="存储 · 账本 / 档案 / 检查点" x="705" y="50" width="200" height="348" rx="12" class="c-region" stroke-width="1"/>
 
         <!-- Connection paths (before components for correct z-order) -->
         <g data-graph-role="automatic-crossover" style="--step:0">
-          <path data-graph-role="automatic-crossover-underlay" d="M 389 144 L 474.5 144" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="human" data-edge-to="agent" data-edge-label="目标与标准" data-edge-key="0" data-edge-id="human-agent" data-composition-points="389,144;474.5,144" data-composition-crossover="halo" data-composition-independent="true" d="M 389 144 L 474.5 144" class="a-dashed" data-animate="edge" style="--step:0" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 40 120 L 24 120 Q 16 120 16 128 L 16 568 Q 16 576 24 576 L 40 576" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="human" data-edge-to="l5" data-edge-label="目标 / 签收" data-edge-key="0" data-edge-id="human-l5" data-composition-points="40,120;16,120;16,576;40,576" data-composition-crossover="halo" data-composition-independent="true" d="M 40 120 L 24 120 Q 16 120 16 128 L 16 568 Q 16 576 24 576 L 40 576" class="a-dashed" data-animate="edge" style="--step:0" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:1">
-          <path data-graph-role="automatic-crossover-underlay" d="M 474.5 162 L 458.5 162 Q 450.5 162 450.5 170 L 450.5 540 Q 450.5 548 458.5 548 L 474.5 548" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="agent" data-edge-to="cli" data-edge-label="一次动作" data-edge-key="1" data-edge-id="agent-cli" data-composition-points="474.5,162;450.5,162;450.5,548;474.5,548" data-composition-crossover="halo" data-composition-independent="true" d="M 474.5 162 L 458.5 162 Q 450.5 162 450.5 170 L 450.5 540 Q 450.5 548 458.5 548 L 474.5 548" class="a-default" data-animate="edge" style="--step:1" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 40 248 L 32 248 Q 24 248 24 256 L 24 554 Q 24 562 32 562 L 40 562" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="agent" data-edge-to="l5" data-edge-label="一次动作" data-edge-key="1" data-edge-id="agent-l5" data-composition-points="40,248;24,248;24,562;40,562" data-composition-crossover="halo" data-composition-independent="true" d="M 40 248 L 32 248 Q 24 248 24 256 L 24 554 Q 24 562 32 562 L 40 562" class="a-default" data-animate="edge" style="--step:1" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:2">
-          <path data-graph-role="automatic-crossover-underlay" d="M 141 144 L 125 144 Q 117 144 117 152 L 117 540 Q 117 548 125 548 L 141 548" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="human" data-edge-to="panel" data-edge-label="签收" data-edge-key="2" data-edge-id="human-panel" data-composition-points="141,144;117,144;117,548;141,548" data-composition-crossover="halo" data-composition-independent="true" d="M 141 144 L 125 144 Q 117 144 117 152 L 117 540 Q 117 548 125 548 L 141 548" class="a-default" data-animate="edge" style="--step:2" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 160 362 L 168 362 Q 176 362 176 370 L 176 554 Q 176 562 168 562 L 160 562" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="host" data-edge-to="l5" data-edge-label="原文" data-edge-key="2" data-edge-id="host-l5" data-composition-points="160,362;176,362;176,562;160,562" data-composition-crossover="halo" data-composition-independent="true" d="M 160 362 L 168 362 Q 176 362 176 370 L 176 554 Q 176 562 168 562 L 160 562" class="a-dashed" data-animate="edge" style="--step:2" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:3">
-          <path data-graph-role="automatic-crossover-underlay" d="M 510.75 584 L 510.75 772" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="cli" data-edge-to="replay" data-edge-key="3" data-edge-id="cli-replay" data-composition-points="510.75,584;510.75,772" data-composition-crossover="halo" data-composition-independent="true" d="M 510.75 584 L 510.75 772" class="a-default" data-animate="edge" style="--step:3" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 93 492 L 93 546" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="ci" data-edge-to="l5" data-edge-label="门命令" data-edge-key="3" data-edge-id="ci-l5" data-composition-points="93,492;93,546" data-composition-crossover="halo" data-composition-independent="true" d="M 93 492 L 93 546" class="a-dashed" data-animate="edge" style="--step:3" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:4">
-          <path data-graph-role="automatic-crossover-underlay" d="M 315 584 L 315 772" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="panel" data-edge-to="replay" data-edge-key="4" data-edge-id="panel-replay" data-composition-points="315,584;315,772" data-composition-crossover="halo" data-composition-independent="true" d="M 315 584 L 315 772" class="a-default" data-animate="edge" style="--step:4" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 160 576 L 205 576 Q 213 576 213 568 L 213 470 Q 213 462 221 462 L 275 462" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="l5" data-edge-to="k-gate" data-edge-label="写入请求" data-edge-key="4" data-edge-id="l5-gate" data-composition-points="160,576;213,576;213,462;275,462" data-composition-crossover="halo" data-composition-independent="true" d="M 160 576 L 205 576 Q 213 576 213 568 L 213 470 Q 213 462 221 462 L 275 462" class="a-default" data-animate="edge" style="--step:4" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:5">
-          <path data-graph-role="automatic-crossover-underlay" d="M 547 808 L 627 808" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="replay" data-edge-to="policy" data-edge-label="折出的事实" data-edge-key="5" data-edge-id="replay-policy" data-composition-points="547,808;627,808" data-composition-crossover="halo" data-composition-independent="true" d="M 547 808 L 627 808" class="a-default" data-animate="edge" style="--step:5" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 307 432 L 307 378" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="k-gate" data-edge-to="k-replay" data-edge-label="先重放" data-edge-key="5" data-edge-id="gate-replay" data-composition-points="307,432;307,378" data-composition-crossover="halo" data-composition-independent="true" d="M 307 432 L 307 378" class="a-default" data-animate="edge" style="--step:5" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:6">
-          <path data-graph-role="automatic-crossover-underlay" d="M 671.5 844 L 671.5 962" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="policy" data-edge-to="write" data-edge-label="允许 / 退回" data-edge-key="6" data-edge-id="policy-write" data-composition-points="671.5,844;671.5,962" data-composition-crossover="halo" data-composition-independent="true" d="M 671.5 844 L 671.5 962" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 343.05 318 L 343.05 264" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="k-replay" data-edge-to="k-ledger" data-edge-label="读事件" data-edge-key="6" data-edge-id="replay-ledger" data-composition-points="343.05,318;343.05,264" data-composition-crossover="halo" data-composition-independent="true" d="M 343.05 318 L 343.05 264" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:7">
-          <path data-graph-role="automatic-crossover-underlay" d="M 447.5 1018 L 376 1018 Q 368 1018 368 1026 L 368 1182" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="write" data-edge-to="ledger" data-edge-label="追加一行" data-edge-key="7" data-edge-id="write-ledger" data-composition-points="447.5,1018;368,1018;368,1182" data-composition-crossover="halo" data-composition-independent="true" d="M 447.5 1018 L 376 1018 Q 368 1018 368 1026 L 368 1182" class="a-default" data-animate="edge" style="--step:7" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 322.05 432 L 322.05 416 Q 322.05 408 314.05 408 L 276.6 408 Q 268.6 408 268.6 400 L 268.6 188 Q 268.6 180 276.6 180 L 327 180 Q 335 180 335 188 L 335 204" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="k-gate" data-edge-to="k-ledger" data-edge-label="追加" data-edge-key="7" data-edge-id="gate-ledger" data-composition-points="322.05,432;322.05,408;268.6,408;268.6,180;335,180;335,204" data-composition-crossover="halo" data-composition-independent="true" d="M 322.05 432 L 322.05 416 Q 322.05 408 314.05 408 L 276.6 408 Q 268.6 408 268.6 400 L 268.6 188 Q 268.6 180 276.6 180 L 327 180 Q 335 180 335 188 L 335 204" class="a-emphasis" data-animate="edge" style="--step:7" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:8">
-          <path data-graph-role="automatic-crossover-underlay" d="M 560.5 1034 L 560.5 1182" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="write" data-edge-to="archive" data-edge-key="8" data-edge-id="write-archive" data-composition-points="560.5,1034;560.5,1182" data-composition-crossover="halo" data-composition-independent="true" d="M 560.5 1034 L 560.5 1182" class="a-default" data-animate="edge" style="--step:8" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 275 134 L 267 134 Q 259 134 259 142 L 259 440 Q 259 448 267 448 L 275 448" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="k-envelope" data-edge-to="k-gate" data-edge-label="校验形状" data-edge-key="8" data-edge-id="envelope-gate" data-composition-points="275,134;259,134;259,448;275,448" data-composition-crossover="halo" data-composition-independent="true" d="M 275 134 L 267 134 Q 259 134 259 142 L 259 440 Q 259 448 267 448 L 275 448" class="a-default" data-animate="edge" style="--step:8" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:9">
-          <path data-graph-role="automatic-crossover-underlay" d="M 687.5 1018 L 783.5 1018 Q 791.5 1018 791.5 1026 L 791.5 1182" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="write" data-edge-to="ckpt" data-edge-label="拍下这一刻" data-edge-key="9" data-edge-id="write-ckpt" data-composition-points="687.5,1018;791.5,1018;791.5,1182" data-composition-crossover="halo" data-composition-independent="true" d="M 687.5 1018 L 783.5 1018 Q 791.5 1018 791.5 1026 L 791.5 1182" class="a-default" data-animate="edge" style="--step:9" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 275 562 L 235.60000000000002 562 Q 227.60000000000002 562 227.60000000000002 554 L 227.60000000000002 181 Q 227.60000000000002 173 235.60000000000002 173 L 478 173 Q 486 173 486 165 L 486 128 Q 486 120 494 120 L 510 120" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="k-host" data-edge-to="p-flow" data-edge-label="装配流程" data-edge-key="9" data-edge-id="host-flow" data-composition-points="275,562;227.60000000000002,562;227.60000000000002,173;486,173;486,120;510,120" data-composition-crossover="halo" data-composition-independent="true" d="M 275 562 L 235.60000000000002 562 Q 227.60000000000002 562 227.60000000000002 554 L 227.60000000000002 181 Q 227.60000000000002 173 235.60000000000002 173 L 478 173 Q 486 173 486 165 L 486 128 Q 486 120 494 120 L 510 120" class="a-default" data-animate="edge" style="--step:9" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:10">
-          <path data-graph-role="automatic-crossover-underlay" d="M 609.5 402 L 609.5 512" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="host" data-edge-to="cli" data-edge-key="10" data-edge-id="host-cli" data-composition-points="609.5,402;609.5,512" data-composition-crossover="halo" data-composition-independent="true" d="M 609.5 402 L 609.5 512" class="a-dashed" data-animate="edge" style="--step:10" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 342 546 L 342 530 Q 342 522 350 522 L 646 522 Q 654 522 654 514 L 654 242 Q 654 234 646 234 L 630 234" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="k-host" data-edge-to="p-review" data-edge-label="按需审查" data-edge-key="10" data-edge-id="host-review" data-composition-points="342,546;342,522;654,522;654,234;630,234" data-composition-crossover="halo" data-composition-independent="true" d="M 342 546 L 342 530 Q 342 522 350 522 L 646 522 Q 654 522 654 514 L 654 242 Q 654 234 646 234 L 630 234" class="a-dashed" data-animate="edge" style="--step:10" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:11">
-          <path data-graph-role="automatic-crossover-underlay" d="M 357.5 308 L 811 308 Q 819 308 819 316 L 819 772" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="ci" data-edge-to="policy" data-edge-label="门的结果" data-edge-key="11" data-edge-id="ci-policy" data-composition-points="357.5,308;819,308;819,772" data-composition-crossover="halo" data-composition-independent="true" d="M 357.5 308 L 811 308 Q 819 308 819 316 L 819 772" class="a-dashed" data-animate="edge" style="--step:11" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 328 546 L 328 522 Q 328 514 336 514 L 470 514 Q 478 514 478 506 L 478 370 Q 478 362 486 362 L 510 362" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="k-host" data-edge-to="p-optional" data-edge-label="装配可选" data-edge-key="11" data-edge-id="host-optional" data-composition-points="328,546;328,514;478,514;478,362;510,362" data-composition-crossover="halo" data-composition-independent="true" d="M 328 546 L 328 522 Q 328 514 336 514 L 470 514 Q 478 514 478 506 L 478 370 Q 478 362 486 362 L 510 362" class="a-dashed" data-animate="edge" style="--step:11" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:12">
+          <path data-graph-role="automatic-crossover-underlay" d="M 395 562 L 486 562 Q 494 562 494 554 L 494 484 Q 494 476 502 476 L 510 476" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="k-host" data-edge-to="p-surface" data-edge-label="装配面板" data-edge-key="12" data-edge-id="host-surface" data-composition-points="395,562;494,562;494,476;510,476" data-composition-crossover="halo" data-composition-independent="true" d="M 395 562 L 486 562 Q 494 562 494 554 L 494 484 Q 494 476 502 476 L 510 476" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:13">
+          <path data-graph-role="automatic-crossover-underlay" d="M 342 606 L 342 622 Q 342 630 350 630 L 562 630 Q 570 630 570 622 L 570 606" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="k-host" data-edge-to="p-adapter" data-edge-label="装配适配器" data-edge-key="13" data-edge-id="host-adapter" data-composition-points="342,606;342,630;570,630;570,606" data-composition-crossover="halo" data-composition-independent="true" d="M 342 606 L 342 622 Q 342 630 350 630 L 562 630 Q 570 630 570 622 L 570 606" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:14">
+          <path data-graph-role="automatic-crossover-underlay" d="M 328 660 L 328 606" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="k-nodes" data-edge-to="k-host" data-edge-label="节点独占" data-edge-key="14" data-edge-id="nodes-host" data-composition-points="328,660;328,606" data-composition-crossover="halo" data-composition-independent="true" d="M 328 660 L 328 606" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:15">
+          <path data-graph-role="automatic-crossover-underlay" d="M 275 804 L 259 804 Q 251 804 251 796 L 251 598 Q 251 590 259 590 L 275 590" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="k-ports" data-edge-to="k-host" data-edge-label="扩展点" data-edge-key="15" data-edge-id="ports-host" data-composition-points="275,804;251,804;251,590;275,590" data-composition-crossover="halo" data-composition-independent="true" d="M 275 804 L 259 804 Q 251 804 251 796 L 251 598 Q 251 590 259 590 L 275 590" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:16">
+          <path data-graph-role="automatic-crossover-underlay" d="M 510 690 L 445 690 Q 437 690 437 682 L 437 598 Q 437 590 429 590 L 395 590" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="p-cards" data-edge-to="k-host" data-edge-label="清单装载" data-edge-key="16" data-edge-id="cards-host" data-composition-points="510,690;437,690;437,590;395,590" data-composition-crossover="halo" data-composition-independent="true" d="M 510 690 L 445 690 Q 437 690 437 682 L 437 598 Q 437 590 429 590 L 395 590" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:17">
+          <path data-graph-role="automatic-crossover-underlay" d="M 349 432 L 349 416 Q 349 408 357 408 L 734 408 Q 742 408 742 400 L 742 296 Q 742 288 750 288 L 797 288 Q 805 288 805 280 L 805 264" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="k-gate" data-edge-to="s-ckpt" data-edge-label="拍点" data-edge-key="17" data-edge-id="gate-ckpt" data-composition-points="349,432;349,408;742,408;742,288;805,288;805,264" data-composition-crossover="halo" data-composition-independent="true" d="M 349 432 L 349 416 Q 349 408 357 408 L 734 408 Q 742 408 742 400 L 742 296 Q 742 288 750 288 L 797 288 Q 805 288 805 280 L 805 264" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:18">
+          <path data-graph-role="automatic-crossover-underlay" d="M 395 348 L 411 348 Q 419 348 419 340 L 419 74 Q 419 66 427 66 L 797 66 Q 805 66 805 74 L 805 90" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="k-replay" data-edge-to="s-archive" data-edge-label="重画清单" data-edge-key="18" data-edge-id="replay-archive" data-composition-points="395,348;419,348;419,66;805,66;805,90" data-composition-crossover="halo" data-composition-independent="true" d="M 395 348 L 411 348 Q 419 348 419 340 L 419 74 Q 419 66 427 66 L 797 66 Q 805 66 805 74 L 805 90" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:19">
+          <path data-graph-role="automatic-crossover-underlay" d="M 363 432 L 363 410 Q 363 402 371 402 L 797 402 Q 805 402 805 394 L 805 378" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="k-gate" data-edge-to="s-config" data-edge-label="写前问闸" data-edge-key="19" data-edge-id="gate-config" data-composition-points="363,432;363,402;805,402;805,378" data-composition-crossover="halo" data-composition-independent="true" d="M 363 432 L 363 410 Q 363 402 371 402 L 797 402 Q 805 402 805 394 L 805 378" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
 
         <!-- Components -->
-        <g id="node-agent" data-node-id="agent" data-node-label="你的 agent · 命令面" tabindex="0" role="button" aria-label="聚焦你的 agent · 命令面，读 deed state 拿下一步，用命令写；唯一推进者, 外面 · 谁在推、谁在按" aria-pressed="false" data-node-kind="external" data-node-sublabel="读 deed state 拿下一步，用命令写；唯一推进者" data-node-tag="机制驱动规范" data-node-context="外面 · 谁在推、谁在按">
-          <title>你的 agent · 命令面 · 读 deed state 拿下一步，用命令写；唯一推进者 · 外面 · 谁在推、谁在按 · 机制驱动规范</title>
-          <rect x="474.5" y="108" width="256" height="72" rx="8" class="c-mask"/>
-          <rect x="474.5" y="108" width="256" height="72" rx="8" class="c-external" data-animate="node" style="--step:1" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(480.5 114) scale(0.6875)">
+        <g id="node-human" data-node-id="human" data-node-label="人" tabindex="0" role="button" aria-label="聚焦人，给目标与标准 · 签收, 外部 · 谁在推、谁在看、谁在签" aria-pressed="false" data-node-kind="external" data-node-sublabel="给目标与标准 · 签收" data-node-tag="by: user" data-node-context="外部 · 谁在推、谁在看、谁在签">
+          <title>人 · 给目标与标准 · 签收 · 外部 · 谁在推、谁在看、谁在签 · by: user</title>
+          <rect x="40" y="90" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="40" y="90" width="120" height="60" rx="8" class="c-external" data-animate="node" style="--step:0" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(46 96) scale(0.6875)">
             <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="602.5" y="142" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">你的 agent · 命令面</text>
-        <text data-detail="context" x="602.5" y="158" class="t-muted" font-size="9.3" text-anchor="middle">读 deed state 拿下一步，用命令写；唯一推进者</text>
-        <text data-detail="fine" x="602.5" y="172" class="t-external" font-size="7" text-anchor="middle">机制驱动规范</text>
+          <text data-node-label="" data-detail-anchor="" x="100" y="118" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">人</text>
+        <text data-detail="context" x="100" y="134" class="t-muted" font-size="9" text-anchor="middle">给目标与标准 · 签收</text>
+        <text data-detail="fine" x="100" y="142" class="t-external" font-size="7" text-anchor="middle">by: user</text>
         </g>
 
-        <g id="node-human" data-node-id="human" data-node-label="人 · 面板" tabindex="0" role="button" aria-label="聚焦人 · 面板，两个动作：开口给目标与标准，按下签收, 外面 · 谁在推、谁在按" aria-pressed="false" data-node-kind="external" data-node-sublabel="两个动作：开口给目标与标准，按下签收" data-node-tag="by: user · via: panel" data-node-context="外面 · 谁在推、谁在按">
-          <title>人 · 面板 · 两个动作：开口给目标与标准，按下签收 · 外面 · 谁在推、谁在按 · by: user · via: panel</title>
-          <rect x="141" y="108" width="248" height="72" rx="8" class="c-mask"/>
-          <rect x="141" y="108" width="248" height="72" rx="8" class="c-external" data-animate="node" style="--step:0" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(147 114) scale(0.6875)">
+        <g id="node-agent" data-node-id="agent" data-node-label="agent" tabindex="0" role="button" aria-label="聚焦agent，读下一步，交账与推进, 外部 · 谁在推、谁在看、谁在签" aria-pressed="false" data-node-kind="external" data-node-sublabel="读下一步，交账与推进" data-node-tag="唯一推进者" data-node-context="外部 · 谁在推、谁在看、谁在签">
+          <title>agent · 读下一步，交账与推进 · 外部 · 谁在推、谁在看、谁在签 · 唯一推进者</title>
+          <rect x="40" y="204" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="40" y="204" width="120" height="60" rx="8" class="c-external" data-animate="node" style="--step:1" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(46 210) scale(0.6875)">
             <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="265" y="142" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">人 · 面板</text>
-        <text data-detail="context" x="265" y="158" class="t-muted" font-size="10.5" text-anchor="middle">两个动作：开口给目标与标准，按下签收</text>
-        <text data-detail="fine" x="265" y="172" class="t-external" font-size="7" text-anchor="middle">by: user · via: panel</text>
+          <text data-node-label="" data-detail-anchor="" x="100" y="232" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">agent</text>
+        <text data-detail="context" x="100" y="248" class="t-muted" font-size="9" text-anchor="middle">读下一步，交账与推进</text>
+        <text data-detail="fine" x="100" y="256" class="t-external" font-size="7" text-anchor="middle">唯一推进者</text>
         </g>
 
-        <g id="node-cli" data-node-id="cli" data-node-label="入口 · 命令面 cli/" tabindex="0" role="button" aria-label="聚焦入口 · 命令面 cli/，每个动词先重放账本，再过判定, 入口层 · 只收动作" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="每个动词先重放账本，再过判定" data-node-tag="收动作，不作判断" data-node-context="入口层 · 只收动作">
-          <title>入口 · 命令面 cli/ · 每个动词先重放账本，再过判定 · 入口层 · 只收动作 · 收动作，不作判断</title>
-          <rect x="474.5" y="512" width="256" height="72" rx="8" class="c-mask"/>
-          <rect x="474.5" y="512" width="256" height="72" rx="8" class="c-frontend" data-animate="node" style="--step:2" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(480.5 518) scale(0.6875)">
+        <g id="node-host" data-node-id="host" data-node-label="宿主 harness" tabindex="0" role="button" aria-label="聚焦宿主 harness，提供会话事件 · 可选, 外部 · 谁在推、谁在看、谁在签" aria-pressed="false" data-node-kind="external" data-node-sublabel="提供会话事件 · 可选" data-node-tag="可选" data-node-context="外部 · 谁在推、谁在看、谁在签">
+          <title>宿主 harness · 提供会话事件 · 可选 · 外部 · 谁在推、谁在看、谁在签 · 可选</title>
+          <rect x="40" y="318" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="40" y="318" width="120" height="60" rx="8" class="c-external" data-animate="node" style="--step:2" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(46 324) scale(0.6875)">
+            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
+            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="100" y="346" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">宿主 harness</text>
+        <text data-detail="context" x="100" y="362" class="t-muted" font-size="9" text-anchor="middle">提供会话事件 · 可选</text>
+        <text data-detail="fine" x="100" y="370" class="t-external" font-size="7" text-anchor="middle">可选</text>
+        </g>
+
+        <g id="node-ci" data-node-id="ci" data-node-label="项目自己的门" tabindex="0" role="button" aria-label="聚焦项目自己的门，项目门 · 体检, 外部 · 谁在推、谁在看、谁在签" aria-pressed="false" data-node-kind="external" data-node-sublabel="项目门 · 体检" data-node-tag="deed 不代跑" data-node-context="外部 · 谁在推、谁在看、谁在签">
+          <title>项目自己的门 · 项目门 · 体检 · 外部 · 谁在推、谁在看、谁在签 · deed 不代跑</title>
+          <rect x="40" y="432" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="40" y="432" width="120" height="60" rx="8" class="c-external" data-animate="node" style="--step:3" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(46 438) scale(0.6875)">
+            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
+            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="100" y="460" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">项目自己的门</text>
+        <text data-detail="context" x="100" y="476" class="t-muted" font-size="9" text-anchor="middle">项目门 · 体检</text>
+        <text data-detail="fine" x="100" y="484" class="t-external" font-size="7" text-anchor="middle">deed 不代跑</text>
+        </g>
+
+        <g id="node-l5" data-node-id="l5" data-node-label="入口 · 只翻译" tabindex="0" role="button" aria-label="聚焦入口 · 只翻译，命令行 / 面板 / 适配器, 架构组件" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="命令行 / 面板 / 适配器" data-node-tag="不判断、不写账本" data-node-context="架构组件">
+          <title>入口 · 只翻译 · 命令行 / 面板 / 适配器 · 架构组件 · 不判断、不写账本</title>
+          <rect x="40" y="546" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="40" y="546" width="120" height="60" rx="8" class="c-frontend" data-animate="node" style="--step:1" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(46 552) scale(0.6875)">
             <rect x="2" y="3" width="12" height="10" rx="2"/>
             <path d="M2 6.5h12"/>
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="602.5" y="546" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">入口 · 命令面 cli/</text>
-        <text data-detail="context" x="602.5" y="562" class="t-muted" font-size="10.5" text-anchor="middle">每个动词先重放账本，再过判定</text>
-        <text data-detail="fine" x="602.5" y="576" class="t-frontend" font-size="7" text-anchor="middle">收动作，不作判断</text>
+          <text data-node-label="" data-detail-anchor="" x="100" y="574" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">入口 · 只翻译</text>
+        <text data-detail="context" x="100" y="590" class="t-muted" font-size="8.4" text-anchor="middle">命令行 / 面板 / 适配器</text>
+        <text data-detail="fine" x="100" y="598" class="t-frontend" font-size="7" text-anchor="middle">不判断、不写账本</text>
         </g>
 
-        <g id="node-panel" data-node-id="panel" data-node-label="入口 · 面板 board/" tabindex="0" role="button" aria-label="聚焦入口 · 面板 board/，只读页面 + 两个闸：开始审查、签收, 入口层 · 只收动作" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="只读页面 + 两个闸：开始审查、签收" data-node-tag="只收人的动作" data-node-context="入口层 · 只收动作">
-          <title>入口 · 面板 board/ · 只读页面 + 两个闸：开始审查、签收 · 入口层 · 只收动作 · 只收人的动作</title>
-          <rect x="141" y="512" width="248" height="72" rx="8" class="c-mask"/>
-          <rect x="141" y="512" width="248" height="72" rx="8" class="c-frontend" data-animate="node" style="--step:3" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(147 518) scale(0.6875)">
+        <g id="node-k-envelope" data-node-id="k-envelope" data-node-label="事件封套" tabindex="0" role="button" aria-label="聚焦事件封套，id · at · v · w · 写入者, 内核 · 一条写入回路" aria-pressed="false" data-node-kind="backend" data-node-sublabel="id · at · v · w · 写入者" data-node-tag="形状只在契约" data-node-context="内核 · 一条写入回路">
+          <title>事件封套 · id · at · v · w · 写入者 · 内核 · 一条写入回路 · 形状只在契约</title>
+          <rect x="275" y="90" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="275" y="90" width="120" height="60" rx="8" class="c-backend" data-animate="node" style="--step:8" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(281 96) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="335" y="118" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">事件封套</text>
+        <text data-detail="context" x="335" y="134" class="t-muted" font-size="7.7" text-anchor="middle">id · at · v · w · 写入者</text>
+        <text data-detail="fine" x="335" y="142" class="t-backend" font-size="7" text-anchor="middle">形状只在契约</text>
+        </g>
+
+        <g id="node-k-ledger" data-node-id="k-ledger" data-node-label="账本 · 只追加" tabindex="0" role="button" aria-label="聚焦账本 · 只追加，.deed/ledger · 只追加, 内核 · 一条写入回路" aria-pressed="false" data-node-kind="database" data-node-sublabel=".deed/ledger · 只追加" data-node-tag="唯一事实源" data-node-context="内核 · 一条写入回路" data-emphasis="">
+          <title>账本 · 只追加 · .deed/ledger · 只追加 · 内核 · 一条写入回路 · 唯一事实源</title>
+          <rect x="275" y="204" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="275" y="204" width="120" height="60" rx="8" class="c-database" data-animate="node" style="--step:7" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(281 210) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="335" y="232" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">账本 · 只追加</text>
+        <text data-detail="context" x="335" y="248" class="t-muted" font-size="8.8" text-anchor="middle">.deed/ledger · 只追加</text>
+        <text data-detail="fine" x="335" y="256" class="t-database" font-size="7" text-anchor="middle">唯一事实源</text>
+        </g>
+
+        <g id="node-k-replay" data-node-id="k-replay" data-node-label="重放" tabindex="0" role="button" aria-label="聚焦重放，折出当前状态与下一步, 内核 · 一条写入回路" aria-pressed="false" data-node-kind="backend" data-node-sublabel="折出当前状态与下一步" data-node-tag="纯函数，不读盘" data-node-context="内核 · 一条写入回路">
+          <title>重放 · 折出当前状态与下一步 · 内核 · 一条写入回路 · 纯函数，不读盘</title>
+          <rect x="275" y="318" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="275" y="318" width="120" height="60" rx="8" class="c-backend" data-animate="node" style="--step:6" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(281 324) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="335" y="346" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">重放</text>
+        <text data-detail="context" x="335" y="362" class="t-muted" font-size="9" text-anchor="middle">折出当前状态与下一步</text>
+        <text data-detail="fine" x="335" y="370" class="t-backend" font-size="7" text-anchor="middle">纯函数，不读盘</text>
+        </g>
+
+        <g id="node-k-gate" data-node-id="k-gate" data-node-label="单一写入闸" tabindex="0" role="button" aria-label="聚焦单一写入闸，谁 · 什么 · 越权检查, 内核 · 一条写入回路" aria-pressed="false" data-node-kind="security" data-node-sublabel="谁 · 什么 · 越权检查" data-node-tag="唯一能拒" data-node-context="内核 · 一条写入回路" data-emphasis="">
+          <title>单一写入闸 · 谁 · 什么 · 越权检查 · 内核 · 一条写入回路 · 唯一能拒</title>
+          <rect x="275" y="432" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="275" y="432" width="120" height="60" rx="8" class="c-security" data-animate="node" style="--step:5" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(281 438) scale(0.6875)">
+            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+            <path d="m5.8 8 1.5 1.5 3-3"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="335" y="460" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">单一写入闸</text>
+        <text data-detail="context" x="335" y="476" class="t-muted" font-size="9" text-anchor="middle">谁 · 什么 · 越权检查</text>
+        <text data-detail="fine" x="335" y="484" class="t-security" font-size="7" text-anchor="middle">唯一能拒</text>
+        </g>
+
+        <g id="node-k-host" data-node-id="k-host" data-node-label="插件宿主" tabindex="0" role="button" aria-label="聚焦插件宿主，排序 · 冲突 · 生命周期, 内核 · 一条写入回路" aria-pressed="false" data-node-kind="backend" data-node-sublabel="排序 · 冲突 · 生命周期" data-node-tag="装配，不执行" data-node-context="内核 · 一条写入回路" data-emphasis="">
+          <title>插件宿主 · 排序 · 冲突 · 生命周期 · 内核 · 一条写入回路 · 装配，不执行</title>
+          <rect x="275" y="546" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="275" y="546" width="120" height="60" rx="8" class="c-backend" data-animate="node" style="--step:9" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(281 552) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="335" y="574" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">插件宿主</text>
+        <text data-detail="context" x="335" y="590" class="t-muted" font-size="8.4" text-anchor="middle">排序 · 冲突 · 生命周期</text>
+        <text data-detail="fine" x="335" y="598" class="t-backend" font-size="7" text-anchor="middle">装配，不执行</text>
+        </g>
+
+        <g id="node-k-nodes" data-node-id="k-nodes" data-node-label="节点词汇" tabindex="0" role="button" aria-label="聚焦节点词汇，点号命名 · 一个节点一条提示, 内核 · 一条写入回路" aria-pressed="false" data-node-kind="backend" data-node-sublabel="点号命名 · 一个节点一条提示" data-node-tag="点号命名空间" data-node-context="内核 · 一条写入回路">
+          <title>节点词汇 · 点号命名 · 一个节点一条提示 · 内核 · 一条写入回路 · 点号命名空间</title>
+          <rect x="275" y="660" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="275" y="660" width="120" height="60" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(281 666) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="335" y="688" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">节点词汇</text>
+        <text data-detail="context" x="335" y="704" class="t-muted" font-size="6.9" text-anchor="middle">点号命名 · 一个节点一条提示</text>
+        <text data-detail="fine" x="335" y="712" class="t-backend" font-size="7" text-anchor="middle">点号命名空间</text>
+        </g>
+
+        <g id="node-k-ports" data-node-id="k-ports" data-node-label="能力端口" tabindex="0" role="button" aria-label="聚焦能力端口，fs · git · proc · clock, 内核 · 一条写入回路" aria-pressed="false" data-node-kind="backend" data-node-sublabel="fs · git · proc · clock" data-node-tag="fs/git/proc/clock" data-node-context="内核 · 一条写入回路">
+          <title>能力端口 · fs · git · proc · clock · 内核 · 一条写入回路 · fs/git/proc/clock</title>
+          <rect x="275" y="774" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="275" y="774" width="120" height="60" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(281 780) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="335" y="802" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">能力端口</text>
+        <text data-detail="context" x="335" y="818" class="t-muted" font-size="8.1" text-anchor="middle">fs · git · proc · clock</text>
+        <text data-detail="fine" x="335" y="826" class="t-backend" font-size="7" text-anchor="middle">fs/git/proc/clock</text>
+        </g>
+
+        <g id="node-k-observe" data-node-id="k-observe" data-node-label="观察底座" tabindex="0" role="button" aria-label="聚焦观察底座，state / check · 只读事实, 内核 · 一条写入回路" aria-pressed="false" data-node-kind="backend" data-node-sublabel="state / check · 只读事实" data-node-tag="只读事实" data-node-context="内核 · 一条写入回路">
+          <title>观察底座 · state / check · 只读事实 · 内核 · 一条写入回路 · 只读事实</title>
+          <rect x="275" y="888" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="275" y="888" width="120" height="60" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(281 894) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="335" y="916" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">观察底座</text>
+        <text data-detail="context" x="335" y="932" class="t-muted" font-size="7.7" text-anchor="middle">state / check · 只读事实</text>
+        <text data-detail="fine" x="335" y="940" class="t-backend" font-size="7" text-anchor="middle">只读事实</text>
+        </g>
+
+        <g id="node-p-flow" data-node-id="p-flow" data-node-label="流程四机制" tabindex="0" role="button" aria-label="聚焦流程四机制，会话 · 计划 · 交付 · 签收, 机制 · 可装、可停、可迁移" aria-pressed="false" data-node-kind="backend" data-node-sublabel="会话 · 计划 · 交付 · 签收" data-node-tag="flow · 4 条" data-node-context="机制 · 可装、可停、可迁移">
+          <title>流程四机制 · 会话 · 计划 · 交付 · 签收 · 机制 · 可装、可停、可迁移 · flow · 4 条</title>
+          <rect x="510" y="90" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="510" y="90" width="120" height="60" rx="8" class="c-backend" data-animate="node" style="--step:10" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(516 96) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="570" y="118" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">流程四机制</text>
+        <text data-detail="context" x="570" y="134" class="t-muted" font-size="7.4" text-anchor="middle">会话 · 计划 · 交付 · 签收</text>
+        <text data-detail="fine" x="570" y="142" class="t-backend" font-size="7" text-anchor="middle">flow · 4 条</text>
+        </g>
+
+        <g id="node-p-review" data-node-id="p-review" data-node-label="审查 · 流程外" tabindex="0" role="button" aria-label="聚焦审查 · 流程外，可选意见，不挡交付与签收, 机制 · 可装、可停、可迁移" aria-pressed="false" data-node-kind="backend" data-node-sublabel="可选意见，不挡交付与签收" data-node-tag="experimental · 1 条" data-node-context="机制 · 可装、可停、可迁移">
+          <title>审查 · 流程外 · 可选意见，不挡交付与签收 · 机制 · 可装、可停、可迁移 · experimental · 1 条</title>
+          <rect x="510" y="204" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="510" y="204" width="120" height="60" rx="8" class="c-backend" data-animate="node" style="--step:11" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(516 210) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="570" y="232" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">审查 · 流程外</text>
+        <text data-detail="context" x="570" y="248" class="t-muted" font-size="7.7" text-anchor="middle">可选意见，不挡交付与签收</text>
+        <text data-detail="fine" x="570" y="256" class="t-backend" font-size="7" text-anchor="middle">experimental · 1 条</text>
+        </g>
+
+        <g id="node-p-optional" data-node-id="p-optional" data-node-label="可选增强" tabindex="0" role="button" aria-label="聚焦可选增强，提示 · 检查 · 归档, 机制 · 可装、可停、可迁移" aria-pressed="false" data-node-kind="backend" data-node-sublabel="提示 · 检查 · 归档" data-node-tag="optional · 3 条" data-node-context="机制 · 可装、可停、可迁移">
+          <title>可选增强 · 提示 · 检查 · 归档 · 机制 · 可装、可停、可迁移 · optional · 3 条</title>
+          <rect x="510" y="318" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="510" y="318" width="120" height="60" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(516 324) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="570" y="346" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">可选增强</text>
+        <text data-detail="context" x="570" y="362" class="t-muted" font-size="9" text-anchor="middle">提示 · 检查 · 归档</text>
+        <text data-detail="fine" x="570" y="370" class="t-backend" font-size="7" text-anchor="middle">optional · 3 条</text>
+        </g>
+
+        <g id="node-p-surface" data-node-id="p-surface" data-node-label="面板 · 入口" tabindex="0" role="button" aria-label="聚焦面板 · 入口，投影当前状态 · 承接人闸, 机制 · 可装、可停、可迁移" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="投影当前状态 · 承接人闸" data-node-tag="surface · 只投影" data-node-context="机制 · 可装、可停、可迁移">
+          <title>面板 · 入口 · 投影当前状态 · 承接人闸 · 机制 · 可装、可停、可迁移 · surface · 只投影</title>
+          <rect x="510" y="432" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="510" y="432" width="120" height="60" rx="8" class="c-frontend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(516 438) scale(0.6875)">
             <rect x="2" y="3" width="12" height="10" rx="2"/>
             <path d="M2 6.5h12"/>
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="265" y="546" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">入口 · 面板 board/</text>
-        <text data-detail="context" x="265" y="562" class="t-muted" font-size="10.5" text-anchor="middle">只读页面 + 两个闸：开始审查、签收</text>
-        <text data-detail="fine" x="265" y="576" class="t-frontend" font-size="7" text-anchor="middle">只收人的动作</text>
+          <text data-node-label="" data-detail-anchor="" x="570" y="460" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">面板 · 入口</text>
+        <text data-detail="context" x="570" y="476" class="t-muted" font-size="8.1" text-anchor="middle">投影当前状态 · 承接人闸</text>
+        <text data-detail="fine" x="570" y="484" class="t-frontend" font-size="7" text-anchor="middle">surface · 只投影</text>
         </g>
 
-        <g id="node-replay" data-node-id="replay" data-node-label="重放 core/replay/" tabindex="0" role="button" aria-label="聚焦重放 core/replay/，把账本折成档案、段、条目、交付、结论, 规则层 · 只算不写" aria-pressed="false" data-node-kind="backend" data-node-sublabel="把账本折成档案、段、条目、交付、结论" data-node-tag="纯函数，只读记录" data-node-context="规则层 · 只算不写">
-          <title>重放 core/replay/ · 把账本折成档案、段、条目、交付、结论 · 规则层 · 只算不写 · 纯函数，只读记录</title>
-          <rect x="299" y="772" width="248" height="72" rx="8" class="c-mask"/>
-          <rect x="299" y="772" width="248" height="72" rx="8" class="c-backend" data-animate="node" style="--step:4" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(305 778) scale(0.6875)">
+        <g id="node-p-adapter" data-node-id="p-adapter" data-node-label="适配器 · 入口" tabindex="0" role="button" aria-label="聚焦适配器 · 入口，盯账本 · 把该动的话递给宿主, 机制 · 可装、可停、可迁移" aria-pressed="false" data-node-kind="backend" data-node-sublabel="盯账本 · 把该动的话递给宿主" data-node-tag="integration · 只递话" data-node-context="机制 · 可装、可停、可迁移">
+          <title>适配器 · 入口 · 盯账本 · 把该动的话递给宿主 · 机制 · 可装、可停、可迁移 · integration · 只递话</title>
+          <rect x="510" y="546" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="510" y="546" width="120" height="60" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(516 552) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="423" y="806" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">重放 core/replay/</text>
-        <text data-detail="context" x="423" y="822" class="t-muted" font-size="10.5" text-anchor="middle">把账本折成档案、段、条目、交付、结论</text>
-        <text data-detail="fine" x="423" y="836" class="t-backend" font-size="7" text-anchor="middle">纯函数，只读记录</text>
+          <text data-node-label="" data-detail-anchor="" x="570" y="574" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">适配器 · 入口</text>
+        <text data-detail="context" x="570" y="590" class="t-muted" font-size="6.9" text-anchor="middle">盯账本 · 把该动的话递给宿主</text>
+        <text data-detail="fine" x="570" y="598" class="t-backend" font-size="7" text-anchor="middle">integration · 只递话</text>
         </g>
 
-        <g id="node-policy" data-node-id="policy" data-node-label="判定 core/policy/" tabindex="0" role="button" aria-label="聚焦判定 core/policy/，阶段、下一步、能不能开工与签收, 规则层 · 只算不写" aria-pressed="false" data-node-kind="backend" data-node-sublabel="阶段、下一步、能不能开工与签收" data-node-tag="纯函数，不读时钟" data-node-context="规则层 · 只算不写">
-          <title>判定 core/policy/ · 阶段、下一步、能不能开工与签收 · 规则层 · 只算不写 · 纯函数，不读时钟</title>
-          <rect x="627" y="772" width="208" height="72" rx="8" class="c-mask"/>
-          <rect x="627" y="772" width="208" height="72" rx="8" class="c-backend" data-animate="node" style="--step:6" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(633 778) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
-          </g>
-          <text data-node-label="" data-detail-anchor="" x="731" y="806" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">判定 core/policy/</text>
-        <text data-detail="context" x="731" y="822" class="t-muted" font-size="10.5" text-anchor="middle">阶段、下一步、能不能开工与签收</text>
-        <text data-detail="fine" x="731" y="836" class="t-backend" font-size="7" text-anchor="middle">纯函数，不读时钟</text>
-        </g>
-
-        <g id="node-write" data-node-id="write" data-node-label="写入闸" tabindex="0" role="button" aria-label="聚焦写入闸，判定不过就整批退回，账本一个字不动, 架构组件" aria-pressed="false" data-node-kind="security" data-node-sublabel="判定不过就整批退回，账本一个字不动" data-node-tag="唯一能拒的地方" data-node-context="架构组件">
-          <title>写入闸 · 判定不过就整批退回，账本一个字不动 · 架构组件 · 唯一能拒的地方</title>
-          <rect x="447.5" y="962" width="240" height="72" rx="8" class="c-mask"/>
-          <rect x="447.5" y="962" width="240" height="72" rx="8" class="c-security" data-animate="node" style="--step:7" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(453.5 968) scale(0.6875)">
-            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
-            <path d="m5.8 8 1.5 1.5 3-3"/>
-          </g>
-          <text data-node-label="" data-detail-anchor="" x="567.5" y="996" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">写入闸</text>
-        <text data-detail="context" x="567.5" y="1012" class="t-muted" font-size="10.5" text-anchor="middle">判定不过就整批退回，账本一个字不动</text>
-        <text data-detail="fine" x="567.5" y="1026" class="t-security" font-size="7" text-anchor="middle">唯一能拒的地方</text>
-        </g>
-
-        <g id="node-ledger" data-node-id="ledger" data-node-label="账本 · .deed/ledger/" tabindex="0" role="button" aria-label="聚焦账本 · .deed/ledger/，global/YYYY-MM.jsonl 与 S01.jsonl，一次动作一行, 记录层 · 只存事实" aria-pressed="false" data-node-kind="database" data-node-sublabel="global/YYYY-MM.jsonl 与 S01.jsonl，一次动作一行" data-node-tag="只追加，不修改" data-node-context="记录层 · 只存事实">
-          <title>账本 · .deed/ledger/ · global/YYYY-MM.jsonl 与 S01.jsonl，一次动作一行 · 记录层 · 只存事实 · 只追加，不修改</title>
-          <rect x="128" y="1182" width="256" height="72" rx="8" class="c-mask"/>
-          <rect x="128" y="1182" width="256" height="72" rx="8" class="c-database" data-animate="node" style="--step:8" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(134 1188) scale(0.6875)">
+        <g id="node-p-cards" data-node-id="p-cards" data-node-label="机制清单" tabindex="0" role="button" aria-label="聚焦机制清单，10 张卡 · 8 执行器 / 2 入口, 机制 · 可装、可停、可迁移" aria-pressed="false" data-node-kind="database" data-node-sublabel="10 张卡 · 8 执行器 / 2 入口" data-node-tag="JSON · 可加外部目录" data-node-context="机制 · 可装、可停、可迁移">
+          <title>机制清单 · 10 张卡 · 8 执行器 / 2 入口 · 机制 · 可装、可停、可迁移 · JSON · 可加外部目录</title>
+          <rect x="510" y="660" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="510" y="660" width="120" height="60" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(516 666) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="256" y="1216" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">账本 · .deed/ledger/</text>
-        <text data-detail="context" x="256" y="1232" class="t-muted" font-size="8.7" text-anchor="middle">global/YYYY-MM.jsonl 与 S01.jsonl，一次动作一行</text>
-        <text data-detail="fine" x="256" y="1246" class="t-database" font-size="7" text-anchor="middle">只追加，不修改</text>
+          <text data-node-label="" data-detail-anchor="" x="570" y="688" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">机制清单</text>
+        <text data-detail="context" x="570" y="704" class="t-muted" font-size="6.9" text-anchor="middle">10 张卡 · 8 执行器 / 2 入口</text>
+        <text data-detail="fine" x="570" y="712" class="t-database" font-size="7" text-anchor="middle">JSON · 可加外部目录</text>
         </g>
 
-        <g id="node-archive" data-node-id="archive" data-node-label="一份档案 · sessions/S01--名字/" tabindex="0" role="button" aria-label="聚焦一份档案 · sessions/S01--名字/，discuss / execute / accept 三段文档, 记录层 · 只存事实" aria-pressed="false" data-node-kind="database" data-node-sublabel="discuss / execute / accept 三段文档" data-node-tag="目录只放文档" data-node-context="记录层 · 只存事实">
-          <title>一份档案 · sessions/S01--名字/ · discuss / execute / accept 三段文档 · 记录层 · 只存事实 · 目录只放文档</title>
-          <rect x="456" y="1182" width="256" height="72" rx="8" class="c-mask"/>
-          <rect x="456" y="1182" width="256" height="72" rx="8" class="c-database" data-animate="node" style="--step:9" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(462 1188) scale(0.6875)">
+        <g id="node-s-archive" data-node-id="s-archive" data-node-label="档案文档" tabindex="0" role="button" aria-label="聚焦档案文档，讨论 · 执行 · 验收 · 交接, 存储 · 账本 / 档案 / 检查点" aria-pressed="false" data-node-kind="database" data-node-sublabel="讨论 · 执行 · 验收 · 交接" data-node-tag="只放文档" data-node-context="存储 · 账本 / 档案 / 检查点">
+          <title>档案文档 · 讨论 · 执行 · 验收 · 交接 · 存储 · 账本 / 档案 / 检查点 · 只放文档</title>
+          <rect x="745" y="90" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="745" y="90" width="120" height="60" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(751 96) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="584" y="1216" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">一份档案 · sessions/S01--名字/</text>
-        <text data-detail="context" x="584" y="1232" class="t-muted" font-size="10.5" text-anchor="middle">discuss / execute / accept 三段文档</text>
-        <text data-detail="fine" x="584" y="1246" class="t-database" font-size="7" text-anchor="middle">目录只放文档</text>
+          <text data-node-label="" data-detail-anchor="" x="805" y="118" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">档案文档</text>
+        <text data-detail="context" x="805" y="134" class="t-muted" font-size="7.4" text-anchor="middle">讨论 · 执行 · 验收 · 交接</text>
+        <text data-detail="fine" x="805" y="142" class="t-database" font-size="7" text-anchor="middle">只放文档</text>
         </g>
 
-        <g id="node-ckpt" data-node-id="ckpt" data-node-label="检查点 · git 对象" tabindex="0" role="button" aria-label="聚焦检查点 · git 对象，两次提交之间的差就是这条交付的范围, 记录层 · 只存事实" aria-pressed="false" data-node-kind="security" data-node-sublabel="两次提交之间的差就是这条交付的范围" data-node-tag="范围由系统量" data-node-context="记录层 · 只存事实">
-          <title>检查点 · git 对象 · 两次提交之间的差就是这条交付的范围 · 记录层 · 只存事实 · 范围由系统量</title>
-          <rect x="775.5" y="1182" width="240" height="72" rx="8" class="c-mask"/>
-          <rect x="775.5" y="1182" width="240" height="72" rx="8" class="c-security" data-animate="node" style="--step:10" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(781.5 1188) scale(0.6875)">
-            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
-            <path d="m5.8 8 1.5 1.5 3-3"/>
+        <g id="node-s-ckpt" data-node-id="s-ckpt" data-node-label="检查点 · git 对象" tabindex="0" role="button" aria-label="聚焦检查点 · git 对象，两次检查点之差 = 交付范围, 存储 · 账本 / 档案 / 检查点" aria-pressed="false" data-node-kind="database" data-node-sublabel="两次检查点之差 = 交付范围" data-node-tag="由写入闸拍下" data-node-context="存储 · 账本 / 档案 / 检查点">
+          <title>检查点 · git 对象 · 两次检查点之差 = 交付范围 · 存储 · 账本 / 档案 / 检查点 · 由写入闸拍下</title>
+          <rect x="745" y="204" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="745" y="204" width="120" height="60" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(751 210) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="895.5" y="1216" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">检查点 · git 对象</text>
-        <text data-detail="context" x="895.5" y="1232" class="t-muted" font-size="10.5" text-anchor="middle">两次提交之间的差就是这条交付的范围</text>
-        <text data-detail="fine" x="895.5" y="1246" class="t-security" font-size="7" text-anchor="middle">范围由系统量</text>
+          <text data-node-label="" data-detail-anchor="" x="805" y="232" class="t-primary" font-size="10.9" font-weight="600" text-anchor="middle">检查点 · git 对象</text>
+        <text data-detail="context" x="805" y="248" class="t-muted" font-size="7.4" text-anchor="middle">两次检查点之差 = 交付范围</text>
+        <text data-detail="fine" x="805" y="256" class="t-database" font-size="7" text-anchor="middle">由写入闸拍下</text>
         </g>
 
-        <g id="node-host" data-node-id="host" data-node-label="宿主 harness" tabindex="0" role="button" aria-label="聚焦宿主 harness，钩子代交两边原文，按阶段提醒, 外面 · 谁在推、谁在按" aria-pressed="false" data-node-kind="external" data-node-sublabel="钩子代交两边原文，按阶段提醒" data-node-tag="可选" data-node-context="外面 · 谁在推、谁在按">
-          <title>宿主 harness · 钩子代交两边原文，按阶段提醒 · 外面 · 谁在推、谁在按 · 可选</title>
-          <rect x="474.5" y="330" width="256" height="72" rx="8" class="c-mask"/>
-          <rect x="474.5" y="330" width="256" height="72" rx="8" class="c-external" data-animate="node" style="--step:10" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(480.5 336) scale(0.6875)">
-            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
-            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
+        <g id="node-s-config" data-node-id="s-config" data-node-label="工作区配置" tabindex="0" role="button" aria-label="聚焦工作区配置，工作区配置 · 设置只认账本, 存储 · 账本 / 档案 / 检查点" aria-pressed="false" data-node-kind="database" data-node-sublabel="工作区配置 · 设置只认账本" data-node-tag="设置只认账本" data-node-context="存储 · 账本 / 档案 / 检查点">
+          <title>工作区配置 · 工作区配置 · 设置只认账本 · 存储 · 账本 / 档案 / 检查点 · 设置只认账本</title>
+          <rect x="745" y="318" width="120" height="60" rx="8" class="c-mask"/>
+          <rect x="745" y="318" width="120" height="60" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(751 324) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="602.5" y="364" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">宿主 harness</text>
-        <text data-detail="context" x="602.5" y="380" class="t-muted" font-size="10.5" text-anchor="middle">钩子代交两边原文，按阶段提醒</text>
-        <text data-detail="fine" x="602.5" y="394" class="t-external" font-size="7" text-anchor="middle">可选</text>
-        </g>
-
-        <g id="node-ci" data-node-id="ci" data-node-label="项目自己的门" tabindex="0" role="button" aria-label="聚焦项目自己的门，deed check --gates 按账本顺序跑, 外面 · 谁在推、谁在按" aria-pressed="false" data-node-kind="external" data-node-sublabel="deed check --gates 按账本顺序跑" data-node-tag="deed 只记结果" data-node-context="外面 · 谁在推、谁在按">
-          <title>项目自己的门 · deed check --gates 按账本顺序跑 · 外面 · 谁在推、谁在按 · deed 只记结果</title>
-          <rect x="141.5" y="252" width="216" height="72" rx="8" class="c-mask"/>
-          <rect x="141.5" y="252" width="216" height="72" rx="8" class="c-external" data-animate="node" style="--step:11" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(147.5 258) scale(0.6875)">
-            <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
-            <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
-          </g>
-          <text data-node-label="" data-detail-anchor="" x="249.5" y="286" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">项目自己的门</text>
-        <text data-detail="context" x="249.5" y="302" class="t-muted" font-size="10.5" text-anchor="middle">deed check --gates 按账本顺序跑</text>
-        <text data-detail="fine" x="249.5" y="316" class="t-external" font-size="7" text-anchor="middle">deed 只记结果</text>
+          <text data-node-label="" data-detail-anchor="" x="805" y="346" class="t-primary" font-size="12" font-weight="600" text-anchor="middle">工作区配置</text>
+        <text data-detail="context" x="805" y="362" class="t-muted" font-size="7.4" text-anchor="middle">工作区配置 · 设置只认账本</text>
+        <text data-detail="fine" x="805" y="370" class="t-database" font-size="7" text-anchor="middle">设置只认账本</text>
         </g>
 
         <!-- Connection labels -->
-        <g data-detail="context" data-edge-from="human" data-edge-to="agent" data-edge-label="目标与标准" data-edge-key="0" data-edge-id="human-agent">
-          <rect x="402.75" y="124" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="431.75" y="134" class="t-edge-dashed" font-size="9.8" font-weight="500" text-anchor="middle">目标与标准</text>
+        <g data-detail="context" data-edge-from="human" data-edge-to="l5" data-edge-label="目标 / 签收" data-edge-key="0" data-edge-id="human-l5">
+          <rect x="17" y="185.54545454545462" width="62.8" height="14" rx="3" class="c-mask"/>
+          <text x="48.4" y="195.54545454545462" class="t-edge-dashed" font-size="9.4" font-weight="500" text-anchor="middle">目标 / 签收</text>
         </g>
-        <g data-detail="context" data-edge-from="agent" data-edge-to="cli" data-edge-label="一次动作" data-edge-key="1" data-edge-id="agent-cli">
-          <rect x="396.1" y="348" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="420.3" y="358" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">一次动作</text>
+        <g data-detail="context" data-edge-from="agent" data-edge-to="l5" data-edge-label="一次动作" data-edge-key="1" data-edge-id="agent-l5">
+          <rect x="64" y="267.62068965517255" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="88.2" y="277.62068965517255" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">一次动作</text>
         </g>
-        <g data-detail="context" data-edge-from="human" data-edge-to="panel" data-edge-label="签收" data-edge-key="2" data-edge-id="human-panel">
-          <rect x="117.90697674418588" y="339" width="30" height="14" rx="3" class="c-mask"/>
-          <text x="132.9069767441859" y="349" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">签收</text>
+        <g data-detail="context" data-edge-from="host" data-edge-to="l5" data-edge-label="原文" data-edge-key="2" data-edge-id="host-l5">
+          <rect x="145.09302325581405" y="414.19540229885126" width="30" height="14" rx="3" class="c-mask"/>
+          <text x="160.09302325581405" y="424.19540229885126" class="t-edge-dashed" font-size="10" font-weight="500" text-anchor="middle">原文</text>
         </g>
-
-
-        <g data-detail="context" data-edge-from="replay" data-edge-to="policy" data-edge-label="折出的事实" data-edge-key="5" data-edge-id="replay-policy">
-          <rect x="558" y="788" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="587" y="798" class="t-edge-default" font-size="9.8" font-weight="500" text-anchor="middle">折出的事实</text>
+        <g data-detail="context" data-edge-from="ci" data-edge-to="l5" data-edge-label="门命令" data-edge-key="3" data-edge-id="ci-l5">
+          <rect x="99" y="512" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="118.4" y="522" class="t-edge-dashed" font-size="10" font-weight="500" text-anchor="middle">门命令</text>
         </g>
-        <g data-detail="context" data-edge-from="policy" data-edge-to="write" data-edge-label="允许 / 退回" data-edge-key="6" data-edge-id="policy-write">
-          <rect x="607.7" y="896" width="62.8" height="14" rx="3" class="c-mask"/>
-          <text x="639.1" y="906" class="t-edge-default" font-size="9.4" font-weight="500" text-anchor="middle">允许 / 退回</text>
+        <g data-detail="context" data-edge-from="l5" data-edge-to="k-gate" data-edge-label="写入请求" data-edge-key="4" data-edge-id="l5-gate">
+          <rect x="174.1103448275863" y="576.9767441860449" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="198.31034482758628" y="586.9767441860449" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">写入请求</text>
         </g>
-        <g data-detail="context" data-edge-from="write" data-edge-to="ledger" data-edge-label="追加一行" data-edge-key="7" data-edge-id="write-ledger">
-          <rect x="368.78113207547045" y="1053.25" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="392.98113207547044" y="1063.25" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">追加一行</text>
+        <g data-detail="context" data-edge-from="k-gate" data-edge-to="k-replay" data-edge-label="先重放" data-edge-key="5" data-edge-id="gate-replay">
+          <rect x="313" y="384.5" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="332.4" y="394.5" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">先重放</text>
         </g>
-
-        <g data-detail="context" data-edge-from="write" data-edge-to="ckpt" data-edge-label="拍下这一刻" data-edge-key="9" data-edge-id="write-ckpt">
-          <rect x="731.6886792452831" y="1041" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="760.6886792452831" y="1051" class="t-edge-default" font-size="9.8" font-weight="500" text-anchor="middle">拍下这一刻</text>
+        <g data-detail="context" data-edge-from="k-replay" data-edge-to="k-ledger" data-edge-label="读事件" data-edge-key="6" data-edge-id="replay-ledger">
+          <rect x="323.65000000000003" y="298" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="343.05" y="308" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">读事件</text>
         </g>
-
-        <g data-detail="context" data-edge-from="ci" data-edge-to="policy" data-edge-label="门的结果" data-edge-key="11" data-edge-id="ci-policy">
-          <rect x="794.8" y="293" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="819" y="303" class="t-edge-dashed" font-size="10" font-weight="500" text-anchor="middle">门的结果</text>
+        <g data-detail="context" data-edge-from="k-gate" data-edge-to="k-ledger" data-edge-label="追加" data-edge-key="7" data-edge-id="gate-ledger">
+          <rect x="266.96250000000003" y="388" width="30" height="14" rx="3" class="c-mask"/>
+          <text x="281.96250000000003" y="398" class="t-edge-emphasis" font-size="10" font-weight="500" text-anchor="middle">追加</text>
+        </g>
+        <g data-detail="context" data-edge-from="k-envelope" data-edge-to="k-gate" data-edge-label="校验形状" data-edge-key="8" data-edge-id="envelope-gate">
+          <rect x="260.61609195402235" y="153.20930232558118" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="284.81609195402234" y="163.20930232558118" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">校验形状</text>
+        </g>
+        <g data-detail="context" data-edge-from="k-host" data-edge-to="p-flow" data-edge-label="装配流程" data-edge-key="9" data-edge-id="host-flow">
+          <rect x="203.40000000000003" y="347.5" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="227.60000000000002" y="357.5" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">装配流程</text>
+        </g>
+        <g data-detail="context" data-edge-from="k-host" data-edge-to="p-review" data-edge-label="按需审查" data-edge-key="10" data-edge-id="host-review">
+          <rect x="590.8" y="502" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="615" y="512" class="t-edge-dashed" font-size="10" font-weight="500" text-anchor="middle">按需审查</text>
+        </g>
+        <g data-detail="context" data-edge-from="k-host" data-edge-to="p-optional" data-edge-label="装配可选" data-edge-key="11" data-edge-id="host-optional">
+          <rect x="378.8" y="494" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="403" y="504" class="t-edge-dashed" font-size="10" font-weight="500" text-anchor="middle">装配可选</text>
+        </g>
+        <g data-detail="context" data-edge-from="k-host" data-edge-to="p-surface" data-edge-label="装配面板" data-edge-key="12" data-edge-id="host-surface">
+          <rect x="494.7767441860487" y="529.9302325581392" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="518.9767441860487" y="539.9302325581392" class="t-edge-dashed" font-size="10" font-weight="500" text-anchor="middle">装配面板</text>
+        </g>
+        <g data-detail="context" data-edge-from="k-host" data-edge-to="p-adapter" data-edge-label="装配适配器" data-edge-key="13" data-edge-id="host-adapter">
+          <rect x="370" y="640" width="58" height="14" rx="3" class="c-mask"/>
+          <text x="399" y="650" class="t-edge-dashed" font-size="9.8" font-weight="500" text-anchor="middle">装配适配器</text>
+        </g>
+        <g data-detail="context" data-edge-from="k-nodes" data-edge-to="k-host" data-edge-label="节点独占" data-edge-key="14" data-edge-id="nodes-host">
+          <rect x="303.8" y="640" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="328" y="650" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">节点独占</text>
+        </g>
+        <g data-detail="context" data-edge-from="k-ports" data-edge-to="k-host" data-edge-label="扩展点" data-edge-key="15" data-edge-id="ports-host">
+          <rect x="231.6" y="677" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="251" y="687" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">扩展点</text>
+        </g>
+        <g data-detail="context" data-edge-from="p-cards" data-edge-to="k-host" data-edge-label="清单装载" data-edge-key="16" data-edge-id="cards-host">
+          <rect x="449.3" y="670" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="473.5" y="680" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">清单装载</text>
+        </g>
+        <g data-detail="context" data-edge-from="k-gate" data-edge-to="s-ckpt" data-edge-label="拍点" data-edge-key="17" data-edge-id="gate-ckpt">
+          <rect x="432.25" y="418" width="30" height="14" rx="3" class="c-mask"/>
+          <text x="447.25" y="428" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">拍点</text>
+        </g>
+        <g data-detail="context" data-edge-from="k-replay" data-edge-to="s-archive" data-edge-label="重画清单" data-edge-key="18" data-edge-id="replay-archive">
+          <rect x="425" y="200" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="449.2" y="210" class="t-edge-dashed" font-size="10" font-weight="500" text-anchor="middle">重画清单</text>
+        </g>
+        <g data-detail="context" data-edge-from="k-gate" data-edge-to="s-config" data-edge-label="写前问闸" data-edge-key="19" data-edge-id="gate-config">
+          <rect x="559.8" y="382" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="584" y="392" class="t-edge-dashed" font-size="10" font-weight="500" text-anchor="middle">写前问闸</text>
         </g>
 
         <!-- Boundary labels (foreground masks keep routes out of titles) -->
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="入口层 · 只收动作">
-          <rect data-graph-role="structural-frame-label-mask" x="125" y="492" width="101.8" height="16" rx="3" class="c-mask"/>
-          <text data-boundary-label="" x="129" y="505" class="t-cloud" font-size="9" font-weight="600">入口层 · 只收动作</text>
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="外部 · 谁在推、谁在看、谁在签">
+          <rect data-graph-role="structural-frame-label-mask" x="4" y="70" width="166.6" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="8" y="83" class="t-cloud" font-size="9" font-weight="600">外部 · 谁在推、谁在看、谁在签</text>
         </g>
 
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="1" data-composition-frame-kind="region" data-composition-frame-label="规则层 · 只算不写">
-          <rect data-graph-role="structural-frame-label-mask" x="320.2" y="752" width="101.8" height="16" rx="3" class="c-mask"/>
-          <text data-boundary-label="" x="324.2" y="765" class="t-cloud" font-size="9" font-weight="600">规则层 · 只算不写</text>
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="1" data-composition-frame-kind="region" data-composition-frame-label="内核 · 一条写入回路">
+          <rect data-graph-role="structural-frame-label-mask" x="229" y="70" width="112.6" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="233" y="83" class="t-cloud" font-size="9" font-weight="600">内核 · 一条写入回路</text>
         </g>
 
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="2" data-composition-frame-kind="region" data-composition-frame-label="记录层 · 只存事实">
-          <rect data-graph-role="structural-frame-label-mask" x="52" y="1162" width="101.8" height="16" rx="3" class="c-mask"/>
-          <text data-boundary-label="" x="56" y="1175" class="t-cloud" font-size="9" font-weight="600">记录层 · 只存事实</text>
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="2" data-composition-frame-kind="region" data-composition-frame-label="机制 · 可装、可停、可迁移">
+          <rect data-graph-role="structural-frame-label-mask" x="468" y="70" width="145" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="472" y="83" class="t-cloud" font-size="9" font-weight="600">机制 · 可装、可停、可迁移</text>
         </g>
 
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="3" data-composition-frame-kind="region" data-composition-frame-label="外面 · 谁在推、谁在按">
-          <rect data-graph-role="structural-frame-label-mask" x="85" y="88" width="123.39999999999999" height="16" rx="3" class="c-mask"/>
-          <text data-boundary-label="" x="89" y="101" class="t-cloud" font-size="9" font-weight="600">外面 · 谁在推、谁在按</text>
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="3" data-composition-frame-kind="region" data-composition-frame-label="存储 · 账本 / 档案 / 检查点">
+          <rect data-graph-role="structural-frame-label-mask" x="709" y="70" width="155.79999999999998" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="713" y="83" class="t-cloud" font-size="9" font-weight="600">存储 · 账本 / 档案 / 检查点</text>
         </g>
 
         <!-- Legend -->
         <g data-legend="" data-legend-bridge="">
-          <text x="40" y="1306" class="t-primary" font-size="12" font-weight="650">图例</text>
-          <g data-legend-semantic-kind="frontend" data-legend-kind="frontend" data-legend-label="前端" data-legend-x="40" data-legend-baseline="1326" data-legend-width="68">
-            <rect x="40" y="1317" width="16" height="10" rx="2.5" class="c-frontend" stroke-width="1"/>
-            <text x="62" y="1326" class="t-muted" font-size="10" font-weight="500">前端</text>
+          <text x="40" y="1000" class="t-primary" font-size="12" font-weight="650">图例</text>
+          <g data-legend-semantic-kind="frontend" data-legend-kind="frontend" data-legend-label="前端" data-legend-x="40" data-legend-baseline="1020" data-legend-width="68">
+            <rect x="40" y="1011" width="16" height="10" rx="2.5" class="c-frontend" stroke-width="1"/>
+            <text x="62" y="1020" class="t-muted" font-size="10" font-weight="500">前端</text>
           </g>
-          <g data-legend-semantic-kind="backend" data-legend-kind="backend" data-legend-label="后端" data-legend-x="130" data-legend-baseline="1326" data-legend-width="68">
-            <rect x="130" y="1317" width="16" height="10" rx="2.5" class="c-backend" stroke-width="1"/>
-            <text x="152" y="1326" class="t-muted" font-size="10" font-weight="500">后端</text>
+          <g data-legend-semantic-kind="backend" data-legend-kind="backend" data-legend-label="后端" data-legend-x="130" data-legend-baseline="1020" data-legend-width="68">
+            <rect x="130" y="1011" width="16" height="10" rx="2.5" class="c-backend" stroke-width="1"/>
+            <text x="152" y="1020" class="t-muted" font-size="10" font-weight="500">后端</text>
           </g>
-          <g data-legend-semantic-kind="database" data-legend-kind="database" data-legend-label="数据库" data-legend-x="220" data-legend-baseline="1326" data-legend-width="81">
-            <rect x="220" y="1317" width="16" height="10" rx="2.5" class="c-database" stroke-width="1"/>
-            <text x="242" y="1326" class="t-muted" font-size="10" font-weight="500">数据库</text>
+          <g data-legend-semantic-kind="database" data-legend-kind="database" data-legend-label="数据库" data-legend-x="220" data-legend-baseline="1020" data-legend-width="81">
+            <rect x="220" y="1011" width="16" height="10" rx="2.5" class="c-database" stroke-width="1"/>
+            <text x="242" y="1020" class="t-muted" font-size="10" font-weight="500">数据库</text>
           </g>
-          <g data-legend-semantic-kind="security" data-legend-kind="security" data-legend-label="安全" data-legend-x="323" data-legend-baseline="1326" data-legend-width="68">
-            <rect x="323" y="1317" width="16" height="10" rx="2.5" class="c-security" stroke-width="1"/>
-            <text x="345" y="1326" class="t-muted" font-size="10" font-weight="500">安全</text>
+          <g data-legend-semantic-kind="security" data-legend-kind="security" data-legend-label="安全" data-legend-x="323" data-legend-baseline="1020" data-legend-width="68">
+            <rect x="323" y="1011" width="16" height="10" rx="2.5" class="c-security" stroke-width="1"/>
+            <text x="345" y="1020" class="t-muted" font-size="10" font-weight="500">安全</text>
           </g>
-          <g data-legend-semantic-kind="external" data-legend-kind="external" data-legend-label="外部系统" data-legend-x="413" data-legend-baseline="1326" data-legend-width="93">
-            <rect x="413" y="1317" width="16" height="10" rx="2.5" class="c-external" stroke-width="1"/>
-            <text x="435" y="1326" class="t-muted" font-size="10" font-weight="500">外部系统</text>
+          <g data-legend-semantic-kind="external" data-legend-kind="external" data-legend-label="外部系统" data-legend-x="413" data-legend-baseline="1020" data-legend-width="93">
+            <rect x="413" y="1011" width="16" height="10" rx="2.5" class="c-external" stroke-width="1"/>
+            <text x="435" y="1020" class="t-muted" font-size="10" font-weight="500">外部系统</text>
           </g>
         </g>
       </svg>
@@ -6821,52 +7019,58 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="card">
         <div class="card-header">
           <div class="card-dot amber"></div>
-          <h3>范式：机制驱动规范</h3>
+          <h3>一次交互的通用形状</h3>
         </div>
         <ul>
-          <li>规范不是供 agent 阅读的文件，而是程序认识的结构：每件事有固定位置、进入条件与可核的来源</li>
-          <li>工程习惯成为入口条件：先有目标、每条条目带能当场验的标准、交付说清动了哪些文件与跑了什么、条目没有结果就进不了下一段</li>
-          <li>视野按档案切分：一份档案对应一类工作，agent 每次只取此刻要的那一段，细节留成文件而不是摘要</li>
-          <li>档案长期留存，成为项目的记忆：返工时有记录可读，档案之间可互相参照，签收过的做法可沉淀复用，几份档案并行时交接读同一套记录</li>
+          <li>入口接住动作：命令行、面板、适配器都只把动作翻译成事件。</li>
+          <li>写入闸检查：谁发起的、形状对不对、有没有越权。</li>
+          <li>事件封套定型：id、时间、版本、写入者；旧事件按写入时版本读。</li>
+          <li>追加进账本：通过就写，不通过就拒绝并说明原因。</li>
+          <li>重放折出当前状态：现在到哪一期、哪些条目在等、下一步该谁动。</li>
+          <li>启用中的机制在节点反应：该提示的提示，该审查的审查，该归档的归档；结果回到入口。</li>
         </ul>
       </div>
 
       <div class="card">
         <div class="card-header">
           <div class="card-dot emerald"></div>
-          <h3>三层单向依赖</h3>
+          <h3>六类场景，六种交互</h3>
         </div>
         <ul>
-          <li>入口层只收动作、不作判断：命令面与面板都先重放账本，再问规则</li>
-          <li>规则层只算不写：折出档案与段，算出阶段与下一步；纯函数，不读时钟，不存第二份状态</li>
-          <li>记录层只存事实：一次动作一行，全局按月分片、每份档案一本，旧行按它自己那一版读</li>
-          <li>三层的顺序固定，所以同一份记录在任何时刻重放，得到的判断一致——换哪位 agent 来，答案一样</li>
+          <li>开工与立目标：人给方向，deed 开一期并记下目标；不替人开任务。</li>
+          <li>讨论与计划：只有明确说给账本的内容才成事件；清单是账本的视图。</li>
+          <li>执行与交付：agent 说完成，deed 去量真实改动、字节与指纹，交付是测量结果。</li>
+          <li>审查：流程外的可选机制；有意见就记，不挡交付，也不挡签收。</li>
+          <li>签收与归档：人接受这一批；签收后关闭本期，归档启用时同批开下一期。</li>
+          <li>观察与接管：面板投影给人，适配器把话递给宿主 agent；两者都是入口，不是决策者。</li>
         </ul>
       </div>
 
       <div class="card">
         <div class="card-header">
           <div class="card-dot slate"></div>
-          <h3>一个动作的旅程</h3>
+          <h3>十条机制怎么分工</h3>
         </div>
         <ul>
-          <li>agent 读 deed state 拿到「下一步是谁、做什么、敲什么」，动一次手就是一条命令</li>
-          <li>命令先重放账本，把事实折出来，再让规则判一次：这一下允许不允许</li>
-          <li>允许才追加一行事件，并拍一个检查点（两次提交之间的差就是这条交付的范围）</li>
-          <li>不允许就整批退回，账本一个字不动；退回的理由留在记录里，下一次重放还看得到</li>
+          <li>flow 四条：session、plan、delivery、sign；缺一条，主流程就断。</li>
+          <li>review 一条：实验性、流程外，可停用；停用后签收照走。</li>
+          <li>optional 三条：prompt、checks、archive；按需增强。</li>
+          <li>surface 一条：panel；integration 一条：adapter。</li>
+          <li>十条里八条有执行器，panel 与 adapter 是入口；装上不等于启用。</li>
+          <li>当前默认启用七条；archive、panel、adapter 按需开。</li>
         </ul>
       </div>
 
       <div class="card">
         <div class="card-header">
-          <div class="card-dot slate"></div>
-          <h3>四条入口条件与两道人的闸</h3>
+          <div class="card-dot rose"></div>
+          <h3>边界与未做</h3>
         </div>
         <ul>
-          <li>开工前先有目标：这一期要做成什么，一句话；没有它，条目拆不出来</li>
-          <li>每条条目必须带一个能当场验证的标准；写不出标准，这条条目收不进来</li>
-          <li>交付要说清动了哪些文件、跑了什么：文件由检查点量出来，数字由命令当场执行后采集</li>
-          <li>段内条目没有结果，这一段不能关闭；各段关闭、每条有结果，才轮得到人按下签收——人的两个动作：签收、在面板上开始审查；账本记 by 与 via</li>
+          <li>当前是嵌入模式：deed 是 agent 工具箱里的 CLI，不接管 agent 运行时。</li>
+          <li>不做任意工具调用拦截、不控 agent 起停、不做跨会话自动记忆。</li>
+          <li>项目记忆、多 agent 并行交接、宿主模式仍待做。</li>
+          <li>能力端口只开 fs / git / proc / clock；net 现在不开。</li>
         </ul>
       </div>
     </div>

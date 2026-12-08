@@ -1,0 +1,43 @@
+{
+  "id": "checks",
+  "version": 1,
+  "tier": "optional",
+  "default": "on",
+  "intent": "项目状态、账本可读、门与 13 条检查；只读，不改账本。",
+  "requires": [],
+  "trigger": [
+    "host:check"
+  ],
+  "reads": [
+    "doc",
+    "tree",
+    "config"
+  ],
+  "decides": [
+    "checkAll",
+    "checkStands",
+    "projectState"
+  ],
+  "writes": [],
+  "reacts": [
+    "report"
+  ],
+  "gate": "none",
+  "fallback": "deed check --ledger",
+  "evidence": [
+    "test/checks.test.mjs"
+  ],
+  "cost": "per check",
+  "owns": {
+    "question": "health-check",
+    "nodes": [],
+    "prompts": [],
+    "commands": [
+      "check"
+    ]
+  },
+  "executor": {
+    "module": "executors/checks.mjs",
+    "export": "decide"
+  }
+}

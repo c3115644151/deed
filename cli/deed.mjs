@@ -5,9 +5,9 @@
 // 所以一次手滑（交付两遍、判一个已封的段）不会把工作区写死。
 import { currentVersion } from "../lib/version.mjs";
 
-import { ensurePanel, panelAuto } from "./panel.mjs";
 
-import { ROOT, guard, reject } from "./session.mjs";
+import { ROOT, reject } from "./session.mjs";
+import { guardAsync } from "./session/report.mjs";
 import { fail } from "./session/report.mjs";
 import { repoGuard } from "./init/git.mjs";
 import { existsSync } from "node:fs";
@@ -47,6 +47,7 @@ import sign from "./verbs/sign.mjs";
 import state from "./verbs/state.mjs";
 
 import check from "./verbs/check.mjs";
+import mechanism from "./verbs/mechanism.mjs";
 
 import serve from "./verbs/serve.mjs";
 import diff from "./verbs/diff.mjs";
@@ -63,7 +64,7 @@ const HELP = [
   "所有写操作都先重放后写入账本：会被拒的动作一个字也不会进账本。",
 ].join("\n");
 
-const commands = { init, open, focus, say, reply, brief, goal, name, memo, sessions, topic, project, map, check, plan, submit, review, sign, state, diff, serve, panel };
+const commands = { init, open, focus, say, reply, brief, goal, name, memo, sessions, topic, project, map, check, plan, submit, review, sign, state, diff, serve, panel, mechanism };
 const [verb, ...rest] = process.argv.slice(2);
 // 执行层入口：账本在、仓库不在，就不该往下走（§17.1）。
 const repoLine = repoGuard(ROOT, existsSync(paths(ROOT).ledger));
@@ -91,20 +92,6 @@ if (verb === "--version" || verb === "-v" || verb === "version") {
   console.log(currentVersion());
   process.exit(0);
 }
-// 面板默认不起：一条命令同时拉起一个常驻页面，在开发 deed 的时候是净负担，
-// 重构期间更是随时会坏的东西。要旧行为（跟着命令走）就显式打开 DEED_PANEL=1；
-// serve 与 panel 自己不算（它们就是在做这件事）；还没接 deed 的目录由 ensurePanel 放过。
-if (panelAuto() && verb !== "serve" && verb !== "panel") {
-  try {
-    const one = await ensurePanel(ROOT);
-    if (one && one.started) console.log("面板 · http://127.0.0.1:" + one.port);
-    // 一个工作区只有一个面板：这一格被谁占着就说谁，绝不另开第二条页面。
-    if (one && one.blocked && one.blocked.quiet !== true)
-      console.log("deed: 面板没起来 —— " + one.blocked.why + "（端口 " + one.blocked.port + "）");
-  } catch {
-    // 面板起不来不该让命令失败：账本的事比页面重要。
-  }
-}
 // An unknown verb is refused, not thrown: fail() raises, and the raise would
 // reach the terminal as a stack trace with nobody left to swallow it.
 // 改过名的动作：拒绝，并把新写法写在拒绝里。留着旧名比删掉更糟——
@@ -131,7 +118,7 @@ if (!command) {
   process.exit(1);
 }
 try {
-  guard(() => command(rest));
+  await guardAsync(() => command(rest));
 } catch (err) {
   throw err;
 }

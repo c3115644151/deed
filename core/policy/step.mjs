@@ -2,7 +2,7 @@
 // 这一步只决定「该谁动」，一个字也不读；phrase/ 只把判断说成人话，一次判断也不做。
 // 顺序即优先级：讨论域 → 开段 → 签收 → 交付 → 等结论。
 // 审查不插队：手上有一份清单在等结论时，它不占「下一步」——执行的人可以接着干别的，结论回来再处理。
-import { currentSession } from "./session.mjs";
+import { currentSession } from "../mechanisms/executors/session.mjs";
 import { openSegment } from "./segment.mjs";
 import { phrase } from "./phrase/index.mjs";
 import { openingSeat } from "./step/opening.mjs";

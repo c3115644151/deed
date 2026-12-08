@@ -1,0 +1,52 @@
+{
+  "id": "prompt",
+  "version": 1,
+  "tier": "optional",
+  "default": "on",
+  "intent": "在宿主给的节点上递现场句或机制解释；不写账本。",
+  "requires": [
+    "session"
+  ],
+  "trigger": [
+    "turn",
+    "review.brief",
+    "sign"
+  ],
+  "reads": [
+    "doc",
+    "phase"
+  ],
+  "decides": [
+    "promptFor"
+  ],
+  "writes": [],
+  "reacts": [
+    "deliver-prompt"
+  ],
+  "gate": "one prompt per node",
+  "fallback": "deed state",
+  "evidence": [
+    "test/mechanism.test.mjs"
+  ],
+  "cost": "per node",
+  "owns": {
+    "question": "prompt-selection",
+    "nodes": [
+      "turn.start",
+      "turn.interrupt",
+      "review.launch",
+      "sign.ready",
+      "delivery.check"
+    ],
+    "prompts": [
+      "interrupt",
+      "review-running",
+      "sign-ready"
+    ],
+    "commands": []
+  },
+  "executor": {
+    "module": "executors/prompt.mjs",
+    "export": "decide"
+  }
+}

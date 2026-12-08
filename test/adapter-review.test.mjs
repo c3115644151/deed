@@ -8,12 +8,11 @@ import path from "node:path";
 import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
 import { fold } from "../core/fold.mjs";
-import { reviewDue } from "../core/policy/review/due.mjs";
+import { reviewDue } from "../core/mechanisms/executors/review.mjs";
 import { deed, addTask, deliverTask, startReview, answer , boot} from "./support/cli.mjs";
 
-// 钩子会同时把面板拉起来（ensurePanelSoon）：那是有意留的常驻进程，这几条用例没有一处
-// 要它，起了也没人收——一轮跑完在机器上留一串页面，还占着 7317 这类号给下一个工作区制造假冲突。
-process.env.DEED_NO_PANEL = "1";
+// 钩子不再拉起面板：面板手动起，这几条用例没有一处要它。
+
 
 // 一个够用的宿主：把钩子收进来，服务用替身。
 const host = (root, services) => {
@@ -326,4 +325,32 @@ test("a turn does not start a reviewer; the ledger moving after a sheet does", a
   const sheet = deed(cwd, "review", "--segment", "S01.1");
   assert.equal(sheet.status, 0, "agent 自己出清单：" + sheet.stdout + sheet.stderr);
   assert.ok(await waitFor(() => started.length === 1, 12000), "清单出门之后系统才起人");
+});
+test("a disabled review mechanism is not asked and starts no reviewer", async () => {
+  const cwd = workspace("adapter-review-off");
+  assert.equal(boot(cwd, "开始").status, 0);
+  addTask(cwd, "做一", "跑得通");
+  fs.writeFileSync(path.join(cwd, "a.md"), "改动\n");
+  deliverTask(cwd, "T1", "跑：跑得通");
+  assert.equal(startReview(cwd, "S01.1").status, 0);
+  assert.equal(deed(cwd, "mechanism", "disable", "review").status, 0, "停用 review");
+
+  const started = [];
+  const services = {
+    agents: { get: () => ({ session: sessionOf(cwd) }) },
+    subagents: {
+      startContinuable: async (args) => {
+        started.push(args.label);
+        return { childId: "child-" + started.length };
+      },
+      sendMessage: async () => {},
+      listChildren: async () => [],
+    },
+  };
+  const { ctx, handlers } = host(cwd, services);
+  const mod = await import("../adapters/dsh/index.js");
+  mod.apply(ctx, {});
+  handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
+  assert.equal(await waitFor(() => started.length === 1, 3000), false, "停用后不起审查者");
+  assert.equal(started.length, 0);
 });

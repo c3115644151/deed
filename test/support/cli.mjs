@@ -27,6 +27,7 @@ export const deed = (cwd, ...args) => {
 };
 // 开工：init 接上工作区，再 open --goal 开一份档案并定目标。两件事两笔账：
 // init 只接钩子；开档案与「目标」各有各的动词，命令面不替系统补记轮次。
+export const deedEnv = (env, cwd, ...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env: { ...OFF, ...env } });
 export const boot = (cwd, text, ...rest) => {
   const one = deed(cwd, "init", ...rest);
   if (one.status !== 0) return one;

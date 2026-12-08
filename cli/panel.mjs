@@ -1,5 +1,4 @@
-// panel: 面板——手动一按就起一格；自动跟随是显式开关（DEED_PANEL=1），默认不起。
-// 开发 deed 本身的时候，一条命令同时拉起一个常驻页面是净负担，面板还会随代码改动换代。
+// panel: 面板——手动一按就起一格；没有自动跟随，也没有随命令拉起的常驻页面。
 import { launch } from "../lib/proc.mjs";
 import fs from "node:fs";
 import net from "node:net";
@@ -15,13 +14,7 @@ import { DEFAULT_CONFIG } from "../lib/store.mjs";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const entry = path.join(here, "deed.mjs");
 
-export const panelOff = () => process.env.DEED_NO_PANEL === "1";
 
-// 面板不是默认行为。它在最初设计里「跟着命令走」——那是在一个人边用边看的时候方便；
-// 但开发 deed 本身的时候，一条命令就拉起一个常驻页面是净负担，重构期间更是随时会坏的东西。
-// 所以要「跟着命令」的那种用法得显式打开：DEED_PANEL=1（DEED_NO_PANEL=1 仍然一票否决）。
-// 手动起永远可以：deed panel。
-export const panelAuto = () => process.env.DEED_PANEL === "1" && !panelOff();
 
 // 端口只有一个默认值，写在 lib/store.mjs 的 DEFAULT_CONFIG.board.port：这里从前把 7317
 // 写死两遍，改了默认值就有两个数要对上。
@@ -172,52 +165,6 @@ export async function startPanel(root) {
       ? "端口上已经有面板（pid " + (who.pid ?? "?") + "），它不是这一份代码或不属于这个工作区，而且没能换掉"
       : "端口 " + asked + " 占用中，拉不起新的面板";
   return { running: false, port: asked, blocked: { port: asked, why } };
-}
-
-// 每条命令都过的这一句：在就不动，不在就起，起不来就一句话说清谁占着。
-export async function ensurePanel(root) {
-  if (panelOff()) return null;
-  if (!fs.existsSync(path.join(root, ".deed", "config.json"))) return null;
-  const now = await panelNow(root);
-  if (now.running) return { ...now, started: false };
-  if (now.blocked) {
-    if (now.blocked.legacy && now.blocked.quiet !== true) {
-      recordPanel(root, { ...(readPanel(root) ?? {}), legacy: true, port: now.blocked.port, legacyAnnounced: true });
-    }
-    return now;
-  }
-  // 自己那一格上坐着旧代码：先让位，再在原格上起来。让不开就不另开。
-  if (now.stale) {
-    // 先请它自己退场（新一版都听得懂这句话）；听不懂的那一版，就等它自己收摊：
-    // 面板在没人请求 30 分钟后会自己退，不需要任何人去替它按死。
-    await retirePanel(now.port);
-    await holdFor(now.port, 1200);
-    const after = await panelNow(root);
-    if (after.running) return { ...after, started: false };
-    if (after.blocked) return after;
-    if (after.stale) {
-      const seen = readPanel(root);
-      recordPanel(root, { pid: seen?.pid ?? null, port: now.port, legacy: true, legacyAnnounced: true, build: null });
-      return { running: false, port: now.port, blocked: { port: now.port, legacy: true, quiet: true, why: LEGACY_WHY(now.port) } };
-    }
-  }
-  // 号上没人应答，但记号里还写着一个活着的 pid：那是这个工作区更早一版的面板
-  // （它没有 /__deed，问不出自己是谁）。先让它让位；让不动就说清楚是哪一个。
-  const old = readPanel(root);
-  if (old?.pid && alive(old.pid) && !(await canBind(now.port))) {
-    stopPanel(root);
-    await holdFor(now.port, 800);
-    if (!(await canBind(now.port)))
-      return {
-        running: false,
-        port: now.port,
-        blocked: {
-          port: now.port,
-          why: "端口上是旧面板（pid " + old.pid + "），它属于别的进程树，关不掉",
-        },
-      };
-  }
-  return startPanel(root);
 }
 
 // 在原格上换个新的：先请旧的退场（它自己收摊），端口空了再起。不是"杀掉再启动"，

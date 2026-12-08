@@ -11,13 +11,13 @@ import { fold } from "../../core/fold.mjs";
 
 
 
-import { projectState } from "../../core/checks.mjs";
+import { projectState } from "../../core/mechanisms/executors/checks.mjs";
 
 import { treeOf } from "../../lib/tree.mjs";
 
 import { countIn } from "../../core/policy/task.mjs";
 
-import { currentSession, goalOf, nameOf, phaseOf, pressure, reading, statusOf } from "../../core/policy/session.mjs";
+import { currentSession, goalOf, nameOf, phaseOf, pressure, reading, statusOf } from "../../core/mechanisms/executors/session.mjs";
 
 import { debt } from "../../core/policy/sign/debt.mjs";
 

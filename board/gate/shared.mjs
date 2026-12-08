@@ -1,7 +1,7 @@
 // board/gate/shared：六个闸共用的四件小事——重放、认期、递清单、拒人。
 //
 // 闸的正文在 board/gate/<动作>.mjs，一个文件一个动作；这里只有它们共同脚下的那几行。
-import { currentSession } from "../../core/policy/session.mjs";
+import { currentSession } from "../../core/mechanisms/executors/session.mjs";
 import { fold } from "../../core/fold.mjs";
 import { readEvents } from "../../lib/store.mjs";
 import { hintOf, noticeOf, planBrief, removeScratch, writeBrief } from "../../lib/brief.mjs";

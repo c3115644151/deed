@@ -1,9 +1,9 @@
-// policy/session: 谁在推进、这一期是什么形态、目的与压力数。
+// mechanisms/executors/session: 谁在推进、这一期是什么形态、目的与压力数。
 // 只回答一个问题：现在这一期长什么样。下一步是谁不在这里（见 policy/step.mjs）。
-import { lastResultOf } from "../facts/task.mjs";
-import { openSegment } from "./segment.mjs";
-import { phaseOf } from "./status.mjs";
-import { byOrder, countIn, tasksIn } from "./task.mjs";
+import { lastResultOf } from "../../facts/task.mjs";
+import { openSegment } from "../../policy/segment.mjs";
+import { phaseOf } from "../../policy/status.mjs";
+import { byOrder, countIn, tasksIn } from "../../policy/task.mjs";
 
 
 // 现在聚焦的那一份。第 55 版起由全局账本的 focus 事实指明（session.open 时自动指过去）：
@@ -17,7 +17,7 @@ export const currentSession = (doc) => {
 
 // 状态与阶段是同两问，但答案只看事实、不读盘，另立一处（policy/status.mjs）；
 // 这里转出去，让读的一方不必知道它们具体住哪个文件。
-export { phaseOf, statusOf } from "./status.mjs";
+export { phaseOf, statusOf } from "../../policy/status.mjs";
 
 
 export const sessionById = (doc, id) => doc.sessions.find((one) => one.id === id) ?? null;
@@ -89,3 +89,10 @@ export const frontOf = (session, segment) => {
   };
 };
 
+
+// 卡上的执行器入口：deed mechanism run session
+export function decide({ doc }) {
+  const one = currentSession(doc);
+  if (!one) return null;
+  return { id: one.id, name: nameOf(one), goal: goalOf(one), phase: phaseOf(one) };
+}

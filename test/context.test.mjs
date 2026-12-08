@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { validateEvent, EVENT_VERSION } from "../core/events/index.mjs";
 import { fold } from "../core/fold.mjs";
-import { draft, parse } from "../cli/plan.mjs";
+import { draft, parse } from "../core/mechanisms/executors/plan.mjs";
 import { references, findStaleTasks } from "../core/stale.mjs";
 
 const at = "2026-11-27T00:00:00.000Z";

@@ -2,7 +2,7 @@
 // 一段自己的路径清单也从这里出（审查要说的就是「碰了哪几条」）。
 
 
-import { groupsOf } from "../../core/policy/session.mjs";
+import { groupsOf } from "../../core/mechanisms/executors/session.mjs";
 
 import { reviewOf } from "../../core/policy/review/verdict.mjs";
 import { reviewState } from "../../core/policy/review/state.mjs";

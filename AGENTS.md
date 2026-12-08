@@ -8,7 +8,7 @@
 
 ## 开发约定
 
-- 行为先写 `docs/DESIGN.md`（唯一权威），再动代码。
+- 行为先写 `docs/DESIGN.md`（唯一权威），再动代码。新增或改写一条机制前，先读 `deed-mechanism` skill，按七要素填卡。
 - 零运行时依赖，Node ≥ 22 纯 ESM；层只往下依赖：`core → {}`、`lib → core`、`board → {core,lib}`、`cli → {core,lib,board}`。
 - 写操作先重放后追加（`lib/store.mjs` 与 `cli/session/write.mjs`）；一切判断只在 `core/` 算，面板、命令与文档都不另立一份。
 - 改完先 `npm run test:fast`：先对每个测试文件 `node --check`（28 个，两秒挡住语法错），再按 import 反推这一次真正会碰到的用例——实测改一个测试文件报 1/26、改一个 cli 文件报 4/26（跑完约 100 秒）、改 core 报 26/26（退回全量）。碰到太宽会自动退回全量。

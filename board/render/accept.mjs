@@ -1,7 +1,7 @@
 // accept: 验收屏——每段的结论卡，以及签收要做的那几条。
 // 结论卡的字面在 verdicts.mjs；这里管怎么摆、什么时候给按钮。
 
-import { goalOf } from "../../core/policy/session.mjs";
+import { goalOf } from "../../core/mechanisms/executors/session.mjs";
 import { exemptSegments } from "../../core/policy/sign/exempt.mjs";
 import { check, esc, screenHead, screenNav, when } from "./parts.mjs";
 import { verdictCard } from "./verdicts.mjs";

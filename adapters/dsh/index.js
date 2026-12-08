@@ -3,10 +3,10 @@
  *
  * 它只做三件机械的事，一个判断都不做：
  *   1. 原文——人说的话由这个钩子交给 `deed say`，agent 不必转述；同一个消息号只交一次。
- *   2. 惯例——每个模型步骤都看着一段环境规则（系统提示词段，不是冒充用户说的话）：
- *      原文已由钩子交来、进展写进交付或结论、下一步是签收就当面问一句。
- *   3. 审查——两个时候各问一句 `deed review --due`：一轮开头，以及账本动过之后的那次节拍
- *      （作者交完最后一条就再没有"下一轮开头"，只靠轮次开头会让该审的那一步一直挂着）。
+ *   2. 惯例——用户开口后的第一个模型步，按当前域递一句现场（系统提示词段，不是冒充用户说的话）：
+ *      用户在非讨论域插话时，只描述现场与当前域，判断留给 agent。
+ *   3. 审查——一轮开头问一句 `deed review --due`；账本上出现机制关心的事件
+ *      （segment.plan / task.done / review.brief）再问一次，不是每条变化都问。
  *      有该审的就起一个审查者（同一段复用同一个），交给他清单、角色包与结论文件；
  *      结论由他写进结论文件、自己敲 deed review --submit，这里不代写。
  *
@@ -21,36 +21,18 @@ import fs from "node:fs";
 import path from "node:path";
 import { launchSync, launch } from "../../lib/proc.mjs";
 // deed 自己的临时根：系统 TEMP 不可用时它退到仓库里的 .tmp/，绝不在 cwd 下造 undefined/temp。
-import { scratchRoot } from "../../lib/tmp.mjs";
 import { pollVerdicts } from "./verdicts.mjs";
+import { promptFor as deedPromptFor } from "../../core/mechanisms/executors/prompt.mjs";
+import { mechanismsFor } from "../../core/mechanisms/dispatch.mjs";
+import { readEvents, readSince } from "../../lib/store.mjs";
+import { fold } from "../../core/fold.mjs";
+import { enabledOf } from "../../core/mechanisms/state.mjs";
+import { MECHANISMS } from "../../core/mechanisms/registry.mjs";
 import { countBriefs, handKey, promptFor, redoIds } from "./prompt.mjs";
 import { spawnChild } from "./spawn.mjs";
 
 export const name = "deed-dsh";
 export const inject = ["sessions"];
-
-// 每一轮开始前递到眼前的一句：不是常驻系统段，而是跟着"用户这一轮开口"发生的一次询问。
-// 这样每一轮都经过一次"这轮有没有值得留下的判断"，而不是靠 agent 自己想起来。
-const CONVENTION = [
-  "<system-reminder>",
-  "deed · 这一轮开始前的一句（环境规则，不是用户说的话）：",
-  "1. 原文已经由钩子交来（你和用户两边都记了），不要转述谁说了什么。",
-  "2. 你的进展写进交付记录（deed submit）或结论（deed review），不记成轮次。",
-  '3. 下一步写着 user·签收时，请当事人打开面板（deed panel）自己按。只有当事人明确让你代签，才用 deed sign --force --words "他的原话" --yes；他没有这么说就不签。',
-  "</system-reminder>",
-].join("\n");
-
-// 非讨论阶段才注这一段：讨论里用户说的话本来就是讨论本身，再加一句提醒只是噪音。
-// 打断发生时（执行/验收/归档），只问三件跟"这句话是什么"有关的事——不要求 agent 记得状态机，
-// 它只要在被打断的那一刻判断这句话属于哪一种，状态自己跟着事实走。
-const IN_WORK = [
-  "<system-reminder>",
-  "deed · 用户在你干活的时候插了一句（环境规则，不是用户说的话）：",
-  "1. 原文已经由钩子交来（两边都记了），不要转述谁说了什么。",
-  "2. 先判这句话是哪一种，再动手：改了目标 → deed goal \"那句话\"（阶段自己退回讨论）；是这一期之外的新活 → deed memo \"…\" 或清单里「下一段：」；是验收意见 → 写进结论文件，或者等签收。",
-  "3. 你的进展写进交付记录（deed submit）或结论（deed review），不记成轮次。",
-  "</system-reminder>",
-].join("\n");
 
 const REVIEW_TIMEOUT_MS = 30 * 60 * 1000;
 
@@ -196,54 +178,6 @@ export function apply(ctx, config = {}) {
 
   // 同一个命令的异步版：due 那一问在每个节拍上都会发生，同步跑会把宿主的事件循环
   // 挡上几十毫秒；钩子不该让用户等它。
-  // 面板：从宿主进程起，不从一条命令的作业里起。
-  //
-  // 为什么这一步必须在这里：面板是 detached 的，但它原来是某条 deed 命令同时拉起来的，
-  // 而那条命令跑在某一轮的执行作业里——作业一收，面板跟着收。DSH 一重启，页面就断，
-  // 而且不会自己回来（要等你下一条命令）。从这里起，它的父是宿主进程；DSH 重启之后
-  // 第一个钩子事件会再问一句「面板在不在」，不在就把它拉回来。
-  //
-  // 为什么不做成进程内监听：deed 的板面是一个独立进程，不是账本里的一件事（lib/panel.mjs
-  // 第一句）。塞进宿主进程要付三样代价：ROOT 只能靠显式传入（process.cwd() 这时是宿主目录）、
-  // 宿主一崩面板同崩、HMR 重载时还要自己保证 listen 幂等。而共享进程换来的只是「早几秒」。
-  let panelAskAt = 0;
-  // 宿主重启时手上一个工作区都不知道：事件还没来。所以把上一次见过的 root 记在系统临时目录
-  // 里（按机器分，不按工作区分），启动那一刻据此问一句「面板在不在」——不必等你说第一句话。
-  const lastRootFile = path.join(scratchRoot("build"), "deed-last-root.txt");
-  const rememberRoot = (root) => {
-    try {
-      fs.mkdirSync(path.dirname(lastRootFile), { recursive: true });
-      fs.writeFileSync(lastRootFile, root, "utf8");
-    } catch {
-      // 记不住就算了：下一次事件会把它补上。
-    }
-  };
-  const ensurePanelSoon = (root) => {
-    // 与命令面同一条规矩：页面只有显式要的时候才起（DEED_PANEL=1），关的开关一票否决。
-    if (process.env.DEED_NO_PANEL === "1" || process.env.DEED_PANEL !== "1") return;
-    rememberRoot(root);
-    const now = Date.now();
-    // 五分钟一次就够了：面板自己在没人看时 30 分钟才退场；它真要是不在了，最晚五分钟回来。
-    // 每次问都要起一个 node（~100ms），一分钟一次只是在给自己的日志刷屏。
-    if (now - panelAskAt < 300_000) return;
-    panelAskAt = now;
-    try {
-      const { command, prefix } = deedInvocation(root, config);
-      // DEED_NO_PANEL 要摘掉：这条命令的整个意思就是「把面板拉起来」。
-      const child = launch(command, [...prefix, "panel"], {
-        cwd: root,
-        detached: true,
-        stdio: "ignore",
-        windowsHide: true,
-        env: { ...process.env, DEED_NO_PANEL: "" },
-      });
-      child.on("error", (error) => note(root, "起面板失败 · " + clip(error?.message ?? error, 160)));
-      child.unref();
-    } catch (err) {
-      note(root, "起面板失败 · " + clip(err?.message ?? err, 160));
-    }
-  };
-
   const runDeedAsync = (root, args, input) =>
     new Promise((resolve) => {
       const { command, prefix } = deedInvocation(root, config);
@@ -267,23 +201,12 @@ export function apply(ctx, config = {}) {
       if (input !== undefined) child.stdin.end(input);
     });
 
-  // 宿主刚起来：事件还没来，先把上一次那个工作区的面板问一句。
-  // 面板自己活着就立刻返回（它只问「在不在」），不活就起一个——DSH 重启之后页面自己回来，
-  // 不必等谁先开口。
-  try {
-    const remembered = fs.readFileSync(lastRootFile, "utf8").trim();
-    if (remembered && boundRoot(remembered)) ensurePanelSoon(remembered);
-  } catch {
-    // 第一次装：还没有记下来的 root。
-  }
-
   // ---- 1. 原文 ------------------------------------------------------------------
   // 人说的话由钩子交来：话仍是人说的，只是通道写着 hook。同一个消息号交过就不再交。
   ctx.on("session/event", (session, event) => {
     try {
       const root = session?.header?.cwd;
       if (!root || !boundRoot(root)) return;
-      ensurePanelSoon(root);
       if (!session?.header?.parentSession && session?.header?.origin !== "subagent") watch(session);
       // 子代理（审查者）的会话不是这一场对话：它的开场提示词不是人说的，
       // 它的答复也不进账本，惯例也不往它那里塞。
@@ -368,11 +291,19 @@ export function apply(ctx, config = {}) {
       if (!sid || !root || !boundRoot(root)) return decision;
       if (!askPoint.has(sid)) return decision;
       if (payload?.step !== 1) return decision;
+      // 提示机制被停用：不注入。状态从账本读。
+      try {
+        if (!enabledOf(fold(readEvents(root))).has("prompt")) return decision;
+      } catch {
+        return decision;
+      }
       askPoint.delete(sid);
       // 阶段决定注不注：讨论态不打扰（用户的话本身就是讨论），其余三态才把这一组问题递过去。
       const phase = phaseNow(root);
       if (phase === "discuss" || phase === "idle") return decision;
-      const text = IN_WORK;
+      const prompt = deedPromptFor("interrupt", { zone: phase });
+      if (!prompt) return decision;
+      const text = "<system-reminder>\n" + prompt.text + "\n</system-reminder>";
       return {
         ...decision,
         messages: [
@@ -517,6 +448,12 @@ export function apply(ctx, config = {}) {
   const checkDue = async (session, { hand = true } = {}) => {
     const root = session?.header?.cwd;
     if (!root || !boundRoot(root)) return;
+    // 审查被停用：不查、也不起人。停用状态从账本读，不读磁盘投影。
+    try {
+      if (!enabledOf(fold(readEvents(root))).has("review")) return;
+    } catch {
+      return;
+    }
     note(root, "问 due · " + (session?.id ?? "?"));
     // 并发问两次不会起两个审查者：inflight 与「这一份还在他手上」两道都在 deliver 里。
 
@@ -556,44 +493,20 @@ export function apply(ctx, config = {}) {
 
   // 结论落下之后回到作者那一步：账本尾巴上出现结论 → 在作者那个会话里开一轮。
   // 子代理的完成通知回的是它自己的父会话，主会话这边收不到，所以盯账本。
-  // 账本动没动：一次 readdir + stat，够便宜，也够准（只在写入之后变）。
-  // 账本现在分两本（全局按月 + 一档一本）：两本都要算进去，清单出门与结论落地都落在档案那本里。
-  const ledgerStamp = (root) => {
-    try {
-      const base = path.join(root, ".deed", "ledger");
-      let last = "";
-      let size = 0;
-      const dirs = [base, path.join(base, "global")];
-      for (const dir of dirs) {
-        let names = [];
-        try {
-          names = fs.readdirSync(dir).filter((name) => name.endsWith(".jsonl"));
-        } catch {
-          continue;
-        }
-        for (const name of names) {
-          const st = fs.statSync(path.join(dir, name));
-          size += st.size;
-          last = name;
-        }
-      }
-      return last + ":" + size;
-    } catch {
-      return null;
-    }
-  };
-
-  const watchers = new Map(); // 会话 id → { watermark }
+  // 盯的是文件变化本身：账本一动就 tick 一次，不靠定时器轮询"有没有动"。
+  const watchers = new Map(); // 会话 id → { watermark, reviewAt, close }
 
   const watch = (session) => {
     const id = session?.id;
     const root = session?.header?.cwd;
     if (!id || !root || !boundRoot(root)) return;
     if (watchers.has(id)) return;
-    // 这条线从此刻起算：之后再写的行才算"新"，之前的一律不重播。
-    const state = { watermark: null, since: new Date().toISOString() };
-    watchers.set(id, state);
-    const timer = setInterval(() => {
+    const state = { watermark: null, since: new Date().toISOString(), reviewAt: null, busy: false };
+    const dirs = [path.join(root, ".deed", "ledger"), path.join(root, ".deed", "ledger", "global")];
+    let pending = null;
+    const tick = () => {
+      if (state.busy) return;
+      state.busy = true;
       void (async () => {
         const agents = ctx.get("agents");
         const agent = agents?.get?.(id) ?? live.get(id) ?? null;
@@ -602,30 +515,58 @@ export function apply(ctx, config = {}) {
         } catch (err) {
           note(root, "盯结论出错 · " + clip(err?.message ?? err, 160));
         }
-        // 出清单不能只等人开口：作者交完最后一条之后就再没有"下一轮开头"了，
-        // 该审的那一步会一直挂在原地，而人和作者都以为它在跑。所以这里跟同一个节拍问一次——
-        // 但只在账本动过之后问：没动过就没有答案会变，白起一个 node 进程不值。
-        const stamp = ledgerStamp(root);
-        if (stamp !== null && stamp !== state.ledger) {
-          state.ledger = stamp;
-          checkDue(session).catch((err) => note(root, "问 due 出错 · " + clip(err?.message ?? err, 160)));
+        try {
+          const fresh = readSince(root, state.reviewAt).events;
+          if (fresh.length > 0) {
+            state.reviewAt = fresh.at(-1)?.at ?? state.reviewAt;
+            const active = MECHANISMS.filter((one) => enabledOf(fold(readEvents(root))).has(one.id));
+            if (mechanismsFor(fresh, active).some((one) => one.id === "review")) {
+              checkDue(session).catch((err) => note(root, "问 due 出错 · " + clip(err?.message ?? err, 160)));
+            }
+          }
+        } finally {
+          state.busy = false;
         }
       })();
-    }, 4000);
-    timer.unref?.();
-    pollTimers.set(id, timer);
+    };
+    const schedule = () => {
+      if (pending) return;
+      pending = setTimeout(() => {
+        pending = null;
+        tick();
+      }, 80);
+    };
+    const handles = [];
+    for (const dir of dirs) {
+      try {
+        handles.push(fs.watch(dir, { persistent: false }, schedule));
+      } catch {
+        // 目录还没建：第一次写入会把它建出来，下一次事件再挂。
+      }
+    }
+    const fallback = setInterval(tick, 60_000);
+    fallback.unref?.();
+    state.close = () => {
+      clearInterval(fallback);
+      for (const handle of handles) {
+        try {
+          handle.close();
+        } catch {}
+      }
+      if (pending) clearTimeout(pending);
+    };
+    watchers.set(id, state);
+    tick();
   };
 
-  const pollTimers = new Map();
   const stopWatch = (id) => {
-    const timer = pollTimers.get(id);
-    if (timer) clearInterval(timer);
-    pollTimers.delete(id);
+    const state = watchers.get(id);
+    if (!state) return;
+    state.close?.();
     watchers.delete(id);
   };
   ctx.effect(() => () => {
-    for (const id of [...pollTimers.keys()]) stopWatch(id);
+    for (const id of [...watchers.keys()]) stopWatch(id);
   });
-
 }
 

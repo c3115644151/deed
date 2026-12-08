@@ -1,4 +1,4 @@
-// core/checks.mjs：体检层的登记表。
+// mechanisms/executors/checks：体检机制的执行器。
 //
 // 它读事实（账本重放的结果 + 盘上的目录快照），不产生事实；给出状态与诊断，不产生行动。
 // 这张表同时是「机制登记处」：一条检查一个文件（core/checks/<名字>.mjs），顺序由这张表说，
@@ -6,21 +6,21 @@
 //
 // 判定的三种结论：pass 通过 / fail 未通过（缺什么写在 detail 里，fix 是给人跑的那一步）/
 // na 不适用（这个工作区没声明成项目时，项目级的检查都不适用）。不适用不算未结项。
-import { check as workspace } from "./checks/workspace.mjs";
-import { check as shape } from "./checks/shape.mjs";
-import { check as background } from "./checks/background.mjs";
-import { check as system_layers } from "./checks/system-layers.mjs";
-import { check as file_size } from "./checks/file-size.mjs";
-import { check as registry } from "./checks/registry.mjs";
-import { check as free_names } from "./checks/free-names.mjs";
-import { check as duplicates } from "./checks/duplicates.mjs";
-import { check as state_owners } from "./checks/state-owners.mjs";
-import { check as trash } from "./checks/trash.mjs";
-import { check as ignored } from "./checks/ignored.mjs";
-import { check as tree } from "./checks/tree.mjs";
-import { check as areas } from "./checks/areas.mjs";
+import { check as workspace } from "../../checks/workspace.mjs";
+import { check as shape } from "../../checks/shape.mjs";
+import { check as background } from "../../checks/background.mjs";
+import { check as system_layers } from "../../checks/system-layers.mjs";
+import { check as file_size } from "../../checks/file-size.mjs";
+import { check as registry } from "../../checks/registry.mjs";
+import { check as free_names } from "../../checks/free-names.mjs";
+import { check as duplicates } from "../../checks/duplicates.mjs";
+import { check as state_owners } from "../../checks/state-owners.mjs";
+import { check as trash } from "../../checks/trash.mjs";
+import { check as ignored } from "../../checks/ignored.mjs";
+import { check as tree } from "../../checks/tree.mjs";
+import { check as areas } from "../../checks/areas.mjs";
 
-export { PARADIGM } from "./checks/shared.mjs";
+export { PARADIGM } from "../../checks/shared.mjs";
 
 // 一条检查只有在「它能完全接管一件事」时才默认开：项目自己的 lint、CI、目录约定都由项目自己的
 // 工具管，deed 抄一份就是第二份事实。下面这一组接管得了：账本读不读得动、被忽略的路径有没有留在
@@ -84,4 +84,11 @@ export function projectState(doc, tree = null, ledger = { ok: true }, { stands =
     missing: list.filter((one) => one.verdict === "fail").map((one) => one.title),
     checks: list,
   };
+}
+
+// 卡上的执行器入口：deed mechanism run checks [--input '{"all":true}']
+export function decide({ doc, input = {} }) {
+  const tree = input.tree ?? null;
+  const ledger = input.ledger ?? { ok: true };
+  return input.all ? checkAll(doc, tree, ledger) : projectState(doc, tree, ledger, { stands: input.stands ?? true });
 }

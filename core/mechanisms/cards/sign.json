@@ -1,0 +1,51 @@
+{
+  "id": "sign",
+  "version": 1,
+  "tier": "flow",
+  "default": "on",
+  "intent": "当事人签收或搁下一期；关闭会话。",
+  "requires": [
+    "session"
+  ],
+  "trigger": [
+    "sign",
+    "shelve"
+  ],
+  "reads": [
+    "doc",
+    "sessions",
+    "goal"
+  ],
+  "decides": [
+    "signGate"
+  ],
+  "writes": [
+    "sign",
+    "shelve"
+  ],
+  "reacts": [
+    "close-session"
+  ],
+  "gate": "human only; agent may act only with explicit force",
+  "fallback": "deed sign --force --words ... --yes",
+  "evidence": [
+    "test/write-gate.test.mjs",
+    "test/cli-state1.test.mjs"
+  ],
+  "cost": "one per signed period",
+  "owns": {
+    "question": "sign-gate",
+    "nodes": [
+      "sign.request",
+      "sign.pressed"
+    ],
+    "prompts": [],
+    "commands": [
+      "sign"
+    ]
+  },
+  "executor": {
+    "module": "executors/sign.mjs",
+    "export": "decide"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "id": "archive",
+  "version": 1,
+  "tier": "optional",
+  "default": "off",
+  "intent": "签收/搁下后自动开一份无目标的新会话，只记原文，焦点转过去。",
+  "requires": [
+    "sign",
+    "session"
+  ],
+  "trigger": [
+    "sign",
+    "shelve"
+  ],
+  "reads": [
+    "doc",
+    "sessions"
+  ],
+  "decides": [
+    "nextSession"
+  ],
+  "writes": [
+    "session.open"
+  ],
+  "reacts": [
+    "focus-next-session"
+  ],
+  "gate": "none",
+  "fallback": "deed open",
+  "evidence": [
+    "test/mechanism.test.mjs"
+  ],
+  "cost": "one per archived period",
+  "owns": {
+    "question": "next-session",
+    "nodes": [
+      "session.archived"
+    ],
+    "prompts": [],
+    "commands": [
+      "open"
+    ]
+  },
+  "executor": {
+    "module": "executors/archive.mjs",
+    "export": "decide"
+  }
+}

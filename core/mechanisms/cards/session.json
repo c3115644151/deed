@@ -1,0 +1,52 @@
+{
+  "id": "session",
+  "version": 1,
+  "tier": "flow",
+  "default": "on",
+  "intent": "开一档、移焦点、写目标与名字；提供当前会话坐标。",
+  "requires": [],
+  "trigger": [
+    "session.open",
+    "focus",
+    "goal.set",
+    "session.name"
+  ],
+  "reads": [
+    "doc"
+  ],
+  "decides": [
+    "currentSession"
+  ],
+  "writes": [
+    "session.open",
+    "focus",
+    "goal.set",
+    "session.name"
+  ],
+  "reacts": [
+    "focus-current"
+  ],
+  "gate": "one focus at a time",
+  "fallback": "deed sessions",
+  "evidence": [
+    "test/cli-state1.test.mjs",
+    "test/cli-state2.test.mjs"
+  ],
+  "cost": "per command",
+  "owns": {
+    "question": "current-session",
+    "nodes": [],
+    "prompts": [],
+    "commands": [
+      "open",
+      "focus",
+      "goal",
+      "name",
+      "sessions"
+    ]
+  },
+  "executor": {
+    "module": "executors/session.mjs",
+    "export": "decide"
+  }
+}

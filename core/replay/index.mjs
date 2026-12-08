@@ -15,6 +15,7 @@ import * as brief from "./reducers/brief.mjs";
 import * as verdict from "./reducers/verdict.mjs";
 import * as segment from "./reducers/segment.mjs";
 import * as session from "./reducers/session.mjs";
+import * as mechanism from "./reducers/mechanism.mjs";
 import * as legacy from "./reducers/legacy.mjs";
 import { settleSegments } from "../facts/segment.mjs";
 import { MEANING, meaningOf } from "../events/index.mjs";
@@ -23,7 +24,7 @@ const REGISTRY = new Map(
   Object.entries({
     ...talk.HANDLERS, ...decide.HANDLERS, ...topicCreate.HANDLERS, ...topicConfirm.HANDLERS, ...work.HANDLERS,
     ...delivery.HANDLERS, ...undo.HANDLERS, ...brief.HANDLERS, ...verdict.HANDLERS, ...segment.HANDLERS,
-    ...session.HANDLERS, ...legacy.HANDLERS,
+    ...session.HANDLERS, ...mechanism.HANDLERS, ...legacy.HANDLERS,
   }),
 );
 

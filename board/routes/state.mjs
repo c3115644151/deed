@@ -1,5 +1,5 @@
 // board/routes/state：GET /state —— 这一屏的机器可读版（页面画的东西，同一套判断）。
-import { currentSession, nameOf, phaseOf, pressure, reading, statusOf } from "../../core/policy/session.mjs";
+import { currentSession, nameOf, phaseOf, pressure, reading, statusOf } from "../../core/mechanisms/executors/session.mjs";
 import { countIn } from "../../core/policy/task.mjs";
 import { openSegment } from "../../core/policy/segment.mjs";
 import { nextAction } from "../../core/policy/step.mjs";

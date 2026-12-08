@@ -14,12 +14,13 @@ import * as reviewDecision from "./review-decision.mjs";
 import * as reviewRebut from "./review-rebut.mjs";
 import * as segment from "./segment.mjs";
 import * as session from "./session.mjs";
+import * as mechanism from "./mechanism.mjs";
 import * as project from "./project.mjs";
 import * as legacy from "./legacy.mjs";
 
 export { EVENT_VERSION, MEANING, meaningOf, WHO, UnknownKindError, need, contextShape };
 
-const DOMAINS = [talk, decide, topic, workEntry, workMove, workDone, reviewBrief, reviewLog, reviewDecision, reviewRebut, segment, project, session, legacy];
+const DOMAINS = [talk, decide, topic, workEntry, workMove, workDone, reviewBrief, reviewLog, reviewDecision, reviewRebut, segment, project, session, mechanism, legacy];
 const VALIDATE = Object.assign({}, ...DOMAINS.map((one) => one.VALIDATE));
 
 // 顺序由上表决定，域内按该域自己的顺序：它只用来认出"这一行是不是已知事件"，

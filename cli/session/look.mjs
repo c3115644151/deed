@@ -1,6 +1,6 @@
 // cli/session/look.mjs：命令层要的几个小查询——这一期是谁、下一个号是什么、一句话怎么拆、命令面长什么样。
 // 它们都是纯函数，凭什么也不改账本。
-import { currentSession, sessionById } from "../../core/policy/session.mjs";
+import { currentSession, sessionById } from "../../core/mechanisms/executors/session.mjs";
 import { proofsOf } from "../../core/facts/task.mjs";
 
 import { SPEC } from "../spec.mjs";

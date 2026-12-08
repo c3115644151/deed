@@ -1,7 +1,7 @@
 // focus: 把焦点移到某一份档案上（同时只有一份）。
 //
 // 归档的档案也能指回来：指回来就是接着用它，状态自己变回活跃——归档不是回收站，是"不再活跃"。
-import { nameOf, sessionById } from "../../core/policy/session.mjs";
+import { nameOf, sessionById } from "../../core/mechanisms/executors/session.mjs";
 import { memoReminder } from "../../lib/memo.mjs";
 import { ROOT, parse, guard, transact, fail } from "../session.mjs";
 

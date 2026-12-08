@@ -2,9 +2,10 @@
 //
 // 拍一次就够：同一批里的新条目从这里接上起点，勾上的那条从这里落下终点——
 // 它们看的是同一刻的工作区，分开拍反而会造出两个本来不存在的时刻。
-import { snapshot, diffStat } from "../../lib/checkpoint.mjs";
+import { snapshot } from "../../lib/checkpoint.mjs";
 import { lastCheckpoint } from "../../core/facts/checkpoint.mjs";
-import { startOf } from "../../core/facts/checkpoint.mjs";
+import { deliveryRange } from "../../core/mechanisms/executors/delivery.mjs";
+import { portsFor } from "../../lib/ports.mjs";
 import { refuse } from "./refusal.mjs";
 
 export const snap = (root, one, message, project = null) => {
@@ -24,8 +25,5 @@ export const snap = (root, one, message, project = null) => {
 
 // 一条条目真正动过的范围：它的起点到现在这一棵之间。起点缺失时（旧账本里的行）
 // 就只有「上一棵到现在」，读到的人自己知道这条不是完整的一段。
-export const rangeOf = (root, task, nowSha) => {
-  const from = startOf(task) ?? nowSha;
-  if (from === nowSha) return { paths: [], adds: 0, dels: 0 };
-  return diffStat(root, from, nowSha);
-};
+export const rangeOf = (root, task, nowSha) =>
+  deliveryRange({ task, nowSha, ports: portsFor(root) });

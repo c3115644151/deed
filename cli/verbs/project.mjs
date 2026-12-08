@@ -1,4 +1,4 @@
-import { projectState } from "../../core/checks.mjs";
+import { projectState } from "../../core/mechanisms/executors/checks.mjs";
 import { nextAction } from "../../core/policy/step.mjs";
 import { treeOf } from "../../lib/tree.mjs";
 import { existsSync } from "node:fs";

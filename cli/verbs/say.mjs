@@ -1,4 +1,4 @@
-import { sessionById } from "../../core/policy/session.mjs";
+import { sessionById } from "../../core/mechanisms/executors/session.mjs";
 import { userTurns } from "../../core/facts/turns.mjs";
 import { ROOT, parse, transact, fail, guard, load } from "../session.mjs";
 import { fromFlag, saidWords } from "../say/source.mjs";

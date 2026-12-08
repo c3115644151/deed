@@ -1,0 +1,56 @@
+{
+  "id": "review",
+  "version": 1,
+  "tier": "experimental",
+  "default": "on",
+  "intent": "段闭合后可选地请求一次审查；结论写入账本，不挡签收。",
+  "requires": [
+    "session",
+    "delivery"
+  ],
+  "trigger": [
+    "segment.plan",
+    "task.done",
+    "review.brief",
+    "turn"
+  ],
+  "reads": [
+    "doc",
+    "segments",
+    "briefs",
+    "tasks"
+  ],
+  "decides": [
+    "reviewDue"
+  ],
+  "writes": [
+    "review.brief",
+    "review.log"
+  ],
+  "reacts": [
+    "launch-reviewer",
+    "wake-author"
+  ],
+  "gate": "review brief requires writable; sign stays human",
+  "fallback": "deed review --segment / --submit",
+  "evidence": [
+    "test/cli-review1.test.mjs",
+    "test/cli-review2.test.mjs"
+  ],
+  "cost": "one launch per closed segment",
+  "owns": {
+    "question": "review-due",
+    "nodes": [
+      "review.request",
+      "review.verdict"
+    ],
+    "prompts": [],
+    "commands": [
+      "review"
+    ]
+  },
+  "executor": {
+    "module": "executors/review.mjs",
+    "export": "decide"
+  }
+}

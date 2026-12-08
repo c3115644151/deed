@@ -1,7 +1,7 @@
 // archive: 以前的期怎么结束的——签收还是归档，各段最后落在哪一格。
 // 只画已经不在手上的期；正在推进的那一期由三屏来讲。
 
-import { statusOf } from "../../core/policy/session.mjs";
+import { statusOf } from "../../core/mechanisms/executors/session.mjs";
 import { reviewOf } from "../../core/policy/review/verdict.mjs";
 import { reviewState } from "../../core/policy/review/state.mjs";
 import { STAMP, esc, when } from "./parts.mjs";

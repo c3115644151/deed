@@ -36,27 +36,38 @@ export function fail(message, code = "said") {
   throw new Refused(message);
 }
 
+const handle = (err) => {
+  if (err?.refused) return undefined;
+  if (err instanceof UnknownKindError) {
+    // 账本比程序新时，拒绝是对的（折不动就是折不动），但话要指对路：
+    // 这不是坏账，升级 deed 就能读。
+    const notice = unknownKindNotice(err.kind, err.writer, currentVersion(), err.meaning);
+    reject(notice.headline);
+    console.error("  " + notice.advice);
+    return undefined;
+  }
+  // 重放说「这不行」也是拒绝：它同样没写账本，也该在观测里留一行。
+  // 少了这一步，只有手写的 fail() 会被数到，重放那道闸等于隐形。
+  if (err instanceof Refusal) {
+    reject(err.message);
+    return undefined;
+  }
+  reject(err?.message ?? String(err));
+  return undefined;
+};
+
 export const guard = (fn) => {
   try {
     return fn();
   } catch (err) {
-    if (err?.refused) return undefined;
-    if (err instanceof UnknownKindError) {
-      // 账本比程序新时，拒绝是对的（折不动就是折不动），但话要指对路：
-      // 这不是坏账，升级 deed 就能读。
-      const notice = unknownKindNotice(err.kind, err.writer, currentVersion(), err.meaning);
-      reject(notice.headline);
-      console.error("  " + notice.advice);
-      return undefined;
-    }
-    // 重放说「这不行」也是拒绝：它同样没写账本，也该在观测里留一行。
-    // 少了这一步，只有手写的 fail() 会被数到，重放那道闸等于隐形。
-    if (err instanceof Refusal) {
-      reject(err.message);
-      return undefined;
-    }
-    reject(err?.message ?? String(err));
-    return undefined;
+    return handle(err);
   }
 };
 
+export const guardAsync = async (fn) => {
+  try {
+    return await fn();
+  } catch (err) {
+    return handle(err);
+  }
+};

@@ -138,7 +138,7 @@ test("the discussion screen shows both halves of the raw text, in one timeline",
 
 // 出口：从议题拆出来的条目 —— 只有锁定出口的议题能拆，拆了议题那头记得住。
 test("只认锁定出口的议题：没出口的写不进清单，拆过之后议题知道自己出口了哪几条", async () => {
-  const { parse } = await import("../cli/plan.mjs");
+  const { parse } = await import("../core/mechanisms/executors/plan.mjs");
   const head = [turn(1, "聊"), point(2, "P1", "一句"), create(3, "I1", "题", ["P1"], "正文")];
   const draftOnly = fold(head).sessions[0];
   assert.equal(draftOnly.topics[0].state, "draft");

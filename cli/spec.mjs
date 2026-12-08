@@ -136,13 +136,29 @@ export const SPEC = {
     ],
   },
   check: {
-    flags: ["ledger", "gates", "all"],
-    booleans: ["ledger", "gates", "all"],
+    flags: ["ledger", "gates", "all", "mechanisms"],
+    booleans: ["ledger", "gates", "all", "mechanisms"],
     usage: [
       "deed check               体检：只跑能完全接管一件事的那几条（账本可读、忽略的路径没进版本库、同一条逻辑没有第二处）",
       "deed check --all         加上停用的那几条：它们只对 deed 自己成立，或要靠项目先声明自己的规矩",
       "deed check --ledger      账本能不能重放（逐行校验；坏了报哪一行哪一条，退出码 1）",
       "deed check --gates [名字…]   按账本里的 gates 顺序跑门，没过就退出码 1",
+      "deed check --mechanisms  每张机制卡字段齐不齐（新机制没登记，这里就红）",
+    ],
+  },
+  mechanism: {
+    flags: ["why", "force", "input", "json"],
+    booleans: ["force", "json"],
+    usage: [
+      "deed mechanism                    看机制清单：tier、默认、当前启停",
+      "deed mechanism install <id>       装回一条被卸下的机制（装上不启用）",
+      "deed mechanism uninstall <id>     卸下一条机制；旧事件仍可读，先停用才能卸",
+      "deed mechanism enable <id>        启用一条机制",
+      "deed mechanism disable <id>       停用一条机制；有依赖在跑时先报闭包",
+      "deed mechanism disable <id> --force   连同依赖一起停用",
+      "deed mechanism migrate <id>       把这条机制的版本推到当前卡上的版本",
+      'deed mechanism run <id> [--input "…"]   运行卡指向的执行器；只有卡上声明 executor 的机制能跑',
+      "deed mechanism graph [--json]     看机制声明图：tier、依赖边、启用状态与装配问题",
     ],
   },
   project: {
@@ -175,7 +191,7 @@ export const GROUPS = [
   { title: "讨论 · 把讨论说清", verbs: ["reply", "brief"] },
   { title: "执行 · 把说清的做出来", verbs: ["plan", "submit"] },
   { title: "验收 · 判它过没过", verbs: ["review", "sign"] },
-  { title: "管理 · 装它、看它、声明它", verbs: ["init", "open", "focus", "sessions", "project", "map", "state", "check", "diff", "panel", "say"] },
+  { title: "管理 · 装它、看它、声明它", verbs: ["init", "open", "focus", "sessions", "project", "map", "state", "check", "diff", "panel", "say", "mechanism"] },
 ];
 
 export const ORDER = GROUPS.flatMap((one) => one.verbs);

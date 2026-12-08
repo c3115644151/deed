@@ -1,0 +1,42 @@
+{
+  "id": "panel",
+  "version": 1,
+  "tier": "surface",
+  "default": "off",
+  "intent": "手动起一格页面；看状态、审查、按签收。",
+  "requires": [
+    "session",
+    "sign"
+  ],
+  "trigger": [
+    "host:panel"
+  ],
+  "reads": [
+    "doc"
+  ],
+  "decides": [
+    "reading"
+  ],
+  "writes": [],
+  "reacts": [
+    "render",
+    "sign"
+  ],
+  "gate": "human presses sign in the panel",
+  "fallback": "deed serve",
+  "evidence": [
+    "test/board.test.mjs"
+  ],
+  "cost": "one process while open",
+  "owns": {
+    "question": "panel-surface",
+    "nodes": [
+      "panel.opened"
+    ],
+    "prompts": [],
+    "commands": [
+      "panel"
+    ]
+  },
+  "entry": "board/serve.mjs"
+}

@@ -4,7 +4,7 @@
 // 这一层只做一件事：按下去之后写什么。**哪一格开着、为什么关着，只问 core/policy/gates**——
 // 从前它自己在这一层重算一遍（六个文件各 demand 一遍），于是同一个状态有了两份答案：
 // 页面说「这一段不用审」，POST 却发得出一份没人该审的清单，冻住那一段、白占一个审查者。
-import { currentSession } from "../core/policy/session.mjs";
+import { currentSession } from "../core/mechanisms/executors/session.mjs";
 import { fold } from "../core/fold.mjs";
 import { JUDGEMENT_RETIRED } from "../core/events/shape.mjs";
 import { gatesOf } from "../core/policy/gates.mjs";

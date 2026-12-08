@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { draft, parse } from "../cli/plan.mjs";
+import { draft, parse } from "../core/mechanisms/executors/plan.mjs";
 import { fold } from "../core/fold.mjs";
 import { workspace } from "./support/lib.mjs";
 import { deed, addTask, deliverTask, planFile , boot} from "./support/cli.mjs";
