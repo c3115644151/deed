@@ -54,6 +54,13 @@ const clip = (value, max = 400) => {
   return text.length > max ? text.slice(0, max) + "…" : text;
 };
 
+const markHook = (root) => {
+  try {
+    fs.mkdirSync(path.join(root, ".deed", "tmp"), { recursive: true });
+    fs.writeFileSync(path.join(root, ".deed", "tmp", "hook"), JSON.stringify({ via: "deed-dsh", at: new Date().toISOString() }) + "\n", "utf8");
+  } catch {}
+};
+
 /** 工作区里有没有接过 deed：没有 .deed/ 就不用管这个会话。 */
 const boundRoot = (root) => {
   try {
@@ -207,6 +214,7 @@ export function apply(ctx, config = {}) {
     try {
       const root = session?.header?.cwd;
       if (!root || !boundRoot(root)) return;
+      markHook(root);
       if (!session?.header?.parentSession && session?.header?.origin !== "subagent") watch(session);
       // 子代理（审查者）的会话不是这一场对话：它的开场提示词不是人说的，
       // 它的答复也不进账本，惯例也不往它那里塞。

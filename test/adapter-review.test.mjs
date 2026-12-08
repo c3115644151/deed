@@ -9,6 +9,7 @@ import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
 import { fold } from "../core/fold.mjs";
 import { reviewDue } from "../core/mechanisms/executors/review.mjs";
+import { hookConnected } from "../lib/heartbeat.mjs";
 import { deed, addTask, deliverTask, startReview, answer, signHere, boot} from "./support/cli.mjs";
 
 // 钩子不再拉起面板：面板手动起，这几条用例没有一处要它。
@@ -373,6 +374,7 @@ test("signing in the panel sends the latest state back to the agent", async () =
   const mod = await import("../adapters/dsh/index.js");
   mod.apply(ctx, {});
   handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
+  assert.equal(hookConnected(cwd), true, "适配器一接上，state 不再说宿主钩子未接");
   await new Promise((one) => setTimeout(one, 120));
   const signed = signHere(cwd, "我认了");
   assert.equal(signed.status, 0, signed.stderr);
