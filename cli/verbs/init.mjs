@@ -66,7 +66,7 @@ export default function init(argv) {
     writeConfig(ROOT, config);
     // 执行层从「能不能拍出检查点」开始：没有仓库就没有范围（§17.1）。
     if (repo.note) console.log("  " + repo.note);
-    console.log("deed: 建好 " + path.relative(ROOT, p.dir) + "/（账本、审查清单、配置）");
+    console.log("deed: 建好 " + path.relative(ROOT, p.dir) + "/（账本、配置、临时目录）");
     // 环境只在这里报一次：接上之后每条命令都假定它成立。
     if (repo.env) console.log("  环境 · node " + repo.env.node + "（≥22）· git " + repo.env.git + " · 身份 " + repo.env.ident);
 
