@@ -329,6 +329,11 @@ test("a new session cannot open a segment before it has a goal", () => {
   assert.equal(deed(cwd, "goal", "把这件事做完").status, 0);
   assert.equal(deed(cwd, "submit").status, 0, "目标成立后清单才写进账本");
   assert.ok(fs.existsSync(path.join(cwd, ".deed", "sessions", "S01", "discuss", "notes.md")), "目标成立时速记出现");
+  const shown = deed(cwd, "state").stdout;
+  assert.match(shown, /速记 · 空（没有讨论记录）/u, "只有标题的速记不能冒充讨论记录");
+  assert.match(shown, /计划 · 未写（可选）/u, "计划没写要在状态里看得见");
+  fs.appendFileSync(path.join(cwd, ".deed", "sessions", "S01", "discuss", "notes.md"), "一句讨论\n");
+  assert.doesNotMatch(deed(cwd, "state").stdout, /速记 · 空/u, "速记有内容就不再报空");
 });
 
 // 被拒的动作不进账本（那是原则），但"这个面好不好用"要靠数回答：

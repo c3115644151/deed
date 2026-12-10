@@ -35,6 +35,8 @@ import { configDrift } from "../../core/policy/review/drift.mjs";
 import { userTurns } from "../../core/facts/turns.mjs";
 
 import { paths, readConfigFile } from "../../lib/store.mjs";
+import { notesHasContent, planOf } from "../../lib/session-dir.mjs";
+import { reviewDue } from "../../core/mechanisms/executors/review.mjs";
 
 
 import { stamp0 } from "../../lib/format.mjs";
@@ -94,6 +96,7 @@ export function printState(doc, events) {
     // 才把它按尺子的名字印出来。缺席只在它真的要用的地方说，其余时候不吭声。
     const aim = goalOf(open);
     const multi = open.segments.length > 1;
+    if (aim && !notesHasContent(ROOT, open)) console.log("  速记 · 空（没有讨论记录）");
     if (aim) console.log("  " + (multi ? "整期的目的 · " : "目的 · ") + aim);
     else if (multi)
       console.log('  整期的目的 · 未写（写在清单第一行「# 这一期要做成什么」之下，deed submit 记账）；签收以它为标准');
@@ -126,13 +129,24 @@ export function printState(doc, events) {
       );
     }
   showSegments(config, open, shown);
+    if (!open.closeKind && phaseOf(open) !== "discuss" && !fs.existsSync(planOf(ROOT, open)))
+      console.log("  计划 · 未写（可选）");
+    const due = reviewDue(doc, config);
+    if (due)
+      console.log("  审查 · " + due.segment + " " + (due.needs === "verdict" ? "清单已发出，等结论" : "该出清单") + "（deed review --segment " + due.segment + "）");
     const owed = debt(open);
     if (owed.deferred.length + owed.dropped.length > 0)
       console.log("  未结 · 延后 " + show(owed.deferred) + " · 放弃 " + show(owed.dropped));
     // 结束的一期没有「签收可行」这回事：它已经签过或搁下了。
     if (!open.closeKind) {
       const blockers = signBlockers(doc, open, config);
-      console.log("  签收 " + (blockers.length === 0 ? "可行" : "缺少：" + blockers.join("；")));
+      const reviewPending = due && due.segment === shown?.id;
+      console.log(
+        "  签收 " +
+          (blockers.length === 0
+            ? "可行" + (reviewPending ? " · 审查未做（deed review --segment " + due.segment + "）" : "")
+            : "缺少：" + blockers.join("；")),
+      );
     }
     const watch = pressure(open);
     if (watch && watch.tasks > 3) console.log("  提示 · 这一段有 " + watch.tasks + " 条，其中 " + watch.undecided + " 条待判定");

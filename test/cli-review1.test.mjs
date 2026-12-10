@@ -16,6 +16,9 @@ import {
   addTask, deliverTask, dropTask, writeLines, planFile, writePlan, readPlan, freshPlan, startReview,
   answer, answerPath, moreSegments, acceptDir, globalDir, relAccept , boot} from "./support/cli.mjs";
 
+// 门命令是一行 shell：node 的路径带空格时也得整体引起来，否则测试 machine 一换就红。
+const NODE = '"' + process.execPath + '"';
+
 
 // 结论不锁段：一条活交完，段自己关；后来的事自己开一段，上一段的结论不因此变旧。
 test("a conclusion no longer gates the segment, and later work opens a new one", () => {
@@ -209,8 +212,8 @@ test("the declared gates run in order and a failing one stops the run", () => {
   const configFile = path.join(cwd, ".deed", "config.json");
   const config = JSON.parse(fs.readFileSync(configFile, "utf8"));
   config.gates = {
-    commit: [process.execPath + " -e \"require('fs').writeFileSync('mark.txt','ran')\""],
-    check: [process.execPath + " -e \"process.exit(7)\""],
+    commit: [NODE + " -e \"require('fs').writeFileSync('mark.txt','ran')\""],
+    check: [NODE + " -e \"process.exit(7)\""],
   };
   fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
   assert.equal(deed(cwd, "init", "--force", "--why", "测试里加两道门").status, 0, "门要记账才生效");
@@ -237,7 +240,7 @@ test("a gate is a ledger fact: writing it in the file and not recording it runs 
   boot(cwd, "开始");
   const configFile = path.join(cwd, ".deed", "config.json");
   const config = JSON.parse(fs.readFileSync(configFile, "utf8"));
-  config.gates = { commit: [process.execPath + ' -e "require(\'fs\').writeFileSync(\'mark.txt\',\'ran\')"'] };
+  config.gates = { commit: [NODE + ' -e "require(\'fs\').writeFileSync(\'mark.txt\',\'ran\')"'] };
   fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
   const silent = deed(cwd, "check", "--gates");
   assert.equal(silent.status, 1, "文件里的门还没记账");
@@ -359,7 +362,7 @@ test("a gate command is run in order, and the first failure stops it", () => {
   const cwd = workspace("gates");
   boot(cwd, "开始");
   const config = JSON.parse(fs.readFileSync(path.join(cwd, ".deed", "config.json"), "utf8"));
-  config.gates = { commit: [process.execPath + ' -e "process.exit(0)"', process.execPath + ' -e "process.exit(3)"'] };
+  config.gates = { commit: [NODE + ' -e "process.exit(0)"', NODE + ' -e "process.exit(3)"'] };
   fs.writeFileSync(path.join(cwd, ".deed", "config.json"), JSON.stringify(config, null, 2));
   assert.equal(deed(cwd, "init", "--force", "--why", "两道门").status, 0, "门要记账才生效");
   const gate = deed(cwd, "check", "--gates");

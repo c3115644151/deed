@@ -20,7 +20,20 @@ const sh = (command, options = {}) => {
   return String(run.stdout ?? "");
 };
 
-const PREFIX = sh("npm prefix -g").trim();
+// 装到哪一份：跟着实际敲的 deed 走，不跟着 npm 自己的全局根走。
+// 这台机器上 PATH 先命中 D:\nvm4w\nodejs\deed.ps1，而 npm prefix -g 是
+// C:\Users\...\npm；按后者装，deploy 说成功，实际命令还是旧的那份。
+// Windows 的 shim 与包同在 <prefix>\node_modules\deed；其它平台继续用 npm 的全局根。
+const commandDir = () => {
+  if (process.platform !== "win32") return null;
+  try {
+    const found = sh("where deed").split(/\r?\n/u).map((line) => line.trim()).find(Boolean);
+    return found ? path.dirname(found) : null;
+  } catch {
+    return null;
+  }
+};
+const PREFIX = commandDir() ?? sh("npm prefix -g").trim();
 const INSTALLED = path.join(PREFIX, "node_modules", "deed");
 const STAMP = path.join(PREFIX, ".deed-deploy", "stamp.json");
 

@@ -59,6 +59,9 @@ test("the due query says what needs a reviewer, and never asks the person", () =
   addTask(cwd, "写一处实现", "文件在");
   deliverTask(cwd, "T1", "写了 core/a.mjs", { file: "core/a.mjs" });
   const want = due(cwd);
+  const shown = deed(cwd, "state").stdout;
+  assert.match(shown, /审查 · S01\.1 该出清单（deed review --segment S01\.1）/u, "状态里要看见审查还欠着");
+  assert.match(shown, /签收 可行 · 审查未做/u, "签收不能装作审查已经做过");
   assert.equal(want.kind, "segment");
   assert.equal(want.segment, "S01.1");
   assert.equal(want.needs, "brief", "条目都交付了：要的是一份清单");

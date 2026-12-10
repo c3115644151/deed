@@ -1,12 +1,14 @@
 // machine: `deed state --json` 的那一面——同一份判断的机器可读格式。
 // 宿主钩子按它决定要不要提醒、提醒哪一组；它只说算出来的东西（状态、阶段、下一步），
 // 不另算一套：印字那一面（state.mjs）读的也是同一批判断。
+import fs from "node:fs";
 import path from "node:path";
 import { currentSession, goalOf, phaseOf, statusOf } from "../../core/mechanisms/executors/session.mjs";
 import { nextAction } from "../../core/policy/step.mjs";
 import { userTurns } from "../../core/facts/turns.mjs";
-import { dirOf } from "../../lib/session-dir.mjs";
+import { dirOf, notesHasContent, planOf } from "../../lib/session-dir.mjs";
 import { hookConnected, hookNotice } from "../../lib/heartbeat.mjs";
+import { reviewDue } from "../../core/mechanisms/executors/review.mjs";
 import { ROOT } from "./base.mjs";
 
 // 同一份判断的机器可读格式：宿主钩子按它决定要不要提醒、提醒哪一组。
@@ -14,6 +16,7 @@ import { ROOT } from "./base.mjs";
 export function showState(doc) {
   const home = currentSession(doc);
   const step = nextAction(doc, doc.config);
+  const due = home ? reviewDue(doc, doc.config) : null;
   const count = (one) => {
     const total = one.tasks.length;
     const todo = one.tasks.filter((task) => task.status === "todo").length;
@@ -31,6 +34,9 @@ export function showState(doc) {
           turns: userTurns(home).length,
           segments: home.segments.length,
           tasks: count(home),
+          notes: { hasContent: notesHasContent(ROOT, home) },
+          plan: { written: fs.existsSync(planOf(ROOT, home)) },
+          review: due ? { segment: due.segment, needs: due.needs, command: "deed review --segment " + due.segment } : null,
         }
       : null,
     // 原文进不进账本，是这一屏该说的硬事实：没接钩子时对话一个字都不会留下。

@@ -18,6 +18,6 @@ export const needGoal = () => ({
 export const openSegmentSay = () => ({
   who: "agent",
   what: "开段",
-  text: "讨论域：目标句成立。过程写进 discuss/notes.md；要开始执行时，deed plan 写清单并开段，计划文档可选、不写不挡动作。",
+  text: "目标句成立。速记是否写了内容，deed state 会直说；要开始执行时，deed plan 写清单，deed submit 开段；计划文档可选、不写不挡动作。",
   command: `deed plan`,
 });
