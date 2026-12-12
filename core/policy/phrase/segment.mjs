@@ -41,11 +41,13 @@ export const deliver = (seat) => ({
 });
 
 // 已经有人领走的条目：主 agent 不抢，等那个 worker 交；worker 自己从任务包里拿到交付命令。
+// 这一步该 worker 动：给他的就是他那条命令，而不是"回去看状态"。
+// 一个段落里只有一处「下一步」，它说的必须是最该发生的那件事。
 export const claimed = (seat) => ({
   who: "worker",
   what: "交付",
-  text: `${seat.task.id} · ${seat.task.title} 由 ${seat.task.claim.worker} 领走（范围：${seat.task.claim.paths.join("、")}）；等他交付或释放`,
-  command: `deed state --session ${seat.task.segment.split(".")[0]}`,
+  text: `${seat.task.id} · ${seat.task.title} 由 ${seat.task.claim.worker} 领走（范围：${seat.task.claim.paths.join("、")}）：他交这一条，交付不了就释放回桌面`,
+  command: `deed deliver ${seat.task.id} --worker ${seat.task.claim.worker} --claim "跑了什么、结果几比几"`,
 });
 
 
