@@ -23,7 +23,10 @@ export default function deliver(argv) {
     const before = load();
     const one = targetSession(before.doc, flags);
     const task = taskOf(one, id);
-    if (!task.claim) fail("条目 " + id + " 还没有人领：先 deed claim " + id + " --paths \"…\"");
+    if (!task.claim)
+      fail(
+        "条目 " + id + " 还没有人领：先 deed claim " + id + ' --worker <你的名字> --paths "…"' + "（名字也可以写在 DEED_WORKER 里；有多人才需要这一步）",
+      );
     const worker = workerOf(flags);
     if (task.claim.worker !== worker)
       fail("条目 " + id + " 由 " + task.claim.worker + " 领走：" + worker + " 不能替他交付");

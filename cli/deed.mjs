@@ -84,12 +84,9 @@ if (verb === "help" || verb === "--help") {
   process.exit(0);
 }
 // 空手敲 deed 的多半是 agent，它要的是「我在哪、下一步是什么」，不是四十五行地图。
-// 没有账本时才轮到地图——那时确实没有别的可说。
+// 没接入的目录也一样：deed state 那一屏的头一句就是「先运行 deed init」，地图里 32 条动词
+// 那一条也跑不了——把第一屏交给一句准确的话，而不是一张要用的人先会读的表。
 if (!verb) {
-  if (!existsSync(paths(ROOT).ledger)) {
-    console.log(HELP);
-    process.exit(0);
-  }
   await state([]);
   console.log("");
   console.log("全部动作：deed help · 某个动作的开关：deed <动词> --help");

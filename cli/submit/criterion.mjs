@@ -24,7 +24,7 @@ export const badCriterion = (text) => {
   const prefix = PREFIX.exec(text);
   if (!prefix)
     return (
-      "标准只认两种写法：期望：<命令> => <要看到的话>，或者 看：<一句看得出的样子>。" +
+      "标准只认两种写法：期望：<命令> => <一个数，或一句引号里的字>，或者 看：<一个数，或一句引号里的字>。" +
       "「跑得通」「改好了」这种谁都说不清怎么看的话，交给审查者只能靠猜。" +
       "照这样写：标准：期望：npm test => 416 pass"
     );
@@ -33,13 +33,13 @@ export const badCriterion = (text) => {
   // 期望：<命令> => <要看到的话>：两半都得有，少一半就不是这条写法。
   if (/^期望/u.test(text) || /=>/.test(body)) {
     const half = /^(.+?)\s*=>\s*(.+)$/u.exec(body);
-    if (!half) return "「期望：」要写全：期望：<命令> => <要看到的话>，中间那个 => 不能省";
-    if (half[1].trim() === "" || half[2].trim() === "") return "「期望：」两半都得有：命令与会看到的话";
+    if (!half) return "「期望：」要写全：期望：<命令> => <一个数，或一句引号里的字>，中间那个 => 不能省";
+    if (half[1].trim() === "" || half[2].trim() === "") return "「期望：」两半都得有：左边一条命令，右边一个数或一句引号里的字";
     // 左边是一条真能敲的命令：带开关（--）、带斜杠的路径，或者空格分开的英文首词 + 参数。
     const cmd = half[1].trim();
     if (!/--|\/|\.(?:mjs|js|ts|json|md|txt)|^[\x20-\x7e]+\s+\S/u.test(cmd))
       return "「期望：」左边要是一条真能敲的命令（" + cmd + " 敲不出来）";
-    if (!ANCHOR.test(half[2])) return "「期望：」右边要写出看到的样子（一个数、一句引号里的字）";
+    if (!ANCHOR.test(half[2])) return "「期望：」右边要看到具体的东西（一个数、一句引号里的字）；「" + half[2].trim() + "」看不出发生了什么";
     return null;
   }
   // 只剩评价词的一句话，去掉了那层词之后什么都没有——它不是现象，是态度。
