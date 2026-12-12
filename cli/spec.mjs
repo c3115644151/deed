@@ -4,6 +4,7 @@
 // usage 是给人看的那几行，按 HELP 原来的样子抄下来——帮助不再另写一份，从这里出。
 export const SPEC = {
   open: {
+    common: "--phase",
     flags: ["goal", "phase"],
     usage: [
       'deed open [--phase P1] [--goal "…"]   开一份新档案，并把焦点移过去（编号由账本给：S01、S02…）',
@@ -111,6 +112,7 @@ export const SPEC = {
     ],
   },
   submit: {
+    common: "--check",
     flags: ["session", "run", "check"],
     booleans: ["check"],
     usage: [
@@ -120,6 +122,7 @@ export const SPEC = {
     ],
   },
   review: {
+    common: "--submit",
     flags: ["segment", "submit", "withdraw", "due", "rebut", "on", "why"],
     booleans: ["submit", "withdraw", "due"],
     // 撤掉的开关不静默吞掉：写错了要指到结论文件，别让人以为结论已经落了。
@@ -142,6 +145,7 @@ export const SPEC = {
     ],
   },
   sign: {
+    common: "--shelve / --force",
     flags: ["words", "title", "session", "why", "shelve", "force", "yes"],
     booleans: ["shelve", "force", "yes"],
     usage: [
@@ -151,6 +155,7 @@ export const SPEC = {
     ],
   },
   state: {
+    common: "--full / --session",
     flags: ["json", "session", "full"],
     booleans: ["json", "full"],
     usage: [
@@ -171,6 +176,7 @@ export const SPEC = {
     ],
   },
   check: {
+    common: "--ledger / --gates / --all",
     flags: ["ledger", "gates", "all", "self", "json", "mechanisms"],
     booleans: ["ledger", "gates", "all", "self", "json", "mechanisms"],
     usage: [
@@ -252,6 +258,8 @@ export const SPEC = {
     ],
   },
   panel: {
+    // 帮助里只点最常用的一个：--stop 被找过三次都没找到（deed help 只列动词）。
+    common: "--stop / --restart",
     flags: ["stop", "restart"],
     booleans: ["stop", "restart"],
     usage: [

@@ -31,5 +31,7 @@ export const openBatch = (input) => {
     seq: firstNumber,
     // 这一批逐条判下来落不下去的那几条：收齐了一次报全，别一条一条试。
     problems: [],
+    // 落得下去、但值得说一句的那些（例如清单落后于账本）：记账之后印，不进拒绝。
+    said: [],
       };
 };

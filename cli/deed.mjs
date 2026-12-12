@@ -55,7 +55,12 @@ import projects from "./verbs/projects.mjs";
 const HELP = [
   ...HEAD,
   "",
-  ...GROUPS.flatMap((group) => ["", "── " + group.title + " ──", ...group.verbs.map((one) => SPEC[one].usage[0])]),
+  ...GROUPS.flatMap((group) => [
+    "",
+    "── " + group.title + " ──",
+    // 只点最常用的开关：一个动词的全表在 deed <动词> --help，地图上多一列就没人读了。
+    ...group.verbs.map((one) => SPEC[one].usage[0] + (SPEC[one].common ? "   · " + SPEC[one].common : "")),
+  ]),
   "",
   "每个动词的开关与那几行：deed <动词> --help",
   "所有写操作都先重放后写入账本：会被拒的动作一个字也不会进账本。",

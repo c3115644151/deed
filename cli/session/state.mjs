@@ -219,6 +219,15 @@ export function printState(doc, events, sessionId = null, { full = false } = {})
     const file = tasksOf(ROOT, open);
     if (fs.existsSync(file)) console.log("  清单 · " + rel(ROOT, file) + "（勾上这一条，紧跟一行「交付：跑了什么、结果几比几」）");
   }
+  // 开段那一步最容易连撞三次：段标题留空、方框写 ?、标准只认两种写法（引号是字面的）。
+  // 这三条写在文件头里，而读者此刻看的是这一屏——把能照抄的三行直接给出来。
+  if (open && step.kind === "open-segment") {
+    const file = tasksOf(ROOT, open);
+    console.log("  清单 · " + rel(ROOT, file) + "（照这三行写，段标题留空、方框写 ?）");
+    console.log("    ## 段");
+    console.log("    - [?] 一条要说清的事");
+    console.log("      标准：期望：npm test => 129 pass");
+  }
   console.log("  " + step.command);
   console.log("");
   if (!fs.existsSync(paths(ROOT).ledger)) console.log("还没有账本 · deed init 之后才有");

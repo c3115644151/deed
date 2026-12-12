@@ -78,7 +78,15 @@ test("a delivery says whether anything can check it, at the moment it lands", ()
   );
   const bare = deed(cwd, "submit");
   assert.equal(bare.status, 0);
-  assert.match(bare.stdout, /交付 · T2 · 什么也没带 · 只是说法/u, "只有一句话就说它只是说法");
+  // 它动了 docs/b.md：这话算「改了 1 个文件」，与一条什么都没动的交付分开说。
+  assert.match(bare.stdout, /交付 · T2 · 什么也没带 · 改了 1 个文件（deed diff T2 看逐行）/u, "动了文件就要说出来");
+  // 真的一条都没动，才是「只是说法」
+  writePlan(cwd, ["# 这一期要做成什么", ...kept, "", "- [x] T2 写 b", "  标准：看：docs/b.md 有一句话（命令退出 0）", "  交付：什么也没带", "", "- ? 写 c", "  标准：看：docs/c.md 有一句话（命令退出 0）"].join("\n"));
+  assert.equal(deed(cwd, "submit").status, 0);
+  writePlan(cwd, ["# 这一期要做成什么", ...kept, "", "- [x] T2 写 b", "  标准：看：docs/b.md 有一句话（命令退出 0）", "  交付：什么也没带", "", "- [x] T3 写 c", "  标准：看：docs/c.md 有一句话（命令退出 0）", "  交付：一句空话"].join("\n"));
+  const empty = deed(cwd, "submit");
+  assert.equal(empty.status, 0, empty.stderr);
+  assert.match(empty.stdout, /交付 · T3 · 一句空话 · 只是说法/u, "什么都没动、没跑、没有现象：只是说法");
 });
 
 // 一条条目的范围不靠自述：写进清单那一刻拍一棵，勾上记账那一刻再拍一棵，
@@ -894,4 +902,25 @@ test("a closed segment still takes a new title, a new source and a new criteria"
   assert.equal(task.source, "I1");
   assert.equal(task.criteria, "改过的标准");
   assert.ok(after.segments.find((one) => one.id === "S01.1").closedAt, "改说法不把这一段重新打开");
+});
+// 账本说交过、清单没勾：worker 走 deliver 时清单本来就不动（worker 不写清单）。
+// 这不是撤回——撤回要写一行 理由：。从前这里整批拒，照它改还会往账本里落一条假撤回。
+test("a list that lags behind the ledger is aligned, not read as a withdrawal", () => {
+  const cwd = workspace("lag-behind");
+  boot(cwd, "开始");
+  addTask(cwd, "写一段", '看："说明"');
+  assert.equal(deliverTask(cwd, "T1", "写完了").status, 0);
+  // 把勾去掉、不写理由：这正是 deliver 之后清单的样子（清单没人动过）。
+  writeEntry(cwd, "T1", { box: " " });
+  const out = deed(cwd, "submit");
+  assert.equal(out.status, 0, out.stderr + out.stdout);
+  assert.match(out.stdout, /说明 · T1 在账本上已经交过，清单这一行没勾：按已交付算/u);
+  const one = fold(readEvents(cwd)).sessions[0];
+  assert.equal(one.tasks[0].status, "done", "账本上仍是已交付");
+  assert.equal((one.tasks[0].evidence ?? []).length, 1, "没有多出一条假的撤回事件");
+  // 真撤回照旧要理由：这条规矩没有松。
+  writeEntry(cwd, "T1", { box: " ", why: "写错了" });
+  const undo = deed(cwd, "submit");
+  assert.equal(undo.status, 0, undo.stderr);
+  assert.equal(fold(readEvents(cwd)).sessions[0].tasks[0].status, "todo", "写了理由就是撤回");
 });

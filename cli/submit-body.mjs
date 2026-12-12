@@ -70,11 +70,12 @@ const build = (input) => {
     }
   }
   // 有一处说不通，收尾那三查就不必再说了：整批本来就不落，先让人把这几处改完。
-  if (ctx.problems.length > 0) return { events: [], refusals: ctx.problems };
+  if (ctx.problems.length > 0) return { events: [], refusals: ctx.problems, said: [] };
   try {
-    return { events: closeBatch(ctx), refusals: [] };
+    // said：落得下去、但值得说一句的那些（清单落后于账本之类），记账之后由 verb 印。
+    return { events: closeBatch(ctx), refusals: [], said: ctx.said };
   } catch (err) {
-    if (err instanceof PlanRefused) return { events: [], refusals: [{ where: null, why: err.message }] };
+    if (err instanceof PlanRefused) return { events: [], refusals: [{ where: null, why: err.message }], said: [] };
     throw err;
   }
 };
@@ -85,7 +86,7 @@ export function planEvents(input) {
   try {
     return build(input);
   } catch (err) {
-    if (err instanceof PlanRefused) return { events: [], refusals: [{ where: null, why: err.message }] };
+    if (err instanceof PlanRefused) return { events: [], refusals: [{ where: null, why: err.message }], said: [] };
     throw err;
   }
 }

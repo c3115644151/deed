@@ -87,7 +87,7 @@ export default function deliver(argv) {
         ck: { sha: snap.sha, ...range },
       };
     });
-    console.log("交付 · " + id + " · " + worker + " · " + (changed.length ? changed.join("、") : "没有改动字节"));
+    console.log("交付 · " + id + " · " + worker + " · " + (changed.length ? changed.join("、") + "（deed diff " + id + " 看逐行）" : "没有改动字节"));
     // 当场跑了什么、退出几比几：纸上说「核过了」而没有那一行，读的人只能信或不信。
     sayRun(observed, { reused: observed !== null && observed.at === earlierRun?.at });
     console.log("  范围 · " + ev.ck.sha.slice(0, 7));

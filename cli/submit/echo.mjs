@@ -16,7 +16,10 @@ const SAY = {
   "task.criteria": (ev) => "改正标准 · " + ev.id + " · " + ev.why,
   // 交付那一刻就说出它能不能被复核：等下一位审查者来挑，代价是一整轮（中位 16–30 分钟）。
   // 不拒、只印——「能不能核」是这件东西的性质，不是这一条合不合规。
-  "task.done": (ev) => "交付 · " + ev.id + " · " + ev.evidence + (reproducible(ev) ? " · 可复核" : " · 只是说法"),
+  // 三种交付分得开：带命令/现象的「可复核」、只动了文件的「改了 N 个文件」、什么都没有的「只是说法」。
+  // 从前只有两种，于是照 state 走的单人主路（动过文件、没跑命令）被盖成「只是说法」——
+  // 与一条什么也没动的交付读起来一样，而它明明有 deed diff 可查。
+  "task.done": (ev) => "交付 · " + ev.id + " · " + ev.evidence + labelOf(ev),
   // 撤回的是「放弃」还是「交付」，看账本上那条放弃这一刻有没有回了头。
   "task.undo": (ev, after) =>
     (after.tasks.find((t) => t.id === ev.id)?.revived?.some((one) => one.at === ev.at) ? "撤回放弃 · " : "撤回 · ") +
@@ -24,6 +27,13 @@ const SAY = {
   "task.defer": (ev) => "延后 · " + ev.id + " · " + ev.why,
   "task.drop": (ev) => "放弃 · " + ev.id + " · " + ev.why,
   "task.carry": (ev, after) => "改到下一段 · " + ev.id + " · " + (after.tasks.find((t) => t.id === ev.id)?.segment ?? ""),
+};
+
+const labelOf = (ev) => {
+  if (reproducible(ev)) return " · 可复核";
+  const moved = (ev.changed ?? []).length;
+  if (moved > 0) return " · 改了 " + moved + " 个文件（deed diff " + ev.id + " 看逐行）";
+  return " · 只是说法";
 };
 
 export const echoEach = (evs, after) => {

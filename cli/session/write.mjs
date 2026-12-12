@@ -33,12 +33,14 @@ export function transact(flags, build, commit, mayBind = false) {
 }
 
 // 一批：整批先在内存里重放到最后一行，通过了才一次性写。
-export function transactMany(flags, buildAll, commit) {
+export function transactMany(flags, buildAll, commit, options = {}) {
   let written;
   try {
     written = recordMany(ROOT, (doc, at) => {
       const specs = buildAll(doc, flags);
-      if (specs.length === 0) fail("清单里没有要落的改动：改了哪一条再来一次");
+      // 空批一般是一次空跑（清单没改）：回一句「改了哪一条再来」。
+      // 例外只有一种：清单落后于账本，这一批没有事件可落但有话要说（allowEmpty 自己判断）。
+      if (specs.length === 0 && !(options.allowEmpty?.() ?? false)) fail("清单里没有要落的改动：改了哪一条再来一次");
       return specs;
     }, { at: stamp() });
   } catch (error) {

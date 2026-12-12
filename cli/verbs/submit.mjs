@@ -98,6 +98,7 @@ export default function submit(argv) {
       // 记账之后核对发现的对不上的交付：对上了才安静，对不上要以非零退出码结束——
       // 只印一行的话，读的人照样往下走，那条记录就永远是"看着成立"。
       const brokenAfter = [];
+      const said = [];
       const { doc, evs } = transactMany(
         flags,
         (doc0) => {
@@ -117,13 +118,31 @@ export default function submit(argv) {
             expectsOf,
           });
           if (outcome.refusals.length > 0) sayRefusals(outcome.refusals);
+          said.push(...(outcome.said ?? []));
           return outcome.events;
+          // allowEmpty：清单落后于账本时这一批没有事件可落，但那句话要说得出来。
         },
         (stamped) => {
           // 记账之后要说与要核的几件事（基线、复用的跑、对不上的交付）在 submit/after.mjs。
           brokenAfter.push(...afterStamped({ root: ROOT, stamped, earlierRun }));
         },
+        // 只有「有话说」的空批才放过：清单落后于账本时，账本不写、话要说得出来。
+        { allowEmpty: () => said.length > 0 },
       );
+      // 一条事件都没落、但有话要说：清单落后于账本（worker 交付之后清单本来不动）。
+      // 账本一个字不写，把清单按账本重画一遍，然后说清为什么不用补 理由：。
+      if (evs.length === 0) {
+        if (said.length === 0) {
+          console.error("  清单里没有要落的改动：改了哪一条再来一次");
+          process.exitCode = 1;
+          return;
+        }
+        for (const line of said) console.log("  说明 · " + line);
+        const aligned = targetSession(doc, flags);
+        fs.writeFileSync(file, planDraft(aligned) + "\n", "utf8");
+        console.log("清单 · " + rel(ROOT, file) + " · 按账本对齐（账本没动）");
+        return;
+      }
       // 落过账就把清单按账本重写一遍：新条目领到的号要写回去，不然下一次 submit
       // 会把同一个 ? 再加一条。文件里说过的话都已经在账本上，重写不丢东西。
       const after = sessionById(doc, evs[0].s ?? targetSession(doc, flags).id);
@@ -137,6 +156,8 @@ export default function submit(argv) {
         process.exitCode = 1;
       }
       echoEach(evs, after);
+      // 落得下去、但值得说一句的：清单落后于账本，已经按账本算，不必照旧规矩补 理由。
+      for (const line of said) console.log("  说明 · " + line);
       console.log("记账 " + evs.length + " 条 · 清单 " + rel(ROOT, file));
       const step = nextAction(doc, doc.config);
       console.log("  下一步 · " + step.who + " · " + step.what + "：" + step.text);
