@@ -2,7 +2,6 @@
 // hub 只做路由，不持有任何项目状态，也不替任何项目算规则。
 import http from "node:http";
 import { buildCached, brokenPage } from "./routes/shared.mjs";
-import { pageRoute } from "./routes/page.mjs";
 import { pulseRoute } from "./routes/pulse.mjs";
 import { stateRoute } from "./routes/state.mjs";
 import { eventsRoute } from "./routes/events.mjs";
@@ -94,7 +93,7 @@ export function handler(onRequest = () => {}, onRetire = null, onStream = null) 
       res.end("只读：这个面板只收 /gate 这一处写入\n");
       return;
     }
-    if (pageRoute(ctx) || pulseRoute(ctx) || stateRoute(ctx) || eventsRoute(ctx)) return;
+    if (pulseRoute(ctx) || stateRoute(ctx) || eventsRoute(ctx)) return;
     notFound(res, "没有这个页面：" + sub.pathname + "\n");
   };
 }

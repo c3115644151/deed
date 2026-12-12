@@ -46,6 +46,14 @@ export function brokenPage(error) {
   );
 }
 
+// 页面里静态件的地址：单工作区是 /pulse/，hub 里是 /p/<id>/pulse/——从请求自己的路径前缀算出来。
+// 写死一个 /pulse/ 在 hub 下就会去根的 /pulse/ 找样式表，那是别人的门。
+export const baseOf = (req) => {
+  const full = new URL(req.url, "http://localhost").pathname;
+  const at = full.indexOf("/pulse");
+  return (at >= 0 ? full.slice(0, at) : full.replace(/\/+$/u, "")) + "/pulse/";
+};
+
 export const zoneOfMachine = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
 // 这个进程是谁：路径、pid、端口、代码指纹。一个问题就能回答「这条页面是不是这个工作区的、

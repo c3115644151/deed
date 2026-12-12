@@ -429,7 +429,7 @@ deed 的面板应该像一台精密仪器，而不是一个主题舞台。主题
 ### 13.1 文件与路由
 
 - 静态件在 `board/pulse/`：`index.html`（主题先定、再载样式）、`style.css`（霜蓝 / 冷光两套皮肤，原型样式）、`app.js`（原型的路由、环、抽屉、搜索、签收，接线改在下面）。
-- 路由在 `board/routes/pulse.mjs`：`GET /pulse` 给页面壳，`GET /pulse/{style.css,app.js}` 给静态件，`GET /pulse/data.js` 给 `window.DEED`，`GET /pulse/model.json` 给同一份模型的 JSON。hub 里是 `/p/<id>/pulse`。
+- 路由在 `board/routes/pulse.mjs`：`GET /` 只是个带路——302 到 `pulse/`（相对跳转，hub 的 `/p/<id>/` 就落到自己那一份），一个工作区只有这一页。`GET /pulse` 给页面壳，`GET /pulse/{style.css,app.js}` 给静态件，`GET /pulse/data.js` 给 `window.DEED`，`GET /pulse/model.json` 给同一份模型的 JSON。静态件地址按请求自己的前缀算：单工作区 `/pulse/`，hub 里 `/p/<id>/pulse/`。
 - 数据在 `board/pulse/model.mjs`：把重放出来的账本摆成面板要的形状。判断仍然只在 core：`nextAction`、`gatesOf`、`stageOf`、`countIn`、`checkProject`、`diagnose`。
 - 运行时只读 `board/pulse/`，不读任何原型目录；`data.js` 不再有 fixture。
 

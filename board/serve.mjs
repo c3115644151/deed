@@ -11,7 +11,6 @@ import { buildCached } from "./routes/shared.mjs";
 import { retireRoute } from "./routes/retire.mjs";
 import { metaRoute } from "./routes/meta.mjs";
 import { gateRoute } from "./routes/gate.mjs";
-import { pageRoute } from "./routes/page.mjs";
 import { pulseRoute } from "./routes/pulse.mjs";
 import { stateRoute } from "./routes/state.mjs";
 import { eventsRoute } from "./routes/events.mjs";
@@ -34,9 +33,9 @@ export function handler(root, onRequest = () => {}, onRetire = null, onStream = 
       res.end("只读：这个面板只收 /gate 这一处写入\n");
       return;
     }
-    if (pageRoute(ctx) || pulseRoute(ctx) || stateRoute(ctx) || eventsRoute(ctx)) return;
+    if (pulseRoute(ctx) || stateRoute(ctx) || eventsRoute(ctx)) return;
     res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
-    res.end("只有 / 、/pulse、/pulse.json、/state、/events\n");
+    res.end("只有 / 、/pulse/、/state、/events\n");
   };
 }
 export function start(root, port, onFatal = null, options = {}) {
@@ -131,8 +130,8 @@ export function start(root, port, onFatal = null, options = {}) {
     // 不必有人记得"改完要重启"。
     recordPanel(root, { pid: process.pid, port: actual, build: buildNow() });
     lastRequest = Date.now();
-    console.log(`契约页 http://127.0.0.1:${actual}`);
-    console.log("  只读 + 两个闸：命令由人执行；页面上只有开始审查与签收能写账本，按下去记下谁、什么时候");
+    console.log(`仪表 http://127.0.0.1:${actual}/pulse/`);
+    console.log("  只读 + 一个闸：命令由人执行；页面上只有签收能写账本，按住它，账本记下谁、什么时候");
   };
   server.listen(port, "127.0.0.1", ready);
   return server;

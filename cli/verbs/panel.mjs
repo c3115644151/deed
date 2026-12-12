@@ -17,7 +17,7 @@ export default function panel(argv) {
       restartPanel(ROOT)
         .then((one) => {
           if (one.running) {
-            console.log("面板 · http://127.0.0.1:" + one.port + (one.pid ? " · pid " + one.pid : ""));
+            console.log("面板 · http://127.0.0.1:" + one.port + "/pulse/" + (one.pid ? " · pid " + one.pid : ""));
             return null;
           }
           reject(one.blocked.why + "（端口 " + one.blocked.port + "）");
@@ -29,7 +29,7 @@ export default function panel(argv) {
     panelNow(ROOT)
       .then((now) => {
         if (now.running) {
-          console.log("面板 · http://127.0.0.1:" + now.port + " · pid " + now.pid);
+          console.log("面板 · http://127.0.0.1:" + now.port + "/pulse/ · pid " + now.pid);
           return null;
         }
         if (now.blocked) {
@@ -38,7 +38,7 @@ export default function panel(argv) {
         }
         return startPanel(ROOT).then((one) => {
           if (one.running) {
-            console.log("面板 · http://127.0.0.1:" + one.port + (one.pid ? " · pid " + one.pid : ""));
+            console.log("面板 · http://127.0.0.1:" + one.port + "/pulse/" + (one.pid ? " · pid " + one.pid : ""));
             return null;
           }
           reject(one.blocked.why + "（端口 " + one.blocked.port + "）");

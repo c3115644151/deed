@@ -5,6 +5,7 @@
 // 写入仍然只有一处：页面按签收时 POST /gate，走的还是 board/gates.mjs 那道闸。
 import fs from "node:fs";
 import path from "node:path";
+import { baseOf } from "./shared.mjs";
 import { modelOf } from "../pulse/model.mjs";
 
 const HERE = path.join(import.meta.dirname, "..", "pulse");
@@ -13,13 +14,17 @@ const ASSETS = {
   "app.js": "text/javascript; charset=utf-8",
   "index.html": "text/html; charset=utf-8",
 };
-// 页面里 __BASE__ 是静态件的地址：单工作区面板是 /pulse/，hub 里也是 /pulse/（请求已经剥掉了 /p/<id>）。
-const BASE = "/pulse/";
-
-const page = () => fs.readFileSync(path.join(HERE, "index.html"), "utf8").replaceAll("__BASE__", BASE);
+// 页面里 __BASE__ 是静态件的地址，按这个请求自己的前缀算：单工作区 /pulse/，hub 里 /p/<id>/pulse/。
+const page = (req) => fs.readFileSync(path.join(HERE, "index.html"), "utf8").replaceAll("__BASE__", baseOf(req));
 
 export const pulseRoute = ({ req, res, url, root }) => {
   const name = url.pathname;
+  // 一个工作区只有这一页：根上不再画第二张，人敲 / 只是被带到仪表上。
+  if (name === "/") {
+    res.writeHead(302, { location: "pulse/", "cache-control": "no-store" });
+    res.end();
+    return true;
+  }
   if (name !== "/pulse" && name !== "/pulse/" && !name.startsWith("/pulse/")) return false;
   const rest = name.replace(/^\/pulse\/?/u, "");
   const json = (body) => {
@@ -32,7 +37,7 @@ export const pulseRoute = ({ req, res, url, root }) => {
   };
 
   // 页面本体
-  if (rest === "" || rest === "index.html") return (send("text/html; charset=utf-8", page()), true);
+  if (rest === "" || rest === "index.html") return (send("text/html; charset=utf-8", page(req)), true);
 
   // 静态件：只认这三份名字，别的路径不在这条路上
   if (ASSETS[rest] && rest !== "index.html") return (send(ASSETS[rest], fs.readFileSync(path.join(HERE, rest), "utf8")), true);

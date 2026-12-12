@@ -234,7 +234,7 @@ export function optionalBlock(config) {
     "以下各项可以现在完成（均为可选）：",
     "   规则     deed init --print-agents  → 粘贴到 AGENTS.md 或 CLAUDE.md（deed 不写该文件）",
     "   技能     skills/deed/             → 放进宿主的技能目录（例如 ~/.dsh/skills/deed/）：那段规则靠它的名字按需加载",
-    "   面板     deed panel                → 本机 http://127.0.0.1:" + port + "（只读；两个写入口：开始审查、签收）",
+    "   面板     deed panel                → 本机 http://127.0.0.1:" + port + "/pulse/（只读；一个写入口：签收）",
     "   入口     deed hub                  → 一个端口列出所有登记过的项目；在这个工作区跑一次，它就被登记",
     "   体检     deed check --all          → 项目体检 13 条明细与修法；未通过项各带一条出口",
     "   维护     deed check --ledger · deed check --gates · deed init --force --port " + port + " --why \"改动原因\"" +

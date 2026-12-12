@@ -35,7 +35,19 @@ test("one hub serves several workspaces by project id", async () => {
       assert.equal(state.session.id, "S01");
       const page = await fetch("http://127.0.0.1:" + port + "/p/" + one.id + "/");
       assert.equal(page.status, 200);
-      assert.match(await page.text(), /S01/u);
+      const shell = await page.text();
+      assert.match(shell, /DEED · PULSE INSTRUMENT/u, "项目页也是那一张仪表，不另画一张");
+      assert.ok(
+        shell.includes('href="/p/' + one.id + '/pulse/style.css"'),
+        "静态件的地址带这个项目自己的前缀：hub 里不能去根的 /pulse/ 找样式表",
+      );
+      assert.equal(
+        (await fetch("http://127.0.0.1:" + port + "/p/" + one.id + "/pulse/style.css")).status,
+        200,
+        "样式表在 hub 里也真的拿得到",
+      );
+      const data = await (await fetch("http://127.0.0.1:" + port + "/p/" + one.id + "/pulse/data.js")).text();
+      assert.match(data, /S01/u, "内容从 data.js 读，不再在服务端拼进 HTML");
       assert.equal((await fetch("http://127.0.0.1:" + port + "/p/nope/state")).status, 404);
     } finally {
       await new Promise((resolve) => server.close(resolve));

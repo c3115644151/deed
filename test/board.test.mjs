@@ -62,6 +62,14 @@ const get = (port, pathname) =>
     req.on("error", reject);
   });
 
+// 仪表的数据只有一个来源：/pulse/data.js 里的 window.DEED。要看页面上的闸，
+// 就看重放出来的模型，不去猜页面 markup。
+const model = async (port) => {
+  const page = await get(port, "/pulse/data.js");
+  assert.equal(page.status, 200);
+  return JSON.parse(page.body.replace(/^window\.DEED = /u, "").replace(/;\s*$/u, ""));
+};
+
 test("the sheet shows the period, both segments and both verdicts", () => {
   const html = render();
   assert.match(html, /S01\.1/);
@@ -120,13 +128,15 @@ test("serving is read-only and says so", async () => {
   await new Promise((resolve) => server.once("listening", resolve));
   const port = server.address().port;
   try {
-    const page = await get(port, "/");
+    const landing = await get(port, "/");
+    assert.equal(landing.status, 302, "根不自己画一页：它只把人带到仪表上");
+    assert.equal(landing.headers.location, "pulse/", "带路是相对的，hub 的 /p/<id>/ 才能落到自己那一份");
+    const page = await get(port, "/pulse/");
     assert.equal(page.status, 200);
     assert.match(page.headers["content-type"], /text\/html/);
-    assert.equal(
-      page.body,
-      renderBoard(fold([...configEvents, ...events]), config, { zone: new Intl.DateTimeFormat().resolvedOptions().timeZone, events: ledger + configEvents.length }),
-    );
+    assert.match(page.body, /DEED · PULSE INSTRUMENT/);
+    assert.doesNotMatch(page.body, /__BASE__/, "壳里的占位符要在出去之前换成地址");
+    assert.match(page.body, /href="\/pulse\/style\.css"/);
     const state = JSON.parse((await get(port, "/state")).body);
     assert.equal(state.reading, "execute");
     assert.equal(state.events, ledger + configEvents.length, "报的是账本条数，不是轮次");
@@ -233,22 +243,6 @@ test("a notice is an input to the page, not something the page looks up", () => 
   assert.equal(html, renderBoard(fold(events), config, told), "同一份事实与同一条提示，还是同一页");
 });
 
-test("a workspace that never told its agents where to ask gets one line on the page", async () => {
-  const root = workspace("notice");
-  for (const event of configEvents) append(root, event);
-  for (const event of events) append(root, event);
-  const server = start(root, 0);
-  await new Promise((resolve) => server.once("listening", resolve));
-  const port = server.address().port;
-  try {
-    assert.match((await get(port, "/")).body, /<p class="notice">这个工作区没有 AGENTS\.md/);
-    fs.writeFileSync(path.join(root, "AGENTS.md"), "## 账在 deed\n- 看下一步：\`deed state\`\n");
-    assert.doesNotMatch((await get(port, "/")).body, /class="notice"/, "写进去之后就不该再念");
-  } finally {
-    await new Promise((resolve) => server.close(resolve));
-  }
-});
-
 test("a new line in the ledger pushes an event to the open page", async () => {
   const root = workspace("sse");
   append(root, events[0]);
@@ -280,17 +274,22 @@ test("a new line in the ledger pushes an event to the open page", async () => {
 
 test("a broken ledger makes the panel say so instead of vanishing", async () => {
   const root = workspace("broken");
+  // 一个真的初始化过的工作区：有 .deed/config.json，账本里却有一行读不动。
+  fs.mkdirSync(path.join(root, ".deed"), { recursive: true });
+  fs.writeFileSync(path.join(root, ".deed", "config.json"), JSON.stringify(config));
   append(root, events[0]);
   fs.appendFileSync(path.join(globalDir(root), new Date().toISOString().slice(0, 7) + ".jsonl"), "GARBAGE-LINE\n");
   const server = start(root, 0);
   await new Promise((resolve) => server.once("listening", resolve));
   const port = server.address().port;
   try {
-    const page = await get(port, "/");
-    assert.equal(page.status, 500, "读不动就说读不动，不要 200 一张空页");
-    assert.match(page.headers["content-type"], /text\/html/);
-    assert.match(page.body, /账本里有读不动的行/);
-    assert.match(page.body, /deed check --ledger/);
+    // 坏账不再靠一张 500 的错页说：仪表照发，坏在数据那一格原样交给页面，
+    // 页面没有 JS 也至少看得见"读不动"和那一行。
+    assert.equal((await get(port, "/")).status, 302);
+    const page = await get(port, "/pulse/data.js");
+    assert.equal(page.status, 200);
+    assert.match(page.body, /账本读不动/u, "坏在数据那一格原样交给页面");
+    assert.match(page.body, /GARBAGE-LINE/u, "哪一行读不动要指得出来");
     const state = await get(port, "/state");
     assert.equal(state.status, 500);
     assert.ok(JSON.parse(state.body).broken, "机器也要看出这是坏账，不是空账");
@@ -434,10 +433,9 @@ test("the one write the panel accepts is a gate, and signing happens there", asy
     });
   try {
     // 判决那一层的按钮退场了：段由活自己关，页面上只剩签收。
-    const waiting = await get(port, "/");
-    assert.doesNotMatch(waiting.body, /data-gate="judgement"/, "判决的按钮不在了");
-    assert.match(waiting.body, /data-gate="sign"/, "段都关了、每条都有着落：签收的闸开在这里");
-    assert.doesNotMatch(waiting.body, /deed judge/, "命令行那条判决的路也不在了");
+    const waiting = await model(port);
+    assert.equal(waiting.projects[0].dossiers[0].gate.open, true, "段都关了、每条都有着落：签收的闸开在这里");
+    assert.doesNotMatch(JSON.stringify(waiting), /judgement/, "判决那一格不在模型里");
 
     const foreign = await post({ action: "sign", words: "可以" }, { origin: "http://evil.example" });
     assert.equal(foreign.status, 403, "别的站点发来的按不动");
@@ -454,8 +452,7 @@ test("the one write the panel accepts is a gate, and signing happens there", asy
     const closed = fold(readEvents(root)).sessions[0].segments[0];
     assert.equal(closed.closedAt !== null, true, "交完最后一条活，这一段自己关了");
     assert.equal(closed.verdict, "pass", "审查的结论记录在账本上");
-    const open = await get(port, "/");
-    assert.match(open.body, /data-gate="sign"/, "段都判过、每条都有着落：签收的闸开在这里");
+    assert.equal((await model(port)).projects[0].dossiers[0].gate.open, true, "段都判过、每条都有着落：签收的闸开在这里");
 
     const pressed = await post({ action: "sign", words: "可以，就这样" });
     assert.equal(pressed.status, 200, JSON.stringify(pressed.body));
@@ -470,8 +467,7 @@ test("the one write the panel accepts is a gate, and signing happens there", asy
     assert.match(again.body.why, /签收|搁下/);
 
     // 条件不满足就不画那个按钮：签过的一期上没有签收闸，也没有可推翻的结论。
-    const after = await get(port, "/");
-    assert.doesNotMatch(after.body, /data-gate="sign"/);
+    assert.equal((await model(port)).projects[0].dossiers[0].gate.open, false, "签过的一期上不再有闸");
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
