@@ -249,9 +249,9 @@ test("a session's goal has one fact and two doors", () => {
   const file = planFile(cwd);
   fs.writeFileSync(file, "# 这一期要做成什么\n把清单写成一句话\n\n- [?] T1 写第一条\n  标准：看：写成了（第 1 行）\n", "utf8");
   assert.equal(deed(cwd, "submit").status, 0);
-  assert.match(deed(cwd, "brief").stdout, /目标 · 把清单写成一句话/u, "清单第一行就是目标句");
+  assert.match(deed(cwd, "state").stdout, /目的 · 把清单写成一句话/u, "清单第一行就是目标句");
   assert.equal(deed(cwd, "goal", "从命令改这一句").status, 0);
-  assert.match(deed(cwd, "brief").stdout, /目标 · 从命令改这一句/u, "命令改的是同一条事实");
+  assert.match(deed(cwd, "state").stdout, /目的 · 从命令改这一句/u, "命令改的是同一条事实");
   const said = deed(cwd, "goal", "从命令改这一句");
   assert.match(said.stdout, /还是这一句/u, "同一句再写一遍不记账");
   const home = fold(readEvents(cwd)).sessions.at(-1);

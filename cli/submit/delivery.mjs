@@ -1,6 +1,8 @@
 // cli/submit/delivery.mjs
 // 这一次交付指着什么、落成哪一条 task.done。这份文件只回答这一个问题：
 // 勾上了的这一条，现在能不能交、交的时候要带哪些事实。
+import { byOthers } from "../../core/mechanisms/executors/delivery.mjs";
+import { startOf } from "../../core/facts/checkpoint.mjs";
 import { takingSegment } from "../../core/policy/segment.mjs";
 import { onTheSheet } from "../../core/facts/sheet.mjs";
 import { refuse } from "./refusal.mjs";
@@ -32,8 +34,11 @@ export const deliver = (ctx, item, task) => {
   // 一条交付指着什么：由检查点回答——它开工那一棵到现在这一棵之间的差就是范围（§12.3）。
   // 一个字节都没动的交付（写计划、改文档）也照样成立：范围是 0 不是假话，它就是没动。
   // 这里不再另扫一遍工作区：同一件事只由 git 量一次，路径来自 ck.paths。
+  // 别人已经交过的路径不算这一条的：基线的 diff 照样会把它算进来（§12.3）。
+  // 归属只有一条规则——一条路径归第一次记它的那条交付——入口不同也不改它。
+  const theirs = byOthers(one, item.id, startOf(task));
   const range = ctx.rangeOf(task);
-  const touched = range.paths ?? [];
+  const touched = (range.paths ?? []).filter((path) => !theirs.has(path));
   ctx.specs.push({
     k: "task.done",
     s: one.id,

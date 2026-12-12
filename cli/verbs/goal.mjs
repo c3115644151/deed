@@ -1,6 +1,6 @@
 // goal: 会话的目标句——一句话，能被签收判成「过去了」。可改，每次改写留一笔。
 //
-// 与清单第一行写的是同一条事实（goal.set）；读的地方只有一处（deed brief 与验收屏）。
+// 与清单第一行写的是同一条事实（goal.set）；读的地方只有一处（deed state 与验收屏）。
 // 不带参数就报现在那一句：问「目标是什么」不该逼着人先想起来怎么问。
 import { printNotices } from "../../lib/notices.mjs";
 import { ROOT, load, parse, targetSession, transact } from "../session.mjs";

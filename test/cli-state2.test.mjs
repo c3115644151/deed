@@ -268,7 +268,8 @@ test("a workspace is not a project until it says so, and the standing is compute
   assert.match(plain.stdout, /未声明（工作区模式/u);
   assert.match(plain.stdout, /项目 · 未声明/u, "默认体检先说清工作区模式");
   assert.match(deed(cwd, "check", "--all").stdout, /— 项目背景已写 · 没有声明成项目/u, "要看全貌时，不适用写成不适用，不能算通过");
-  assert.match(deed(cwd, "state").stdout, /项目 · 未声明/u, "state 顶上那行说清现在是哪种模式");
+  // 工作区模式不再是 state 的第一行：那是维护面的事实，声明成项目或者体检才印。
+  assert.doesNotMatch(deed(cwd, "state").stdout, /项目 · 未声明/u, "没声明成项目时，state 不拿维护面的事实开屏");
 
   fs.mkdirSync(path.join(cwd, "core"), { recursive: true });
   fs.mkdirSync(path.join(cwd, "app"), { recursive: true });

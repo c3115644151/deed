@@ -331,11 +331,14 @@ test("a new session cannot open a segment before it has a goal", () => {
   assert.equal(deed(cwd, "goal", "把这件事做完").status, 0);
   assert.equal(deed(cwd, "submit").status, 0, "目标成立后清单才写进账本");
   assert.ok(fs.existsSync(path.join(cwd, ".deed", "sessions", "S01", "discuss", "notes.md")), "目标成立时速记出现");
+  // 可空着的那几项不在默认那一屏上催：它们不进"下一步"，一屏只放要动手的东西。
   const shown = deed(cwd, "state").stdout;
-  assert.match(shown, /速记 · 空（没有讨论记录）/u, "只有标题的速记不能冒充讨论记录");
-  assert.match(shown, /计划 · 未写（可选）/u, "计划没写要在状态里看得见");
+  assert.doesNotMatch(shown, /速记|计划 · 未写/u, "默认那一屏不催可空着的那几项");
+  const full = deed(cwd, "state", "--full").stdout;
+  assert.match(full, /速记 · 空（没有讨论记录）/u, "只有标题的速记不能冒充讨论记录（--full 里看得见）");
+  assert.match(full, /计划 · 未写（可选）/u, "计划没写要在 --full 里看得见");
   fs.appendFileSync(path.join(cwd, ".deed", "sessions", "S01", "discuss", "notes.md"), "一句讨论\n");
-  assert.doesNotMatch(deed(cwd, "state").stdout, /速记 · 空/u, "速记有内容就不再报空");
+  assert.doesNotMatch(deed(cwd, "state", "--full").stdout, /速记 · 空/u, "速记有内容就不再报空");
 });
 
 // 被拒的动作不进账本（那是原则），但"这个面好不好用"要靠数回答：
@@ -344,8 +347,8 @@ test("a refusal leaves no ledger line, and no side record either", () => {
   const cwd = workspace("refusal-count");
   boot(cwd, "开始");
   const before = readEvents(cwd).length;
-  const refused = deed(cwd, "submit");
-  assert.equal(refused.status, 1);
+  const refused = deed(cwd, "claim", "T9", "--paths", "a.txt");
+  assert.equal(refused.status, 1, "账本里没有 T9：这条一定被拒");
   assert.equal(readEvents(cwd).length, before, "账本一个字都没多");
   assert.equal(fs.existsSync(path.join(cwd, ".deed", "debug")), false, "被拒就是被拒，不留观察行");
 });
@@ -362,7 +365,7 @@ test("the goal line shows up as a ruler only when a period has more than one seg
   const one = deed(cwd, "state").stdout;
   // 目的有两个入口：清单第一行与 deed goal。这一条只核对后者能写、且与前者同源。
   assert.equal(deed(cwd, "goal", "写一句").status, 0, "deed goal 是活的入口");
-  assert.match(deed(cwd, "brief").stdout, /目标 · 写一句/u);
+  assert.match(deed(cwd, "state").stdout, /目的 · 写一句/u, "deed goal 写下的目标句在 state 里看");
   assert.doesNotMatch(one, /目的 · 还没有/, "单段不催目的");
   assert.doesNotMatch(one, /整期的目的/, "单段不把它当尺子");
   // 单段、目标已写：照常印出来，但不改名字。

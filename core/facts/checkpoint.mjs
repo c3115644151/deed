@@ -22,10 +22,20 @@ export const endOf = (task) => {
   return null;
 };
 
-// 整份账本里最后落下的那个检查点：新条目从这里接上，不另起一条线。
+// 整份账本里最后落下的那个检查点：新条目从这里接上，一条交付也从这里量起。
+// 「最后」按交付的时刻算，不按条目在清单里的位置算：T2 还开着、T1 已经交过时，
+// 最后落下的检查点是 T1 那一个；按位置取会退回 T2 的起点，把 T1 交过的文件
+// 又算进 T2 的范围（领取范围对不上，交付当场被拦）。
 export const lastCheckpoint = (session) => {
+  let best = null;
+  for (const task of session.tasks)
+    for (const one of task.evidence ?? []) {
+      if (!one?.ck?.sha) continue;
+      if (!best || String(one.at ?? "") >= String(best.at ?? "")) best = one;
+    }
+  if (best) return best.ck.sha;
   for (let i = session.tasks.length - 1; i >= 0; i -= 1) {
-    const sha = endOf(session.tasks[i]) ?? parentOf(session.tasks[i]);
+    const sha = parentOf(session.tasks[i]);
     if (sha) return sha;
   }
   return null;

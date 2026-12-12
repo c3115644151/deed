@@ -18,7 +18,13 @@ export const HANDLERS = {
     const task = taskOf(session, ev.id);
     editable(session, task);
     if (task.status !== "todo") noway("条目 " + task.id + " 不是未做状态（" + task.status + "）：不能领", "not-now");
-    if (task.claim) noway("条目 " + task.id + " 已经由 " + task.claim.worker + " 领走", "twice");
+    // 同一个 worker 再领一次 = 改范围：领到的是一段路径，不是一条活的所有权，
+    // 干着活发现漏了目录，要能当场补进去（从前这里一律拒，代理人只能先 release 再领）。
+    if (task.claim && task.claim.worker !== String(ev.worker))
+      noway(
+        "条目 " + task.id + " 已经由 " + task.claim.worker + " 领走：先 deed release " + task.id + " --why \"…\" 放回桌面，再领",
+        "twice",
+      );
     const conflict = claimConflict(session, ev.id, ev.paths);
     if (conflict) noway(conflict, "not-here");
     task.claim = {

@@ -1,6 +1,7 @@
 import { snapshot } from "../../lib/checkpoint.mjs";
 import { lastCheckpoint } from "../../core/facts/checkpoint.mjs";
-import { deliveryRange } from "../../core/mechanisms/executors/delivery.mjs";
+import { byOthers, deliveryRange } from "../../core/mechanisms/executors/delivery.mjs";
+import { startOf } from "../../core/facts/checkpoint.mjs";
 import { outOfScope } from "../../core/facts/claim.mjs";
 import { segmentRefusal } from "../../core/policy/claim.mjs";
 import { taskOf } from "../../core/facts/task.mjs";
@@ -36,14 +37,22 @@ export default function deliver(argv) {
     const areas = (before.doc.project?.areas ?? []).map((area) => area.dir);
     let snap;
     try {
-      snap = snapshot(ROOT, { parent: lastCheckpoint(one), message: "deed deliver " + id, paths: areas });
+      const base = lastCheckpoint(one);
+      snap = snapshot(ROOT, { parent: base, message: "deed deliver " + id, paths: areas });
     } catch (error) {
       fail("这个工作区还不能拍检查点：" + (error.message || error));
     }
     const range = deliveryRange({ task, nowSha: snap.sha, ports: portsFor(ROOT) });
-    const changed = range.paths ?? [];
+    // 别人的基线早于这次交付，diff 会把别人交过的文件算进来：剥掉它们再判范围、再记。
+    // 一条路径归第一次记它的那条交付——这条活只说自己动过的。
+    const theirs = byOthers(one, id, startOf(task));
+    const changed = (range.paths ?? []).filter((one) => !theirs.has(one));
     const outside = outOfScope(task, changed);
-    if (outside) fail("交付碰了 " + outside + "，不在 " + worker + " 领取的范围（" + task.claim.paths.join("、") + "）里");
+    if (outside)
+      fail(
+        "交付碰了 " + outside + "，不在 " + worker + " 领取的范围（" + task.claim.paths.join("、") + "）里：" +
+          "同一个 worker 再领一次就是改范围——deed claim " + id + " --paths \"" + [...task.claim.paths, outside].join(",") + "\"",
+      );
     const { ev } = transact(flags, (doc0) => {
       const now = targetSession(doc0, flags);
       const current = taskOf(now, id);

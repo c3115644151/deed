@@ -13,7 +13,7 @@ import { repoGuard } from "./init/git.mjs";
 import { existsSync } from "node:fs";
 import { paths } from "../lib/store.mjs";
 
-import { GROUPS, HEAD, SPEC } from "./spec.mjs";
+import { GROUPS, HEAD, ORDER, SPEC, closest } from "./spec.mjs";
 
 import init from "./verbs/init.mjs";
 import open from "./verbs/open.mjs";
@@ -23,14 +23,12 @@ import say from "./verbs/say.mjs";
 
 import reply from "./verbs/reply.mjs";
 
-import brief from "./verbs/brief.mjs";
 import goal from "./verbs/goal.mjs";
 import name from "./verbs/name.mjs";
 import memo from "./verbs/memo.mjs";
 import sessions from "./verbs/sessions.mjs";
 
 
-import topic from "./verbs/topic.mjs";
 
 import project from "./verbs/project.mjs";
 import roadmap from "./verbs/roadmap.mjs";
@@ -65,15 +63,18 @@ import projects from "./verbs/projects.mjs";
 
 // 帮助按三种状态分组：讨论、执行、验收，后面是管理面。组是 SPEC 里的一处数据，
 // 帮助不再手抄一遍清单。
+// 帮助是一张地图，不是手册：每个动词一行，开关与细节留给 deed <动词> --help。
+// 把三十个动词的全部开关一次印出来（七十多行），第一次用的人只会读不到「从哪开始」。
 const HELP = [
   ...HEAD,
   "",
-  ...GROUPS.flatMap((group) => ["", "── " + group.title + " ──", ...group.verbs.flatMap((one) => SPEC[one].usage)]),
+  ...GROUPS.flatMap((group) => ["", "── " + group.title + " ──", ...group.verbs.map((one) => SPEC[one].usage[0])]),
   "",
+  "每个动词的开关与那几行：deed <动词> --help",
   "所有写操作都先重放后写入账本：会被拒的动作一个字也不会进账本。",
 ].join("\n");
 
-const commands = { init, open, focus, say, reply, brief, goal, name, memo, sessions, topic, project, roadmap, phase, govern, delegate, claim, release, deliver, map, check, plan, submit, review, sign, state, diff, serve, panel, hub, projects, mechanism };
+const commands = { init, open, focus, say, reply, goal, name, memo, sessions, project, roadmap, phase, govern, delegate, claim, release, deliver, map, check, plan, submit, review, sign, state, diff, serve, panel, hub, projects, mechanism };
 const [verb, ...rest] = process.argv.slice(2);
 // 执行层入口：账本在、仓库不在，就不该往下走（§17.1）。
 const repoLine = repoGuard(ROOT, existsSync(paths(ROOT).ledger));
@@ -111,6 +112,8 @@ const MOVED = {
   verify: "deed check --ledger（账本能否重放）；交付记录不比对字节，那是历史",
   gate: 'deed check --gates',
   ask: '待裁这个概念不用了：要点直接写进这一期的速记（.deed/sessions/<档案>/discuss/notes.md）或清单的背景里',
+  topic: "议题那一层撤了：讨论的产物是速记（.deed/sessions/<档案>/discuss/notes.md）与可选的计划文档",
+  brief: "deed state 说的是同一件事（名字、目标、轮次都在那几行里）；可空着的几项用 deed state --full",
   // 条目不再是动词：加一条就是往 .deed/plan.md 里写一行，deed submit 一次记账；
   // 撤回与放弃也写在清单里（取消勾选 = 撤回，划掉并写理由 = 放弃）。
   task: "写清单：deed plan 生成 .deed/sessions/<档案>/execute/tasks.md，改完 deed submit 一次记账；撤回就是把勾去掉并写理由，放弃就是把方框改成 ~ 并写理由",
@@ -122,7 +125,9 @@ if (!command && MOVED[verb]) {
   process.exit(1);
 }
 if (!command) {
-  const why = "没有这个动作：" + verb + "（deed help 看全部）";
+  // 敲错一个字母、或者按习惯敲 status / done，都是常态：先猜最近的那个，猜不到再说没有。
+  const guess = closest(verb, ORDER);
+  const why = "没有这个动作：" + verb + (guess ? "（想敲的是 deed " + guess + "？）" : "") + "（deed help 看全部）";
   reject(why);
   process.exit(1);
 }

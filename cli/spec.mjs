@@ -83,19 +83,6 @@ export const SPEC = {
       "deed name S04 \"…\"               点名改哪一期；不带参数只读，报现在那个名字",
     ],
   },
-  brief: {
-    flags: ["session"],
-    usage: [
-      "deed brief [--session S01]   这一期叫什么、要做成什么、说了几轮",
-      "                 讨论的产物以后是速记与计划文档；现在只有名字、目标句与原文（在账本里按轮取）",
-    ],
-  },
-  topic: {
-    flags: ["id", "title", "body", "establish", "release", "hold"],
-    usage: [
-      "deed topic …   这一层撤了：讨论的产物是速记与计划文档；现在的是名字、目标句与原文（deed brief）",
-    ],
-  },
   claim: {
     flags: ["session", "worker", "paths"],
     usage: [
@@ -163,7 +150,16 @@ export const SPEC = {
       'deed sign --shelve --why "为什么"      把这一期搁下：不签收，也不再往里加活，理由留在账本上',
     ],
   },
-  state: { flags: ["json", "session"], usage: ["deed state", "deed state --json        同一份判断的机器可读格式（宿主钩子按阶段决定要不要提醒）", "deed state --session S01  只看指定档案（协调者读汇总，不切 worker）"] },
+  state: {
+    flags: ["json", "session", "full"],
+    booleans: ["json", "full"],
+    usage: [
+      "deed state",
+      "deed state --full         连可空着的几项与维护面一起看：名字、速记、计划文档、项目体检、宿主钩子",
+      "deed state --json         同一份判断的机器可读格式（宿主钩子按阶段决定要不要提醒）",
+      "deed state --session S01  只看指定档案（协调者读汇总，不切 worker）",
+    ],
+  },
   // 体检层：只读。它回答"这个工作区还是不是一个项目、差哪几条"，
   // 不产生行动，也不挡三种状态。
   map: {
@@ -268,11 +264,16 @@ export const SPEC = {
 
 // 命令按三种状态分组：讨论把不确定说清，执行把说清的做出来，验收判它过没过。
 // 管理面是与状态无关的手（装、看、声明、起面板）。帮助与 ORDER 都从这一处出。
+// 分组就是「现在要干的这一类事」，不是能力清单：每一组里的动词按用得上的先后排。
+// 从前 goal 与 name 根本没进这张表，而 state 的下一步叫的就是 deed goal——
+// 帮助里查不到、句子里却在喊，这是最贵的一种不一致。
 export const GROUPS = [
-  { title: "讨论 · 把讨论说清", verbs: ["reply", "brief"] },
-  { title: "执行 · 把说清的做出来", verbs: ["claim", "release", "deliver", "plan", "submit"] },
+  { title: "看 · 现在到哪一步", verbs: ["state", "sessions", "focus", "name", "check", "diff"] },
+  { title: "讨论 · 说清这一期做什么", verbs: ["goal", "reply"] },
+  { title: "执行 · 把说清的做出来", verbs: ["plan", "submit", "claim", "release", "deliver"] },
   { title: "验收 · 判它过没过", verbs: ["review", "sign"] },
-  { title: "管理 · 装它、看它、声明它", verbs: ["init", "open", "focus", "sessions", "roadmap", "phase", "govern", "delegate", "project", "map", "state", "check", "diff", "panel", "hub", "projects", "say", "mechanism"] },
+  { title: "管 · 接上它、几个项目一起看", verbs: ["init", "open", "panel", "hub", "projects"] },
+  { title: "维护 · 宿主与维护者用", verbs: ["roadmap", "phase", "delegate", "memo", "govern", "project", "map", "say", "mechanism"] },
 ];
 
 export const ORDER = GROUPS.flatMap((one) => one.verbs);

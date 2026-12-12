@@ -59,7 +59,9 @@ import { hookConnected } from "../../lib/heartbeat.mjs";
 const PLAN_EDITS = new Set(["deliver", "fail-stuck", "fail-stuck-deferred"]);
 
 
-export function printState(doc, events, sessionId = null) {
+// 一屏只放「此刻要动的那一步」与它身边的实体。可空着的几项（名字、速记、计划文档）、
+// 维护面的事实（是不是项目、宿主钩子接没接）不在这里催——它们在 deed check 与 --full 里。
+export function printState(doc, events, sessionId = null, { full = false } = {}) {
   const config = doc.config;
   const open = sessionId ? sessionById(doc, sessionId) : currentSession(doc);
   // 没接过 deed 的目录不能看起来"一切正常"：状态里每个字都得有账本撑着。
@@ -71,18 +73,19 @@ export function printState(doc, events, sessionId = null) {
     return;
   }
   console.log("");
-  // 体检层的一行：这个工作区是不是项目、通过了几条。状态是算出来的，所以每看一次算一次；
-  // 目录快照只在这一条里用得上，算不出来也不影响下面的输出。
+  // 这一屏只放「此刻要动的那一步」与它旁边的实体。体检那一行属于维护面，声明成项目、
+  // 或者有红项时才印：一个工作区模式的新目录，第一行不该是"你还没声明成项目"。
   const standing = projectState(doc, treeOf(ROOT), { ok: true }, { scope: "project" });
-  console.log(
-    standing.declared
-      ? "项目 · " + standing.shape + " · " +
-          (standing.missing.length ? standing.missing.length + " 项待处置" : "健康") +
-          (standing.missing.length ? "（" + standing.missing.join("、") + "）" : "")
-      : "项目 · 未声明（工作区模式，三种状态照常生效）",
-  );
-  if (!hookConnected(ROOT)) console.log("原文 · 不进账本（宿主钩子未接，对话不会被记录）");
-  console.log("状态 · " + ({ idle: "没有在推进的会话", discuss: "讨论", execute: "执行", accept: "验收", archived: "归档（仍聚焦；继续写入会回到活跃）" }[reading(doc, open)]));
+  if (standing.declared)
+    console.log(
+      "项目 · " + standing.shape + " · " +
+        (standing.missing.length ? standing.missing.length + " 项待处置" : "健康") +
+        (standing.missing.length ? "（" + standing.missing.join("、") + "）" : ""),
+    );
+  // 宿主钩子接没接是硬事实，但它不是 agent 的动作：留给 deed check 与 --full。
+  if (full && !hookConnected(ROOT)) console.log("原文 · 不进账本（宿主钩子未接，对话不会被记录）");
+  // 没有档案时这一行是唯一的「状态」；有档案时它由下面那一行说，不再重复。
+  if (!open) console.log("状态 · " + ({ idle: "没有在推进的会话", discuss: "讨论", execute: "执行", accept: "验收", archived: "归档（仍聚焦；继续写入会回到活跃）" }[reading(doc, open)]));
   if (doc.roadmap) {
     const active = activePhase(doc.roadmap);
     const planned = phasesOf(doc.roadmap).filter((one) => one.status === "planned");
@@ -111,7 +114,7 @@ export function printState(doc, events, sessionId = null) {
     console.log(
       "档案 " + open.id + (open.name?.text ? " · " + open.name.text : "") + " · 开于 " + stamp0(open.openedAt) + " · " + userTurns(open).length + " 轮 · " + open.segments.length + " 段",
     );
-    if (!open.name?.text) console.log('  名字 · 未定（deed name "一句话的档案名"）');
+    if (full && !open.name?.text) console.log('  名字 · 未定（deed name "一句话的档案名"）');
     if (open.phase) {
       const phase = phaseById(doc.roadmap, open.phase);
       if (phase) console.log("  计划段 · " + phaseLabel(phase));
@@ -123,7 +126,7 @@ export function printState(doc, events, sessionId = null) {
     // 才把它按尺子的名字印出来。缺席只在它真的要用的地方说，其余时候不吭声。
     const aim = goalOf(open);
     const multi = open.segments.length > 1;
-    if (aim && !notesHasContent(ROOT, open)) console.log("  速记 · 空（没有讨论记录）");
+    if (full && aim && !notesHasContent(ROOT, open)) console.log("  速记 · 空（没有讨论记录）");
     if (aim) console.log("  " + (multi ? "整期的目的 · " : "目的 · ") + aim);
     else if (multi)
       console.log('  整期的目的 · 未写（写在清单第一行「# 这一期要做成什么」之下，deed submit 记账）；签收以它为标准');
@@ -156,7 +159,7 @@ export function printState(doc, events, sessionId = null) {
       );
     }
     showSegments(config, open, shown);
-    if (!open.closeKind && phaseOf(open) !== "discuss" && !fs.existsSync(planOf(ROOT, open)))
+    if (full && !open.closeKind && phaseOf(open) !== "discuss" && !fs.existsSync(planOf(ROOT, open)))
       console.log("  计划 · 未写（可选）");
     // 审查是流程外的可选机制：出不出清单、有没有结论，都不挡签收。它自己占一行，
     // 不搭在「签收 可行」后面——搭上去读起来像条件，而它从来不是条件。
@@ -173,8 +176,11 @@ export function printState(doc, events, sessionId = null) {
     const owed = debt(open);
     if (owed.deferred.length + owed.dropped.length > 0)
       console.log("  未结 · 延后 " + show(owed.deferred) + " · 放弃 " + show(owed.dropped));
-    // 结束的一期没有「签收可行」这回事：它已经签过或搁下了。
-    if (!open.closeKind) {
+    // 签收这一行只在「各段都关上了」时才印：段没关时那一步还轮不到，
+    // 印一句「缺少：S01.1 尚未关闭」只是把下一步已经说过的话说第二遍。
+    // 段都关上了仍被挡住的（没有目标句、旧账本里的议题），那时才必须说出来。
+    const shut = open.segments.length > 0 && open.segments.every((one) => one.closedAt !== null);
+    if (!open.closeKind && shut) {
       const blockers = signBlockers(doc, open, config);
       // 签收这一行只说签收：写两件事就没人分得清哪一件是条件。审查在上面自己那一行说。
       console.log("  签收 " + (blockers.length === 0 ? "可行" : "缺少：" + blockers.join("；")));
@@ -190,8 +196,10 @@ export function printState(doc, events, sessionId = null) {
       console.log(
         "  归档 · " + one.id + " · " + (one.name?.text ?? one.title ?? "未命名") + " · " + (one.closeKind === "signed" ? (one.sign?.forced ? "强制签收" : "签收") : "强制归档") + " · " + stamp0(one.closedAt) + "（deed focus " + one.id + " 可继续）",
       );
+  // init 写的那两条是基线，不是"有人改过设置"：每看一次状态都念一遍，读的人会去找谁动了手。
   for (const change of doc.changes)
-    console.log("  设置改过 · " + change.key + " · " + stamp0(change.at) + " · " + change.by + " · " + change.why);
+    if (change.why !== "init 收下的设置")
+      console.log("  设置改过 · " + change.key + " · " + stamp0(change.at) + " · " + change.by + " · " + change.why);
   const drift = configDrift(doc.config, readConfigFile(ROOT));
   if (drift.length > 0)
     console.log(
@@ -226,11 +234,10 @@ export function optionalBlock(config) {
     "以下各项可以现在完成（均为可选）：",
     "   规则     deed init --print-agents  → 粘贴到 AGENTS.md 或 CLAUDE.md（deed 不写该文件）",
     "   技能     skills/deed/             → 放进宿主的技能目录（例如 ~/.dsh/skills/deed/）：那段规则靠它的名字按需加载",
-    "   认证     deed check --all         → 项目体检 13 条，全部通过才算认证（未通过项给出修法）",
     "   面板     deed panel                → 本机 http://127.0.0.1:" + port + "（只读；两个写入口：开始审查、签收）",
     "   入口     deed hub                  → 一个端口列出所有登记过的项目；在这个工作区跑一次，它就被登记",
-    "   查账本   deed check --ledger      → 逐行重放，报告坏账位置与修法",
-    "   门       deed check --gates       → 按账本中 gates 的顺序执行本工作区的门；未配置时报告并给出写法",
-    "   改设置   deed init --force --port " + port + " --why \"改动原因\"",
+    "   体检     deed check --all          → 项目体检 13 条明细与修法；未通过项各带一条出口",
+    "   维护     deed check --ledger · deed check --gates · deed init --force --port " + port + " --why \"改动原因\"" +
+      "  → 账本逐行重放、按设置顺序跑门、把改过的设置收进账本",
   ];
 }

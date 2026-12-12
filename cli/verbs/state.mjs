@@ -15,5 +15,5 @@ export default read("state", ({ doc, events, flags }) => {
     console.log(JSON.stringify(showState(doc, id), null, 2));
     return;
   }
-  printState(doc, events, id);
+  printState(doc, events, id, { full: flags.full === true });
 });

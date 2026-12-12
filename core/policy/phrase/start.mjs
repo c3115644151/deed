@@ -20,9 +20,11 @@ export const needGoal = () => ({
 });
 
 
+// 一条命令走到黑：清单还没有时 submit 自己写一份草稿，再让人照文件头写第一条。
+// 从前这里给的是 deed plan，而清单已存在时 plan 直接拒——系统叫人敲的命令敲不通。
 export const openSegmentSay = () => ({
   who: "agent",
   what: "开段",
-  text: "目标句成立。速记是否写了内容，deed state 会直说；要开始执行时，deed plan 写清单，deed submit 开段；计划文档可选、不写不挡动作。",
-  command: `deed plan`,
+  text: "目标句成立。在清单里写第一条（标题 + 一行 标准：），再运行 deed submit 开段；清单还没有时，这条命令会先写一份草稿",
+  command: `deed submit`,
 });
