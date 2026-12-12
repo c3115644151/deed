@@ -41,5 +41,10 @@ const unquote = (text) => {
   return text;
 };
 
+// 一条记录里可以有不止一段期望（用「；」隔开，一段钉一个数）：段与段分开认，
+// 不然第二段会被并进第一段的「要看到」里，跑的时候当然跑不出来。
 export const expectLines = (text) =>
-  [...text.matchAll(/(?:^|[；;])\s*期望\s*[:：]\s*(.+?)\s*(?:=>|→)\s*(.+?)\s*$/gmu)].map((one) => ({ command: one[1], want: unquote(one[2]) }));
+  String(text ?? "")
+    .split(/[；;](?=\s*期望\s*[：:])/u)
+    .flatMap((part) => [...part.matchAll(/^\s*期望\s*[:：]\s*(.+?)\s*(?:=>|→)\s*(.+?)\s*$/gmu)])
+    .map((one) => ({ command: one[1], want: unquote(one[2]) }));

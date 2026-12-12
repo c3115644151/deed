@@ -20,7 +20,11 @@ const ANCHOR = /\d|["'「『“”]/u;
 const IMPL = /\.(?:mjs|js|ts|tsx|jsx)\b/u;
 const FILLER = /(?:我觉得|我们认为|我认为|觉得|以为|应该|大概|差不多|似乎|好像|没问题|可以|正常|对的|行|好|是|的|了|吧|呢|啊|嗯|就|也|都)/gu;
 
-export const badCriterion = (text) => {
+// 一条标准可以写好几段，用「；」隔开：一段钉一个数。只验第一段的话，
+// 第二段就会在记账那一刻当成命令的一部分跑出去（从前正是这样：校验过、跑的时候炸）。
+const PARTS = /[；;](?=\s*(?:期望|看)\s*[：:])/u;
+
+const oneBad = (text) => {
   const prefix = PREFIX.exec(text);
   if (!prefix)
     return (
@@ -51,4 +55,14 @@ export const badCriterion = (text) => {
     return "「看：」不要指着代码文件（" + body.match(IMPL)[0] + "）：那是在描述实现，实现一改标准就作废——写它跑出来的数、屏上的字。要跑那条命令，用「期望：<命令> => <要看到的话>」";
   if (ANCHOR.test(body)) return null;
   return "「看：」后面要指得出一个数或一句引号里的字：「" + body + "」只是一句话，谁也不知道看哪里";
+};
+
+export const badCriterion = (text) => {
+  const parts = String(text ?? "").split(PARTS).map((one) => one.trim()).filter(Boolean);
+  if (parts.length > 5) return "一条标准最多 5 段（用「；」隔开）：再多就不是一条标准，是几件事";
+  for (const part of parts) {
+    const bad = oneBad(part);
+    if (bad) return parts.length > 1 ? "第 " + (parts.indexOf(part) + 1) + " 段：" + bad : bad;
+  }
+  return null;
 };

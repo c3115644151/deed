@@ -924,3 +924,21 @@ test("a list that lags behind the ledger is aligned, not read as a withdrawal", 
   assert.equal(undo.status, 0, undo.stderr);
   assert.equal(fold(readEvents(cwd)).sessions[0].tasks[0].status, "todo", "写了理由就是撤回");
 });
+
+// 一条标准可以钉两个数：两段期望都要真跑，账本上两段都在（F18）。
+test("one standard can pin two numbers, and both are really run", () => {
+  const cwd = workspace("two-assertions");
+  boot(cwd, "开始");
+  fs.writeFileSync(path.join(cwd, "probe.mjs"), "console.log('overall tally constructive=5');\n", "utf8");
+  addTask(cwd, "钉两个数", "看：\"tally\"");
+  const claim = '钉了两个数；期望：node probe.mjs => "overall tally"；期望：node probe.mjs => "constructive=5"';
+  const out = deliverTask(cwd, "T1", claim);
+  assert.equal(out.status, 0, out.stderr + out.stdout);
+  const ev = fold(readEvents(cwd)).sessions[0].tasks[0].evidence.at(-1);
+  assert.deepEqual((ev.expects ?? []).map((x) => x.want), ["overall tally", "constructive=5"], "两段都真跑过、都记下");
+  // 第二段钉的东西不在输出里：整批不记，并指出是哪一条期望没跑出来。
+  addTask(cwd, "钉一个没有的数", "看：\"tally\"");
+  const bad = deliverTask(cwd, "T2", '期望：node probe.mjs => "overall tally"；期望：node probe.mjs => "constructive=99"');
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /constructive=99/u, "点名是哪一段没跑出来");
+});
