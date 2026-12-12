@@ -9,14 +9,14 @@ import { refuse } from "./refusal.mjs";
 // 翻译的第一段。进：解析好的清单 + 那一刻的账本 + verb 量出来/跑出来的事实。
 // 出：ctx；中途被拒时抛 PlanRefused（由 planEvents 收成返回值）。
 export const openBatch = (input) => {
-  const { plan, session: one, firstNumber, surface, undoOf, observed, earlierRun, expectsOf } = input;
+  const { plan, session: one, firstNumber, surface, undoOf, observed, earlierRun, expectsOf, checkedOf } = input;
   const by = "agent";
   const specs = [];
   const said = plan.goal.startsWith("（还没写") ? "" : plan.goal;
   if (said && said !== (one.goal?.text ?? "")) specs.push({ k: "goal.set", s: one.id, text: said, by });
   if (plan.items.length === 0 && one.tasks.length === 0) refuse("清单里一条都没有：先写一条再 submit");
   return {
-    plan, one, firstNumber, surface, undoOf, observed, earlierRun, expectsOf,
+    plan, one, firstNumber, surface, undoOf, observed, earlierRun, expectsOf, checkedOf,
     by, specs,
     known: new Map(one.tasks.map((t) => [t.id, t])),
     bySection: new Map(),

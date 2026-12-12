@@ -19,7 +19,9 @@ const SAY = {
   // 三种交付分得开：带命令/现象的「可复核」、只动了文件的「改了 N 个文件」、什么都没有的「只是说法」。
   // 从前只有两种，于是照 state 走的单人主路（动过文件、没跑命令）被盖成「只是说法」——
   // 与一条什么也没动的交付读起来一样，而它明明有 deed diff 可查。
-  "task.done": (ev) => "交付 · " + ev.id + " · " + ev.evidence + labelOf(ev),
+  "task.done": (ev) =>
+    "交付 · " + ev.id + " · " + ev.evidence + labelOf(ev) +
+    (ev.checked ?? []).map((one) => "\n      · 核过文件 " + one.path + " 里「" + one.want + "」").join(""),
   // 撤回的是「放弃」还是「交付」，看账本上那条放弃这一刻有没有回了头。
   "task.undo": (ev, after) =>
     (after.tasks.find((t) => t.id === ev.id)?.revived?.some((one) => one.at === ev.at) ? "撤回放弃 · " : "撤回 · ") +
@@ -32,7 +34,10 @@ const SAY = {
 const labelOf = (ev) => {
   if (reproducible(ev)) return " · 可复核";
   const moved = (ev.changed ?? []).length;
-  if (moved > 0) return " · 改了 " + moved + " 个文件（deed diff " + ev.id + " 看逐行）";
+  if (moved > 0)
+    return " · 改了 " + moved + " 个文件（deed diff " + ev.id + " 看逐行）" +
+      ((ev.preDirty ?? []).length > 0 ? "，其中 " + ev.preDirty.length + " 个开工前就脏（不是这条写的）" : "");
+
   return " · 只是说法";
 };
 

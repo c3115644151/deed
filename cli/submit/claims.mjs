@@ -32,6 +32,18 @@ export const numbersRefusal = (item, observed) => {
 // 「要看到的话」整体被一对引号括起来时，引号只是把这句话圈出来，不是要看到的字本身：
 // 期望：… => "ok" 与 期望：… => ok 说的是同一件事。里面的引号成对出现时（=> "a" 与 "b"）
 // 外层那对才算括起来，其余原样比。
+// 「看：某个文件里写着「那句话」」：这一类不用跑命令，打开文件就能核。
+// 文档类交付靠它——标题是作者自己起的，等于自证；指着文件里那句话，系统能当场验一遍。
+const FILE_SEE = /^\s*看\s*[:：]\s*(\S[^「]*?)\s*(?:里面?|中)\s*(?:写着|有)\s*「(.+?)」\s*$/u;
+
+export const fileChecks = (criteria) =>
+  String(criteria ?? "")
+    .split(/[；;](?=\s*看\s*[：:])/u)
+    .flatMap((part) => {
+      const hit = FILE_SEE.exec(part.trim());
+      return hit ? [{ path: hit[1].trim(), want: hit[2].trim() }] : [];
+    });
+
 const unquote = (text) => {
   for (const [open, close] of [['"', '"'], ["'", "'"], ["「", "」"], ["『", "』"]]) {
     if (text.length > 2 && text.startsWith(open) && text.endsWith(close) && !text.slice(1, -1).includes(open)) {

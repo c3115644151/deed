@@ -62,6 +62,10 @@ export const HANDLERS = {
           // 交付时跑的那条命令与它报的条数：清单上的数从这一格读，不从文本读。
           run: ev.run ?? null,
           expects: ev.expects ?? [],
+          // 标准里指着文件的那几句（看：<路径> 里写着「…」）：交付那一刻真的打开核过，记下来。
+          checked: ev.checked ?? [],
+          // 这条开工之前就已经脏的那些文件：仍在 changed 里，但读的人要知道哪几行不是这条写的。
+          preDirty: ev.preDirty ?? [],
           // 这条交付的终点检查点：与条目开工那一个之间，就是它真正动过的范围。
           ck: ev.ck
             ? { sha: ev.ck.sha, paths: ev.ck.paths ?? [], adds: ev.ck.adds ?? null, dels: ev.ck.dels ?? null }

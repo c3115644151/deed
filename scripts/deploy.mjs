@@ -68,6 +68,9 @@ const check = () => {
   const here = sha();
   const nowDirty = dirty();
   say("装的  " + (installed ?? "（没有）") + (stamp ? " · 来自 " + stamp.sha + (stamp.dirty ? "（打包时有未提交的改动）" : "") : " · 没有对账单"));
+  if (stamp?.worktree?.length > 0) {
+    say("  那次打包的工作树 · " + stamp.worktree.length + " 个文件：" + stamp.worktree.slice(0, 5).map((one) => one.replace(/^..\s/u, "")).join("、") + (stamp.worktree.length > 5 ? " …" : ""));
+  }
   say("源码  " + VERSION + " · 在 " + here + (nowDirty ? "（有未提交的改动）" : ""));
   say("安装目录  " + INSTALLED + " · " + kindOf());
   const wrong = [];
@@ -99,11 +102,25 @@ const deploy = () => {
   // `where deed` 找到的是真正被敲的那份 shim，它不一定与 npm 的全局 prefix 同一棵树。
   // 安装必须落回 shim 所在的 prefix，否则命令仍跑旧包，而 npm 把新包装到别处。
   sh("npm i -g --prefix " + JSON.stringify(PREFIX) + " " + JSON.stringify(tarball));
-  const record = { version: VERSION, sha: sha(), dirty: dirty(), at: new Date().toISOString(), tarball: packed };
+  // dirty 只说「有没有」，说不清「是哪几个」：打包那一刻的工作树摘要一起记下来，
+  // 装完之后还能复原「这份里包含哪些未提交的改动」。
+  const record = {
+    version: VERSION,
+    sha: sha(),
+    dirty: dirty(),
+    worktree: dirty() ? sh("git status --porcelain").trim().split(/\r?\n/u).filter(Boolean).slice(0, 40) : [],
+    at: new Date().toISOString(),
+    tarball: packed,
+  };
   fs.mkdirSync(path.dirname(STAMP), { recursive: true });
   fs.writeFileSync(STAMP, JSON.stringify(record, null, 2) + "\n", "utf8");
   const installed = versionOf(INSTALLED);
   say("装好  " + (installed ?? "?") + " · 来自 " + record.sha + (record.dirty ? "（有未提交的改动）" : "") + " · 安装目录 " + kindOf());
+  if (record.worktree.length > 0) {
+    say("  打包时的工作树 · " + record.worktree.length + " 个文件");
+    for (const one of record.worktree.slice(0, 8)) say("    " + one);
+    if (record.worktree.length > 8) say("    …共 " + record.worktree.length + " 个，完整清单在 " + STAMP);
+  }
   if (installed !== VERSION) {
     say("不对：装出来的版本是 " + installed + "，源码是 " + VERSION);
     return 1;

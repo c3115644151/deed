@@ -26,7 +26,29 @@ const git = (args) => {
   return out.stdout.split("\n").map((one) => one.replace(/\r$/u, "")).filter(Boolean);
 };
 
-// 改动了哪些文件：工作区里动过的、还没跟踪的、以及最后一次提交里的。
+// 这个门上次跑到哪一次提交：跑过就记下来。拉下来一串提交时，从那次到现在全算改动——
+// HEAD~1..HEAD 只看得见最后一条，那正是「刚 pull 完却说没有受影响的用例」的来源。
+const GATE = path.join(root, ".deed", "tmp", "fast-gate.json");
+const headNow = () => git(["rev-parse", "HEAD"])[0] ?? null;
+const gateBase = () => {
+  try {
+    return JSON.parse(fs.readFileSync(GATE, "utf8")).head ?? null;
+  } catch {
+    return null;
+  }
+};
+const markGate = () => {
+  const head = headNow();
+  if (!head) return;
+  try {
+    fs.mkdirSync(path.dirname(GATE), { recursive: true });
+    fs.writeFileSync(GATE, JSON.stringify({ head, at: new Date().toISOString() }) + "\n", "utf8");
+  } catch {
+    // 记号写不进去只是下次慢一点，不影响这一次。
+  }
+};
+
+// 改动了哪些文件：工作区里动过的、还不存在的、以及「上次这个门之后」的提交里的。
 const changed = () => {
   const rows = new Set();
   for (const line of git(["status", "--porcelain"])) {
@@ -35,10 +57,15 @@ const changed = () => {
     if (!name || name.startsWith(".deed/") || name.startsWith(".tmp/")) continue;
     rows.add(name.split(" -> ").pop());
   }
-  for (const name of git(["diff", "--name-only", "HEAD~1", "HEAD"])) {
+  const base = gateBase();
+  const head = headNow();
+  const span = base && head && base !== head ? [base, head] : ["HEAD~1", "HEAD"];
+  for (const name of git(["diff", "--name-only", ...span])) {
     if (name.startsWith(".deed/") || name.startsWith(".tmp/")) continue;
     rows.add(name);
   }
+  // 工作树干净、又刚好没有提交时，这里没有别的可说——给一句，别让人以为这门查过了。
+  if (!base && rows.size <= 1) console.log("基准 · 还没有跑过这个门的记录：只覆盖最后一次提交（HEAD~1..HEAD）");
   return [...rows].filter((one) => one && fs.existsSync(path.join(root, one)));
 };
 
@@ -108,7 +135,9 @@ const main = () => {
   if (flags.has("--all")) {
     if (!flags.has("--run")) return console.log("要跑全量就加 --run");
     console.log("全量 · node --test --test-concurrency=2");
-    process.exit(runNode(["--test", "--test-concurrency=2"]).status ?? 1);
+    const ok = runNode(["--test", "--test-concurrency=2"]).status ?? 1;
+    if (ok === 0) markGate();
+    process.exit(ok);
   }
   const list = picked.wide ? picked.all : picked.narrow;
   const why = picked.wide && picked.narrow.length > 0 ? "（改动面太宽，按全量算）" : "";
@@ -122,7 +151,10 @@ const main = () => {
     return;
   }
   console.log("跑 · " + list.length + " / " + picked.all.length + " 个测试文件" + why);
-  process.exit(runNode(["--test", "--test-concurrency=2", ...list]).status ?? 1);
+  const ok = runNode(["--test", "--test-concurrency=2", ...list]).status ?? 1;
+  // 只在这一档真跑过之后记基准：没跑过就说「覆盖到哪」，等于给人一个假的安心。
+  if (ok === 0) markGate();
+  process.exit(ok);
 };
 
 // node --test 会把 test/ 下的每个 .mjs 都当测试文件加载：被它加载时什么也不做，

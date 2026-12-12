@@ -28,14 +28,15 @@ import { retractOrDefer } from "./submit/withdrawal.mjs";
 import { closeBatch } from "./submit/finish.mjs";
 import { PlanRefused, checkpoint, note, rewind, whereOf } from "./submit/refusal.mjs";
 import { snap, rangeOf } from "./submit/checkpoint.mjs";
-import { lastCheckpoint } from "../core/facts/checkpoint.mjs";
+import { lastCheckpoint, parentOf, startOf } from "../core/facts/checkpoint.mjs";
+import { diffStat } from "../lib/checkpoint.mjs";
 
 // 一个还没有任何提交的仓库：起底是一棵空树（git 的固定对象，不必现算）。
 const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 import { ROOT } from "./session.mjs";
 
 // 交付记录里那几行字怎么读，跟着 交付： 走：verb 先问它们，再把这批事实交给 planEvents。
-export { numbersRefusal, expectLines } from "./submit/claims.mjs";
+export { numbersRefusal, expectLines, fileChecks } from "./submit/claims.mjs";
 
 // 一条条目：把它该落的事件落进 ctx。说不通时抛 PlanRefused，由调用处回滚与记账。
 const one = (ctx, item) => {
@@ -56,6 +57,16 @@ const build = (input) => {
   // 拍不出来就没有范围可说，整批在这里停住（见 cli/submit/checkpoint.mjs）。
   ctx.snap = snap(ROOT, ctx.one, "deed submit", input.project ?? null);
   ctx.rangeOf = (task) => rangeOf(ROOT, task, ctx.snap.sha);
+  // 条目开工那一刻就已经脏的文件：基线那次检查点与它父之间的差。只量一次就记住。
+  const preDirty = new Map();
+  ctx.preDirtyOf = (task) => {
+    if (!preDirty.has(task.id)) {
+      const base = startOf(task);
+      const parent = parentOf(task);
+      preDirty.set(task.id, base && parent && base !== parent ? (diffStat(ROOT, parent, base)?.paths ?? []) : []);
+    }
+    return preDirty.get(task.id);
+  };
   // 新条目的起点：上一个检查点；一条都还没有时用这一批起底的那一棵（§17.1）。
   ctx.startOfNew = lastCheckpoint(ctx.one) ?? ctx.snap.parent ?? EMPTY_TREE;
   declareSections(ctx);

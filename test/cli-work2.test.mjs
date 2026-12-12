@@ -942,3 +942,22 @@ test("one standard can pin two numbers, and both are really run", () => {
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /constructive=99/u, "点名是哪一段没跑出来");
 });
+
+// 文档类交付：标准指着文件里的那句话，系统当场核——标题是作者自己起的，等于自证（F9）。
+test("a doc criterion that points at a sentence is checked, not taken on faith", () => {
+  const cwd = workspace("doc-assertion");
+  boot(cwd, "开始");
+  fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
+  fs.writeFileSync(path.join(cwd, "docs", "a.md"), "## 处置候选\n不排序、不推荐\n", "utf8");
+  addTask(cwd, "写处置候选", "看：docs/a.md 里写着「不排序、不推荐」");
+  const out = deliverTask(cwd, "T1", "docs/a.md 写了三个处置候选");
+  assert.equal(out.status, 0, out.stderr + out.stdout);
+  const ev = fold(readEvents(cwd)).sessions[0].tasks[0].evidence.at(-1);
+  assert.deepEqual(ev.checked, [{ path: "docs/a.md", want: "不排序、不推荐" }], "核过的那句话记在账本上");
+  assert.match(out.stdout, /核过文件 docs\/a\.md 里「不排序、不推荐」/u);
+  // 那句话不在文件里：整批不记，并说清是哪一句话。
+  addTask(cwd, "写第二条", "看：docs/a.md 里写着「替主人选边」");
+  const bad = deliverTask(cwd, "T2", "写了第二条");
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /替主人选边/u);
+});

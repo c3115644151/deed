@@ -39,6 +39,9 @@ export const deliver = (ctx, item, task) => {
   const theirs = byOthers(one, item.id, startOf(task));
   const range = ctx.rangeOf(task);
   const touched = (range.paths ?? []).filter((path) => !theirs.has(path));
+  // 这条开工之前就脏的那些文件：它们在条目的基线里就已经改过，不该算这一条「动过」。
+  // 从前它们会和这一条一起记进 changed，审查者就分不清哪几行是这条交付写的。
+  const dirtyBefore = new Set(ctx.preDirtyOf?.(task) ?? []);
   ctx.specs.push({
     k: "task.done",
     s: one.id,
@@ -62,8 +65,12 @@ export const deliver = (ctx, item, task) => {
         }
       : {}),
     ...((expectsOf.get(item.id) ?? []).length > 0 ? { expects: expectsOf.get(item.id) } : {}),
+    ...((ctx.checkedOf?.get(item.id) ?? []).length > 0 ? { checked: ctx.checkedOf.get(item.id) } : {}),
     files: touched.map((one) => ({ path: one })),
     changed: touched,
+    // 哪几个是这条开工之前就已经脏的：照样算进范围（可能这条又改了它），
+    // 但账本里要说出来——审查者才知道哪几行不是这条交付写的。
+    ...(touched.some((one) => dirtyBefore.has(one)) ? { preDirty: touched.filter((one) => dirtyBefore.has(one)) } : {}),
     // 终点检查点与它这一段真正动过的东西：起点与终点之间（§12.3）。
     ck: { sha: ctx.snap.sha, ...range },
   });

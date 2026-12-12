@@ -50,6 +50,7 @@ import { showSegments } from "./segments.mjs";
 // 不从门面（cli/session.mjs）反向引：门面 re-export 本文件，那样就成了一个环。
 import { show } from "./look.mjs";
 import { hookConnected } from "../../lib/heartbeat.mjs";
+import { readPanel } from "../../lib/panel.mjs";
 
 // cli/session/state.mjs：deed state 印出来的那几屏字——这一期、下一步、段与条目、欠着什么。
 // 它只印，不算：该谁动由 core/policy/step.mjs 说，这里照抄。
@@ -115,6 +116,11 @@ export function printState(doc, events, sessionId = null, { full = false } = {})
       "档案 " + open.id + (open.name?.text ? " · " + open.name.text : "") + " · 开于 " + stamp0(open.openedAt) + " · " + userTurns(open).length + " 轮 · " + open.segments.length + " 段",
     );
     if (full && !open.name?.text) console.log('  名字 · 未定（deed name "一句话的档案名"）');
+    // 面板是机器上的进程，不是账本里的事：这里只读「上次拉起时记的那一行」，探活交给 deed panel。
+    if (full) {
+      const rec = readPanel(ROOT);
+      console.log("  面板 · " + (rec ? "记着 " + rec.port + " · pid " + rec.pid + "（记号来自上次拉起；在不在用 deed panel 看）" : "没记过（deed panel 会拉起并记下地址）"));
+    }
     if (open.phase) {
       const phase = phaseById(doc.roadmap, open.phase);
       if (phase) console.log("  计划段 · " + phaseLabel(phase));
@@ -195,7 +201,18 @@ export function printState(doc, events, sessionId = null, { full = false } = {})
     if (one.closedAt)
       console.log(
         "  归档 · " + one.id + " · " + (one.name?.text ?? one.title ?? "未命名") + " · " + (one.closeKind === "signed" ? (one.sign?.forced ? "强制签收" : "签收") : "搁下") + " · " + stamp0(one.closedAt) + "（deed focus " + one.id + " 可继续）",
+          );
+  // F23：最后一份期签收之后，这一段下面的期就都关了——「没有开着的期」不等于闸门过了。
+  // 这里问一句，不替人下结论：闸门写在方案里，账本里没有它的位置。
+  const justClosed = doc.sessions.filter((one) => one.closedAt).at(-1);
+  if (justClosed?.phase) {
+    const ph = phaseById(doc.roadmap, justClosed.phase);
+    if (ph && ph.status === "done")
+      console.log(
+        "  计划段 " + phaseLabel(ph) + " · 这一段的期都关了：退出闸门（写在方案里的那几条）满足了吗？" +
+          "满足就 deed phase add P" + (phasesOf(doc.roadmap).length + 1) + " 往下走；还想在这一段继续做，deed open --phase " + ph.id,
       );
+  }
   // init 写的那两条是基线，不是"有人改过设置"：每看一次状态都念一遍，读的人会去找谁动了手。
   // 老账本里这两条的字面量不一样（"init 收下的审查设置"），一律按前缀认：基线不是"有人改过"。
   for (const change of doc.changes) {

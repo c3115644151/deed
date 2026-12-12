@@ -9,6 +9,7 @@ import { portsFor } from "../../lib/ports.mjs";
 import { ROOT, parse, guard, load, transact, targetSession, fail } from "../session.mjs";
 import { workerOf } from "../session/claim.mjs";
 import { observeRun } from "../submit/observed.mjs";
+import { runFileChecks } from "../submit/run.mjs";
 import { sayRun } from "../submit/run.mjs";
 import { runGate } from "../submit/gate.mjs";
 
@@ -34,6 +35,8 @@ export default function deliver(argv) {
       fail("条目 " + id + " 不在未做状态（" + task.status + "）：不能交付");
     const segment = segmentRefusal(one, task);
     if (segment) fail(segment);
+    // 标准里指着文件的那些（看：<路径> 里写着「…」）：交付前当场核一遍。
+    const checked = runFileChecks({ id, criteria: task.criteria });
     const command = flags.run === undefined ? null : String(flags.run);
     const { earlierRun, observed } = observeRun({ root: ROOT, past: before.events, command });
     runGate(observed);
@@ -84,6 +87,7 @@ export default function deliver(argv) {
           : {}),
         files: changed.map((one) => ({ path: one })),
         changed,
+        ...(checked.length > 0 ? { checked } : {}),
         ck: { sha: snap.sha, ...range },
       };
     });

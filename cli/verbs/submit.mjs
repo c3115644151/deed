@@ -20,7 +20,7 @@ import { printNotices } from "../../lib/notices.mjs";
 
 import { numbersRefusal, planEvents } from "../submit-body.mjs";
 
-import { runExpectations, sayRun } from "../submit/run.mjs";
+import { runExpectations, runFileChecks, sayRun } from "../submit/run.mjs";
 
 import { afterStamped } from "../submit/after.mjs";
 import { drySubmit } from "../submit/dry.mjs";
@@ -87,11 +87,14 @@ export default function submit(argv) {
           .map((task) => task.id),
       );
       const expectsOf = new Map();
+      const checkedOf = new Map();
       const claiming = plan.items.filter((item) => item.box === "x" && item.id && item.claim && still.has(item.id));
       for (const item of claiming) {
         const bad = numbersRefusal(item, observed);
         if (bad) fail(bad);
         expectsOf.set(item.id, runExpectations(item));
+        // 标准里指着文件的那些（看：<路径> 里写着「…」）：记账前当场核一遍，不成立就不记。
+        checkedOf.set(item.id, runFileChecks(item));
       }
 
       // 路径不再单独扫一遍：范围由检查点量（这一批在 build 里拍一次），同一件事只有一个来源。
@@ -116,6 +119,7 @@ export default function submit(argv) {
             observed,
             earlierRun,
             expectsOf,
+            checkedOf,
           });
           if (outcome.refusals.length > 0) sayRefusals(outcome.refusals);
           said.push(...(outcome.said ?? []));
