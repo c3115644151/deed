@@ -325,6 +325,7 @@
 | `test/roadmap.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/rules.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/state-session.test.mjs` | （没有首句：补一句它回答什么） |
+| `test/support/adapter.mjs` | test/support/adapter.mjs：适配器用例共用的「够用的宿主」。 |
 | `test/support/affected.mjs` | scripts/affected.mjs: 改完先跑这一句。 |
 | `test/support/cli.mjs` | （没有首句：补一句它回答什么） |
 | `test/support/lib.mjs` | test/support/lib.mjs：每个用例一个临时工作区。 |

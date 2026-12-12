@@ -17,11 +17,17 @@ const MARK = { todo: "○", done: "●", accepted: "✓", deferred: "…", dropp
 // 一条还没动手的条目：做的那一条带标准（要照着动手），等着的那几条只留标题。
 // 一次只做一件事，这一屏也只放要动的活——已交付、撤回、放弃的只报数，
 // 完整的那份在清单（.deed/plan.md）里，这里再列一遍只会把它推远。
+// 标准在这里只留一截：完整的在「下一步」那一行说过一次，段里再摊开会把标题挤到看不见。
+const shortCriteria = (text) => {
+  const one = String(text ?? "").replace(/\s+/gu, " ").trim();
+  return one.length > 44 ? one.slice(0, 44) + "…" : one;
+};
+
 const lineOf = (task, criteria) =>
   "    " + MARK[task.status] + " " + task.id + " " + task.title +
   ((task.revived ?? []).length > 0 ? "（撤回过放弃）" : "") +
   (task.claim ? "  ·  领 " + task.claim.worker : "") +
-  (criteria ? "  ·  " + task.criteria : "");
+  (criteria ? "  ·  " + shortCriteria(task.criteria) : "");
 
 const unmetLine = (one) =>
   "      上次判定未通过 · " + (one.last.note ?? "该清单未留下意见（结论时间 " + stamp0(one.last.at) + "）");

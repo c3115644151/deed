@@ -78,8 +78,9 @@ test("a delivery says whether anything can check it, at the moment it lands", ()
   );
   const bare = deed(cwd, "submit");
   assert.equal(bare.status, 0);
-  // 它动了 docs/b.md：这话算「改了 1 个文件」，与一条什么都没动的交付分开说。
-  assert.match(bare.stdout, /交付 · T2 · 什么也没带 · 改了 1 个文件（deed diff T2 看逐行）/u, "动了文件就要说出来");
+  // docs/b.md 是在 T2 立条之前写的：它落在 T2 的基线里，属于「开工前就脏」——
+  // 说清这一点，比把它算成 T2 的改动更接近事实（那几行不是这条交付写的）。
+  assert.match(bare.stdout, /交付 · T2 · 什么也没带 · 触及的 1 个文件全是开工前就脏的（这条没有自己的改动）/u, "开工前就脏的要单说");
   // 真的一条都没动，才是「只是说法」
   writePlan(cwd, ["# 这一期要做成什么", ...kept, "", "- [x] T2 写 b", "  标准：看：docs/b.md 有一句话（命令退出 0）", "  交付：什么也没带", "", "- ? 写 c", "  标准：看：docs/c.md 有一句话（命令退出 0）"].join("\n"));
   assert.equal(deed(cwd, "submit").status, 0);
@@ -87,6 +88,14 @@ test("a delivery says whether anything can check it, at the moment it lands", ()
   const empty = deed(cwd, "submit");
   assert.equal(empty.status, 0, empty.stderr);
   assert.match(empty.stdout, /交付 · T3 · 一句空话 · 只是说法/u, "什么都没动、没跑、没有现象：只是说法");
+  // 立条之后再动文件，才算这条自己的改动。
+  writePlan(cwd, ["# 这一期要做成什么", ...kept, "", "- [x] T3 写 c", "  标准：看：docs/c.md 有一句话（命令退出 0）", "  交付：一句空话", "", "- ? 写 d", "  标准：看：docs/d.md 有一句话（命令退出 0）"].join("\n"));
+  assert.equal(deed(cwd, "submit").status, 0);
+  fs.writeFileSync(path.join(cwd, "docs", "d.md"), "d", "utf8");
+  writePlan(cwd, ["# 这一期要做成什么", ...kept, "", "- [x] T3 写 c", "  标准：看：docs/c.md 有一句话（命令退出 0）", "  交付：一句空话", "", "- [x] T4 写 d", "  标准：看：docs/d.md 有一句话（命令退出 0）", "  交付：写了 d"].join("\n"));
+  const moved = deed(cwd, "submit");
+  assert.equal(moved.status, 0, moved.stderr);
+  assert.match(moved.stdout, /交付 · T4 · 写了 d · 改了 1 个文件（deed diff T4 看逐行）/u, "立条之后动的文件才算这一条改的");
 });
 
 // 一条条目的范围不靠自述：写进清单那一刻拍一棵，勾上记账那一刻再拍一棵，
@@ -960,4 +969,19 @@ test("a doc criterion that points at a sentence is checked, not taken on faith",
   const bad = deliverTask(cwd, "T2", "写了第二条");
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /替主人选边/u);
+});
+
+// --check 在两个数对不上时先说一句：抄错一个数，记账之后就只剩作废重开（F12 的替代路）。
+test("a check run points out a standard and a delivery that disagree about the number", () => {
+  const cwd = workspace("number-mismatch");
+  boot(cwd, "开始");
+  addTask(cwd, "跑一遍", "期望：node --test => 416 pass");
+  writeEntry(cwd, "T1", { box: "x", claim: "跑了 43/50" });
+  const out = deed(cwd, "submit", "--check");
+  assert.equal(out.status, 0, out.stderr);
+  assert.match(out.stdout, /T1 的标准说「416 pass」，交付行写的是 43\/50：两处数不一致/u);
+  // 对得上就不响：这不是一条规矩，只是一句提醒。
+  writeEntry(cwd, "T1", { box: "x", claim: "跑了 416/416" });
+  const quiet = deed(cwd, "submit", "--check");
+  assert.doesNotMatch(quiet.stdout, /两处数不一致/u);
 });

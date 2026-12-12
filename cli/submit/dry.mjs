@@ -9,6 +9,19 @@ import { planEvents } from "../submit-body.mjs";
 import { sayRefusals } from "./say.mjs";
 import { fail } from "../session.mjs";
 
+// 标准里那个数与交付行里那个数自相矛盾：不跑命令也看得出来，就在 --check 这一刻说。
+// 抄错一个数（49 写成 43）就是从这里漏过去的：记账时不比，事后只能作废重开。
+const numberMismatch = (item) => {
+  const want = /=>\s*(\d+)\s*(?:pass|tests|通过)/u.exec(item.criteria ?? "");
+  const said = /(\d+)\s*\/\s*(\d+)/u.exec(item.claim ?? "");
+  if (!want || !said) return null;
+  const total = Number(said[2]);
+  const pass = Number(said[1]);
+  if (Number(want[1]) === pass) return null;
+  if (Number(want[1]) === total && pass !== total) return null;
+  return item.id + " 的标准说「" + want[1] + " pass」，交付行写的是 " + said[1] + "/" + said[2] + "：两处数不一致，先对一下再记账";
+};
+
 export function drySubmit({ plan, doc, flags }) {
   const one = targetSession(doc, flags);
   if (one.closeKind)
@@ -24,6 +37,12 @@ export function drySubmit({ plan, doc, flags }) {
     expectsOf: new Map(),
   });
   if (outcome.refusals.length > 0) sayRefusals(outcome.refusals);
+  // 落得下去，但数对不上：不拒（可能这条本来就要改数），只是现在说一句——记账之后就晚了。
+  for (const item of plan.items) {
+    if (item.box !== "x" || !item.claim) continue;
+    const said = numberMismatch(item);
+    if (said) console.log("  ! " + said);
+  }
   console.log("清单这一面没有落不下去的地方 · 这一次会落 " + outcome.events.length + " 条事件（--check 不记账、不跑命令）");
   for (const ev of outcome.events) console.log("  " + ev.k + (ev.id ? " · " + ev.id : ""));
 }

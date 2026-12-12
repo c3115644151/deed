@@ -35,7 +35,8 @@ const oneBad = (text) => {
   const body = text.slice(prefix[0].length).trim();
   if (body === "") return "标准在冒号后面就断了：要写清跑什么、或者看什么";
   // 期望：<命令> => <要看到的话>：两半都得有，少一半就不是这条写法。
-  if (/^期望/u.test(text) || /=>/.test(body)) {
+  // 只看前缀：看：后面那句里可能正好引着一行带 => 的命令，按「有没有 =>」分派会把它判成期望。
+  if (/^期望/u.test(text)) {
     const half = /^(.+?)\s*=>\s*(.+)$/u.exec(body);
     if (!half) return "「期望：」要写全：期望：<命令> => <一个数，或一句引号里的字>，中间那个 => 不能省";
     if (half[1].trim() === "" || half[2].trim() === "") return "「期望：」两半都得有：左边一条命令，右边一个数或一句引号里的字";

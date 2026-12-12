@@ -34,9 +34,13 @@ const SAY = {
 const labelOf = (ev) => {
   if (reproducible(ev)) return " · 可复核";
   const moved = (ev.changed ?? []).length;
+  const old = (ev.preDirty ?? []).length;
+  // 动过的每一个都开工前就脏：这条其实没有自己的改动——直接说这一句，别让人拿「改了 4 个」当凭据。
+  const everyOld = moved > 0 && (ev.changed ?? []).every((one) => (ev.preDirty ?? []).includes(one));
+  if (everyOld) return " · 触及的 " + moved + " 个文件全是开工前就脏的（这条没有自己的改动）";
   if (moved > 0)
     return " · 改了 " + moved + " 个文件（deed diff " + ev.id + " 看逐行）" +
-      ((ev.preDirty ?? []).length > 0 ? "，其中 " + ev.preDirty.length + " 个开工前就脏（不是这条写的）" : "");
+      (old > 0 ? "，其中 " + old + " 个开工前就脏（不是这条写的）" : "");
 
   return " · 只是说法";
 };
