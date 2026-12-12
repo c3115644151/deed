@@ -298,7 +298,9 @@ function healthOf(doc, tree, ledger) {
 }
 
 function phaseRows(doc) {
-  if (!doc.roadmap) return null;
+  // 没有整体计划是正常状态（DESIGN §20：旧账本 roadmap: null，旧行为照旧），
+  // 不是「读不动」。空表让页面说「这里没有它的整体计划」；null 会被当成坏账本。
+  if (!doc.roadmap) return [];
   return phasesOf(doc.roadmap).map((phase) => ({
     id: phase.id,
     title: phase.title ?? null,

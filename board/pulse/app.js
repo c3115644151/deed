@@ -7,7 +7,7 @@
   const SITE = ASSET.replace(/pulse\/$/u, "");
   const ZONE = D.zone + " " + D.zoneOffset;
   const reduced = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const THEMES = [["ice", "霜蓝", "冷白 · 海青"], ["night", "冷光", "深青 · 冷光"]];
+  const THEMES = [["ice", "纸白", "白面 · 墨青"], ["night", "夜墨", "深墨 · 冷光"]];
   const themeNow = () => document.documentElement.getAttribute("data-theme") || "ice";
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

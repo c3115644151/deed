@@ -40,7 +40,7 @@ export const check = {
           verdict: "pass",
           detail:
             "格都声明了，盘上还没有：" + missing.map((one) => one.dir).join("、") +
-            "——第一份清单落下来之后这一项才开判（deed plan 写第一条）",
+            "——第一份清单落下来之后这一项才开判（deed submit 写第一条）",
         };
       if (missing.length > 0)
         return { verdict: "fail", detail: "这些目录在盘上找不到：" + missing.map((one) => one.dir).join("、") };
@@ -74,7 +74,7 @@ export const check = {
       // ⑥ 格里的东西要真成立：目前只有两份能被机械判——
       // 清单（系统每次 submit 都读它）与测试（tests 格里得有测试文件，不能只是个空壳）。
       if (!tree.plan) {
-        if (working) return { verdict: "fail", detail: "清单不成立：有条目却没有可读的 sessions/<档案>/execute/tasks.md（deed plan 出草稿）" };
+        if (working) return { verdict: "fail", detail: "清单不成立：有条目却没有可读的 sessions/<档案>/execute/tasks.md（deed submit 出草稿）" };
         return {
           verdict: "pass",
           detail:

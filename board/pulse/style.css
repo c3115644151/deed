@@ -1,33 +1,37 @@
-/* 脉冲仪表 v5 — 只保留霜蓝 / 冷光两套皮肤；一屏一焦点，无页面滚动。 */
+/* 脉冲仪表 v5 — 只保留纸白（亮）/ 夜墨（深）两套皮肤；一屏一焦点，无页面滚动。
+   两套的令牌都从旧面板的调色过来：纸白是白面 + 石板灰线 + 墨青信号色，夜墨是墨黑底 + 冷光青。 */
 :root,html[data-theme="ice"]{
   color-scheme:light;
-  --bg:#E8EDF2; --surface:#F6F9FC; --surface2:#DCE5ED; --surface3:#CDD9E3;
-  --hud-1:#F1F5F9; --hud-2:#E3EAF1; --strip-bg:#DBE3EA; --table-head:#EEF3F7;
-  --dock-1:#F9FBFD; --dock-2:#ECF1F6; --panel-1:#FCFDFE; --panel-2:#F1F5F9; --cmd-bg:#E8EDF3;
-  --line:rgba(27,43,58,.15); --line2:rgba(27,43,58,.28); --line3:rgba(27,43,58,.48);
-  --grid:rgba(27,43,58,.045);
-  --tint:rgba(27,43,58,.05); --tint2:rgba(27,43,58,.035);
-  --ink:#1B2B3A; --dim:#3B4D5F; --steel:#4B5E6D;
-  --signal:#1D5D73; --signal-d:#15465A; --signal-line:rgba(29,93,115,.42);
-  --signal-tint:rgba(29,93,115,.06); --signal-tint2:rgba(29,93,115,.12);
-  --alert:#9A4B42; --alert-d:#73362F; --alert-line:rgba(154,75,66,.40);
-  --alert-tint:rgba(154,75,66,.05); --alert-tint2:rgba(154,75,66,.12);
-  --shadow:rgba(27,43,58,.14); --scrim:rgba(27,43,58,.42); --glow:rgba(29,93,115,.05);
+  --sans:"Bahnschrift SemiCondensed","Bahnschrift","Segoe UI Variable Display","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"Cascadia Mono","Consolas","Microsoft YaHei UI",ui-monospace,monospace;
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --bg:#E9EEF2; --surface:#FFFFFF; --surface2:#F3F7FA; --surface3:#E4EBF1;
+  --hud-1:#FFFFFF; --hud-2:#F0F5F9; --strip-bg:#E3EAF0; --table-head:#F4F8FB;
+  --dock-1:#FFFFFF; --dock-2:#F0F5F9; --panel-1:#FFFFFF; --panel-2:#F6F9FC; --cmd-bg:#EEF3F7;
+  --line:rgba(11,18,24,.14); --line2:rgba(11,18,24,.26); --line3:rgba(11,18,24,.45);
+  --grid:rgba(9,18,26,.035);
+  --tint:rgba(11,18,24,.045); --tint2:rgba(11,18,24,.03);
+  --ink:#0B1218; --dim:#4A5A6A; --steel:#5F7183;
+  --signal:#0B7F78; --signal-d:#08615C; --signal-line:rgba(11,127,120,.40);
+  --signal-tint:rgba(11,127,120,.06); --signal-tint2:rgba(11,127,120,.12);
+  --alert:#B03A3A; --alert-d:#8C2A2A; --alert-line:rgba(176,58,58,.40);
+  --alert-tint:rgba(176,58,58,.05); --alert-tint2:rgba(176,58,58,.12);
+  --shadow:rgba(11,18,24,.14); --scrim:rgba(11,18,24,.42); --glow:rgba(11,127,120,.05);
 }
 html[data-theme="night"]{
   color-scheme:dark;
-  --bg:var(--hud-2); --surface:#121A1B; --surface2:#192325; --surface3:#202C2E;
-  --hud-1:#0E1617; --hud-2:#0A1112; --strip-bg:#080D0E; --table-head:#0E1617;
-  --dock-1:#101819; --dock-2:#0B1112; --panel-1:#152022; --panel-2:#0F1718; --cmd-bg:#070C0D;
-  --line:rgba(232,238,234,.16); --line2:rgba(232,238,234,.30); --line3:rgba(232,238,234,.52);
-  --grid:rgba(232,238,234,.035);
-  --tint:rgba(232,238,234,.05); --tint2:rgba(232,238,234,.035);
-  --ink:#F1EEE6; --dim:#C8CBC3; --steel:#ACB5B1;
-  --signal:#77E2D6; --signal-d:#2E817A; --signal-line:rgba(119,226,214,.5);
-  --signal-tint:rgba(119,226,214,.10); --signal-tint2:rgba(119,226,214,.18);
-  --alert:#FF7565; --alert-d:#9C3127; --alert-line:rgba(255,117,101,.5);
-  --alert-tint:rgba(255,117,101,.10); --alert-tint2:rgba(255,117,101,.18);
-  --shadow:rgba(0,0,0,.6); --scrim:rgba(0,0,0,.62); --glow:rgba(119,226,214,.06);
+  --bg:#06080A; --surface:#0E1318; --surface2:#121922; --surface3:#18212B;
+  --hud-1:#0B1015; --hud-2:#06080A; --strip-bg:#050709; --table-head:#0E1318;
+  --dock-1:#0B1116; --dock-2:#070B0F; --panel-1:#121922; --panel-2:#0A0F14; --cmd-bg:#050A0D;
+  --line:rgba(226,233,240,.14); --line2:rgba(226,233,240,.26); --line3:rgba(226,233,240,.46);
+  --grid:rgba(226,233,240,.03);
+  --tint:rgba(226,233,240,.045); --tint2:rgba(226,233,240,.03);
+  --ink:#E2E9F0; --dim:#93A3B2; --steel:#7D8C9B;
+  --signal:#35E0CF; --signal-d:#1C8F84; --signal-line:rgba(53,224,207,.45);
+  --signal-tint:rgba(53,224,207,.08); --signal-tint2:rgba(53,224,207,.16);
+  --alert:#E35D5D; --alert-d:#A33A3A; --alert-line:rgba(227,93,93,.45);
+  --alert-tint:rgba(227,93,93,.08); --alert-tint2:rgba(227,93,93,.16);
+  --shadow:rgba(0,0,0,.65); --scrim:rgba(0,0,0,.66); --glow:rgba(53,224,207,.07);
 }
 
 *,*::before,*::after{box-sizing:border-box}
@@ -102,26 +106,10 @@ h3{font-size:12.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercas
 .theme__opt .sw::after{content:"";position:absolute;left:4px;bottom:5px;width:15px;height:2px;background:var(--signal)}
 .theme__nm{font-size:13px;color:var(--ink);align-self:end}
 .theme__hint{font-size:11.5px;color:var(--steel);align-self:start;line-height:1.2}
-.theme__opt .sw--paper{background:linear-gradient(90deg,#F2EEE6 0 33%,#0C6863 33% 66%,#A2271D 66%)}
-.theme__opt .sw--sage{background:linear-gradient(90deg,#E7E8DD 0 33%,#2F6B4F 33% 66%,#8C3A2A 66%)}
-.theme__opt .sw--clay{background:linear-gradient(90deg,#E8DCCB 0 33%,#1E5F5A 33% 66%,#9A3B24 66%)}
-.theme__opt .sw--ice{background:linear-gradient(90deg,#E8EDF2 0 33%,#1D5D73 33% 66%,#9A4B42 66%)}
-.theme__opt .sw--dusk{background:linear-gradient(90deg,#0C1424 0 33%,#F0B454 33% 66%,#F2705A 66%)}
-.theme__opt .sw--ink{background:linear-gradient(90deg,#17130F 0 33%,#C9A24A 33% 66%,#D2735A 66%)}
-.theme__opt .sw--oxide{background:linear-gradient(90deg,#D8D8D3 0 33%,#2F5A57 33% 66%,#8E3B2A 66%)}
-.theme__opt .sw--mono{background:linear-gradient(90deg,#ECECEC 0 33%,#0A0A0A 33% 66%,#8A1C14 66%)}
-.theme__opt .sw--night{background:linear-gradient(90deg,#0A0E0F 0 33%,#77E2D6 33% 66%,#FF7565 66%)}
-.theme__opt .sw--contrast{background:linear-gradient(90deg,#000 0 33%,#5FFFF0 33% 66%,#FF6E5E 66%)}
-.theme__btn .sw--paper{background:linear-gradient(90deg,#F2EEE6 0 33%,#0C6863 33% 66%,#A2271D 66%)}
-.theme__btn .sw--sage{background:linear-gradient(90deg,#E7E8DD 0 33%,#2F6B4F 33% 66%,#8C3A2A 66%)}
-.theme__btn .sw--clay{background:linear-gradient(90deg,#E8DCCB 0 33%,#1E5F5A 33% 66%,#9A3B24 66%)}
-.theme__btn .sw--ice{background:linear-gradient(90deg,#E8EDF2 0 33%,#1D5D73 33% 66%,#9A4B42 66%)}
-.theme__btn .sw--dusk{background:linear-gradient(90deg,#0C1424 0 33%,#F0B454 33% 66%,#F2705A 66%)}
-.theme__btn .sw--ink{background:linear-gradient(90deg,#17130F 0 33%,#C9A24A 33% 66%,#D2735A 66%)}
-.theme__btn .sw--oxide{background:linear-gradient(90deg,#D8D8D3 0 33%,#315A5C 33% 66%,#8A3A29 66%)}
-.theme__btn .sw--mono{background:linear-gradient(90deg,#ECECEC 0 33%,#0A0A0A 33% 66%,#8A1C14 66%)}
-.theme__btn .sw--night{background:linear-gradient(90deg,#0A0E0F 0 33%,#77E2D6 33% 66%,#FF7565 66%)}
-.theme__btn .sw--contrast{background:linear-gradient(90deg,#000 0 33%,#5FFFF0 33% 66%,#FF6E5E 66%)}
+.theme__opt .sw--ice{background:linear-gradient(90deg,#FFFFFF 0 33%,#0B7F78 33% 66%,#B03A3A 66%)}
+.theme__opt .sw--night{background:linear-gradient(90deg,#0E1318 0 33%,#35E0CF 33% 66%,#E35D5D 66%)}
+.theme__btn .sw--ice{background:linear-gradient(90deg,#FFFFFF 0 33%,#0B7F78 33% 66%,#B03A3A 66%)}
+.theme__btn .sw--night{background:linear-gradient(90deg,#0E1318 0 33%,#35E0CF 33% 66%,#E35D5D 66%)}
 .hud__find{flex:0 0 auto;font-family:var(--mono);font-size:12.5px;color:var(--dim);display:flex;align-items:center;gap:6px;
   border:1px solid var(--line2);padding:5px 9px;white-space:nowrap}
 .hud__find b{color:var(--signal);font-weight:400}

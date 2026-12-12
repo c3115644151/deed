@@ -5,7 +5,6 @@
 // 所以一次手滑（交付两遍、判一个已封的段）不会把工作区写死。
 import { currentVersion } from "../lib/version.mjs";
 
-
 import { ROOT, reject } from "./session.mjs";
 import { guardAsync } from "./session/report.mjs";
 import { fail } from "./session/report.mjs";
@@ -20,16 +19,11 @@ import open from "./verbs/open.mjs";
 import focus from "./verbs/focus.mjs";
 
 import say from "./verbs/say.mjs";
-
 import reply from "./verbs/reply.mjs";
-
 import goal from "./verbs/goal.mjs";
 import name from "./verbs/name.mjs";
 import memo from "./verbs/memo.mjs";
 import sessions from "./verbs/sessions.mjs";
-
-
-
 import project from "./verbs/project.mjs";
 import roadmap from "./verbs/roadmap.mjs";
 import phase from "./verbs/phase.mjs";
@@ -38,19 +32,12 @@ import delegate from "./verbs/delegate.mjs";
 import claim from "./verbs/claim.mjs";
 import release from "./verbs/release.mjs";
 import deliver from "./verbs/deliver.mjs";
-
 import map from "./verbs/map.mjs";
-
 import plan from "./verbs/plan.mjs";
-
 import submit from "./verbs/submit.mjs";
-
 import review from "./verbs/review.mjs";
-
 import sign from "./verbs/sign.mjs";
-
 import state from "./verbs/state.mjs";
-
 import check from "./verbs/check.mjs";
 import mechanism from "./verbs/mechanism.mjs";
 
@@ -92,8 +79,20 @@ if (rest.some((one) => one === "--help" || one === "-h")) {
   console.log(lines.length > 0 ? [lines[0], ...lines.slice(1)].join("\n") : HELP);
   process.exit(0);
 }
-if (!verb || verb === "help" || verb === "--help") {
+if (verb === "help" || verb === "--help") {
   console.log(HELP);
+  process.exit(0);
+}
+// 空手敲 deed 的多半是 agent，它要的是「我在哪、下一步是什么」，不是四十五行地图。
+// 没有账本时才轮到地图——那时确实没有别的可说。
+if (!verb) {
+  if (!existsSync(paths(ROOT).ledger)) {
+    console.log(HELP);
+    process.exit(0);
+  }
+  await state([]);
+  console.log("");
+  console.log("全部动作：deed help · 某个动作的开关：deed <动词> --help");
   process.exit(0);
 }
 // Asked before the verb table: this is the program talking about itself, and a
@@ -107,16 +106,14 @@ if (verb === "--version" || verb === "-v" || verb === "version") {
 // 改过名的动作：拒绝，并把新写法写在拒绝里。留着旧名比删掉更糟——
 // 两条路通向同一件事，读账本的人就分不清哪条是真入口。
 const MOVED = {
-  tick: '原文只由宿主的钩子交来（deed say --from <宿主>:<会话>:<消息号>）；没有钩子时对话不进账本，deed state 会说',
-  doctor: 'deed check --ledger',
-  verify: "deed check --ledger（账本能否重放）；交付记录不比对字节，那是历史",
-  gate: 'deed check --gates',
-  ask: '待裁这个概念不用了：要点直接写进这一期的速记（.deed/sessions/<档案>/discuss/notes.md）或清单的背景里',
-  topic: "议题那一层撤了：讨论的产物是速记（.deed/sessions/<档案>/discuss/notes.md）与可选的计划文档",
-  brief: "deed state 说的是同一件事（名字、目标、轮次都在那几行里）；可空着的几项用 deed state --full",
-  // 条目不再是动词：加一条就是往 .deed/plan.md 里写一行，deed submit 一次记账；
-  // 撤回与放弃也写在清单里（取消勾选 = 撤回，划掉并写理由 = 放弃）。
-  task: "写清单：deed plan 生成 .deed/sessions/<档案>/execute/tasks.md，改完 deed submit 一次记账；撤回就是把勾去掉并写理由，放弃就是把方框改成 ~ 并写理由",
+  tick: "原文只由宿主钩子交来：deed say --from <宿主>:<会话>:<消息号>",
+  doctor: "deed check --ledger",
+  verify: "deed check --ledger",
+  gate: "deed check --gates",
+  ask: "这个概念撤了：要点写进速记 .deed/sessions/<档案>/discuss/notes.md",
+  topic: "议题那一层撤了：讨论只留速记与可选的计划文档",
+  brief: "deed state（要全部：deed state --full）",
+  task: "条目写在清单里：deed submit 领号，改完再 deed submit；撤回 = 去掉勾并写理由，放弃 = 方框改成 ~",
 };
 const command = commands[verb];
 if (!command && MOVED[verb]) {

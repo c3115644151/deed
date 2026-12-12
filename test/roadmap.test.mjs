@@ -4,7 +4,6 @@ import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
 import { fold } from "../core/fold.mjs";
 import { showState } from "../cli/session/machine.mjs";
-import { renderBoard } from "../board/render/index.mjs";
 import { deed, boot, signHere, addTask, deliverTask } from "./support/cli.mjs";
 
 const closed = (cwd) => fold(readEvents(cwd)).sessions;
@@ -36,9 +35,6 @@ test("a phase is a container: open puts it in work, signing it closes it", () =>
   assert.equal(deed(cwd, "open", "--phase", "P2", "--goal", "第二期打磨").status, 0);
   assert.match(deed(cwd, "state").stdout, /计划段 · P2 · 第二段 · 进行中/u);
   assert.equal(JSON.parse(deed(cwd, "state", "--json").stdout).roadmap.active, "P2");
-  const doc = fold(readEvents(cwd));
-  const html = renderBoard(doc, doc.config, { zone: "UTC" });
-  assert.match(html, /计划段 <b>P2 · 第二段<\/b>/u, "面板顶部也看得见当前计划段");
 });
 
 test("dependencies gate a phase, and one active phase at a time", () => {

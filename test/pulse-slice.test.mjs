@@ -11,7 +11,6 @@ import { gatesOf } from "../core/policy/gates.mjs";
 import { nextAction } from "../core/policy/step.mjs";
 import { projectId } from "../lib/projects.mjs";
 import { readEvents } from "../lib/store.mjs";
-import { renderBoard } from "../board/render/index.mjs";
 import { modelOf } from "../board/pulse/model.mjs";
 import { start } from "../board/serve.mjs";
 import { workspace } from "./support/lib.mjs";
@@ -256,13 +255,33 @@ test("registered projects that this panel cannot replay are listed with their re
   }
 });
 
-test("an empty ledger is not a green light on the old page either", () => {
+// 没有整体计划是正常状态（DESIGN §20：旧账本 roadmap: null，旧行为照旧）：
+// 这时计划段是空表。交给页面一个 null，它会把这一页当成坏账本、打不开。
+test("a workspace without a roadmap opens: its phases are an empty list, not a hole", () => {
+  const root = workspace("pulse-no-roadmap");
+  assert.equal(boot(root, "没有整体计划也要打得开").status, 0);
+  const model = modelOf(root);
+  const project = model.projects[0];
+  assert.equal(project.id, projectId(root));
+  assert.deepEqual(project.phases, []);
+  assert.equal(project.goal, null, "整体计划的目标句没有就是没有，不编一个");
+  assert.equal(project.dossiers.length, 1, "这一期仍然读得到");
+});
+
+// 空账本不是「都结了」：模型里没有段，也就没有可签收的一期。看的是 data.js，
+// 不是页面 markup——页面字节只来自账本。
+test("an empty ledger is not a green light", async () => {
   const root = workspace("pulse-port-blank");
   assert.equal(deed(root, "init").status, 0);
-  const doc = fold(readEvents(root));
-  const html = renderBoard(doc, doc.config, { zone: "Asia/Shanghai", events: 0 });
-  assert.match(html, /还没有在推进的一期/);
-  assert.doesNotMatch(html, /每一段都关了/);
-  assert.doesNotMatch(html, /都结了/);
-  assert.doesNotMatch(html, /签收可行/);
+  const { server, port } = await serving(root);
+  try {
+    const model = JSON.parse((await get(port, "/pulse/data.js")).body.replace(/^window\.DEED = /u, "").replace(/;\s*$/u, ""));
+    assert.equal(model.projects[0].stateNote, "还没有在推进的一期");
+    assert.deepEqual(model.projects[0].dossiers, [], "空账本没有段：没有可签收的一期");
+    assert.equal(model.projects[0].state, "idle", "空账本不是已经结项");
+    const page = await get(port, "/pulse");
+    assert.equal(page.status, 200);
+  } finally {
+    await close(server);
+  }
 });

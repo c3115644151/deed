@@ -3,18 +3,8 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { workspace } from "./support/lib.mjs";
 import { deed } from "./support/cli.mjs";
+import { fakeHost as host, sessionOf } from "./support/adapter.mjs";
 
-const host = (services) => {
-  const handlers = new Map();
-  const ctx = {
-    on(name, fn) { handlers.set(name, fn); },
-    effect(fn) { fn(); return () => {}; },
-    get(name) { return services[name]; },
-  };
-  return { ctx, handlers };
-};
-
-const sessionOf = (root) => ({ id: "s-" + path.basename(root), header: { cwd: root, id: "s-" + path.basename(root) } });
 const said = (session) => ({ type: "user/message", data: { source: { kind: "user" }, id: "m1", content: [{ type: "text", text: "开始" }] } });
 
 const run = async (root, payload) => {

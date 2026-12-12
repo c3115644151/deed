@@ -197,9 +197,14 @@ export function printState(doc, events, sessionId = null, { full = false } = {})
         "  归档 · " + one.id + " · " + (one.name?.text ?? one.title ?? "未命名") + " · " + (one.closeKind === "signed" ? (one.sign?.forced ? "强制签收" : "签收") : "强制归档") + " · " + stamp0(one.closedAt) + "（deed focus " + one.id + " 可继续）",
       );
   // init 写的那两条是基线，不是"有人改过设置"：每看一次状态都念一遍，读的人会去找谁动了手。
-  for (const change of doc.changes)
-    if (change.why !== "init 收下的设置")
-      console.log("  设置改过 · " + change.key + " · " + stamp0(change.at) + " · " + change.by + " · " + change.why);
+  // 老账本里这两条的字面量不一样（"init 收下的审查设置"），一律按前缀认：基线不是"有人改过"。
+  for (const change of doc.changes) {
+    const baseline = /^init 收下/u.test(String(change.why ?? ""));
+    if (baseline && !full) continue;
+    console.log(
+      "  设置" + (baseline ? " 基线" : "改过") + " · " + change.key + " · " + stamp0(change.at) + " · " + change.by + " · " + change.why,
+    );
+  }
   const drift = configDrift(doc.config, readConfigFile(ROOT));
   if (drift.length > 0)
     console.log(

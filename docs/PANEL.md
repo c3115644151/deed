@@ -381,7 +381,7 @@ deed 的面板应该像一台精密仪器，而不是一个主题舞台。主题
 
 ## 10. 原型验收
 
-原型阶段不参考当前 board/render 的结构与样式。每个原型至少满足：
+原型阶段不参考现有实现的样式。每个原型至少满足：
 
 1. 展示项目总览、档案库、档案详情、段、条目、审查、签收、账本、领取/worker。
 2. 使用同一份 fixture：两个项目、三份档案、多个段、未做 / 已领 / 已交 / 已判 / 归档条目、一次审查、一次签收、一个排队段。
@@ -408,7 +408,7 @@ deed 的面板应该像一台精密仪器，而不是一个主题舞台。主题
 | deed hub / deed projects | 项目总览、项目登记 |
 | deed roadmap / deed phase | 项目与整体计划 |
 | deed open / focus / name / goal | 档案库、档案封面 |
-| deed say / reply / brief | 讨论时间线 |
+| deed say / reply | 讨论时间线 |
 | deed plan / submit | 段的条目、清单状态 |
 | deed claim / release / deliver | 条目领取、交付记录、worker |
 | deed review | 审查页、结论、发现 |
@@ -428,7 +428,7 @@ deed 的面板应该像一台精密仪器，而不是一个主题舞台。主题
 
 ### 13.1 文件与路由
 
-- 静态件在 `board/pulse/`：`index.html`（主题先定、再载样式）、`style.css`（霜蓝 / 冷光两套皮肤，原型样式）、`app.js`（原型的路由、环、抽屉、搜索、签收，接线改在下面）。
+- 静态件在 `board/pulse/`：`index.html`（主题先定、再载样式）、`style.css`（纸白 / 夜墨两套皮肤：白面 + 石板灰线 + 墨青信号色，深色是墨黑底 + 冷光青）、`app.js`（原型的路由、环、抽屉、搜索、签收，接线改在下面）。
 - 路由在 `board/routes/pulse.mjs`：`GET /` 只是个带路——302 到 `pulse/`（相对跳转，hub 的 `/p/<id>/` 就落到自己那一份），一个工作区只有这一页。`GET /pulse` 给页面壳，`GET /pulse/{style.css,app.js}` 给静态件，`GET /pulse/data.js` 给 `window.DEED`，`GET /pulse/model.json` 给同一份模型的 JSON。静态件地址按请求自己的前缀算：单工作区 `/pulse/`，hub 里 `/p/<id>/pulse/`。
 - 数据在 `board/pulse/model.mjs`：把重放出来的账本摆成面板要的形状。判断仍然只在 core：`nextAction`、`gatesOf`、`stageOf`、`countIn`、`checkProject`、`diagnose`。
 - 运行时只读 `board/pulse/`，不读任何原型目录；`data.js` 不再有 fixture。

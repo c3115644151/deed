@@ -125,7 +125,7 @@ worker 不写清单、不跑提交命令；`deliver` 只记自己那一条。主
 - 不知道现在该谁动：`deed state`（一屏只放要动手的东西）；连可空着的几项一起看：`deed state --full`。
 - 不知道这一期叫什么、有几份：`deed sessions`，换焦点用 `deed focus S01`。
 - 账本读不动、交付对不上：`deed check --ledger`，逐行重放，报哪一行哪一条。
-- 不知道有哪些命令：`deed help`（每个动词一行）；细节 `deed <动词> --help`。
+- 不知道有哪些命令：`deed help`（每个动词一行）；细节 `deed <动词> --help`。空手敲 `deed` 也是答案：它印这一步。
 
 ## 五件不该做的事
 

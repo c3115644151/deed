@@ -332,7 +332,7 @@ test("the old names either point at their new home or say they are gone", () => 
   // 条目也不再是动词：一条命令记账的做法没了，只剩"写清单 + submit"这条。
   const task = deed(cwd, "task", "add", "改重放", "--criteria", "同账本同文档");
   assert.equal(task.status, 1, "deed task 已经下线");
-  assert.match(task.stderr, /deed plan/u);
+  assert.match(task.stderr, /清单/u, "指到清单，不再指 deed plan");
   assert.match(task.stderr, /deed submit/u);
   assert.doesNotMatch(deed(cwd, "help").stdout, /deed task/u, "帮助里也不该再有这个动作");
   assert.equal(deed(cwd, "plan").status, 0, "写清单这条路照常");

@@ -75,6 +75,7 @@ function disableImpactOf(id, cards, active) {
   return [...gone];
 }
 
-export function disableImpact(id, cards = MECHANISMS) {
-  return disableImpactOf(id, cards, defaultEnabled(cards));
+// 停掉一条会带走谁：只有一处算这个闭包，命令面也用这一份（同一件事不写两遍）。
+export function disableImpact(id, cards = MECHANISMS, enabled = defaultEnabled(cards)) {
+  return disableImpactOf(id, cards, enabled);
 }

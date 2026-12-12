@@ -2,27 +2,11 @@
 import { MECHANISMS, mechanismById } from "../../core/mechanisms/registry.mjs";
 import { enabledOf, mechanismState } from "../../core/mechanisms/state.mjs";
 import { executeMechanism } from "../../core/mechanisms/executor.mjs";
+import { disableImpact } from "../../core/mechanisms/host.mjs";
 import { graphOf, TIER_ORDER } from "../../core/mechanisms/graph.mjs";
 import { portsFor } from "../../lib/ports.mjs";
 import { ROOT, parse, transactMany, fail, load } from "../session.mjs";
 import { guardAsync } from "../session/report.mjs";
-
-const impactOf = (id, enabled) => {
-  const gone = new Set([id]);
-  let grew = true;
-  while (grew) {
-    grew = false;
-    for (const one of MECHANISMS) {
-      if (!enabled.has(one.id) || gone.has(one.id)) continue;
-      if ((one.requires ?? []).some((need) => gone.has(need))) {
-        gone.add(one.id);
-        grew = true;
-      }
-    }
-  }
-  gone.delete(id);
-  return [...gone];
-};
 
 export default async function mechanism(argv) {
   const { flags, words } = parse(argv, "mechanism");
@@ -145,7 +129,7 @@ export default async function mechanism(argv) {
         console.log("机制 " + id + " 本来就没启用");
         return;
       }
-      const impact = impactOf(id, enabled);
+      const impact = disableImpact(id, MECHANISMS, enabled);
       if (impact.length > 0 && !flags.force)
         fail("停用 " + id + " 会带走：" + impact.join("、") + "；确认要一并停用就加 --force");
       next.delete(id);
@@ -153,7 +137,7 @@ export default async function mechanism(argv) {
     }
 
     const why = String(flags.why ?? "").trim() || "deed mechanism " + action + " " + id;
-    const touched = action === "disable" && flags.force ? [id, ...impactOf(id, enabled)] : [id];
+    const touched = action === "disable" && flags.force ? [id, ...disableImpact(id, MECHANISMS, enabled)] : [id];
     transactMany(flags, () => touched.map((oneId) => {
       const card = mechanismById(oneId);
       return {

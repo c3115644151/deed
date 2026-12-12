@@ -8,7 +8,6 @@ import { signBlockers } from "../core/policy/sign/blockers.mjs";
 import { nextAction } from "../core/policy/step.mjs";
 import { applyGate } from "../board/gates.mjs";
 import { gatesOf } from "../core/policy/gates.mjs";
-import { renderBoard } from "../board/render/index.mjs";
 import { append, readEvents } from "../lib/store.mjs";
 import { workspace } from "./support/lib.mjs";
 import { deed , boot} from "./support/cli.mjs";
@@ -85,23 +84,6 @@ test("a round nobody wrote down drives the plan; no retired box blocks signing",
   assert.ok(!signBlockers(null, fresh, null).some((b) => b.includes("格")), "四格不挡签收：它回答定到哪了，不是门");
 });
 
-// 讨论屏印这一期的名字与目标句，下面是原文：人在这里不按任何按钮（签收在验收屏）。
-// 四格退场之后，屏上不再有那四栏，导航条也只留「找」。
-test("the discussion screen puts the period's name and goal above the raw text", () => {
-  const doc = fold([
-    turn(1, "聊"),
-    { v: 1, at: T(2), k: "goal.set", s: null, text: "要定下来的那一件事", by: "agent" },
-    { v: 53, at: T(3), k: "session.name", s: null, text: "第一期", by: "agent" },
-  ]);
-  const html = renderBoard(doc, null, { zone: "Asia/Shanghai", events: 10 });
-  assert.match(html, /第一期/u, "名字在屏上");
-  assert.match(html, /目标 · 要定下来的那一件事/u, "目标句在名字下面");
-  assert.match(html, /<li class="turn user" id="turn-1"/u, "原文也在");
-  assert.doesNotMatch(html, /已定|未定|已否/u, "四格不再印在讨论屏上");
-  assert.doesNotMatch(html, /data-gate="topic-establish"/);
-  assert.doesNotMatch(html, /data-gate="topic-release"/);
-});
-
 // 旧账本里「已定」「已否」缺字段时，事件校验仍按当时那一版拒；第 54 版起四格退场，新行一律拒。
 test("old decided rows keep their rules, and no new decision row can land", () => {
   const root = workspace("discussion-boxes");
@@ -120,21 +102,6 @@ test("old decided rows keep their rules, and no new decision row can land", () =
     () => validateEvent({ v: 54, at: T(7), k: "decision", s: null, target: "decided", id: "D2", text: "新的一行", why: "因为", counter: "除非", by: "agent" }, T(7)),
     /四格退场了：讨论的产物是速记与可选计划文档（docs\/DESIGN\.md）/u,
   );
-});
-test("the discussion screen shows both halves of the raw text, in one timeline", () => {
-  const events = [
-    turn(1, "你这一句"),
-    { v: V, at: T(2), k: "reply", s: null, text: "我这一句", via: "hook", origin: "dsh", mid: "m-1" },
-  ];
-  const doc = fold(events);
-  const html = renderBoard(doc, { zone: "UTC" });
-  assert.match(html, /你这一句/, "人说的那一半在");
-  assert.match(html, /我这一句/, "我说的那一半也在");
-  const order = [html.indexOf("你这一句"), html.indexOf("我这一句")];
-  assert.ok(order[0] >= 0 && order[1] >= 0, "两句都被画出来");
-  const s = doc.sessions[0];
-  assert.equal(s.replies.length, 1, "回复折在 session.replies 里，与 turns 并列");
-  assert.equal(s.turns.length, 1, "回复不增加轮次");
 });
 
 

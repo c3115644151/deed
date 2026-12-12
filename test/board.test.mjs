@@ -1,9 +1,6 @@
+// board.test：服务那一层。上一版整页渲染器删掉之后，这里只剩服务本身——
+// 只读与带路、SSE、坏账怎么说话、签收闸、身份与让位；页面怎么画不在这一份测试里。
 import { gatesOf } from "../core/policy/gates.mjs";
-import { nextAction as stepOf } from "../core/policy/step.mjs";
-import { dueSegment } from "../core/policy/review/due-segment.mjs";
-import { queuedSegments, takingSegment } from "../core/policy/segment.mjs";
-import { stageOf } from "../core/policy/stage.mjs";
-import { EVENT_VERSION } from "../core/events/index.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -11,18 +8,13 @@ import http from "node:http";
 import path from "node:path";
 import { fold } from "../core/fold.mjs";
 import { append } from "../lib/store.mjs";
-import { renderBoard } from "../board/render/index.mjs";
-import { verdictStands } from "../core/policy/review/stands.mjs";
-import { directive } from "../board/render/directive.mjs";
 import { when } from "../board/render/parts.mjs";
 import { shouldRetire, start } from "../board/serve.mjs";
 import { applyGate } from "../board/gates.mjs";
-import { judgementOf } from "../board/render/judgement.mjs";
-import { settledSince } from "../core/policy/review/settled-result.mjs";
 import { recheck } from "../board/gate/shared.mjs";
 import { buildNow } from "../lib/panel.mjs";
 import { workspace } from "./support/lib.mjs";
-import { addTask, answer, deed, deliverTask, startReview, planFile, globalDir, boot } from "./support/cli.mjs";
+import { addTask, answer, deed, deliverTask, planFile, globalDir, boot } from "./support/cli.mjs";
 import { launchSync } from "../lib/proc.mjs";
 import { readEvents } from "../lib/store.mjs";
 
@@ -44,10 +36,7 @@ const configEvents = [
   { v: 1, at: T(0), k: "config.change", s: null, key: "board", from: null, to: config.board, why: "init 收下的设置", by: "user" },
 ];
 
-const doc = fold(events);
-const zone = "Asia/Shanghai";
 const ledger = events.length;
-const render = (one = doc) => renderBoard(one, config, { zone, events: ledger });
 
 // agent:false 每问一条就新开一条连接：Node >= 19 的默认 agent 开着 keep-alive，
 // 会复用到已被服务端 keepAliveTimeout（5 秒）关掉的空闲连接上——用例里两批 HTTP 之间
@@ -70,57 +59,10 @@ const model = async (port) => {
   return JSON.parse(page.body.replace(/^window\.DEED = /u, "").replace(/;\s*$/u, ""));
 };
 
-test("the sheet shows the period, both segments and both verdicts", () => {
-  const html = render();
-  assert.match(html, /S01\.1/);
-  assert.match(html, /S01\.2/);
-  assert.match(html, /判过/);
-  assert.match(html, /要审/);
-  assert.match(html, /S01\.2[\s\S]{0,4000}这一段碰了要审的路径：core\/serve\.mjs/, "第二段碰了要审的路径，页面上要明说哪一条");
-});
-
-test("the same ledger renders the same bytes, and no clock leaks in", () => {
-  const first = render();
-  const second = render(fold(events));
-  assert.equal(first, second);
-  assert.doesNotMatch(first, /分钟前|小时前|刚刚/);
-  assert.match(first, /账本 <b>6<\/b> 条/, "报的是账本条数，不是轮次");
-  assert.notEqual(first, renderBoard(doc, config, { zone: "UTC", events: 6 }), "时区是显式参数，不是机器状态");
-});
-
-// 结论落在它判的那份内容上，之后这一段又交付了新的一条——那句结论还是算数。
-// 文件一直在变，拿「判过之后又动过」当废掉结论的理由，等于每交一条就作废一次：
-// 审查者手上的活永远判不完（这一条原来断言的是相反的事）。
-test("a conclusion stays in force after the segment grew", () => {
-  const grown = [
-    { v: 1, at: T(1), k: "turn", s: null, who: "user", said: "先做重放" },
-    { v: 1, at: T(2), k: "task.add", s: null, id: "T1", title: "重放", criteria: "同账本同文档", files: ["core/fold.mjs"] },
-    { v: 1, at: T(3), k: "task.done", s: null, id: "T1", evidence: "node --test", by: "agent" },
-    { v: 36, at: T(4), k: "review.brief", s: null, segment: "S01.1", by: "agent", brief: "S01.1-1.md", guide: "S01.1-1-r.md", tasks: ["T1"] },
-    { v: 35, at: T(5), k: "review.log", s: null, segment: "S01.1", by: "qa", verdict: "pass", brief: "S01.1-1.md", findings: [], results: [{ id: "T1", verdict: "met" }] },
-    { v: 1, at: T(6), k: "task.add", s: null, id: "T2", title: "再改重放", criteria: "一样", files: ["core/fold.mjs"] },
-    { v: 1, at: T(7), k: "task.done", s: null, id: "T2", evidence: "又跑一遍", by: "agent" },
-  ];
-  const doc = fold(grown);
-  const segment = doc.sessions[0].segments[0];
-  assert.equal(verdictStands(doc.sessions[0], segment), true, "结论仍算数：判过的那几条没有新活、新活不在那份清单上");
-  const html = renderBoard(doc, config, { zone, events: grown.length });
-  assert.doesNotMatch(html, /要重审/, "不再有「结论旧了」这一格");
-  assert.doesNotMatch(html, /结论早于最后一次交付/);
-});
-// 段里还有该做的事时，页面说的是那一步，不是别的。
-test("the page names the next actor instead of listing everything", () => {
-  const html = render();
-  // 两条活都有着落，段由活关着：下一步是签收（审查是可选的，不挡签收）。
-  assert.match(html, /下一步 · user/);
-  // 「先记下文件」那一步撤了：范围由检查点量，交付不必再自述碰过哪些路径。
-  assert.doesNotMatch(html, /记下文件/);
-});
-
 test("serving is read-only and says so", async () => {
   const root = workspace("serve");
-  // The workspace already tells its agents where the ledger is, so the page
-  // has nothing to add -- and the bytes stay comparable to a bare render.
+  // The workspace already tells its agents where the ledger is, so the panel
+  // has nothing to add about the page's own identity.
   fs.writeFileSync(path.join(root, "AGENTS.md"), "看下一步：deed state\n");
   for (const event of configEvents) append(root, event);
   for (const event of events) append(root, event);
@@ -222,25 +164,8 @@ test("with no stream the panel closes on idle, and exit:false keeps the host ali
   } finally {
     if (prev === undefined) delete process.env.DEED_PANEL_IDLE_MIN;
     else process.env.DEED_PANEL_IDLE_MIN = prev;
-    if (server.listening) await new Promise((r) => server.close(r));
+    if (server.listening) await new Promise((resolve) => server.close(resolve));
   }
-});
-
-// 挡着的时候不画按钮：条件不满足的闸只在边上说明为什么，不给人一个按不下去的位置。
-test("a gate that cannot be pressed is not drawn", () => {
-  // 段里还有一条没做完：这一段开着，签收就按不下去（§17.3）。
-  const openWork = [...events, { v: EVENT_VERSION, at: T(9), k: "task.add", s: null, id: "T3", title: "还没做", criteria: "看：做完（命令退出 0）" }];
-  const html = renderBoard(fold(openWork), config, { zone, events: openWork.length });
-  assert.doesNotMatch(html, /data-gate="sign"/, "还有没交付的活：没有签收的按钮");
-  assert.match(html, /先处理上面列出的阻塞项/);
-});
-
-test("a notice is an input to the page, not something the page looks up", () => {
-  assert.doesNotMatch(render(), /class="notice"/);
-  const told = { zone, events: ledger, notice: "AGENTS.md 里没提 deed state" };
-  const html = renderBoard(doc, config, told);
-  assert.match(html, /<p class="notice">AGENTS\.md 里没提 deed state<\/p>/);
-  assert.equal(html, renderBoard(fold(events), config, told), "同一份事实与同一条提示，还是同一页");
 });
 
 test("a new line in the ledger pushes an event to the open page", async () => {
@@ -262,10 +187,8 @@ test("a new line in the ledger pushes an event to the open page", async () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
     assert.match(chunks.join(""), /event: change/);
-    // The other half of the wire: the page must listen for the name the server
-    // sends, or the browser gets a silent stream and nobody notices.
+    // 流的另一半：开场那一句必须在，否则浏览器接到的是没有身份的一条流。
     assert.match(chunks.join(""), /^event: hello$/m);
-    assert.match(render(), /addEventListener\("change"/);
     stream.destroy();
   } finally {
     await new Promise((resolve) => server.close(resolve));
@@ -308,8 +231,6 @@ test("a broken ledger makes the panel say so instead of vanishing", async () => 
   }
 });
 
-
-
 test("a port somebody else already holds is named, not routed around", async () => {
   // 一个工作区只有一个面板：号被占着的时候不再换号（换号=同时两条页面）。
   // serve 该做的是把这件事说出来，然后退出——路由到别的号就是把"看哪一条"变成记忆问题。
@@ -336,7 +257,6 @@ test("a port somebody else already holds is named, not routed around", async () 
   }
 });
 
-
 test("a panel stands down when it is asked to, so nobody has to kill it", async () => {
   const root = workspace("retire");
   fs.mkdirSync(path.join(root, ".deed"), { recursive: true });
@@ -354,7 +274,6 @@ test("a panel stands down when it is asked to, so nobody has to kill it", async 
   const gone = await fetch("http://127.0.0.1:" + port + "/__deed").then(() => false).catch(() => true);
   assert.equal(gone, true, "说完就收摊：那一格空出来了");
 });
-
 
 test("a panel answers who it is, so nothing has to guess", async () => {
   const root = workspace("identity");
@@ -374,26 +293,6 @@ test("a panel answers who it is, so nothing has to guess", async () => {
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
-});
-
-
-test("every list on the page runs newest first", () => {
-  const html = render();
-  const turns = [...html.matchAll(/<p class="tsaid">([^<]*)<\/p>/g)].map((m) => m[1]);
-  // 讨论屏：只有一轮，先确认它在；再拿执行屏的段来验次序
-  const segs = [...html.matchAll(/<span class="vid">(S01\.\d)<\/span>/g)].map((m) => m[1]);
-  const exec = [...html.matchAll(/<article class="seg"[^>]*data-seg="(S01\.\d)"/g)].map((m) => m[1]);
-  const order = exec.length ? exec : segs;
-  assert.deepEqual(order, [...order].sort().reverse(), "段从新到旧排：" + order.join(","));
-
-  // 轮次：造两轮，最新的那一条要在前面
-  const twoTurns = fold([
-    { v: 1, at: T(1), k: "turn", s: null, who: "user", said: "先说的话" },
-    { v: 1, at: T(2), k: "turn", s: null, who: "user", said: "后说的话" },
-  ]);
-  const page = renderBoard(twoTurns, config, { zone, events: 2 });
-  const said = [...page.matchAll(/<p class="tsaid">([^<]*)<\/p>/g)].map((m) => m[1]);
-  assert.deepEqual(said, ["后说的话", "先说的话"], "最新的那轮在最上面");
 });
 
 test("the one write the panel accepts is a gate, and signing happens there", async () => {
@@ -473,158 +372,6 @@ test("the one write the panel accepts is a gate, and signing happens there", asy
   }
 });
 
-
-// 讨论屏上只有这一期的名字、目标句与原文：四格退场之后不再有四栏，也不再有它们自己的锚点。
-test("the discuss screen shows the name, the goal and the raw text", () => {
-  const doc = fold([
-    { v: 1, at: T(1), k: "turn", s: null, who: "user", said: "先说的那句" },
-    { v: 1, at: T(2), k: "goal.set", s: null, text: "讨论要能重载", by: "agent" },
-    { v: 53, at: T(3), k: "session.name", s: null, text: "一期档案", by: "agent" },
-  ]);
-  const html = renderBoard(doc, config, { zone, events: 3 });
-  assert.match(html, /id="aim"/u, "名字与目标句那一块在屏上");
-  assert.match(html, /一期档案/u, "名字在");
-  assert.match(html, /目标 · 讨论要能重载/u, "目标句在");
-  assert.match(html, /<li class="turn user" id="turn-1"/u, "原文那条也有锚点");
-});
-// 依据里的轮次要能直链到讨论屏；没记的号不造死链。
-test("a task's source reference links straight to the discuss screen", () => {
-  const doc = fold([
-    { v: 1, at: T(1), k: "turn", s: null, who: "user", said: "讨论的第一轮" },
-    { v: 32, at: T(4), k: "task.add", s: null, id: "T1", title: "一件事", criteria: "c",
-      source: "来自第 1 轮；I99 还没记" },
-  ]);
-  const html = renderBoard(doc, config, { zone, events: 4 });
-  assert.match(html, /<a class="xref" href="#turn-1" data-screen="discuss">第 1 轮<\/a>/u, "轮次可链");
-  assert.ok(!html.includes('href="#I99"'), "没记的号不造死链");
-});
-// 议题撤掉之后，条目不再有「来自议题」那一段：出口只靠清单里的 来自： 指向账本里记过的号。
-// （这条用例原先守的是议题卡上的「已经出口：T1」；那一段随议题一起撤了，不再有可守的东西。）
-
-test(
-  "a superseded sheet stops saying the segment is still under review",
-  () => {
-    const sheet = (n, name, tasks, answeredBy = null) => ({
-      v: 36, at: T(n), k: "review.brief", s: null, segment: "S01.1", by: "agent",
-      brief: name, tasks, answeredBy, guide: name.replace(/\.md$/u, "-reviewer.md"),
-    });
-    const ledger = [
-      { v: 1, at: T(1), k: "turn", s: null, who: "user", said: "做一件事" },
-      { v: 1, at: T(2), k: "task.add", s: null, id: "T1", title: "做", criteria: "做成了", files: ["a.md"] },
-      { v: 1, at: T(3), k: "task.done", s: null, id: "T1", evidence: "跑过了", by: "agent" },
-      sheet(4, "s011-a.md", ["T1"]),
-      sheet(6, "s011-b.md", ["T1"]),
-      {
-        v: 35, at: T(7), k: "review.log", s: null, segment: "S01.1", by: "qa", verdict: "pass",
-        brief: "s011-b.md", findings: [], results: [{ id: "T1", verdict: "met" }],
-      },
-    ];
-    const one = fold(ledger);
-    const html = renderBoard(one, config, { zone, events: ledger.length });
-    assert.doesNotMatch(html, /在判/u, "最后一份已经被回答：这一段在等判决，不是在判");
-    assert.match(html, /判过/u, "审查通过、等判决");
-  },
-);
-
-// 一段走过不止一帧：几份清单、几次结论都看得见，作废的也在时间线上标出来；
-// 每条条目印它最近一次被判成什么。屏上原来只剩最后那一帧，读不出"怎么走过来的"。
-test("a segment shows how it got here: every sheet, every verdict, and what each item was judged", () => {
-  const sheet = (n, name, tasks) => ({ v: 36, at: T(n), k: "review.brief", s: null, segment: "S01.1", by: "agent", brief: name, guide: name.replace(".md", "-reviewer.md"), tasks });
-  const log = (n, verdict, results, brief = "b.md") => ({
-    v: 35, at: T(n), k: "review.log", s: null, segment: "S01.1", by: "qa", verdict, brief, findings: [], results,
-    ...(verdict === "fail" ? { rework: results.filter((one) => one.verdict === "unmet").map((one) => one.id) } : {}),
-  });
-  const ledger = [
-    { v: 1, at: T(1), k: "turn", s: null, who: "user", said: "做重放" },
-    { v: 1, at: T(2), k: "task.add", s: null, id: "T1", title: "重放", criteria: "同账本同文档", files: ["core/fold.mjs"] },
-    { v: 1, at: T(3), k: "task.done", s: null, id: "T1", evidence: "node --test", by: "agent" },
-    sheet(4, "s011-a.md", ["T1"]),
-    log(5, "fail", [{ id: "T1", verdict: "unmet", note: "重放里还有一处读时钟" }], "s011-a.md"),
-    { v: 1, at: T(5), k: "task.done", s: null, id: "T1", evidence: "node --test 又跑一遍", by: "agent" },
-    sheet(6, "s011-b.md", ["T1"]),
-    log(7, "fail", [{ id: "T1", verdict: "unmet", note: "第二遍还是慢" }], "s011-b.md"),
-    { v: 1, at: T(7), k: "task.done", s: null, id: "T1", evidence: "node --test 第三遍", by: "agent" },
-    sheet(8, "s011-c.md", ["T1"]),
-    log(9, "fail", [{ id: "T1", verdict: "unmet", note: "又读时钟了" }], "s011-c.md"),
-    { v: 1, at: T(10), k: "task.done", s: null, id: "T1", evidence: "node --test 第四遍", by: "agent" },
-  ];
-  const one = fold(ledger);
-  const page = renderBoard(one, config, { zone, events: ledger.length });
-  assert.match(page, /第 3 份清单 · 判过 3 次/u, "走过几份、判过几次");
-  const hist = page.slice(page.indexOf('class="hist"'));
-  assert.match(hist, /s011-a\.md/u, "第一份清单在时间线上");
-  assert.match(hist, /s011-c\.md/u, "最后一份也在");
-  assert.match(hist, /作废/u, "被后来的结论顶掉的要标出来");
-  assert.match(page, /最近一次判定/u, "每条条目印它最近一次被判成什么");
-  assert.match(page, /之后有改动，判定针对旧内容/u, "判过之后又改过的，不假装那句判定还算数");
-});
-
-// 清单交出去了、还没人回答：这一段此刻"在判"。屏上写成"要审"或"等判决"都说不清谁在动。
-// 结论过期、新的一份已经交出去：说「正在判」，不说「要重审一次」——后者会让人以为
-// 该他动手了，其实审查者在判。
-// 清单交出去了、还没人回答：这一段此刻"在判"。屏上写成"要审"或"等判决"都说不清谁在动。
-test("a segment waiting on its sheet is judged, not sent back for another one", () => {
-  const ledger = [
-    { v: 1, at: T(1), k: "turn", s: null, who: "user", said: "做重放" },
-    { v: 1, at: T(2), k: "task.add", s: null, id: "T1", title: "重放", criteria: "同账本同文档", files: ["core/fold.mjs"] },
-    { v: 1, at: T(3), k: "task.done", s: null, id: "T1", evidence: "node --test", by: "agent" },
-    { v: 36, at: T(4), k: "review.brief", s: null, segment: "S01.1", by: "agent", brief: "s011-a.md", guide: "s011-a-reviewer.md", tasks: ["T1"] },
-    { v: 35, at: T(5), k: "review.log", s: null, segment: "S01.1", by: "qa", verdict: "pass", brief: "s011-a.md", findings: [], results: [{ id: "T1", verdict: "met" }] },
-    { v: 1, at: T(6), k: "task.add", s: null, id: "T2", title: "再来一条", criteria: "也跑得通", files: ["core/rules.mjs"] },
-    { v: 1, at: T(7), k: "task.done", s: null, id: "T2", evidence: "node --test", by: "agent" },
-    { v: 36, at: T(8), k: "review.brief", s: null, segment: "S01.1", by: "agent", brief: "s011-b.md", guide: "s011-b-reviewer.md", tasks: ["T2"] },
-  ];
-  const page = renderBoard(fold(ledger), config, { zone, events: ledger.length });
-  const seg = page.slice(page.indexOf('id="S01.1"'));
-  const head = seg.slice(0, 600);
-  assert.match(head, /在判/, "已发出的那份清单还没人回答：此刻在判");
-});
-test("a segment whose sheet is out says it is being judged", () => {
-  const ledger = [
-    { v: 1, at: T(1), k: "turn", s: null, who: "user", said: "做重放" },
-    { v: 1, at: T(2), k: "task.add", s: null, id: "T1", title: "重放", criteria: "同账本同文档", files: ["core/fold.mjs"] },
-    { v: 1, at: T(3), k: "task.done", s: null, id: "T1", evidence: "node --test", by: "agent" },
-    { v: 36, at: T(4), k: "review.brief", s: null, segment: "S01.1", by: "agent", brief: "s011.md", guide: "s011-reviewer.md", tasks: ["T1"] },
-  ];
-  const page = renderBoard(fold(ledger), config, { zone, events: ledger.length });
-  const seg = page.slice(page.indexOf('id="S01.1"'));
-  assert.match(seg.slice(0, 400), /在判/u, "清单出去了，这一段在判");
-  assert.doesNotMatch(seg.slice(0, 400), /tag[^>]*>要审/u, "印花不是「要审」");
-});
-
-// D58：期审整层撤掉了——验收屏只有每段一张结论卡。第 39 版留下的整期结论是账本里的历史，
-// 不再长成第二张卡；审查卡自己说三种结论（通过／不合格／跳过），跳过不是通过，也不再催一份新清单。
-test("the accept screen shows one card per segment, with pass, fail or skip on it", () => {
-  const T = (n) => new Date(Date.UTC(2026, 10, 22, 10, n)).toISOString();
-  const ledger = (verdict) => [
-    { v: 1, at: T(1), k: "turn", s: null, who: "user", said: "做一件事" },
-    { v: 1, at: T(2), k: "task.add", s: null, id: "T1", title: "做", criteria: "做成", files: ["a.md"] },
-    { v: 1, at: T(3), k: "task.done", s: null, id: "T1", evidence: "跑过了", by: "agent" },
-    // 整期结论只读历史：它不产生第三步，也不在验收屏上单独占一张卡。
-    { v: 39, at: T(4), k: "review.log", scope: "session", s: "S01", by: "agent", verdict: "pass", brief: "p.md", why: "整期对得上" },
-    { v: 52, at: T(5), k: "review.brief", s: "S01", segment: "S01.1", brief: "b.md", guide: "g.md", answer: "a.md", tasks: ["T1"], by: "agent", via: "cmd" },
-    {
-      v: 52, at: T(6), k: "review.log", s: "S01", segment: "S01.1", by: "agent", verdict, brief: "b.md",
-      ...(verdict === "pass"
-        ? { results: [{ id: "T1", verdict: "met", note: null }] }
-        : verdict === "skip"
-          ? { why: "这次不判" }
-          : { why: "没做到", results: [{ id: "T1", verdict: "unmet", note: "还差一步" }] }),
-    },
-  ];
-  for (const [verdict, word, kind] of [["pass", "审查通过", "pass"], ["fail", "不合格", "fail"], ["skip", "跳过", "quiet"]]) {
-    const one = ledger(verdict);
-    const html = renderBoard(fold(one), config, { zone, events: one.length });
-    assert.equal((html.match(/class="vcard"/gu) ?? []).length, 1, verdict + "：一页只有这一段一张卡");
-    assert.doesNotMatch(html, /期审/u, "整期结论不再有自己的一格");
-    assert.match(
-      html,
-      new RegExp('<article class="vcard" id="S01\\.1" data-kind="' + kind + '"><div class="vhead"><span class="vid">S01\\.1</span><span class="vword">' + word + "</span>", "u"),
-      verdict + "：卡上说的是这一种结论",
-    );
-  }
-});
-
 // 什么时候收摊是一个判断，不是一段等待：把它抽出来直接验，免得靠真实时间卡线。
 test("the panel retires on idle only when nobody is watching", () => {
   const now = 1_000_000;
@@ -632,32 +379,6 @@ test("the panel retires on idle only when nobody is watching", () => {
   assert.equal(shouldRetire({ streams: 1, lastRequest: now - 10 * idle, idle, now }), false, "页面连着：一直不收");
   assert.equal(shouldRetire({ streams: 0, lastRequest: now - idle + 1, idle, now }), false, "还没到闲置线");
   assert.equal(shouldRetire({ streams: 0, lastRequest: now - idle, idle, now }), true, "到了就退");
-});
-
-// 审查由人按下才开始：该审的时候，屏上那一格必须真的长着按钮。
-test("a segment that wants review shows the button that starts it", () => {
-  const cwd = workspace("panel-review-button");
-  const run = (...args) =>
-    launchSync(process.execPath, [path.join(import.meta.dirname, "..", "cli", "deed.mjs"), ...args], {
-      cwd,
-      encoding: "utf8",
-      env: { ...process.env, DEED_NO_PANEL: "1" },
-    });
-  run("init");
-  run("open", "--goal", "开始");
-  addTask(cwd, "做一", "跑得通");
-  fs.mkdirSync(path.join(cwd, "core"), { recursive: true });
-  fs.writeFileSync(path.join(cwd, "core", "a.mjs"), "a\n");
-  deliverTask(cwd, "T1", "写了", { file: "core/a.mjs" });
-  const doc = fold(readEvents(cwd));
-  const page = renderBoard(doc, doc.config, { zone: "UTC" });
-  assert.match(page, /data-gate="review-start"/, "该审的那一段长着「开始审查」");
-  assert.match(page, /开始审查 S01\.1/);
-  // 按下之后清单出去了：按钮换成"在判"，不该再让人按第二遍。
-  applyGate(cwd, { action: "review-start", segment: "S01.1" });
-  const after = fold(readEvents(cwd));
-  const page2 = renderBoard(after, after.config, { zone: "UTC" });
-  assert.doesNotMatch(page2, /data-gate="review-start"/, "清单出门之后，按钮收起来");
 });
 
 // 出清单只在面板上按：命令行那条路一律关着（--panel 已经不在命令面上），
@@ -727,81 +448,6 @@ test("a queued segment cannot be sent for review from the panel either", () => {
   assert.equal(doc.sessions[0].briefs.length, 0, "账本上不多一份清单");
 });
 
-// 前一段审查通过、只在等人判决时，后面那段可以先做——这条试过又撤了（D17 被推翻：
-// 它与这一期的目的「段可预排、不可跨段执行」冲突，见 S03-period-12012333.md 第 1 条发现）。
-// 用例跟着撤：规矩不在，就不留一条只说旧规矩的用例。
-
-
-test("rendering does not allocate a segment", () => {
-  const cwd = workspace("render-pure");
-  assert.equal(boot(cwd, "开始").status, 0);
-  addTask(cwd, "做一", "跑得通");
-  fs.writeFileSync(path.join(cwd, "a.core.txt"), "改动\n");
-  deliverTask(cwd, "T1", "跑：跑得通", { file: "a.core.txt" });
-  const doc = fold(readEvents(cwd));
-  const before = doc.sessions[0].segments.map((one) => one.id + "@" + String(one.plannedAt)).join(",");
-  renderBoard(doc, doc.config, { zone: "UTC", events: readEvents(cwd).length });
-  const after = doc.sessions[0].segments.map((one) => one.id + "@" + String(one.plannedAt)).join(",");
-  assert.equal(after, before, "渲染不许往段表里加东西");
-});
-
-// 页面与规则共用一份闸表（renderBoard 算一次 gatesOf，三屏与卡片都问它）。
-// 这条用例是那句话的守门人：谁把某一格改回自己算，它就会红。
-test("every gate the rules say is open is a button on the page, and no other", () => {
-  const cwd = workspace("gate-agreement");
-  assert.equal(boot(cwd, "开始").status, 0);
-  const pair = () => {
-    const doc = fold(readEvents(cwd));
-    const gates = gatesOf(doc, doc.config);
-    const html = renderBoard(doc, doc.config, { zone: "UTC", events: readEvents(cwd).length });
-    return { doc, gates, html };
-  };
-  // 闸表里的键名与页面上的 data-gate 名字不是一回事（review → review-start）：
-  // 这张表就是那一层映射，两边改名字，这里先红。
-  const ATTR = {
-    review: "review-start",
-    sign: "sign-clear",
-  };
-  const agree = (key) => {
-    const { gates, html } = pair();
-    const attr = ATTR[key] ?? key;
-    const drawn = html.includes('data-gate="' + attr + '"');
-    assert.equal(drawn, gates[key].open, key + "（" + attr + "）：规则说 " + (gates[key].open ? "开" : "关（" + gates[key].why + "）") + "，页面 " + (drawn ? "画了" : "没画"));
-  };
-  agree("review");
-  addTask(cwd, "做一", "跑得通");
-  fs.writeFileSync(path.join(cwd, "a.core.txt"), "改动\n");
-  agree("review");
-  deliverTask(cwd, "T1", "跑：跑得通", { file: "a.core.txt" });
-  agree("review");
-  assert.equal(startReview(cwd, "S01.1").status, 0);
-  agree("review");
-  assert.equal(answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] }).status, 0);
-  agree("review");
-});
-
-// 这一段此刻是什么样，一处定义、两处印。从前卡片自己排一条优先级链（第一格是"不是接收交付段
-// → 等前面"），状态屏自己按 verdict 猜，于是同一个段在卡片上说"在判"、在状态屏上说
-// "清单发出去、等结论"——读的人以为是两件事。
-test("one segment, one word: the card and the state screen name the same stage", () => {
-  const cwd = workspace("stage-words");
-  boot(cwd, "开始");
-  const plan = planFile(cwd);
-  fs.mkdirSync(path.dirname(plan), { recursive: true });
-  fs.writeFileSync(plan, ["## 段", "- ? 先做一条", "  标准：看：做完能用（命令退出 0）", "- ? 再做一条", "  标准：看：也能用（命令退出 0）", ""].join("\n"), "utf8");
-  assert.equal(deed(cwd, "submit").status, 0);
-  // 交掉一条、还留着一条：这一段还在接收交付（最后一条活有着落它才关，§17.3）。
-  deliverTask(cwd, "T1", "跑了：能用");
-  const doc = fold(readEvents(cwd));
-  const session = doc.sessions[0];
-  assert.equal(stageOf(session, session.segments[0], doc.config), "taking");
-
-  const page = renderBoard(doc, doc.config, { zone: "UTC" });
-  assert.match(page, /<span class="tag grit">接收交付<\/span>/u, "卡片说接收交付");
-  const state = deed(cwd, "state").stdout;
-  assert.match(state, /段 S01\.1 · .*· 接收交付/u, "状态屏说的是同一个词");
-});
-
 // 闸的检查在写事务外面（为了先把话说回去），所以两个标签页各按一次时，两次都可能先通过。
 // 锁里那次复检是兜底：同一个 gatesOf、同一份锁内的 doc，第二份清单不落。
 test("the lock-time recheck refuses a second sheet even after the outer check passed", () => {
@@ -818,130 +464,4 @@ test("the lock-time recheck refuses a second sheet even after the outer check pa
   const after = fold(readEvents(cwd));
   assert.throws(() => recheck(after, review, null), /正在判/u, "第二份落不下去：锁里看到已经有一份在判");
   assert.doesNotMatch(JSON.stringify(review(after).reuse ?? ""), /^$/, "闸表把那一份的路径交回来了");
-});
-
-// 屏上说哪一段接收交付，写闸就往哪一段放活——同一份账本上这两句话必须一致。
-// 曾经不一致：stageOf 拿"除它以外最后一个开着段"当落点，把预排的那一段说成接收交付，
-// 而 queuedRefusal 按队列拒它的交付——一张页面上同一段三种说法。
-test("a planned segment that is not the anchor is queued, not taking", () => {
-  const cwd = workspace("planned-not-anchor");
-  boot(cwd, "开始");
-  const plan = planFile(cwd);
-  fs.mkdirSync(path.dirname(plan), { recursive: true });
-  fs.writeFileSync(plan, ["## 段", "- ? 先做这一条", "  标准：看：在账本里（命令退出 0）", "", "## 段", "- ? 下一段的一条", "  标准：看：等轮到再做（命令退出 0）", ""].join("\n"), "utf8");
-  assert.equal(deed(cwd, "submit").status, 0);
-  const doc = fold(readEvents(cwd));
-  const session = doc.sessions[0];
-  assert.equal(takingSegment(session).id, "S01.1", "第一段接收交付");
-  assert.deepEqual(queuedSegments(session).map((one) => one.id), ["S01.2"], "第二段排队");
-  assert.equal(stageOf(session, session.segments[0], doc.config), "taking");
-  assert.equal(stageOf(session, session.segments[1], doc.config), "queued");
-
-  // S01.1 交完最后一条就由活关掉（§17.3），S01.2 才算轮到——审查不参与这个判断。
-  addTask(cwd, "先做这一条的交付", "跑得通");
-  deliverTask(cwd, "T1", "跑了：跑得通");
-  assert.equal(startReview(cwd, "S01.1").status, 0, "关了的段照样能审：审查是回头看的工具");
-  const after = fold(readEvents(cwd)).sessions[0];
-  assert.equal(stageOf(after, after.segments[0], doc.config), "closed");
-  assert.equal(stageOf(after, after.segments[1], doc.config), "taking", "前一段关了：预排的那一段轮到接收交付");
-});
-
-// 「这一段此刻能不能出一份清单」只有一个判断：面板上那一格（gates/review）与
-// 谁该起审查者（due-segment）各写一遍时，闸不问"结论还立不立得住"、不问"还有没有
-// 没交的条目"——于是人按得下一份没人该答的卷子。
-test("the gate and the duty ask one question about handing out a sheet", () => {
-  const cwd = workspace("sheet-one-question");
-  boot(cwd, "开始");
-  addTask(cwd, "先做一条", "做完能用");
-  deliverTask(cwd, "T1", "跑了：能用");
-  assert.equal(startReview(cwd, "S01.1").status, 0);
-  assert.equal(answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] }).status, 0);
-  // 审查通过之后又添了一条还没做的活：那段内容不再"做成这样就够了"，可清单里写的东西还没成形。
-  append(cwd, { v: EVENT_VERSION, at: new Date().toISOString(), k: "task.add", s: "S01", id: "T2", title: "又想到一条", criteria: "还没做" });
-  const doc = fold(readEvents(cwd));
-  const session = doc.sessions[0];
-  const gate = gatesOf(doc, doc.config).review;
-  assert.equal(gate.open, false, "闸不开");
-  assert.match(gate.why, /没有交付|没交付|不用审/u, "理由说清是哪一条");
-  assert.equal(dueSegment(session, doc.config), null, "谁该起审查者那边也不该有活");
-});
-
-// 卡片上那句「这条之后改过，判定说的是旧内容」不许自己算一遍：它是 policy 的 settledSince
-// 那句话在屏上的样子。这条用例看住两者同源——改一处而另一处不跟，它就红。
-test("the badge on a task asks the same question the rules ask", () => {
-  const cwd = workspace("badge-same-question");
-  assert.equal(boot(cwd, "开始").status, 0);
-  addTask(cwd, "做一", "跑得通");
-  fs.writeFileSync(path.join(cwd, "a.txt"), "改动\n");
-  deliverTask(cwd, "T1", "跑：跑得通", { file: "a.txt" });
-  assert.equal(startReview(cwd, "S01.1").status, 0);
-  assert.equal(answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }] }).status, 0);
-  const done = fold(readEvents(cwd)).sessions[0];
-  const task = done.tasks.find((one) => one.id === "T1");
-  assert.equal(judgementOf(done, task).outgrown, false, "刚判完、之后没动过：徽章照旧");
-  assert.ok(settledSince(done, task), "判断层也说这条判定还算数");
-  // 判完之后这条又改过（改标题是合法事件，不在冻结范围）：判定说的是旧内容。
-  append(cwd, { k: "task.title", id: "T1", title: "改了标题", at: new Date().toISOString(), by: "agent", v: EVENT_VERSION });
-  const after = fold(readEvents(cwd)).sessions[0];
-  const back = after.tasks.find((one) => one.id === "T1");
-  assert.equal(settledSince(after, back), null, "判断层说这条要重判");
-  assert.equal(judgementOf(after, back).outgrown, true, "徽章与判断层同一句话");
-});
-
-// 「等你按的那一下」要开在按钮所在的那一屏：签收的口令长在验收屏上。
-// 这条用例守的是 kind → 屏 的那张表（ASK），它曾经漏过一格，人照提示开面板却落在没有按钮的屏。
-test("the screen opened for a user step is the one its button lives on", () => {
-  const cwd = workspace("screen-for-step");
-  assert.equal(boot(cwd, "开始").status, 0);
-  addTask(cwd, "做一", "跑得通");
-  fs.writeFileSync(path.join(cwd, "a.txt"), "改动\\n");
-  deliverTask(cwd, "T1", "跑：跑得通", { file: "a.txt" });
-  const doc = fold(readEvents(cwd));
-  const html = renderBoard(doc, doc.config, { zone: "UTC", events: readEvents(cwd).length });
-  const kind = stepOf(doc, doc.config);
-  assert.ok(!String(kind.kind).startsWith("topic"), "议题的座位撤了");
-  // 这一步是 agent 的：它不该把人拉到某一屏上按。
-  if (kind.who === "user") {
-    assert.match(html, /<section class="screen on" data-screen="accept"/u, "等人按的那一屏是验收屏");
-  }
-});
-test("every screen carries a box to find a number by", () => {
-  const html = render();
-  assert.equal((html.match(/<input class="find"[^>]*data-find/g) ?? []).length, 3, "三屏各一个");
-  assert.match(html, /placeholder="找 · 号或标题"/);
-});
-
-// 一段走过几十条之后，「已完成」不该再把要做的那一条推远：折起来，号还在。
-// 做完的条目要逐条摆出来：折成一行号码之后，屏上只剩「还没做的」，
-// 一段做过什么要按三次才看得见（人就是这么说的）。只有「撤回或放弃」值得收成一行。
-test("a settled group shows its rows, and only the abandoned one folds", () => {
-  const html = render();
-  assert.match(html, /<p class="tgroup" data-group="settled">已完成 · \d+ 条<\/p>/, "已完成那一组是铺开的");
-  assert.doesNotMatch(html, /<details class="tfold" data-group="settled">/, "不再折成一行号码");
-});
-
-// 一百多条之后靠滚动找人不行：键盘那几下要在，而且提示得挂在目录条上，不然没人知道有。
-test("the page answers to a few keys and says so", () => {
-  const html = render();
-  assert.match(html, /key === "\/"/);
-  assert.match(html, /jumpSeg\(key === "j" \? 1 : -1\)/);
-  assert.match(html, /<span class="keys"><b>\/<\/b> 找/);
-});
-
-// 「下一步 · user」那句话原来只说了该谁动，人还得自己去别的屏找那个按钮——
-// 找按钮这件事本身就是多余的：一句话就能记账的给按钮，要填字的给一条跳过去的路。
-test("the directive carries the path a person is being asked to take", () => {
-  // 判决退场了：这一步不再有按钮，也不会把人指去一屏没有按钮的页面。
-  const gone = directive({ who: "user", kind: "judge", text: "判这一段：S02.20 的审查通过了", command: "deed panel", segment: { id: "S02.20" } }, null, {
-    segment: "S02.20",
-    screen: "accept",
-  });
-  assert.doesNotMatch(gone, /data-gate="judgement"|gpress/, "判决的按钮不在了");
-
-  // 签收要写一句原话：那一处的输入不能在这里另起一份，只能给路。
-  const signed = directive({ who: "user", kind: "sign-clear", text: "签收：各段与期审都过了", command: "deed panel" }, null, { segment: "", screen: "accept" });
-  assert.match(signed, /去签收，写下你要的那一句 ↗/);
-
-  const agentStep = directive({ who: "agent", kind: "deliver", text: "接着做", command: "deed plan" }, null, { segment: "", screen: "execute" });
-  assert.doesNotMatch(agentStep, /gpress|djump/, "agent 的那一步不给按钮");
 });
