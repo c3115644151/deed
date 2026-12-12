@@ -68,6 +68,16 @@ export const ensureGit = (root) => {
   return { ok: true, note, env: envOf(root, version) };
 };
 
+// 账本随工作区提交。不提交，换机器或清理工作树就丢了历史——而 deed 不写 .gitignore，
+// 所以这里只回答三件事：已经跟踪（不必吭声）、还没跟踪（给一条命令）、被谁挡住（说出那一行）。
+export const ledgerStanding = (root) => {
+  const ignored = git(root, ["check-ignore", "-v", "--", ".deed"]);
+  if (ignored.status === 0)
+    return { state: "ignored", by: (ignored.stdout || "").trim().split("\t")[0] || ".gitignore" };
+  const tracked = git(root, ["ls-files", "--", ".deed"]);
+  return { state: tracked.status === 0 && tracked.stdout.trim() !== "" ? "tracked" : "untracked" };
+};
+
 // 已经记过账的工作区，每一条命令都先问一次仓库还在不在：检查点拍不出来，
 // 谁都以为范围是量出来的，其实它有个假的样子。
 export const repoGuard = (root, hasLedger) => {

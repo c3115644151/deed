@@ -21,11 +21,10 @@ test("quotes around what you expect are syntax, not the words themselves", () =>
   deed(cwd, "submit");
   fs.writeFileSync(path.join(cwd, "a.mjs"), "export const a = 1;\n", "utf8");
   const plan = fs.readFileSync(planFile(cwd), "utf8");
-  fs.writeFileSync(
-    planFile(cwd),
-    plan.replace("- [ ] T1", "- [x] T1").replace(/  标准：.*\n/u, '  交付：跑了 node --version；期望：node --version => "v"\n  标准：期望：node --version => "v"\n'),
-    "utf8",
-  );
+  // 只动这一条条目自己那两行：文件头的说明里也印着一个「标准：」，不带锚点的写法会改到它。
+  const ticked = plan.replace(/(- \[ \] T1 说一声\n)(  标准：[^\n]*\n)/u, (all, head, criteria) => head + '  交付：跑了 node --version；期望：node --version => "v"\n' + criteria);
+  assert.notEqual(ticked, plan, "这一条要真的被改到");
+  fs.writeFileSync(planFile(cwd), ticked.replace("- [ ] T1 说一声", "- [x] T1 说一声"), "utf8");
   const said = deed(cwd, "submit");
   assert.equal(said.status, 0, said.stderr);
 });
@@ -130,9 +129,9 @@ test("a plan with three bad lines says all three at once, and --check is the sam
   const once = deed(cwd, "submit", "--check");
   assert.equal(once.status, 1);
   assert.match(once.stderr, /清单有 3 处落不下去，账本一个字都没动/);
-  assert.match(once.stderr, /1\. 第 2 行：第 2 行是新条目，但没有写一行 标准：/);
+  assert.match(once.stderr, /1\. 第 2 行：新条目，但没有写一行 标准：/);
   assert.match(once.stderr, /2\. 第 4 行 · T999/);
-  assert.match(once.stderr, /3\. 第 6 行：第 6 行写的是来自：I9/);
+  assert.match(once.stderr, /3\. 第 6 行：来自：I9/);
   assert.equal(kinds(cwd).length, before, "--check 只看不落");
   const real = deed(cwd, "submit");
   assert.equal(real.status, 1);

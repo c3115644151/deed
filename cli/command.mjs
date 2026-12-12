@@ -13,7 +13,7 @@ export const nextLine = (doc) => {
 
 // 写命令（一条事件）：build 拿当前文档与开关，返回这一条事件；say 拿到落好的事件。
 // next: true 只给那些会改变局面的动词——别让每条命令都在喊下一步。
-// head: true 的动词，第一个位置参数是「这一行指的是哪一条」（deed point P1 新内容）。
+// head: true 的动词，第一个位置参数是「这一行指的是哪一条」：它先被摘下来再认开关。
 // 它先被摘下来再认开关，否则 P1 会被当成又一个词。
 export const write = (verb, { build, say, next = false, head = false }) =>
   function command(argv) {

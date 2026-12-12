@@ -24,7 +24,11 @@ export const deliver = (ctx, item, task) => {
   // 排队那一段拒不拒，问 policy 那一份（这里原来自己又写了一遍条件，与写侧的门各说各话）。
   const queued = queuedRefusal(task, home, one);
   if (queued) refuse(queued);
-  if (!item.claim) refuse(item.id + " 勾上了，但没有写一行 交付：——勾上就是交付，得写清跑了什么、结果几比几");
+  if (!item.claim)
+    refuse(
+      item.id + " 勾上了，但没有写一行 交付：——勾上就是交付，得写清跑了什么、结果几比几。" +
+        "照这样写：交付：改了 src/a.mjs；npm test 416/416 通过",
+    );
   // 一条交付指着什么：由检查点回答——它开工那一棵到现在这一棵之间的差就是范围（§12.3）。
   // 一个字节都没动的交付（写计划、改文档）也照样成立：范围是 0 不是假话，它就是没动。
   // 这里不再另扫一遍工作区：同一件事只由 git 量一次，路径来自 ck.paths。

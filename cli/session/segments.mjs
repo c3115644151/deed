@@ -3,7 +3,6 @@
 import { countIn } from "../../core/policy/task.mjs";
 import { frontOf } from "../../core/mechanisms/executors/session.mjs";
 import { reviewOf } from "../../core/policy/review/verdict.mjs";
-import { awaitingVerdict } from "../../core/facts/review.mjs";
 import { stageOf, STAGE } from "../../core/policy/stage.mjs";
 import { findStaleTasks } from "../../core/stale.mjs";
 import { stamp0 } from "../../lib/format.mjs";
@@ -44,8 +43,8 @@ export function showSegments(config, open, shown) {
       ? (shown.verdict === "exempt" ? "免审 · " : shown.verdict === "pass" ? "审查通过 · " : "已关闭 · ") + stamp0(shown.closedAt)
       : STAGE[stageOf(open, shown, config)]),
   );
-  // 清单已发出只占一行提示：它不挡下一步，也不挡签收（§17.3）。
-  if (awaitingVerdict(open, shown)) console.log("      清单已发出，等待结论（不阻塞任何动作；写结论用 deed review --submit）");
+  // 「清单已发出、等着结论」不再在这里印第二遍：state 的「审查」那一行说的是同一件事，
+  // 而且带上了结论文件在哪、记账用哪条命令。同一事实两行，读的人分不清哪行要他动。
   const front = frontOf(open, shown);
   const unmetOf = (task) => front.unmet.find((one) => one.task.id === task.id) ?? null;
   if (front.doing) {

@@ -119,7 +119,7 @@ export const SPEC = {
   plan: {
     flags: ["session", "redo"],
     usage: [
-      "deed plan [--session S01]   这一期还没有清单时写一份（写法印在文件头部）",
+      "deed plan [--session S01]   这一期还没有清单时写一份（文件头印着能照抄的写法，改完 deed submit）",
       "          --redo            按账本重画现有那份（手改坏了的时候用：解析不了、交付行被删掉）",
     ],
   },
@@ -127,7 +127,7 @@ export const SPEC = {
     flags: ["session", "run", "check"],
     booleans: ["check"],
     usage: [
-      'deed submit  [--run "<命令>"]   把清单上的改动一次记账（勾上=交付，取消勾=撤回，~~=不做）',
+      'deed submit  [--run "<命令>"]   把清单上的改动一次记账（勾上=交付，取消勾=撤回，方框里写 ~ = 不做）',
       '                                            --run 先真跑一遍，把条数记进账本；记录里对不上就整批拒',
       '          --check            只看清单这一面落不落得下去：一处说不通就把那几条一次印全，不记账、不跑命令',
     ],
@@ -239,10 +239,10 @@ export const SPEC = {
     flags: ["port", "stop", "restart", "serve", "json"],
     booleans: ["stop", "restart", "serve", "json"],
     usage: [
-      "deed hub [--port 7317]      一个端口的项目入口：列出所有已登记项目，并打开 hub",
+      "deed hub [--port 7318]      一个端口的项目入口：列出所有已登记项目，并打开 hub（默认 7318；面板默认 7317，两条入口各占一号）",
       "deed hub --stop            让 hub 退场",
       "deed hub --restart         在原端口换一代",
-      "deed hub --port 7318       换一个端口",
+      "deed hub --port <号>       换一个端口",
     ],
   },
   projects: {
@@ -277,7 +277,12 @@ export const GROUPS = [
 
 export const ORDER = GROUPS.flatMap((one) => one.verbs);
 
-export const HEAD = ["deed · 一个工作区的放行协议", "", "deed --version                   打印这个程序自己的版本"];
+export const HEAD = [
+  "deed · 一个工作区的放行协议",
+  "",
+  "deed --version                   打印这个程序自己的版本",
+  "deed state                       从这开始：它说这一步该谁动、做什么、敲哪条命令",
+];
 
 // 拼错的开关按最近的名字猜一次：写错一个字的人想知道是哪个字。
 export function closest(name, pool) {

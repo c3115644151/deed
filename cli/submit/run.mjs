@@ -75,6 +75,19 @@ export const reusedRun = (events, command, fingerprint) => {
   return null;
 };
 
+// 跑过的是什么、退出几比几：这一句是当场回执，也是「可复核」这个词的出处。
+// 复用同一份字节上跑过的那次时明说复用——不说，读的人会以为刚又跑了一遍。
+export const sayRun = (observed, { reused = false } = {}) => {
+  if (!observed) return;
+  const counts =
+    observed.tests === null
+      ? ""
+      : " · " + observed.pass + "/" + observed.tests + " 通过" + (observed.fail ? "，失败 " + observed.fail : "");
+  const exit = observed.exit === 0 ? "退出 0" : "退出 " + observed.exit;
+  console.log("  运行 · " + observed.command + " · " + exit + counts + (reused ? " · 复用同一份字节上跑过的那次" : ""));
+  if (observed.tail) console.log("      " + observed.tail);
+};
+
 // 交付记录里写着多少比多少，与 --run 采到的对不上就是抄来的数：比法与那句拒绝都在
 // cli/submit-body.mjs 的 numbersRefusal 里——这里只负责在被拒时停下。
 

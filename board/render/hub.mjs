@@ -1,6 +1,8 @@
 // board/render/hub：一个端口的项目入口。它只列入口与各项目的最新状态，
 // 不把任何项目的事实复制进另一份状态；点进去仍然是那个工作区自己的 board。
 import { esc, when } from "./parts.mjs";
+// 默认号只有一个来源：hub 与面板各占一号这件事，在 lib/projects.mjs 里说一次。
+import { HUB_DEFAULT_PORT } from "../../lib/projects.mjs";
 
 const STATUS = {
   active: "进行中",
@@ -43,7 +45,7 @@ const projectCard = (one) => {
   );
 };
 
-export function renderHub(rows, { port = 7317 } = {}) {
+export function renderHub(rows, { port = HUB_DEFAULT_PORT } = {}) {
   const cards = rows.length ? rows.map(projectCard).join("") : '<p class="empty">还没有登记项目。在项目根目录运行 <code>deed hub</code>，或运行 <code>deed projects add ~/work/x</code>。</p>';
   return (
     '<!doctype html>\n<html lang="zh-CN" data-theme="dark">\n<head>\n<meta charset="utf-8">\n' +

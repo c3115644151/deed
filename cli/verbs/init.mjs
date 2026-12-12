@@ -6,7 +6,7 @@ import { configOf } from "../init/config.mjs";
 import { BLOCK as AGENTS_BLOCK } from "../../lib/words.mjs";
 import { ROOT, parse, load, transact, fail, optionalBlock } from "../session.mjs";
 import { neighborLines } from "../init/neighbors.mjs";
-import { ensureGit } from "../init/git.mjs";
+import { ensureGit, ledgerStanding } from "../init/git.mjs";
 
 // deed 自己需要的运行环境，在接上这个工作区时一次问清：node 版本、git、git 身份。
 // 三样都是硬前提——少一样，后面记下的范围都是假的——所以在这里停住，而不是等第一次交付。
@@ -14,6 +14,16 @@ const nodeMajor = Number(process.versions.node.split(".")[0]);
 const checkNode = () => {
     if (nodeMajor >= 22) return;
     fail("deed 要 node 22 以上，这台是 v" + process.versions.node + "：先升级 node 再来");
+};
+
+// 账本进没进版本库：init 建的是这个工作区往后全部历史，说一次比让人过了半年才发现少。
+// 只在没跟踪与被挡住时说；已经提交的不必天天提醒。
+const ledgerLine = () => {
+  const standing = ledgerStanding(ROOT);
+  if (standing.state === "tracked") return null;
+  return standing.state === "ignored"
+    ? "  账本 · 被 " + standing.by + " 挡住了：deed 不改 .gitignore，去掉那一行再 git add .deed，否则历史不进版本库"
+    : "  账本 · 还没进版本库：git add .deed（它是这个工作区的历史，跟着工作树一起清理就没了）";
 };
 
 export default function init(argv) {
@@ -39,6 +49,8 @@ export default function init(argv) {
       console.log("deed: 这个工作区已接入 deed（.deed/config.json 存在）");
       if (drift.length > 0)
         console.log("  磁盘上的设置与账本不一致（" + drift.map((one) => one.key).join("、") + "）；规则只认账本，deed state 也会报告。");
+      const again = ledgerLine();
+      if (again) console.log(again);
       console.log("  收下磁盘上的值：deed init --force --why \"改动原因\"");
       console.log("  修改设置：deed init --force --port 7317 --why \"改动原因\"（改动会记进账本）");
       for (const line of optionalBlock(ledger ?? disk ?? DEFAULT_CONFIG)) console.log(line);
@@ -67,6 +79,8 @@ export default function init(argv) {
     // 执行层从「能不能拍出检查点」开始：没有仓库就没有范围（§17.1）。
     if (repo.note) console.log("  " + repo.note);
     console.log("deed: 建好 " + path.relative(ROOT, p.dir) + "/（账本、配置、临时目录）");
+    const standing = ledgerLine();
+    if (standing) console.log(standing);
     // 环境只在这里报一次：接上之后每条命令都假定它成立。
     if (repo.env) console.log("  环境 · node " + repo.env.node + "（≥22）· git " + repo.env.git + " · 身份 " + repo.env.ident);
 

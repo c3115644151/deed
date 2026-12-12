@@ -10,9 +10,14 @@ import { sectionTarget } from "./numbers.mjs";
 export const addNew = (ctx, item) => {
   if (item.box !== "?") return false;
   const { plan, one } = ctx;
-  if (!item.criteria) refuse("第 " + item.at + " 行是新条目，但没有写一行 标准：——没有标准就不算一件事");
+  if (!item.criteria)
+    // 位置由 note() 统一加在冒号前，这里从「新条目…」说起，不重复行号。
+    refuse(
+      "新条目，但没有写一行 标准：——没有标准就不算一件事。" +
+        "照这样写：标准：期望：npm test => 129 pass（或 标准：看：屏幕上三个按钮都在）",
+    );
   const why = badCriterion(item.criteria);
-  if (why) refuse("第 " + item.at + " 行的标准核不出来：" + why);
+  if (why) refuse("标准核不出来：" + why);
   // 来自：写的是「第 N 轮」，或者旧账本里真记过的 D（已定）、O（未定）、R（已否）。
   // 账本里没有这个号就拒：否则"从哪来"成了一句随手指的话，那条链的第一环就断了。
   // 已定的号只认还在架上的（被推翻过的 D 号不能当来源：它已经不成立了）。
@@ -23,9 +28,9 @@ export const addNew = (ctx, item) => {
     const rejects = (one.rejects ?? []).find((one) => one.id === id);
     const round = /^第\s*(\d+)\s*轮$/u.exec(id);
     if (!decided && !opens && !rejects && !round)
-      refuse("第 " + item.at + " 行写的是来自：" + id + "，账本里没有这一条——写 第 N 轮，或者指一条账本里真记得住的号（旧账本里的 D1 / O1 / R1）");
+      refuse("来自：" + id + "，账本里没有这一条——写 第 N 轮，或者指一条账本里真记得住的号（旧账本里的 D1 / O1 / R1）");
     if (decided && decided.overturnedAt !== null)
-      refuse("第 " + item.at + " 行写的是来自：" + id + "，这一条已经被推翻过：不能当来源");
+      refuse("来自：" + id + "，这一条已经被推翻过：不能当来源");
   }
   const id = "T" + ctx.seq;
   ctx.seq += 1;

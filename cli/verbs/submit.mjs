@@ -19,7 +19,7 @@ import { printNotices } from "../../lib/notices.mjs";
 
 import { numbersRefusal, planEvents } from "../submit-body.mjs";
 
-import { runExpectations } from "../submit/run.mjs";
+import { runExpectations, sayRun } from "../submit/run.mjs";
 
 import { afterStamped } from "../submit/after.mjs";
 import { drySubmit } from "../submit/dry.mjs";
@@ -62,6 +62,7 @@ export default function submit(argv) {
       // --run 那一侧：跑没跑、复用哪一次、要不要落缓存，都在 submit/observed.mjs。
       const { earlierRun, observed } = observeRun({ root: ROOT, past: load().events, command });
       runGate(observed);
+      sayRun(observed, { reused: earlierRun !== null });
       // --run 只给这一次真交的那几条核数：清单里早就交过的条目还带着当时的数，
       // 拿今天跑的条数去核它们，等于每交一条就把整份清单判错一次。
       const { doc: peek } = load();

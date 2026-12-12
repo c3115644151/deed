@@ -25,7 +25,8 @@ export const badCriterion = (text) => {
   if (!prefix)
     return (
       "标准只认两种写法：期望：<命令> => <要看到的话>，或者 看：<一句看得出的样子>。" +
-      "「跑得通」「改好了」这种谁都说不清怎么看的话，交给审查者只能靠猜"
+      "「跑得通」「改好了」这种谁都说不清怎么看的话，交给审查者只能靠猜。" +
+      "照这样写：标准：期望：npm test => 416 pass"
     );
   const body = text.slice(prefix[0].length).trim();
   if (body === "") return "标准在冒号后面就断了：要写清跑什么、或者看什么";

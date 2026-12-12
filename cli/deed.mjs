@@ -110,10 +110,10 @@ const MOVED = {
   doctor: 'deed check --ledger',
   verify: "deed check --ledger（账本能否重放）；交付记录不比对字节，那是历史",
   gate: 'deed check --gates',
-  ask: '待裁这个概念不用了：讨论里的要点用 deed point "…"，要人确认的用议题两次按钮（deed topic + 面板）',
+  ask: '待裁这个概念不用了：要点直接写进这一期的速记（.deed/sessions/<档案>/discuss/notes.md）或清单的背景里',
   // 条目不再是动词：加一条就是往 .deed/plan.md 里写一行，deed submit 一次记账；
   // 撤回与放弃也写在清单里（取消勾选 = 撤回，划掉并写理由 = 放弃）。
-  task: "写清单：deed plan 编辑 sessions/<档案>/execute/tasks.md，deed submit 一次记账；撤回就是把勾去掉，放弃就是划掉并写理由",
+  task: "写清单：deed plan 生成 .deed/sessions/<档案>/execute/tasks.md，改完 deed submit 一次记账；撤回就是把勾去掉并写理由，放弃就是把方框改成 ~ 并写理由",
 };
 const command = commands[verb];
 if (!command && MOVED[verb]) {

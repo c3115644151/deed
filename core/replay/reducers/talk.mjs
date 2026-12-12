@@ -44,7 +44,10 @@ export const HANDLERS = {
           if (source.absorbedBy) noway(`要点 ${source.id} 已经被 ${source.absorbedBy} 收编：它是议题的历史来源，改要开新议题`);
           roster(session).dropPoint(source);
           for (const topic of session.topics) detachPoint(topic, source.id);
-        } else if (taken(session, ev.id)) noway(`这个会话里已经有 ${ev.id} 了：改内容用同一个 id 再记一条（deed point ${ev.id} "…"）`, "twice");
+        } else if (taken(session, ev.id))
+          // 要点这一层已经撤掉（命令面不再产生 point.add）：这句拒绝不再把人指到一个不存在的动词上，
+          // 只说来路——旧账本里这一行照读，新的话写进速记。
+          noway(`这个会话里已经有 ${ev.id} 了：要点那一层已经撤掉，要补一句就写进这一期的速记（.deed/sessions/<档案>/discuss/notes.md）`, "twice");
         session.ids.add(ev.id);
         const wanted = ev.topic ?? source?.topic ?? null;
         let topic = null;

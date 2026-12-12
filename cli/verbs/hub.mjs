@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { start } from "../../board/hub.mjs";
-import { registerProject, summaries } from "../../lib/projects.mjs";
+import { HUB_DEFAULT_PORT, registerProject, summaries } from "../../lib/projects.mjs";
 import { hubNow, restartHub, startHub, stopHub } from "../hub.mjs";
 import { ROOT, parse, guard, reject, fail } from "../session.mjs";
 
@@ -10,7 +10,7 @@ export default function hub(argv) {
   const { flags } = parse(argv, "hub");
   guard(() => {
     if (flags.serve) {
-      const port = Number(flags.port ?? 7317);
+      const port = Number(flags.port ?? HUB_DEFAULT_PORT);
       if (!Number.isInteger(port) || port < 0 || port > 65535) fail("端口要写成 0–65535 的整数：" + String(flags.port));
       start(port, (body) => {
         process.exitCode = 1;
@@ -55,7 +55,10 @@ export default function hub(argv) {
       .then((now) => now.running ? now : startHub(port))
       .then((one) => {
         if (!one.running) return reject(one.blocked.why + "（端口 " + one.blocked.port + "）");
-        console.log("hub · " + urlOf(one));
+        // 点名的号没被采纳就别装作已经换过去了：一个进程只有一个号。
+        if (port !== null && one.port !== port)
+          return reject("hub 已经在端口 " + one.port + " 上跑着；要换到这个号：deed hub --restart --port " + port);
+        console.log("hub · " + urlOf(one) + (one.movedFrom ? "（端口 " + one.movedFrom + " 上是面板，hub 用默认号的）" : ""));
         const rows = summaries();
         if (rows.length === 0) console.log("  还没有项目：deed projects add <path>，或进入项目运行 deed hub");
         else console.log("  " + rows.length + " 个项目 · " + rows.map((row) => row.name).join("、"));

@@ -34,8 +34,8 @@ import { configDrift } from "../../core/policy/review/drift.mjs";
 
 import { userTurns } from "../../core/facts/turns.mjs";
 
-import { paths, readConfigFile } from "../../lib/store.mjs";
-import { notesHasContent, planOf } from "../../lib/session-dir.mjs";
+import { paths, readConfigFile, rel } from "../../lib/store.mjs";
+import { notesHasContent, planOf, tasksOf } from "../../lib/session-dir.mjs";
 import { reviewDue } from "../../core/mechanisms/executors/review.mjs";
 import { activePhase, nextPhase, phaseById, phaseLabel, phasesOf } from "../../core/facts/roadmap.mjs";
 
@@ -53,6 +53,10 @@ import { hookConnected } from "../../lib/heartbeat.mjs";
 
 // cli/session/state.mjs：deed state 印出来的那几屏字——这一期、下一步、段与条目、欠着什么。
 // 它只印，不算：该谁动由 core/policy/step.mjs 说，这里照抄。
+//
+// 下一步要动清单的那几步（交付、重新交付）：句子只说「在清单里勾上这一条」，
+// 所以这里补一行路径——文件在哪，只有这一层知道（core 不读盘）。
+const PLAN_EDITS = new Set(["deliver", "fail-stuck", "fail-stuck-deferred"]);
 
 
 export function printState(doc, events, sessionId = null) {
@@ -154,22 +158,26 @@ export function printState(doc, events, sessionId = null) {
     showSegments(config, open, shown);
     if (!open.closeKind && phaseOf(open) !== "discuss" && !fs.existsSync(planOf(ROOT, open)))
       console.log("  计划 · 未写（可选）");
+    // 审查是流程外的可选机制：出不出清单、有没有结论，都不挡签收。它自己占一行，
+    // 不搭在「签收 可行」后面——搭上去读起来像条件，而它从来不是条件。
     const due = reviewDue(doc, config);
-    if (due)
-      console.log("  审查 · " + due.segment + " " + (due.needs === "verdict" ? "清单已发出，等结论" : "该出清单") + "（deed review --segment " + due.segment + "）");
+    if (due) {
+      const judge = due.needs === "verdict";
+      console.log(
+        "  审查 · " + due.segment + " " + (judge ? "清单已发出，等待结论" : "可以出清单") +
+          " · 不挡签收（deed review --segment " + due.segment + (judge ? " --submit" : "") + "）",
+      );
+      // 结论该写进哪一份只有账本知道：清单发出时记下了那份文件名，这里照抄。
+      if (judge && due.answer) console.log("        结论写进 " + due.answer);
+    }
     const owed = debt(open);
     if (owed.deferred.length + owed.dropped.length > 0)
       console.log("  未结 · 延后 " + show(owed.deferred) + " · 放弃 " + show(owed.dropped));
     // 结束的一期没有「签收可行」这回事：它已经签过或搁下了。
     if (!open.closeKind) {
       const blockers = signBlockers(doc, open, config);
-      const reviewPending = due && due.segment === shown?.id;
-      console.log(
-        "  签收 " +
-          (blockers.length === 0
-            ? "可行" + (reviewPending ? " · 审查未做（deed review --segment " + due.segment + "）" : "")
-            : "缺少：" + blockers.join("；")),
-      );
+      // 签收这一行只说签收：写两件事就没人分得清哪一件是条件。审查在上面自己那一行说。
+      console.log("  签收 " + (blockers.length === 0 ? "可行" : "缺少：" + blockers.join("；")));
     }
     const watch = pressure(open);
     if (watch && watch.tasks > 3) console.log("  提示 · 这一段有 " + watch.tasks + " 条，其中 " + watch.undecided + " 条待判定");
@@ -192,6 +200,12 @@ export function printState(doc, events, sessionId = null) {
   const step = nextAction(doc, config, open);
   console.log("");
   console.log("下一步 · " + step.who + " · " + step.what + "：" + step.text);
+  // 下一步要改清单时，先给那份文件的路径和该写的那一行，再给命令：
+  // 句子说「勾上这一条」，读者得知道在哪勾。路径只有这一层算得出来（core 不读盘）。
+  if (open && PLAN_EDITS.has(step.kind)) {
+    const file = tasksOf(ROOT, open);
+    if (fs.existsSync(file)) console.log("  清单 · " + rel(ROOT, file) + "（勾上这一条，紧跟一行「交付：跑了什么、结果几比几」）");
+  }
   console.log("  " + step.command);
   console.log("");
   if (!fs.existsSync(paths(ROOT).ledger)) console.log("还没有账本 · deed init 之后才有");
@@ -211,8 +225,10 @@ export function optionalBlock(config) {
   return [
     "以下各项可以现在完成（均为可选）：",
     "   规则     deed init --print-agents  → 粘贴到 AGENTS.md 或 CLAUDE.md（deed 不写该文件）",
+    "   技能     skills/deed/             → 放进宿主的技能目录（例如 ~/.dsh/skills/deed/）：那段规则靠它的名字按需加载",
     "   认证     deed check --all         → 项目体检 13 条，全部通过才算认证（未通过项给出修法）",
     "   面板     deed panel                → 本机 http://127.0.0.1:" + port + "（只读；两个写入口：开始审查、签收）",
+    "   入口     deed hub                  → 一个端口列出所有登记过的项目；在这个工作区跑一次，它就被登记",
     "   查账本   deed check --ledger      → 逐行重放，报告坏账位置与修法",
     "   门       deed check --gates       → 按账本中 gates 的顺序执行本工作区的门；未配置时报告并给出写法",
     "   改设置   deed init --force --port " + port + " --why \"改动原因\"",

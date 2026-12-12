@@ -78,6 +78,18 @@ export async function retirePanel(port, timeout = 800) {
   }
 }
 
+// 端口上回答的是谁。面板认工作区（root），hub 只认项目（没有 root）。
+// 从前这里直接 path.resolve(who.root)：hub 占着同一个号时，path.resolve(undefined) 抛的是
+// 「The "paths[0]" argument must be of type string」——一个端口撞车被报成 Node 内部错误，
+// 而那句话对读的人没有任何用处。说不出来历的一律不当它是自己的面板。
+const stranger = (who) => (who && who.legacy !== true && typeof who.root !== "string" ? who : null);
+const foreign = (who, root) =>
+  who && who.legacy !== true && typeof who.root === "string" && path.resolve(who.root) !== path.resolve(root) ? who.root : null;
+const hubWhy = (port) =>
+  "端口 " + port + " 上是项目入口 hub（deed hub 的入口），不是这个工作区的面板；面板的号写在 .deed/config.json 的 board.port，换号用 deed init --force --port <号> --why \"…\"";
+const unknownWhy = (port, who) =>
+  "端口 " + port + " 上有人应答，但它说不出自己管哪个工作区（" + JSON.stringify(who) + "）；先确认它是谁，别把它当成这个工作区的面板";
+
 export async function panelNow(root) {
   const asked = portOf(root);
   // 上一次已经认出那一格是更早一版：不再发 HTTP（每发一次就等于替它续一次命），
@@ -97,8 +109,11 @@ export async function panelNow(root) {
     recordPanel(root, { pid: who.pid ?? null, port: asked, legacy: true, legacyAnnounced: seen?.legacyAnnounced === true, build: null });
     return { running: false, port: asked, blocked: { port: asked, legacy: true, quiet: seen?.legacyAnnounced === true, why: LEGACY_WHY(asked) } };
   }
-  if (path.resolve(who.root) !== path.resolve(root))
-    return { running: false, port: asked, blocked: { port: asked, why: "端口 " + asked + " 上坐着另一个工作区的面板（" + who.root + "）；要给这个工作区另开一格：deed serve --port " + (asked + 1) } };
+  if (who.hub === true) return { running: false, port: asked, blocked: { port: asked, why: hubWhy(asked) } };
+  if (stranger(who)) return { running: false, port: asked, blocked: { port: asked, why: unknownWhy(asked, who) } };
+  const other = foreign(who, root);
+  if (other)
+    return { running: false, port: asked, blocked: { port: asked, why: "端口 " + asked + " 上坐着另一个工作区的面板（" + other + "）；要给这个工作区另开一格：deed serve --port " + (asked + 1) } };
   if (who.build !== buildNow())
     return { running: false, port: asked, stale: { pid: who.pid, port: asked }, outdated: true };
   recordPanel(root, { pid: who.pid, port: asked, build: who.build });
@@ -126,7 +141,7 @@ const alive = (pid) => {
   }
 };
 
-const canBind = (port) =>
+export const canBind = (port) =>
   new Promise((ok) => {
     const probe = net.createServer(() => {});
     probe.once("error", () => ok(false));
@@ -161,9 +176,11 @@ export async function startPanel(root) {
   const who = await askPanel(asked);
   const why = who?.legacy
     ? "端口 " + asked + " 上是更早一版的面板（没有 /__deed），关不掉它"
-    : who
-      ? "端口上已经有面板（pid " + (who.pid ?? "?") + "），它不是这一份代码或不属于这个工作区，而且没能换掉"
-      : "端口 " + asked + " 占用中，拉不起新的面板";
+    : who?.hub === true
+      ? hubWhy(asked)
+      : who
+        ? "端口上已经有面板（pid " + (who.pid ?? "?") + "），它不是这一份代码或不属于这个工作区，而且没能换掉"
+        : "端口 " + asked + " 占用中，拉不起新的面板";
   return { running: false, port: asked, blocked: { port: asked, why } };
 }
 
@@ -174,11 +191,14 @@ export async function restartPanel(root) {
   const who = await askPanel(asked);
   if (who?.legacy === true)
     return { running: false, port: asked, blocked: { port: asked, legacy: true, why: LEGACY_WHY(asked) } };
-  if (who && path.resolve(who.root) !== path.resolve(root))
+  if (who?.hub === true) return { running: false, port: asked, blocked: { port: asked, why: hubWhy(asked) } };
+  if (stranger(who)) return { running: false, port: asked, blocked: { port: asked, why: unknownWhy(asked, who) } };
+  const other = foreign(who, root);
+  if (other)
     return {
       running: false,
       port: asked,
-      blocked: { port: asked, why: "端口 " + asked + " 上坐着另一个工作区的面板（" + who.root + "）；要给这个工作区另开一格：deed serve --port " + (asked + 1) },
+      blocked: { port: asked, why: "端口 " + asked + " 上坐着另一个工作区的面板（" + other + "）；要给这个工作区另开一格：deed serve --port " + (asked + 1) },
     };
   if (who) await retirePanel(asked);
   await holdFor(asked, 1500);

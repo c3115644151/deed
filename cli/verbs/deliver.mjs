@@ -8,6 +8,7 @@ import { portsFor } from "../../lib/ports.mjs";
 import { ROOT, parse, guard, load, transact, targetSession, fail } from "../session.mjs";
 import { workerOf } from "../session/claim.mjs";
 import { observeRun } from "../submit/observed.mjs";
+import { sayRun } from "../submit/run.mjs";
 import { runGate } from "../submit/gate.mjs";
 
 // deliver: worker 交自己领的那一条。与 submit 分开，是因为 submit 读的是整份清单；
@@ -75,6 +76,8 @@ export default function deliver(argv) {
       };
     });
     console.log("交付 · " + id + " · " + worker + " · " + (changed.length ? changed.join("、") : "没有改动字节"));
+    // 当场跑了什么、退出几比几：纸上说「核过了」而没有那一行，读的人只能信或不信。
+    sayRun(observed, { reused: observed !== null && observed.at === earlierRun?.at });
     console.log("  范围 · " + ev.ck.sha.slice(0, 7));
   });
 }

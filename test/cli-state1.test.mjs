@@ -145,13 +145,15 @@ test("a taken port is named, and the panel appears there once it is free", async
 
 
 // 默认就不起：开发 deed 的时候，一条命令同时拉起一个常驻页面是净负担。
-test("no panel comes up unless it is asked for", () => {
+test("no panel comes up unless it is asked for", async () => {
   const cwd = workspace("panel-manual");
   const env = { ...process.env };
   delete env.DEED_NO_PANEL;
   delete env.DEED_PANEL;
   const run = (...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
-  assert.equal(run("init").status, 0);
+  // 面板的号要自己挑：默认的 7317 在这台机器上可能真有一个工作区占着，
+  // 那和「没要过就不许自己起」是两件事，不该让后面这一条红。
+  assert.equal(run("init", "--port", String(await emptyPort())).status, 0);
   run("open", "--goal", "起点");
   const said = run("say", "--from", "dsh:t:3", "随手一条命令");
   assert.equal(said.status, 0, said.stderr);

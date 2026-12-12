@@ -91,6 +91,11 @@ test("data.js is the real replay: project, dossiers, segments, claims and the ga
   elevenOpenSegments(root);
   const doc = fold(readEvents(root));
   const id = projectId(root);
+  // 这一页会把登记表里别的项目一起带出来（跨项目总览）。用例读的是自己造的那一份，
+  // 不是这台机器上真实的入口名单——否则换个开发者，光凭他自己登记了什么就红了。
+  const home = workspace("pulse-port-home", { git: false });
+  const prevHome = process.env.DEED_HUB_HOME;
+  process.env.DEED_HUB_HOME = home;
   const { server, port } = await serving(root);
   try {
     const res = await get(port, "/pulse/data.js");
@@ -124,6 +129,8 @@ test("data.js is the real replay: project, dossiers, segments, claims and the ga
     assert.match(style.headers["content-type"], /text\/css/);
   } finally {
     await close(server);
+    if (prevHome === undefined) delete process.env.DEED_HUB_HOME;
+    else process.env.DEED_HUB_HOME = prevHome;
   }
 });
 
