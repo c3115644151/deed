@@ -15,7 +15,7 @@
   },
   "meta": {
     "title": "deed：一次交互怎么走",
-    "subtitle": "入口只翻译，写入闸只判断，账本只追加，重放折出当前状态；启用的机制在节点反应，面板与适配器只负责看与递话。",
+    "subtitle": "整体计划在档案之上，入口只翻译，写入闸只判断，账本只追加，重放折出当前状态；启用的机制在节点反应，面板与适配器只负责看与递话。",
     "output": "docs/deed-architecture.html",
     "quality_profile": "showcase",
     "locale": "zh-CN",
@@ -231,9 +231,9 @@
     {
       "id": "p-flow",
       "type": "backend",
-      "label": "流程四机制",
-      "sublabel": "会话 · 计划 · 交付 · 签收",
-      "tag": "flow · 4 条",
+      "label": "流程五机制",
+      "sublabel": "计划 · 会话 · 交付 · 签收",
+      "tag": "flow · 5 条",
       "row": 0,
       "col": 2,
       "sources": [
@@ -307,7 +307,7 @@
       "id": "p-cards",
       "type": "database",
       "label": "机制清单",
-      "sublabel": "10 张卡 · 8 执行器 / 2 入口",
+      "sublabel": "11 张卡 · 8 执行器 / 3 入口",
       "tag": "JSON · 可加外部目录",
       "row": 5,
       "col": 2,

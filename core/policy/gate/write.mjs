@@ -6,6 +6,7 @@
 //
 // 它只回答「能不能写」，不印字、不写入账本；说给谁听由通道自己决定（fail / refuse）。
 import { noway } from "../../facts/errors.mjs";
+import { segmentRefusal } from "../claim.mjs";
 
 const BOUND = "这个目录还没接 deed：先 deed init（没有设置基线的账本，读不出状态，也判不了任何一段）";
 
@@ -29,9 +30,24 @@ const deliveryRefusal = (evs) => {
   );
 };
 
+// 领活与交付也要守段的边界：段是执行与审查的单位，排在后面的段还没有接过活。
+// 这条和 submit 的接收交付判断是同一句（policy/claim.mjs），不是第二套规则。
+const segmentRefusalIn = (doc, evs) => {
+  for (const ev of evs) {
+    if (ev.k !== "task.claim" && ev.k !== "task.done") continue;
+    const session = doc.sessions.find((one) => one.id === ev.s);
+    if (!session) continue;
+    const task = session.tasks.find((one) => one.id === ev.id);
+    if (!task) continue;
+    const why = segmentRefusal(session, task);
+    if (why) noway(why, "not-now");
+  }
+};
+
 // 门本身：没接过的目录只能由 init 落基线（mayBind 只有 init 用）。
 export const writable = (doc, evs, { mayBind = false } = {}) => {
   const binding = evs.some((one) => one.k === "config.change");
   if (!mayBind && !doc.config && !binding) noway(BOUND, "not-here");
   deliveryRefusal(evs);
+  segmentRefusalIn(doc, evs);
 };

@@ -96,7 +96,9 @@ const deploy = () => {
   fs.mkdirSync(dir, { recursive: true });
   const packed = sh("npm pack --pack-destination " + JSON.stringify(dir)).trim().split(/\r?\n/u).pop();
   const tarball = path.join(dir, packed);
-  sh("npm i -g " + JSON.stringify(tarball));
+  // `where deed` 找到的是真正被敲的那份 shim，它不一定与 npm 的全局 prefix 同一棵树。
+  // 安装必须落回 shim 所在的 prefix，否则命令仍跑旧包，而 npm 把新包装到别处。
+  sh("npm i -g --prefix " + JSON.stringify(PREFIX) + " " + JSON.stringify(tarball));
   const record = { version: VERSION, sha: sha(), dirty: dirty(), at: new Date().toISOString(), tarball: packed };
   fs.mkdirSync(path.dirname(STAMP), { recursive: true });
   fs.writeFileSync(STAMP, JSON.stringify(record, null, 2) + "\n", "utf8");

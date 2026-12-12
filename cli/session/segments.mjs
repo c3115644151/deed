@@ -21,6 +21,7 @@ const MARK = { todo: "○", done: "●", accepted: "✓", deferred: "…", dropp
 const lineOf = (task, criteria) =>
   "    " + MARK[task.status] + " " + task.id + " " + task.title +
   ((task.revived ?? []).length > 0 ? "（撤回过放弃）" : "") +
+  (task.claim ? "  ·  领 " + task.claim.worker : "") +
   (criteria ? "  ·  " + task.criteria : "");
 
 const unmetLine = (one) =>

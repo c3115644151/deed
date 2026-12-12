@@ -33,6 +33,13 @@ import sessions from "./verbs/sessions.mjs";
 import topic from "./verbs/topic.mjs";
 
 import project from "./verbs/project.mjs";
+import roadmap from "./verbs/roadmap.mjs";
+import phase from "./verbs/phase.mjs";
+import govern from "./verbs/govern.mjs";
+import delegate from "./verbs/delegate.mjs";
+import claim from "./verbs/claim.mjs";
+import release from "./verbs/release.mjs";
+import deliver from "./verbs/deliver.mjs";
 
 import map from "./verbs/map.mjs";
 
@@ -53,6 +60,8 @@ import serve from "./verbs/serve.mjs";
 import diff from "./verbs/diff.mjs";
 
 import panel from "./verbs/panel.mjs";
+import hub from "./verbs/hub.mjs";
+import projects from "./verbs/projects.mjs";
 
 // 帮助按三种状态分组：讨论、执行、验收，后面是管理面。组是 SPEC 里的一处数据，
 // 帮助不再手抄一遍清单。
@@ -64,11 +73,11 @@ const HELP = [
   "所有写操作都先重放后写入账本：会被拒的动作一个字也不会进账本。",
 ].join("\n");
 
-const commands = { init, open, focus, say, reply, brief, goal, name, memo, sessions, topic, project, map, check, plan, submit, review, sign, state, diff, serve, panel, mechanism };
+const commands = { init, open, focus, say, reply, brief, goal, name, memo, sessions, topic, project, roadmap, phase, govern, delegate, claim, release, deliver, map, check, plan, submit, review, sign, state, diff, serve, panel, hub, projects, mechanism };
 const [verb, ...rest] = process.argv.slice(2);
 // 执行层入口：账本在、仓库不在，就不该往下走（§17.1）。
 const repoLine = repoGuard(ROOT, existsSync(paths(ROOT).ledger));
-if (repoLine && !["init", "serve", "panel", "help"].includes(verb)) {
+if (repoLine && !["init", "serve", "panel", "hub", "projects", "help"].includes(verb)) {
   reject(repoLine);
   process.exit(1);
 }

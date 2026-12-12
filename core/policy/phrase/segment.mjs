@@ -19,12 +19,18 @@ export const signBlocked = (seat) => ({
 
 
 // 一期已经结束（签收或搁下）：下一步不是再签一次，而是决定下一期做什么。
-export const periodClosed = (seat) => ({
-  who: "user",
-  what: "开新一期",
-  text: `${seat.session.id} 已${seat.session.closeKind === "signed" ? (seat.session.sign?.forced ? "强制签收" : "签收") : "搁下"}，账本不再往里记新的工作。要接着做，开一期新的并写下目标`,
-  command: 'deed open --goal "下一期要做成什么"',
-});
+export const periodClosed = (seat) => {
+  const phase = seat.roadmap?.active ?? null;
+  return {
+    who: "user",
+    what: "开新一期",
+    text: `${seat.session.id} 已${seat.session.closeKind === "signed" ? (seat.session.sign?.forced ? "强制签收" : "签收") : "搁下"}，账本不再往里记新的工作。` +
+      (phase
+        ? `整体计划 · 计划段 ${phase} 还在进行：开下一期继续它`
+        : "要接着做，开一期新的并写下目标"),
+    command: phase ? "deed open --phase " + phase + ' --goal "下一期要做成什么"' : 'deed open --goal "下一期要做成什么"',
+  };
+};
 
 
 export const deliver = (seat) => ({
@@ -32,6 +38,14 @@ export const deliver = (seat) => ({
   what: "交付",
   text: `${seat.task.id} · ${seat.task.title}（标准：${seat.task.criteria}）。在清单里勾上这一条，写一行「交付：」，然后运行 deed submit`,
   command: `deed submit`,
+});
+
+// 已经有人领走的条目：主 agent 不抢，等那个 worker 交；worker 自己从任务包里拿到交付命令。
+export const claimed = (seat) => ({
+  who: "worker",
+  what: "交付",
+  text: `${seat.task.id} · ${seat.task.title} 由 ${seat.task.claim.worker} 领走（范围：${seat.task.claim.paths.join("、")}）；等他交付或释放`,
+  command: `deed state --session ${seat.task.segment.split(".")[0]}`,
 });
 
 

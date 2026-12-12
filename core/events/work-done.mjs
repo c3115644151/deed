@@ -26,6 +26,8 @@ export const VALIDATE = {
       need(ev, "id");
       need(ev, "evidence");
       need(ev, "by");
+      if (ev.owner !== undefined && (typeof ev.owner !== "string" || ev.owner.trim() === ""))
+        throw new Error("task.done 的 owner 要写领走这条活的 worker 名");
       if (ev.changed !== undefined && !Array.isArray(ev.changed))
         throw new Error("task.done 的 changed 要是路径数组");
       // 一批交付记的是这一批的时刻与几条：条数写进账本，撤回同批的一条之后

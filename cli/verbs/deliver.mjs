@@ -1,0 +1,80 @@
+import { snapshot } from "../../lib/checkpoint.mjs";
+import { lastCheckpoint } from "../../core/facts/checkpoint.mjs";
+import { deliveryRange } from "../../core/mechanisms/executors/delivery.mjs";
+import { outOfScope } from "../../core/facts/claim.mjs";
+import { segmentRefusal } from "../../core/policy/claim.mjs";
+import { taskOf } from "../../core/facts/task.mjs";
+import { portsFor } from "../../lib/ports.mjs";
+import { ROOT, parse, guard, load, transact, targetSession, fail } from "../session.mjs";
+import { workerOf } from "../session/claim.mjs";
+import { observeRun } from "../submit/observed.mjs";
+import { runGate } from "../submit/gate.mjs";
+
+// deliver: worker 交自己领的那一条。与 submit 分开，是因为 submit 读的是整份清单；
+// 多个 worker 同时改同一份 tasks.md 会互相踩。deliver 只写自己那条 task.done。
+export default function deliver(argv) {
+  const { flags, words } = parse(argv, "deliver");
+  const id = String(words[0] ?? "").trim();
+  guard(() => {
+    if (!id) fail("要指定交哪一条：deed deliver T1 --claim \"跑了什么、结果几比几\"");
+    if (!flags.claim) fail("交付要写一句 交付：跑了什么、结果几比几（--claim \"…\"）");
+    const before = load();
+    const one = targetSession(before.doc, flags);
+    const task = taskOf(one, id);
+    if (!task.claim) fail("条目 " + id + " 还没有人领：先 deed claim " + id + " --paths \"…\"");
+    const worker = workerOf(flags);
+    if (task.claim.worker !== worker)
+      fail("条目 " + id + " 由 " + task.claim.worker + " 领走：" + worker + " 不能替他交付");
+    if (task.status !== "todo" && task.status !== "done")
+      fail("条目 " + id + " 不在未做状态（" + task.status + "）：不能交付");
+    const segment = segmentRefusal(one, task);
+    if (segment) fail(segment);
+    const command = flags.run === undefined ? null : String(flags.run);
+    const { earlierRun, observed } = observeRun({ root: ROOT, past: before.events, command });
+    runGate(observed);
+    const areas = (before.doc.project?.areas ?? []).map((area) => area.dir);
+    let snap;
+    try {
+      snap = snapshot(ROOT, { parent: lastCheckpoint(one), message: "deed deliver " + id, paths: areas });
+    } catch (error) {
+      fail("这个工作区还不能拍检查点：" + (error.message || error));
+    }
+    const range = deliveryRange({ task, nowSha: snap.sha, ports: portsFor(ROOT) });
+    const changed = range.paths ?? [];
+    const outside = outOfScope(task, changed);
+    if (outside) fail("交付碰了 " + outside + "，不在 " + worker + " 领取的范围（" + task.claim.paths.join("、") + "）里");
+    const { ev } = transact(flags, (doc0) => {
+      const now = targetSession(doc0, flags);
+      const current = taskOf(now, id);
+      if (!current.claim || current.claim.worker !== worker)
+        fail("条目 " + id + " 的领取已经变了：重新 deed claim 再来交");
+      return {
+        k: "task.done",
+        s: now.id,
+        id,
+        evidence: String(flags.claim),
+        by: worker,
+        owner: worker,
+        ...(observed
+          ? {
+              run: {
+                command: observed.command,
+                exit: observed.exit,
+                tests: observed.tests,
+                pass: observed.pass,
+                fail: observed.fail,
+                fingerprint: observed.fingerprint,
+                at: observed.at,
+                ...(observed.at === earlierRun?.at ? { reused: true } : {}),
+              },
+            }
+          : {}),
+        files: changed.map((one) => ({ path: one })),
+        changed,
+        ck: { sha: snap.sha, ...range },
+      };
+    });
+    console.log("交付 · " + id + " · " + worker + " · " + (changed.length ? changed.join("、") : "没有改动字节"));
+    console.log("  范围 · " + ev.ck.sha.slice(0, 7));
+  });
+}

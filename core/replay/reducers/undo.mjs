@@ -60,6 +60,9 @@ export const UNDO_HANDLERS = {
           changed: last.changed ?? [],
         });
         // 撤回的交付不再替这些字节说话：这一段碰过的路径与大小重新由还在的交付算。
+        // 撤回之后这条活回到桌面：原领取人与范围都不再有效，要重新领。
+        task.claim = null;
+        task.owner = null;
         rederive(task);
         markUndone(task, ev.at);
         return;

@@ -1,18 +1,22 @@
 // policy/phrase: 每种状态那段人话的表。这里只查表，不判——判断全在 step/（它一个字也不读）。
 import { begin, needGoal, openSegmentSay } from "./start.mjs";
+import { phaseOpen, phasePlan } from "./roadmap.mjs";
 
-import { deliver, periodClosed, pinFiles, signBlocked, signClear } from "./segment.mjs";
+import { claimed, deliver, periodClosed, pinFiles, signBlocked, signClear } from "./segment.mjs";
 import { missingFresh } from "./review.mjs";
 import { failDropped, failFresh, failNewPeriod, failRestart, failStuck, failStuckDeferred } from "./fail.mjs";
 
 const SAY = {
   begin,
   "need-goal": needGoal,
+  "phase-open": phaseOpen,
+  "phase-plan": phasePlan,
   "open-segment": openSegmentSay,
   "sign-clear": signClear,
   "sign-blocked": signBlocked,
   "period-closed": periodClosed,
   deliver,
+  claimed,
   "pin-files": pinFiles,
   "verdict-missing-fresh": missingFresh,
   "fail-stuck-deferred": failStuckDeferred,

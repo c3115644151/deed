@@ -425,7 +425,7 @@ test("every event kind has a handler, and a handler without a kind is red too", 
 // 少了这一条，删掉一个文件而忘了删表里的那一行，体检会安静地少一条规矩。
 test("every registered check is one file, and every file is registered", () => {
   const dir = path.join(import.meta.dirname, "..", "core", "checks");
-  const files = fs.readdirSync(dir).filter((one) => one.endsWith(".mjs") && one !== "shared.mjs").map((one) => one.replace(/\.mjs$/u, "")).sort();
+  const files = fs.readdirSync(dir).filter((one) => one.endsWith(".mjs") && one !== "shared.mjs" && one !== "catalog.mjs").map((one) => one.replace(/\.mjs$/u, "")).sort();
   assert.deepEqual(files, CHECKS.map((one) => one.id).slice().sort(), "表里的 id 与目录里的文件是同一批");
 });
 

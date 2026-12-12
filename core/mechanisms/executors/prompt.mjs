@@ -17,6 +17,12 @@ export const PROMPTS = [
     text: "审查已在独立会话中运行，结果写入账本，不会中途塞进这一轮。不要用命令挂着等；结束这一轮或继续其他工作，结论写入账本后系统会通知你。",
   },
   {
+    id: "roadmap-boundary",
+    kind: "mechanism",
+    event: "roadmap",
+    text: "整体计划「{goal}」；下一步 · {who} · {what}。先运行 {command}；计划段是容器，完成由它的期算。",
+  },
+  {
     id: "sign-ready",
     kind: "mechanism",
     event: "task.done",
@@ -31,10 +37,12 @@ export function zoneName(zone) {
   return ZONES[zone] ?? zone;
 }
 
-export function promptFor(id, { zone = null } = {}) {
+export function promptFor(id, { zone = null, ...vars } = {}) {
   const one = PROMPTS.find((prompt) => prompt.id === id);
   if (!one) return null;
-  return { ...one, text: one.text.replaceAll("{zone}", zoneName(zone)) };
+  let text = one.text.replaceAll("{zone}", zoneName(zone));
+  for (const [key, value] of Object.entries(vars)) text = text.replaceAll("{" + key + "}", String(value ?? ""));
+  return { ...one, text };
 }
 
 export function promptsForEvent(event, { zone = null } = {}) {

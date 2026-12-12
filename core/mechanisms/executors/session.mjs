@@ -33,8 +33,7 @@ export const nameOf = (session) => session?.name?.text ?? session?.id ?? null;
 // A period reads as: nothing said yet (idle), scope being talked through
 // (discuss, no segment yet), work in flight (execute), everything judged and
 // only the word missing (accept).
-export function reading(doc) {
-  const session = currentSession(doc);
+export function reading(doc, session = currentSession(doc)) {
   if (!session) return "idle";
   if (session.segments.length === 0) return "discuss";
   const phase = phaseOf(session);

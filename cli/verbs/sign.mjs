@@ -32,8 +32,10 @@ export default function sign(argv) {
         }];
         if (enabledOf(doc0).has("archive")) {
           const next = archiveEvent(doc0);
-          opened = next.id;
-          events.push(next);
+          if (next) {
+            opened = next.id;
+            events.push(next);
+          }
         }
         return events;
       });
@@ -57,8 +59,10 @@ export default function sign(argv) {
       const events = [{ k: "shelve", s: one.id, why: String(flags.why), by: "user", at }];
       if (enabledOf(doc0).has("archive")) {
         const next = archiveEvent(doc0);
-        opened = next.id;
-        events.push(next);
+        if (next) {
+          opened = next.id;
+          events.push(next);
+        }
       }
       return events;
     });

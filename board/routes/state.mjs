@@ -4,6 +4,7 @@ import { countIn } from "../../core/policy/task.mjs";
 import { openSegment } from "../../core/policy/segment.mjs";
 import { nextAction } from "../../core/policy/step.mjs";
 import { signBlockers } from "../../core/policy/sign/blockers.mjs";
+import { activePhase, phasesOf } from "../../core/facts/roadmap.mjs";
 import { brokenText, snapshot } from "./shared.mjs";
 
 export const stateRoute = ({ req, res, url, root }) => {
@@ -23,6 +24,13 @@ export const stateRoute = ({ req, res, url, root }) => {
     reading: reading(doc),
     phase: session ? phaseOf(session) : "idle",
     status: session ? statusOf(session) : "idle",
+    roadmap: doc.roadmap
+      ? {
+          goal: doc.roadmap.goal?.text ?? null,
+          active: activePhase(doc.roadmap)?.id ?? null,
+          phases: phasesOf(doc.roadmap).map((one) => ({ id: one.id, title: one.title, status: one.status })),
+        }
+      : null,
     archives: doc.sessions.map((one) => ({ id: one.id, name: nameOf(one), status: statusOf(one), phase: phaseOf(one) })),
     next: nextAction(doc, config),
     session: session

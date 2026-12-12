@@ -34,8 +34,10 @@ export default write("project", {
     const after = projectState(
       { ...doc, project: { shape: ev.shape, background: ev.background, layers: ev.layers, parts: ev.parts, extras: ev.extras, areas: ev.areas } },
       treeOf(ROOT),
+      { ok: true },
+      { scope: "project" },
     );
-    console.log("项目 · " + ev.shape + " · " + after.passed + "/" + after.total + " 条通过");
+    console.log("项目 · " + ev.shape + " · " + (after.missing.length ? after.missing.length + " 项待处置" : "健康"));
     if (ev.background.trim() === "") console.log('  背景还空着：deed project --background "这个项目是什么、为谁、不做什么"');
     if (ev.layers.length === 0) console.log('  分层还空着：deed project --layers "core=core:,app=cli:core+lib"');
     if (after.missing.length > 0) console.log("  未通过：" + after.missing.join("、"));

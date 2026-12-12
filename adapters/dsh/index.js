@@ -127,6 +127,8 @@ export function apply(ctx, config = {}) {
     }
   };
   const inflight = new Set(); // 正在起/正在发的那一个 hand，防止同一份材料被起两次
+  const workerInflight = new Set(); // 正在起的 worker 请求
+  const workerDir = (root) => path.join(root, ".deed", "tmp", "delegate");
   const logFile = (root) => path.join(root, ".deed", "tmp", "dsh.log");
 
   const note = (root, line) => {
@@ -141,14 +143,14 @@ export function apply(ctx, config = {}) {
     } catch {}
   };
 
-  // 阶段读数：deed state --json 的口径（adapter 不去解人类文案）。一轮只问一次，
+  // 状态读数：deed state --json 的整份口径（adapter 不去解人类文案）。一轮只问一次，
   // 存在会话 id 上；turn/start 时清掉，下一轮重新问。
   // 它跟别的命令一样关掉面板：读一个数是读，不是"现在就要用页面"——钩子把面板拉起来，
   // 一轮一条，那台机器上就多出一串没人开过的页面。
-  const phaseCache = new Map();
-  const phaseNow = (root) => {
-    if (phaseCache.has(root)) return phaseCache.get(root);
-    let phase = null;
+  const stateCache = new Map();
+  const stateNow = (root) => {
+    if (stateCache.has(root)) return stateCache.get(root);
+    let state = null;
     try {
       const { command, prefix } = deedInvocation(root, config);
       const run = launchSync(command, [...prefix, "state", "--json"], {
@@ -157,13 +159,14 @@ export function apply(ctx, config = {}) {
         env: { ...process.env, DEED_NO_PANEL: "1" },
         timeout: 10000,
       });
-      if (run.status === 0) phase = JSON.parse(run.stdout)?.phase ?? null;
+      if (run.status === 0) state = JSON.parse(run.stdout) ?? null;
     } catch {
-      phase = null;
+      state = null;
     }
-    phaseCache.set(root, phase);
-    return phase;
+    stateCache.set(root, state);
+    return state;
   };
+  const phaseNow = (root) => stateNow(root)?.phase ?? null;
 
   // 主人由客户端这一侧给：它已经知道自己是哪个会话，不必让 agent 自述名字（D67）。
   const runDeed = (root, args, input, extraEnv) => {
@@ -226,11 +229,12 @@ export function apply(ctx, config = {}) {
       if (type === "turn/start") {
         if (!sub) askPoint.add(session.id);
         // 新一轮开头重新问一次阶段：上一轮的读数不带给这一轮。
-        if (!sub) phaseCache.clear();
+        if (!sub) stateCache.clear();
         // 上一轮排着的那条已经送到：清掉记号，下一批结论才轮得到排队。
         const row = watchers.get(session?.id);
         if (row) row.queued = false;
         checkDue(session, { hand: false }).catch((err) => note(root, "审查钩子异步出错 · " + clip(err?.message ?? err, 200)));
+        checkWorkers(session).catch((err) => note(root, "worker 钩子异步出错 · " + clip(err?.message ?? err, 200)));
         return;
       }
 
@@ -306,10 +310,27 @@ export function apply(ctx, config = {}) {
         return decision;
       }
       askPoint.delete(sid);
-      // 阶段决定注不注：讨论态不打扰（用户的话本身就是讨论），其余三态才把这一组问题递过去。
-      const phase = phaseNow(root);
-      if (phase === "discuss" || phase === "idle") return decision;
-      const prompt = deedPromptFor("interrupt", { zone: phase });
+      const state = stateNow(root);
+      // 整体计划只在边界出现：没有期、期刚结束、或者下一步明确是开期/补段。
+      // 计划段进行中时不打扰，期内仍是原来的阶段判断。
+      const boundary =
+        state?.roadmap &&
+        (!state.session || state.next?.what === "开期" || state.next?.what === "补下一计划段");
+      let prompt = null;
+      if (boundary) {
+        prompt = deedPromptFor("roadmap-boundary", {
+          zone: state.phase,
+          goal: state.roadmap.goal ?? "（目标未写）",
+          who: state.next?.who ?? "agent",
+          what: state.next?.what ?? "看下一步",
+          command: state.next?.command ?? "deed state",
+        });
+      } else {
+        // 阶段决定注不注：讨论态不打扰（用户的话本身就是讨论），其余三态才把这一组问题递过去。
+        const phase = state?.phase ?? phaseNow(root);
+        if (phase === "discuss" || phase === "idle") return decision;
+        prompt = deedPromptFor("interrupt", { zone: phase });
+      }
       if (!prompt) return decision;
       const text = "<system-reminder>\n" + prompt.text + "\n</system-reminder>";
       return {
@@ -449,6 +470,59 @@ export function apply(ctx, config = {}) {
         }
       },
     );
+  };
+
+  // worker：deed delegate --spawn 把一条或几条活的启动包写进 .deed/tmp/delegate/，这里只负责起人。
+  // 请求是临时队列，不是账本事实；起成功就改名 .started，失败就留在原处等下一次。
+  // worker 与协调者共用同一份档案：请求里带的是 session + worker + tasks，不是另一份会话。
+  const checkWorkers = async (session) => {
+    const root = session?.header?.cwd;
+    if (!root || !boundRoot(root)) return;
+    let files = [];
+    try {
+      files = fs.readdirSync(workerDir(root)).filter((name) => name.endsWith(".json"));
+    } catch {
+      return;
+    }
+    if (files.length === 0) return;
+    const sid = session?.id;
+    const subagents = ctx.get("subagents") ?? ctx.subagents ?? null;
+    const agents = ctx.get("agents");
+    const agent = agents?.get?.(sid) ?? live.get(sid) ?? null;
+    if (!subagents || !agent) {
+      note(root, "worker 队列在，但没有可用的 subagents/agent");
+      return;
+    }
+    for (const name of files) {
+      if (workerInflight.has(name)) continue;
+      const file = path.join(workerDir(root), name);
+      let request = null;
+      try {
+        request = JSON.parse(fs.readFileSync(file, "utf8"));
+      } catch (err) {
+        note(root, "worker 请求读不出 · " + name + " · " + clip(err?.message ?? err, 120));
+        continue;
+      }
+      if (!request?.session || !request?.segment || !request?.worker || !Array.isArray(request?.tasks) || request.tasks.length === 0 || !request?.prompt) {
+        note(root, "worker 请求缺 session/segment/worker/tasks/prompt · " + name);
+        continue;
+      }
+      workerInflight.add(name);
+      try {
+        const key = "worker-" + request.session + "-" + request.segment + "-" + String(request.worker ?? String(request.id ?? name).slice(0, 8));
+        const started = await spawnChild(subagents, agent, [{ type: "text", text: request.prompt }], AbortSignal.timeout(REVIEW_TIMEOUT_MS), key);
+        fs.renameSync(file, file + ".started");
+        note(root, "起了 worker · " + started.api + " · " + String(started.childId).slice(0, 12) + " · " + request.session + " · " + request.segment + " · " + request.worker + " · " + request.tasks.join("、"));
+        started.result?.then?.(
+          (result) => note(root, "worker 收工 · " + request.session + " · " + request.worker + " · " + clip(result?.stopReason ?? "?", 80)),
+          (err) => note(root, "worker 出错 · " + request.session + " · " + request.worker + " · " + clip(err?.message ?? err, 200)),
+        );
+      } catch (err) {
+        note(root, "起 worker 失败 · " + request.session + " · " + request.worker + " · " + clip(err?.message ?? err, 160));
+      } finally {
+        workerInflight.delete(name);
+      }
+    }
   };
 
   // hand：这一刻允不允许「替 agent 起一个审查者」。一轮开头只提醒（起与不起是 agent 的判断，D8），

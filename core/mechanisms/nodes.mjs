@@ -13,6 +13,7 @@ export const NODES = {
   "sign.pressed": "人在面板上按下签收",
   "session.closed": "一期结束",
   "session.archived": "一期之后开下一期",
+  "roadmap.phase": "整体计划里的一段：开始、完成、换字段",
   "host.connected": "宿主钩子接上",
   "panel.opened": "面板被打开",
 };

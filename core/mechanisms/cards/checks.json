@@ -3,7 +3,7 @@
   "version": 1,
   "tier": "optional",
   "default": "on",
-  "intent": "项目状态、账本可读、门与 13 条检查；只读，不改账本。",
+  "intent": "项目诊断、边界审计与治理入口；只读，不改账本。",
   "requires": [],
   "trigger": [
     "host:check"
@@ -15,8 +15,9 @@
   ],
   "decides": [
     "checkAll",
-    "checkStands",
-    "projectState"
+    "checkProject",
+    "projectState",
+    "governFor"
   ],
   "writes": [],
   "reacts": [
@@ -25,7 +26,8 @@
   "gate": "none",
   "fallback": "deed check --ledger",
   "evidence": [
-    "test/checks.test.mjs"
+    "test/checks.test.mjs",
+    "test/govern.test.mjs"
   ],
   "cost": "per check",
   "owns": {
@@ -33,7 +35,8 @@
     "nodes": [],
     "prompts": [],
     "commands": [
-      "check"
+      "check",
+      "govern"
     ]
   },
   "executor": {

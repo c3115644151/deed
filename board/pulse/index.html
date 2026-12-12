@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEED · PULSE INSTRUMENT — 脉冲仪表</title>
+<meta name="color-scheme" content="light dark">
+<script>
+/* 先定主题，再加载样式：刷新不闪回默认。 */
+(function () {
+  var t = "ice", q = null;
+  try { if (matchMedia("(prefers-color-scheme: dark)").matches) t = "night"; } catch (e) {}
+  try { q = new URLSearchParams(location.search).get("theme"); } catch (e) {}
+  var LEGAL = ["ice", "night"];
+  try { var s = localStorage.getItem("pulse-theme"); if (LEGAL.indexOf(s) >= 0) t = s; } catch (e) {}
+  if (LEGAL.indexOf(q) >= 0) t = q;
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="stylesheet" href="__BASE__style.css">
+</head>
+<body>
+<a class="skip" href="#stage">跳到主画面</a>
+<div id="root"><p class="boot mono">正在从账本重放…</p></div>
+<noscript><p class="boot">这台仪表需要 JavaScript：状态从这一页的 .deed 重放出来。</p></noscript>
+<script src="__BASE__data.js"></script>
+<script src="__BASE__app.js"></script>
+</body>
+</html>

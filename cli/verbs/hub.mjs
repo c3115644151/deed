@@ -1,0 +1,67 @@
+import fs from "node:fs";
+import path from "node:path";
+import { start } from "../../board/hub.mjs";
+import { registerProject, summaries } from "../../lib/projects.mjs";
+import { hubNow, restartHub, startHub, stopHub } from "../hub.mjs";
+import { ROOT, parse, guard, reject, fail } from "../session.mjs";
+
+// hub: 一个端口的项目入口。每个项目仍只读自己的 .deed；这里不写任何项目事实。
+export default function hub(argv) {
+  const { flags } = parse(argv, "hub");
+  guard(() => {
+    if (flags.serve) {
+      const port = Number(flags.port ?? 7317);
+      if (!Number.isInteger(port) || port < 0 || port > 65535) fail("端口要写成 0–65535 的整数：" + String(flags.port));
+      start(port, (body) => {
+        process.exitCode = 1;
+        console.error(body);
+      });
+      return;
+    }
+    const current = path.join(ROOT, ".deed", "config.json");
+    if (fs.existsSync(current)) registerProject(ROOT);
+    if (flags.stop) {
+      stopHub()
+        .then((one) => {
+          console.log(one.stopped ? "hub 已停 · 端口 " + one.port : "hub 本来就没在跑");
+        })
+        .catch((error) => reject(error?.message ?? String(error)));
+      return;
+    }
+    if (flags.restart) {
+      const port = flags.port === undefined ? null : Number(flags.port);
+      if (port !== null && (!Number.isInteger(port) || port < 0 || port > 65535)) fail("端口要写成 0–65535 的整数：" + String(flags.port));
+      restartHub(port)
+        .then((one) => {
+          if (one.running) console.log("hub · " + urlOf(one));
+          else reject(one.blocked.why + "（端口 " + one.blocked.port + "）");
+        })
+        .catch((error) => reject(error?.message ?? String(error)));
+      return;
+    }
+    const port = flags.port === undefined ? null : Number(flags.port);
+    if (port !== null && (!Number.isInteger(port) || port < 0 || port > 65535)) fail("端口要写成 0–65535 的整数：" + String(flags.port));
+    if (flags.json) {
+      hubNow()
+        .then((now) => now.running ? now : startHub(port))
+        .then((one) => {
+          if (!one.running) return reject(one.blocked.why + "（端口 " + one.blocked.port + "）");
+          console.log(JSON.stringify({ url: urlOf(one), port: one.port, pid: one.pid, projects: summaries() }, null, 2));
+        })
+        .catch((error) => reject(error?.message ?? String(error)));
+      return;
+    }
+    hubNow()
+      .then((now) => now.running ? now : startHub(port))
+      .then((one) => {
+        if (!one.running) return reject(one.blocked.why + "（端口 " + one.blocked.port + "）");
+        console.log("hub · " + urlOf(one));
+        const rows = summaries();
+        if (rows.length === 0) console.log("  还没有项目：deed projects add <path>，或进入项目运行 deed hub");
+        else console.log("  " + rows.length + " 个项目 · " + rows.map((row) => row.name).join("、"));
+      })
+      .catch((error) => reject(error?.message ?? String(error)));
+  });
+}
+
+const urlOf = (one) => "http://127.0.0.1:" + one.port + "/";

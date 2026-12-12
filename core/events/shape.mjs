@@ -1,10 +1,14 @@
 // events/shape: 事件行的形状——含义版本表、写者版本、校验用的小工具。
 // 校验只查形状：写得对不对由 fold 判；这里的每一句都在回答"这一行能不能读"。
 
-export const EVENT_VERSION = 55;
+export const EVENT_VERSION = 57;
 export const WHO = ["user"];
 
 export const MEANING = {
+  // 第 57 版：条目可以在同一份档案里被 worker 领走；claim 记谁领、允许碰哪些路径。
+  claims: 57,
+  // 第 56 版：期之上有整体计划（roadmap/phase）。期只在一段 phase 里工作；签收不结束 phase。
+  roadmap: 56,
   // 第 55 版：会话是档案，不是"一段轮次的区间"。档案由 session.open 显式开出来（全局账本），
   // 焦点由 focus 指明（同时只有一份），签收只是归档、不再拒绝新的行。这一版之前的行按当时
   // 的写法读：一轮就是出生证明，签收即终局。

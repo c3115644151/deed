@@ -125,7 +125,7 @@
 
 已完成：
 
-1. 机制卡注册表 `core/mechanisms/registry.mjs`：内置 10 条卡是 `core/mechanisms/cards/*.json`；加载器读目录，并支持 `DEED_MECHANISMS` 指向的外部目录追加。
+1. 机制卡注册表 `core/mechanisms/registry.mjs`：内置 11 条卡是 `core/mechanisms/cards/*.json`；加载器读目录，并支持 `DEED_MECHANISMS` 指向的外部目录追加。
 2. 完整性审计 `core/mechanisms/audit.mjs`，并由 `deed check --mechanisms` 暴露；校验字段、事件类型、fallback 动词、依据文件。
 3. 事件匹配 `core/mechanisms/dispatch.mjs`；适配器用它过滤该不该问 due。
 4. 提示、审查到期、体检登记、归档、签收判定、清单草稿、会话坐标分别在 `core/mechanisms/executors/{prompt,review,checks,archive,sign,plan,session}.mjs`。八张决定卡都声明 `executor`，旧入口已删；panel 与 adapter 声明各自入口。
@@ -156,7 +156,7 @@
 
 插件清单（随核心发货的内置插件）：会话生命周期、计划与交付、审查、签收、体检项、提示内容、命令面、面板、客户端适配器；未来：浏览器、记忆、自进化。
 
-**当前深度**：L2 完成——机制卡已是 JSON 清单，内置 10 条，外部目录可追加；生命周期事件已能安装、启停、迁移；卡片可携带执行器，prompt、review、checks、archive、sign、plan、session、delivery 已完成迁移；panel 与 adapter 是 surface/integration 的入口，不是决定机制；节点词汇与能力端口已定案。
+**当前深度**：L2 完成——机制卡已是 JSON 清单，内置 11 条，外部目录可追加；生命周期事件已能安装、启停、迁移；卡片可携带执行器，prompt、review、checks、archive、sign、plan、session、delivery 已完成迁移；panel 与 adapter 是 surface/integration 的入口，不是决定机制；节点词汇与能力端口已定案。
 
 **已定案**：节点用点号命名空间；端口对象叫 `ports`，开 fs / git / proc / clock，net 现在不开；delivery 走执行器，panel 与 adapter 保留各自入口。除记忆与宿主模式外，这版插件化到此为止。
 

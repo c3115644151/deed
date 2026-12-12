@@ -26,7 +26,7 @@ test("a mechanism can be enabled and disabled through the ledger", () => {
   const graph = deed(cwd, "mechanism", "graph", "--json");
   assert.equal(graph.status, 0, graph.stderr);
   const parsed = JSON.parse(graph.stdout);
-  assert.equal(parsed.nodes.length, 10);
+  assert.equal(parsed.nodes.length, 11);
   assert.ok(parsed.edges.some((one) => one.from === "session" && one.to === "plan"));
   assert.ok(parsed.order.indexOf("session") < parsed.order.indexOf("plan"));
   assert.match(deed(cwd, "mechanism", "graph").stdout, /plan ← session/);

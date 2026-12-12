@@ -1,0 +1,50 @@
+{
+  "id": "roadmap",
+  "version": 1,
+  "tier": "flow",
+  "default": "on",
+  "intent": "在期之上维护整体计划：项目目标与计划段容器；计划段的状态由挂在它下面的期算。",
+  "requires": [
+    "session"
+  ],
+  "trigger": [
+    "roadmap.set",
+    "phase.add",
+    "phase.change",
+    "session.open"
+  ],
+  "reads": [
+    "doc",
+    "roadmap"
+  ],
+  "decides": [
+    "activePhase",
+    "nextPhase"
+  ],
+  "writes": [
+    "roadmap.set",
+    "phase.add",
+    "phase.change"
+  ],
+  "reacts": [
+    "phase-open",
+    "next-period"
+  ],
+  "gate": "one active phase at a time",
+  "fallback": "deed roadmap",
+  "evidence": [
+    "test/roadmap.test.mjs"
+  ],
+  "cost": "per phase boundary",
+  "owns": {
+    "question": "roadmap",
+    "nodes": [
+      "roadmap.phase"
+    ],
+    "prompts": [],
+    "commands": [
+      "roadmap",
+      "phase"
+    ]
+  }
+}

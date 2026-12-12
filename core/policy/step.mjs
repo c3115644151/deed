@@ -7,16 +7,21 @@ import { openSegment } from "./segment.mjs";
 import { phrase } from "./phrase/index.mjs";
 import { discussSeat } from "./step/discuss.mjs";
 import { openingSeat } from "./step/opening.mjs";
+import { roadmapSeat } from "./step/roadmap.mjs";
 import { signSeat } from "./step/sign.mjs";
 import { deliverSeat } from "./step/deliver.mjs";
 import { handedSeat, reviewSeat } from "./step/review.mjs";
 
 
-export function nextAction(doc, config) {
-  const session = currentSession(doc);
-  if (!session) return phrase({ kind: "begin" });
+export function nextAction(doc, config, only = null) {
+  const session = only ?? currentSession(doc);
+  const road = roadmapSeat(doc);
+  if (!session) return road ? phrase(road) : phrase({ kind: "begin", roadmap: doc.roadmap });
   // 已经签收或搁下的一期，账本不再收新的工作：下一步只能是决定下一期做什么。
-  if (session.closeKind) return phrase({ kind: "period-closed", session });
+  if (session.closeKind)
+    return doc.roadmap && !doc.roadmap.active
+      ? phrase(road ?? { kind: "phase-plan", roadmap: doc.roadmap })
+      : phrase({ kind: "period-closed", session, roadmap: doc.roadmap });
   const segment = openSegment(session) ?? session.segments[session.segments.length - 1];
   const seat =
     discussSeat(session) ??

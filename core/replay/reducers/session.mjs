@@ -9,6 +9,7 @@ import { noway } from "../../facts/errors.mjs";
 
 import { sessionOf } from "../../facts/session-of.mjs";
 import { newSession } from "../../facts/session.mjs";
+import { phaseById } from "../../facts/roadmap.mjs";
 import { settledStatus } from "../../facts/segment.mjs";
 
 
@@ -20,7 +21,19 @@ export const HANDLERS = {
   // 开一份档案：编号来自行本身（调用方用 nextSessionId 取，账本给号），开出来就聚焦到它。
   "session.open": (doc, ev) => {
     if (doc.sessions.some((one) => one.id === ev.id)) noway(`会话 ${ev.id} 已经有了：编号不许撞车`);
-    const session = newSession(doc, ev.at, typeof ev.own === "string" ? ev.own : null, ev.id);
+    if (doc.roadmap) {
+      if (!ev.phase) noway("整体计划需要一个计划段：开期要写 --phase P1");
+      const phase = doc.roadmap.phases.find((one) => one.id === ev.phase);
+      if (!phase) noway("整体计划里没有这个计划段：" + ev.phase);
+      if (doc.roadmap.active && doc.roadmap.active !== ev.phase)
+        noway("计划段 " + doc.roadmap.active + " 还在进行：先把它的期签收或搁下");
+      for (const dep of phase.dependsOn ?? [])
+        if (phaseById(doc.roadmap, dep)?.status !== "done")
+          noway("计划段 " + ev.phase + " 还不能开始：依赖 " + dep + " 没有完成");
+    } else if (ev.phase) {
+      noway("这个工作区还没有整体计划：先 deed roadmap --goal \"…\"");
+    }
+    const session = newSession(doc, ev.at, typeof ev.own === "string" ? ev.own : null, ev.id, ev.phase ?? null);
     doc.focus = session.id;
     return;
   },

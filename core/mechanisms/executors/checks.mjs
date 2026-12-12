@@ -19,6 +19,7 @@ import { check as trash } from "../../checks/trash.mjs";
 import { check as ignored } from "../../checks/ignored.mjs";
 import { check as tree } from "../../checks/tree.mjs";
 import { check as areas } from "../../checks/areas.mjs";
+import { LAYERS } from "../../checks/catalog.mjs";
 
 export { PARADIGM } from "../../checks/shared.mjs";
 
@@ -68,12 +69,18 @@ export function checkStands(doc, tree = null, ledger = { ok: true }) {
   return run(doc, tree, ledger, standsOf);
 }
 
+// 项目诊断：所有不属于 deed 自检的检查项。
+// 这是 deed check / state / govern 的默认范围；STANDS 只留给旧调用与 --all 的对照。
+export function checkProject(doc, tree = null, ledger = { ok: true }) {
+  return run(doc, tree, ledger, (check) => LAYERS[check.id]?.layer !== "self");
+}
+
 // 停用了哪几条：说的是名字，不是「还有一些没跑」，读的人才知道现在这套体检管到哪儿。
 export const offNow = () => CHECKS.filter((check) => !standsOf(check)).map((check) => check.title);
 
-export function projectState(doc, tree = null, ledger = { ok: true }, { stands = true } = {}) {
+export function projectState(doc, tree = null, ledger = { ok: true }, { stands = true, scope = null } = {}) {
   const project = projectOf(doc);
-  const list = stands ? checkStands(doc, tree, ledger) : checkAll(doc, tree, ledger);
+  const list = scope === "project" ? checkProject(doc, tree, ledger) : stands ? checkStands(doc, tree, ledger) : checkAll(doc, tree, ledger);
   if (!project) return { declared: false, shape: null, passed: 0, total: list.length, missing: [], checks: list };
   const ok = list.filter((one) => one.verdict === "pass" || one.verdict === "na");
   return {

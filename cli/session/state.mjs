@@ -17,7 +17,7 @@ import { treeOf } from "../../lib/tree.mjs";
 
 import { countIn } from "../../core/policy/task.mjs";
 
-import { currentSession, goalOf, nameOf, phaseOf, pressure, reading, statusOf } from "../../core/mechanisms/executors/session.mjs";
+import { currentSession, sessionById, goalOf, nameOf, phaseOf, pressure, reading, statusOf } from "../../core/mechanisms/executors/session.mjs";
 
 import { debt } from "../../core/policy/sign/debt.mjs";
 
@@ -37,6 +37,7 @@ import { userTurns } from "../../core/facts/turns.mjs";
 import { paths, readConfigFile } from "../../lib/store.mjs";
 import { notesHasContent, planOf } from "../../lib/session-dir.mjs";
 import { reviewDue } from "../../core/mechanisms/executors/review.mjs";
+import { activePhase, nextPhase, phaseById, phaseLabel, phasesOf } from "../../core/facts/roadmap.mjs";
 
 
 import { stamp0 } from "../../lib/format.mjs";
@@ -54,9 +55,9 @@ import { hookConnected } from "../../lib/heartbeat.mjs";
 // 它只印，不算：该谁动由 core/policy/step.mjs 说，这里照抄。
 
 
-export function printState(doc, events) {
+export function printState(doc, events, sessionId = null) {
   const config = doc.config;
-  const open = currentSession(doc);
+  const open = sessionId ? sessionById(doc, sessionId) : currentSession(doc);
   // 没接过 deed 的目录不能看起来"一切正常"：状态里每个字都得有账本撑着。
   if (!config) {
     console.log("");
@@ -68,15 +69,33 @@ export function printState(doc, events) {
   console.log("");
   // 体检层的一行：这个工作区是不是项目、通过了几条。状态是算出来的，所以每看一次算一次；
   // 目录快照只在这一条里用得上，算不出来也不影响下面的输出。
-  const standing = projectState(doc, treeOf(ROOT));
+  const standing = projectState(doc, treeOf(ROOT), { ok: true }, { scope: "project" });
   console.log(
     standing.declared
-      ? "项目 · " + standing.shape + " · " + standing.passed + "/" + standing.total +
-          (standing.missing.length ? "（未通过：" + standing.missing.join("、") + "）" : "（已认可）")
+      ? "项目 · " + standing.shape + " · " +
+          (standing.missing.length ? standing.missing.length + " 项待处置" : "健康") +
+          (standing.missing.length ? "（" + standing.missing.join("、") + "）" : "")
       : "项目 · 未声明（工作区模式，三种状态照常生效）",
   );
   if (!hookConnected(ROOT)) console.log("原文 · 不进账本（宿主钩子未接，对话不会被记录）");
-  console.log("状态 · " + ({ idle: "没有在推进的会话", discuss: "讨论", execute: "执行", accept: "验收", archived: "归档（仍聚焦；继续写入会回到活跃）" }[reading(doc)]));
+  console.log("状态 · " + ({ idle: "没有在推进的会话", discuss: "讨论", execute: "执行", accept: "验收", archived: "归档（仍聚焦；继续写入会回到活跃）" }[reading(doc, open)]));
+  if (doc.roadmap) {
+    const active = activePhase(doc.roadmap);
+    const planned = phasesOf(doc.roadmap).filter((one) => one.status === "planned");
+    const next = nextPhase(doc.roadmap);
+    console.log("整体计划 · " + (doc.roadmap.goal?.text ?? "（目标未写）"));
+    console.log(
+      "  计划段 · " +
+        (active
+          ? phaseLabel(active) + " · 进行中"
+          : next
+            ? "没有进行中的；deed open --phase " + next.id
+            : planned[0]
+              ? "没有进行中的；" + planned[0].id + " 的依赖还没完成"
+              : "没有进行中的；deed phase add P" + (phasesOf(doc.roadmap).length + 1) + ' --title "…"'),
+    );
+    if (planned.length > 0) console.log("  之后 · " + planned.map(phaseLabel).join("；"));
+  }
   if (!open) {
     console.log(
       doc.sessions.length === 0
@@ -89,7 +108,11 @@ export function printState(doc, events) {
       "档案 " + open.id + (open.name?.text ? " · " + open.name.text : "") + " · 开于 " + stamp0(open.openedAt) + " · " + userTurns(open).length + " 轮 · " + open.segments.length + " 段",
     );
     if (!open.name?.text) console.log('  名字 · 未定（deed name "一句话的档案名"）');
-    // 状态（生命周期）与阶段（在干什么）分开说：目录只是文档的住处，这两样都是算出来的。
+    if (open.phase) {
+      const phase = phaseById(doc.roadmap, open.phase);
+      if (phase) console.log("  计划段 · " + phaseLabel(phase));
+    }
+    // 状态（生命周期）与环节（在干什么）分开说：目录只是文档的住处，这两样都是算出来的。
     console.log("  状态 · " + ({ active: "活跃", awaiting: "待签收", archived: "归档" }[statusOf(open)] ?? "—") + " · 阶段 · " + ({ discuss: "讨论", execute: "执行", accept: "验收", archived: "归档" }[phaseOf(open)] ?? "—"));
     // 这一期要做成什么，是签收的尺子，也是审查者回头看直接时的背景。
     // 单段的期里它只是背景，不必天天催一句「还没有」；多段的期每段之后还要对着它说通不通，
@@ -128,7 +151,7 @@ export function printState(doc, events) {
         "  段 " + other.id + " · " + label + " · " + c.total + " 条（未做 " + c.todo + " · 已交付 " + (c.done + c.accepted) + "）",
       );
     }
-  showSegments(config, open, shown);
+    showSegments(config, open, shown);
     if (!open.closeKind && phaseOf(open) !== "discuss" && !fs.existsSync(planOf(ROOT, open)))
       console.log("  计划 · 未写（可选）");
     const due = reviewDue(doc, config);
@@ -166,7 +189,7 @@ export function printState(doc, events) {
     console.log(
       "  设置 · 文件与账本不一致 · " + drift.map((one) => one.key).join("、") + "（规则只认账本；改设置用 deed init --force … --why）",
     );
-  const step = nextAction(doc, config);
+  const step = nextAction(doc, config, open);
   console.log("");
   console.log("下一步 · " + step.who + " · " + step.what + "：" + step.text);
   console.log("  " + step.command);

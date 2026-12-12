@@ -77,6 +77,9 @@ export const HANDLERS = {
           deferredWhy: null,
           // 开工那一刻的检查点：交付时用它算「这条条目到底动了什么」。
           checkpoints: ev.ck ? [ev.ck] : [],
+          // 同一份档案里，这条活此刻被哪个 worker 领走；没有就是 null。
+          claim: null,
+          owner: null,
         });
         return;
   },

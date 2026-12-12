@@ -5,8 +5,9 @@
 | 做什么 | 怎么记 | 账本里读得到什么 |
 |---|---|---|
 | 原文（两边） | 人说的：`user/message` 且 `source.kind === "user"` → `deed say --from dsh:<会话>:<消息号>`；我说的：`assistant/message` 的文本块 → `deed reply --from …`（文本都走 stdin） | `turn` 与 `reply` 各记 `via:"hook"`，同一个消息号只记一次；子代理会话两边都不记 |
-| 惯例 | `turn/start` 时置位，第一个模型步的 `agent/pre-step` 注入一次 `<system-reminder>`（`source.kind:"deed-reminder"`）：原文已经记了、进展写进交付或结论、下一步是签收就当面问一句 | 账本上不写一行——它是环境规则，不是人说的话；子代理收不到 |
+| 惯例 | `turn/start` 时置位，第一个模型步的 `agent/pre-step` 注入一次 `<system-reminder>`（`source.kind:"deed-reminder"`）：原文已经记了、进展写进交付或结论、下一步是签收就当面问一句；没有期或期刚结束时，把整体计划与 `deed state` 的下一步递一次，期内不重复 | 账本上不写一行——它是环境规则，不是人说的话；子代理收不到 |
 | 审查 | `task.done`／`turn/start` 时问 `deed review --due`，说一句该出清单、该读结论；清单、角色包与结论文件由 `deed review` 出，结论写进同名 `-answer.md` 后由 `deed review --submit` 记账 | `review.brief` 记三份路径；`review.log` 由 `--submit` 写，结论文件里写错了整批不落 |
+| worker | `deed delegate --task T1,T3 --worker W1 --spawn` 把任务包写进 `.deed/tmp/delegate/`；`turn/start` 时起一个 worker，把档案、段、worker 名与条目交给它。worker 仍用同一份档案，自己 `deed claim`／`deed deliver` | 临时队列，不是账本事实；包只绑定当前接收交付的那一段；起成功后请求改名 `.started`；领取与交付才是账本事实 |
 
 ## 边界（在代码里，不在文档里）
 

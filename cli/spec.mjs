@@ -4,9 +4,28 @@
 // usage 是给人看的那几行，按 HELP 原来的样子抄下来——帮助不再另写一份，从这里出。
 export const SPEC = {
   open: {
-    flags: ["goal"],
+    flags: ["goal", "phase"],
     usage: [
-      'deed open [--goal "…"]           开一份新档案，并把焦点移过去（编号由账本给：S01、S02…）',
+      'deed open [--phase P1] [--goal "…"]   开一份新档案，并把焦点移过去（编号由账本给：S01、S02…）',
+      "                 有进行中的计划段时默认用它；没有时用 --phase 指定下一个计划段",
+    ],
+  },
+  roadmap: {
+    flags: ["goal", "why", "json"],
+    booleans: ["json"],
+    usage: [
+      'deed roadmap --goal "这个项目要做成什么"   整体计划的目标（跨期；改它要写 --why）',
+      "deed roadmap                       只读：项目目标、各计划段与当前计划段",
+      "deed roadmap --json                同一份整体计划的机器可读格式",
+    ],
+  },
+  phase: {
+    flags: ["title", "depends-on", "why"],
+    usage: [
+      'deed phase add P1 --title "…"   加一个计划段（可选 --depends-on P0）',
+      'deed phase change P1 --title "…" --why "为什么"   改计划段的标题',
+      'deed phase change P1 --depends-on P0 --why "为什么"   改依赖（--depends-on "" 清空）',
+      "deed phase                      只读：列计划段（同 deed roadmap）",
     ],
   },
   focus: {
@@ -77,6 +96,26 @@ export const SPEC = {
       "deed topic …   这一层撤了：讨论的产物是速记与计划文档；现在的是名字、目标句与原文（deed brief）",
     ],
   },
+  claim: {
+    flags: ["session", "worker", "paths"],
+    usage: [
+      'deed claim T1 --paths "core/a.mjs,test/a.test.mjs"   领走一条活（worker 由 DEED_WORKER 或 --worker 指明）',
+      "                 同一份档案里，两条活不能同时领同一段路径",
+    ],
+  },
+  release: {
+    flags: ["session", "worker", "why"],
+    usage: [
+      'deed release T1 --why "为什么"      把还没交的一条活放回桌面：领取与路径范围一起作废',
+    ],
+  },
+  deliver: {
+    flags: ["session", "worker", "claim", "run"],
+    usage: [
+      'deed deliver T1 --claim "跑了什么、结果几比几"   交付自己领的那一条；只写这一条，不碰清单',
+      '          --run "<命令>"    先真跑一遍；红了就不记账',
+    ],
+  },
   plan: {
     flags: ["session", "redo"],
     usage: [
@@ -124,7 +163,7 @@ export const SPEC = {
       'deed sign --shelve --why "为什么"      把这一期搁下：不签收，也不再往里加活，理由留在账本上',
     ],
   },
-  state: { flags: ["json"], usage: ["deed state", "deed state --json        同一份判断的机器可读格式（宿主钩子按阶段决定要不要提醒）"] },
+  state: { flags: ["json", "session"], usage: ["deed state", "deed state --json        同一份判断的机器可读格式（宿主钩子按阶段决定要不要提醒）", "deed state --session S01  只看指定档案（协调者读汇总，不切 worker）"] },
   // 体检层：只读。它回答"这个工作区还是不是一个项目、差哪几条"，
   // 不产生行动，也不挡三种状态。
   map: {
@@ -136,11 +175,13 @@ export const SPEC = {
     ],
   },
   check: {
-    flags: ["ledger", "gates", "all", "mechanisms"],
-    booleans: ["ledger", "gates", "all", "mechanisms"],
+    flags: ["ledger", "gates", "all", "self", "json", "mechanisms"],
+    booleans: ["ledger", "gates", "all", "self", "json", "mechanisms"],
     usage: [
-      "deed check               体检：只跑能完全接管一件事的那几条（账本可读、忽略的路径没进版本库、同一条逻辑没有第二处）",
-      "deed check --all         加上停用的那几条：它们只对 deed 自己成立，或要靠项目先声明自己的规矩",
+      "deed check               项目诊断：按阻塞、债务、治理分组，每条带一个出口；只读",
+      "deed check --all         完整的 13 条明细与通过数；维护者看全貌用",
+      "deed check --self        只跑 deed 自己的结构自检（事件处理处、地图、依赖方向等）",
+      "deed check --json        诊断的机器可读格式",
       "deed check --ledger      账本能不能重放（逐行校验；坏了报哪一行哪一条，退出码 1）",
       "deed check --gates [名字…]   按账本里的 gates 顺序跑门，没过就退出码 1",
       "deed check --mechanisms  每张机制卡字段齐不齐（新机制没登记，这里就红）",
@@ -161,6 +202,26 @@ export const SPEC = {
       "deed mechanism graph [--json]     看机制声明图：tier、依赖边、启用状态与装配问题",
     ],
   },
+  delegate: {
+    flags: ["json", "session", "task", "worker", "prompt", "spawn"],
+    booleans: ["json", "prompt", "spawn"],
+    usage: [
+      "deed delegate                  协调者看当前接收交付的段里可派的活；只读，不派活",
+      "deed delegate --task T1,T3 --worker W1 --prompt   生成一个 worker 的任务包（同一份档案）",
+      "deed delegate --task T1,T3 --worker W1 --spawn    把任务包放到适配器的 worker 队列",
+      "deed delegate --json           同一份清单的机器可读格式",
+    ],
+  },
+  govern: {
+    flags: ["json", "start"],
+    booleans: ["json", "start"],
+    usage: [
+      "deed govern                     列出当前检查红项对应的治理入口",
+      "deed govern restructure         看一个治理入口的目标、步骤与开始命令",
+      "deed govern --start restructure 直接开一期治理会话并生成清单草稿",
+      "deed govern --json              同一份入口的机器可读格式",
+    ],
+  },
   project: {
     flags: ["shape", "background", "layers", "parts", "extras", "area", "why"],
     usage: [
@@ -174,6 +235,26 @@ export const SPEC = {
   },
   diff: { flags: [], usage: ["deed diff T188  一条条目真正动过什么（逐行，从 git 现取）"] },
   serve: { flags: ["port"], usage: ["deed serve [--port 7317]"] },
+  hub: {
+    flags: ["port", "stop", "restart", "serve", "json"],
+    booleans: ["stop", "restart", "serve", "json"],
+    usage: [
+      "deed hub [--port 7317]      一个端口的项目入口：列出所有已登记项目，并打开 hub",
+      "deed hub --stop            让 hub 退场",
+      "deed hub --restart         在原端口换一代",
+      "deed hub --port 7318       换一个端口",
+    ],
+  },
+  projects: {
+    flags: ["json"],
+    booleans: ["json"],
+    usage: [
+      "deed projects              列出已登记的项目、状态与根目录",
+      "deed projects add <path>   显式登记一个已接入 deed 的工作区",
+      "deed projects remove <id>  从入口名单移除（不动那个工作区）",
+      "deed projects --json       机器可读格式",
+    ],
+  },
   panel: {
     flags: ["stop", "restart"],
     booleans: ["stop", "restart"],
@@ -189,9 +270,9 @@ export const SPEC = {
 // 管理面是与状态无关的手（装、看、声明、起面板）。帮助与 ORDER 都从这一处出。
 export const GROUPS = [
   { title: "讨论 · 把讨论说清", verbs: ["reply", "brief"] },
-  { title: "执行 · 把说清的做出来", verbs: ["plan", "submit"] },
+  { title: "执行 · 把说清的做出来", verbs: ["claim", "release", "deliver", "plan", "submit"] },
   { title: "验收 · 判它过没过", verbs: ["review", "sign"] },
-  { title: "管理 · 装它、看它、声明它", verbs: ["init", "open", "focus", "sessions", "project", "map", "state", "check", "diff", "panel", "say", "mechanism"] },
+  { title: "管理 · 装它、看它、声明它", verbs: ["init", "open", "focus", "sessions", "roadmap", "phase", "govern", "delegate", "project", "map", "state", "check", "diff", "panel", "hub", "projects", "say", "mechanism"] },
 ];
 
 export const ORDER = GROUPS.flatMap((one) => one.verbs);

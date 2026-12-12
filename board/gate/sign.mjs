@@ -27,7 +27,10 @@ export const signGate = (root, action) => {
         by: "user",
         via: "panel",
       }];
-      if (enabledOf(doc).has("archive")) events.push(archiveEvent(doc));
+      if (enabledOf(doc).has("archive")) {
+        const next = archiveEvent(doc);
+        if (next) events.push(next);
+      }
       return events;
     },
     { at: action.at ?? null },

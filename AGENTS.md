@@ -18,7 +18,7 @@
 
 ## 文档
 
-`README.md`（对外入口）、`docs/DESIGN.md`（行为权威）、`docs/INSTALL.md`；辅助 `.deed/map.md`（文件地图，由首句注释生成，`deed map --write` 重出）、`docs/deed-architecture.html`（由 candidate.json 重出，别手改）。`adapters/` 是客户端适配器（DSH 一份），不属于 CLI 包、不进 npm 发布：它只调命令，不碰账本格式。架构图跟着代码走：层级职责、入口、依赖方向任一处变了，同一次提交里改 `docs/deed-architecture.candidate.json` 并重出 HTML（规矩见 `docs/README.md` 的「图的规矩」）。新增文档先问三条：哪一格的事实、谁读了会改变哪个动作、多久过期（见 `docs/README.md`）。过程材料不进仓库，只留结论。
+`README.md`（对外入口）、`docs/DESIGN.md`（行为权威）、`docs/INSTALL.md`、`docs/PANEL.md`（面板内容权威）；辅助 `.deed/map.md`（文件地图，由首句注释生成，`deed map --write` 重出）、`docs/deed-architecture.html`（由 candidate.json 重出，别手改）。`adapters/` 是客户端适配器（DSH 一份），不属于 CLI 包、不进 npm 发布：它只调命令，不碰账本格式。架构图跟着代码走：层级职责、入口、依赖方向任一处变了，同一次提交里改 `docs/deed-architecture.candidate.json` 并重出 HTML（规矩见 `docs/README.md` 的「图的规矩」）。新增文档先问三条：哪一格的事实、谁读了会改变哪个动作、多久过期（见 `docs/README.md`）。过程材料不进仓库，只留结论。
 
 ## 边界
 

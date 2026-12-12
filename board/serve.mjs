@@ -12,6 +12,7 @@ import { retireRoute } from "./routes/retire.mjs";
 import { metaRoute } from "./routes/meta.mjs";
 import { gateRoute } from "./routes/gate.mjs";
 import { pageRoute } from "./routes/page.mjs";
+import { pulseRoute } from "./routes/pulse.mjs";
 import { stateRoute } from "./routes/state.mjs";
 import { eventsRoute } from "./routes/events.mjs";
 export { identity } from "./routes/shared.mjs";
@@ -33,9 +34,9 @@ export function handler(root, onRequest = () => {}, onRetire = null, onStream = 
       res.end("只读：这个面板只收 /gate 这一处写入\n");
       return;
     }
-    if (pageRoute(ctx) || stateRoute(ctx) || eventsRoute(ctx)) return;
+    if (pageRoute(ctx) || pulseRoute(ctx) || stateRoute(ctx) || eventsRoute(ctx)) return;
     res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
-    res.end("只有 / 、/state、/events\n");
+    res.end("只有 / 、/pulse、/pulse.json、/state、/events\n");
   };
 }
 export function start(root, port, onFatal = null, options = {}) {

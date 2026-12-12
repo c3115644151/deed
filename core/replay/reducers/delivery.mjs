@@ -15,6 +15,7 @@ import { UNDO_HANDLERS } from "./undo.mjs";
 
 
 import { taskOf, rederive } from "../../facts/task.mjs";
+import { outOfScope } from "../../facts/claim.mjs";
 
 
 
@@ -28,6 +29,17 @@ export const HANDLERS = {
         touch(task, ev.at);
         if (task.status !== "todo" && task.status !== "done")
           noway(`条目 ${task.id} 不在未做状态：${task.status}`, "not-now");
+        // 领了才能交，交的人必须就是领的人；路径也要落在领取时写下的范围里。
+        // 旧账本没有 claim 行，按当时的样子读——那一版由作者自己交，没有第二个人。
+        if (task.claim) {
+          if (!ev.owner || String(ev.owner) !== task.claim.worker)
+            noway(`条目 ${task.id} 由 ${task.claim.worker} 领走：交付要由他来做`);
+          const outside = outOfScope(task, ev.changed ?? []);
+          if (outside)
+            noway(`条目 ${task.id} 的交付碰了 ${outside}，不在 ${task.claim.worker} 领取的范围（${task.claim.paths.join("、")}）里`);
+          task.owner = task.claim.worker;
+          task.claim = null;
+        } else if (ev.owner !== undefined) task.owner = String(ev.owner);
         markDone(task, ev.at);
         // A delivery pins the content of every file it says it produced. Old
         // 老账本里的单文件交付记的是 digest + digestPath；新行记一串路径。
@@ -74,6 +86,11 @@ export const HANDLERS = {
         const task = taskOf(session, ev.id);
         editable(session, task);
         // 延后与放弃是记录层面的决定，换不掉审查者手上的字节：冻结不禁它们。
+        // 领了却决定不做：领取与范围一起作废，下一个 worker 可以重新领。
+        if (task.claim) {
+          task.claim = null;
+          task.owner = null;
+        }
         park(task, ev.k === "task.defer" ? "deferred" : "dropped", ev.why, ev.at);
         return;
   },
@@ -81,6 +98,11 @@ export const HANDLERS = {
         const task = taskOf(session, ev.id);
         editable(session, task);
         // 延后与放弃是记录层面的决定，换不掉审查者手上的字节：冻结不禁它们。
+        // 领了却决定不做：领取与范围一起作废，下一个 worker 可以重新领。
+        if (task.claim) {
+          task.claim = null;
+          task.owner = null;
+        }
         park(task, ev.k === "task.defer" ? "deferred" : "dropped", ev.why, ev.at);
         return;
   },

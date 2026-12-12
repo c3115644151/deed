@@ -10,6 +10,7 @@
 import { nextAction } from "../../core/policy/step.mjs";
 import { gatesOf } from "../../core/policy/gates.mjs";
 import { currentSession, reading } from "../../core/mechanisms/executors/session.mjs";
+import { activePhase, phaseLabel } from "../../core/facts/roadmap.mjs";
 
 import { userTurns } from "../../core/facts/turns.mjs";
 import { SCRIPT, STYLE } from "../page.mjs";
@@ -20,10 +21,12 @@ import { discussScreen } from "./discuss.mjs";
 import { executeScreen } from "./exec.mjs";
 import { acceptScreen } from "./accept.mjs";
 
-function hud(state, turns, events) {
+function hud(state, turns, events, roadmap) {
+  const phase = roadmap ? activePhase(roadmap) : null;
   const reads =
     (events === null ? '<span class="read">账本 —</span>' : '<span class="read">账本 <b>' + events + "</b> 条</span>") +
-    '<span class="read">轮 ' + turns + "</span>";
+    '<span class="read">轮 ' + turns + "</span>" +
+    (roadmap ? '<span class="read">计划段 <b>' + esc(phase ? phaseLabel(phase) : "—") + "</b></span>" : "");
   return (
     '<header class="hud">' +
     '<div class="brand"><span class="glyph"></span><span class="name">DEED</span>' +
@@ -99,7 +102,7 @@ export function renderBoard(doc, config, options = {}) {
     '<!doctype html>\n<html lang="zh-CN" data-theme="dark">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>deed · ' +
     esc(state) + "</title>\n" + STYLE + "\n</head>\n<body>\n" +
     '<div class="frame">' +
-    hud(state, turns, events) +
+    hud(state, turns, events, doc.roadmap) +
     (options.notice ? '<p class="notice">' + esc(options.notice) + "</p>" : "") +
     stateTabs(doc, session, here) +
     directive(step, session, {

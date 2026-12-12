@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import { checkAll, checkStands, offNow, projectState } from "../../core/mechanisms/executors/checks.mjs";
+import { checkAll, checkProject, offNow, projectState } from "../../core/mechanisms/executors/checks.mjs";
 import { auditMechanisms } from "../../core/mechanisms/audit.mjs";
+import { diagnose, LAYERS } from "../../core/checks/catalog.mjs";
 import { resolve } from "../../core/mechanisms/host.mjs";
 import { enabledOf } from "../../core/mechanisms/state.mjs";
 import { EVENT_KINDS } from "../../core/events/index.mjs";
@@ -14,10 +15,38 @@ import { checkGates, checkLedger } from "../ledger.mjs";
 
 const MARK = { pass: "✓", fail: "✗", na: "—" };
 
+const printDiagnosis = (rows, { declared, shape, json }) => {
+  const groups = diagnose(rows);
+  if (json) {
+    console.log(JSON.stringify({
+      project: declared ? { shape } : null,
+      groups: groups.map((one) => ({
+        id: one.id,
+        title: one.title,
+        checks: one.checks.map((check) => ({ id: check.id, title: check.title, detail: check.detail, entry: check.entry })),
+      })),
+    }, null, 2));
+    return;
+  }
+  const missing = groups.reduce((sum, one) => sum + one.checks.length, 0);
+  console.log(
+    declared
+      ? "项目 · " + shape + " · " + (missing === 0 ? "健康" : missing + " 项待处置")
+      : "项目 · 未声明（工作区模式：三种状态照常生效，项目级检查不适用）",
+  );
+  for (const group of groups) {
+    if (group.checks.length === 0) continue;
+    console.log("  " + group.title + " · " + group.checks.length);
+    for (const one of group.checks)
+      console.log("    " + MARK.fail + " " + one.title + " · " + one.detail + "\n        出口：" + one.entry);
+  }
+  if (missing === 0 && declared) console.log("  没有需要处理的检查项；不把通过当成项目健康，健康由机制和会话自己维持。");
+};
+
 export default function check(argv) {
-  // 体检：三件事共用这一个入口——项目状态（默认）、账本能不能重放（--ledger）、
-  // 宿主配置的门（--gates）。它不改任何东西；账本坏了或门没过时退出码是 1，
-  // 因为这两样是"这个工作区还成不成立"，不是"通过了几条"。
+  // 体检：三件事共用这一个入口——项目诊断（默认）、账本能不能重放（--ledger）、
+  // 宿主配置的门（--gates）。默认输出是诊断路由：按阻塞、债务、治理分组，每条带出口；
+  // --all 保留完整的 13 条明细，供维护者看全貌。
   const { flags, words } = parse(argv, "check");
   guard(() => {
     if (flags.mechanisms) {
@@ -63,13 +92,27 @@ export default function check(argv) {
       }
       const tree = treeOf(ROOT);
       const all = Boolean(flags.all);
-      const standing = projectState(doc, tree, ledger, { stands: !all });
+      const standing = projectState(doc, tree, ledger, all ? { stands: false } : { scope: "project" });
+      if (flags.self) {
+        const rows = checkAll(doc, tree, ledger).filter((one) => LAYERS[one.id]?.layer === "self");
+        printDiagnosis(rows, { declared: standing.declared, shape: standing.shape, json: flags.json });
+        return;
+      }
+      if (!all) {
+        printDiagnosis(checkProject(doc, tree, ledger), { declared: standing.declared, shape: standing.shape, json: flags.json });
+        if (!ledger.ok) {
+          console.log("\n账本无法读取：先用 deed check --ledger 定位文件、行号与修法，再判断这个工作区是否构成项目。");
+          process.exitCode = 1;
+          return;
+        }
+        return;
+      }
       console.log(
         standing.declared
           ? "项目 · " + standing.shape + " · " + standing.passed + "/" + standing.total + " 条通过"
           : "项目 · 未声明（工作区模式：三种状态照常生效，项目级检查不适用）",
       );
-      const rows = all ? checkAll(doc, tree, ledger) : checkStands(doc, tree, ledger);
+      const rows = all ? checkAll(doc, tree, ledger) : checkProject(doc, tree, ledger);
       for (const one of rows)
         console.log("  " + MARK[one.verdict] + " " + one.title + " · " + one.detail + (one.verdict === "fail" ? "\n      修法：" + one.fix : ""));
       // 停用的不印成「不适用」：它们不是这次没有输入，是这一版不担保。
