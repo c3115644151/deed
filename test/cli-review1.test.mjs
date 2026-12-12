@@ -103,7 +103,9 @@ test("handing the brief out is a fact, and a verdict answers that document", () 
   assert.match(text, /deed review --submit/u, "清单自己说清怎么把结论写回来");
   const template = fs.readFileSync(path.join(acceptDir(cwd), answerFile), "utf8");
   assert.match(template, /结论：通过 \/ 结论：不通过 \/ 结论：跳过/u, "结论文件里预填了那三种写法");
-  assert.match(template, /^- T1 写服务 达成$/mu, "每条的号与标题已经预填，行尾留一个判断");
+  // 默认值不能是放行：模板只预填号与标题，判定留空，--submit 会因此拒。
+  assert.doesNotMatch(template, /- T1 写服务 达成$/mu, "判定不预填");
+  assert.match(template, /^- T1 写服务$/mu, "号与标题预填，判断留给人填");
   // 没人回答的那份还在手上：再要一次只是把路径再报一遍，不是再写一份。
   const twice = startReview(cwd);
   assert.equal(twice.status, 0);

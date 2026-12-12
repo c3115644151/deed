@@ -38,6 +38,10 @@ export function readBlocks(text) {
       continue;
     }
     if (section === "head") {
+      if (/^结论\s*[：:]\s*$/u.test(line.trim())) {
+        problems.push("第 " + at + " 行：结论还没写——后面补上 通过／不通过／跳过");
+        continue;
+      }
       const said = /^结论\s*[：:]\s*(通过|不通过|跳过)\s*$/u.exec(line.trim());
       if (said && verdict !== null) {
         problems.push("第 " + at + " 行：结论写了不止一遍（第 " + verdictLine + " 行已经写过）");
@@ -52,6 +56,8 @@ export function readBlocks(text) {
       continue;
     }
     if (section === "results") {
+      // 跳过 = 这次不判：逐条判定既不要求也不收（结论是「不判」，不是「都达成」）。
+      if (verdict === "skip") continue;
       const one = row(line);
       if (one.problem) {
         problems.push("第 " + at + " 行" + one.problem);

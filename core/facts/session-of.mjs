@@ -14,7 +14,7 @@ const bind = (ev, session) => {
 };
 
 // 关闭的那一期：签收、强制签收、归档各说各的。
-const closeName = (one) => (one.closeKind === "signed" ? (one.sign?.forced ? "强制签收" : "签收") : "归档");
+const closeName = (one) => (one.closeKind === "signed" ? (one.sign?.forced ? "强制签收" : "签收") : "搁下");
 
 const byId = (doc, ev) => {
   const found = doc.sessions.find((one) => one.id === ev.s);

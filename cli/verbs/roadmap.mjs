@@ -22,16 +22,18 @@ export function printRoadmap(doc) {
     return;
   }
   for (const phase of phases) console.log(line(phase, roadmap.active));
-  if (roadmap.active) console.log("  下一步 · 开期：deed open --phase " + roadmap.active + ' --goal "…"');
+  // 「下一步」只有一处（deed state）：这条计划视图只说计划层面还能做什么，不跟 state 抢那一句。
+  if (roadmap.active)
+    console.log("  再开一期 · deed open --phase " + roadmap.active + ' --goal "…"（这一期走完再开；这一刻的下一步看 deed state）');
   else {
     const next = nextPhase(roadmap);
     const waiting = phases.find((one) => one.status === "planned");
     console.log(
       next
-        ? "  下一步 · deed open --phase " + next.id + ' --goal "…"'
+        ? "  再开一期 · deed open --phase " + next.id + ' --goal "…"（下一步看 deed state）'
         : waiting
-          ? "  下一步 · 等待 " + waiting.id + " 的依赖完成"
-          : "  下一步 · deed phase add P" + (phases.length + 1) + ' --title "…"',
+          ? "  计划 · 等待 " + waiting.id + " 的依赖完成"
+          : "  计划 · deed phase add P" + (phases.length + 1) + ' --title "…"',
     );
   }
 }

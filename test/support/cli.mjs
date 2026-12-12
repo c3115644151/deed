@@ -102,7 +102,7 @@ export const answer = (cwd, segment, { verdict = "通过", rows = [], extra = []
     const hit = zone === "每条的判定" && /^- (T\d+) /u.exec(line);
     if (hit && judged.has(hit[1])) {
       const one = judged.get(hit[1]);
-      const body = line.slice(0, line.length - "达成".length).trimEnd();
+      const body = line.replace(/\s+(?:达成|没达成\s*[：:].*|看不出\s*[：:].*)$/u, "").trimEnd();
       filled.push(body + (one.verdict === "met" ? " 达成" : one.verdict === "unmet" ? " 没达成：" + (one.note ?? "没做到") : " 看不出：" + (one.note ?? "缺一份能核的交付")));
       continue;
     }

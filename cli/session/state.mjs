@@ -194,7 +194,7 @@ export function printState(doc, events, sessionId = null, { full = false } = {})
   for (const one of doc.sessions)
     if (one.closedAt)
       console.log(
-        "  归档 · " + one.id + " · " + (one.name?.text ?? one.title ?? "未命名") + " · " + (one.closeKind === "signed" ? (one.sign?.forced ? "强制签收" : "签收") : "强制归档") + " · " + stamp0(one.closedAt) + "（deed focus " + one.id + " 可继续）",
+        "  归档 · " + one.id + " · " + (one.name?.text ?? one.title ?? "未命名") + " · " + (one.closeKind === "signed" ? (one.sign?.forced ? "强制签收" : "签收") : "搁下") + " · " + stamp0(one.closedAt) + "（deed focus " + one.id + " 可继续）",
       );
   // init 写的那两条是基线，不是"有人改过设置"：每看一次状态都念一遍，读的人会去找谁动了手。
   // 老账本里这两条的字面量不一样（"init 收下的审查设置"），一律按前缀认：基线不是"有人改过"。

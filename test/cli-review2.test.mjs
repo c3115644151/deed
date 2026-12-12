@@ -143,11 +143,11 @@ test("a verdict is per item, and the next brief stops asking for ones already ju
   assert.match(text, /## 要重判的/u);
   // 结论文件也只列要重判的那条：T1 的 met 不必再判一遍。
   const answerText = fs.readFileSync(path.join(cwd, handed.answer), "utf8");
-  assert.match(answerText, /^- T2 乙 达成$/mu);
+  assert.match(answerText, /^- T2 乙$/mu, "判定不预填：默认值不能是放行");
   assert.doesNotMatch(answerText, /^- T1 /mu);
   // 只判重交的那条，整段照样通过：判过又没变的沿用上一份。
-  // rows 留空：这一份的结论文件本来就只列着 T2，提交的就是账本上等结论的那一份。
-  const reuse = answer(cwd, "S01.1", { verdict: "通过" });
+  // 结论文件只列着 T2：pass 仍然要逐条判过——模板不预填，留空就是没判。
+  const reuse = answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T2", verdict: "met" }] });
   assert.equal(reuse.status, 0, reuse.stdout + reuse.stderr);
   const live = fold(readEvents(cwd)).sessions[0].reviews.at(-1);
   assert.deepEqual(live.results.map((one) => one.id), ["T2"], "这一份只落下 T2 的判定");

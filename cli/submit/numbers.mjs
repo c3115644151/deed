@@ -13,7 +13,10 @@ export const sectionTarget = (ctx, item) => {
   let id;
   if (title) {
     if (!one.segments.some((seg) => seg.id === title))
-      refuse("清单里写的 ## 段 " + title + " 账本里没有：新的一段写成空标题的 ## 段，submit 时领号");
+      refuse(
+        "清单里写了一节「## 段 " + title + "」：段不能自己起名——段号由 submit 发（写成空标题的 ## 段）。"
+        + "这一段做什么，写在条目里或速记里；已有段的标题照账本上的号写",
+      );
     const home = one.segments.find((seg) => seg.id === title);
     if (home.closedAt !== null) refuse("段 " + title + " 已经关闭：新条目进不去，另开一段写");
     // 在审的段**照收新条目**：冻结管的是"手上那一份清单里列的条目"
