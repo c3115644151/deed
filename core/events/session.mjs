@@ -56,7 +56,8 @@ export const VALIDATE = {
       if (ev.phase !== undefined) {
         if (meaningOf(ev) < MEANING.roadmap)
           throw new Error("session.open 带 phase 是含义第 " + MEANING.roadmap + " 版才有的事件：v 要写 " + MEANING.roadmap);
-        if (!/^P\d{1,}$/u.test(String(ev.phase))) throw new Error("计划段编号要写成 P1、P2 这样的形状");
+        if (!/^P\d{1,}$/u.test(String(ev.phase)))
+          throw new Error("计划段编号要写成 P1、P2 这样的形状：编号是一层，分支写进 dependsOn 或标题");
       }
       return;
   },

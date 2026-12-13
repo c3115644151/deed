@@ -45,6 +45,11 @@ test("dependencies gate a phase, and one active phase at a time", () => {
   assert.equal(deed(cwd, "phase", "add", "P2", "--title", "二", "--depends-on", "P1").status, 0);
   assert.equal(deed(cwd, "open", "--phase", "P2", "--goal", "先做二").status, 1, "依赖 P1 没完成，P2 不能开期");
   assert.equal(deed(cwd, "phase", "add", "P1", "--title", "撞").status, 1, "计划段号不许撞");
+  // 编号是一层，不是树：P1b 被拒，并说清两条替代路（外部反馈 F25）。
+  const branch = deed(cwd, "phase", "add", "P1b", "--title", "运行时验证");
+  assert.equal(branch.status, 1);
+  assert.match(branch.stdout + branch.stderr, /编号是一层，分支不写进编号/u);
+  assert.match(branch.stdout + branch.stderr, /dependsOn/u, "拒绝里给一条能走的路");
   assert.equal(deed(cwd, "open", "--phase", "P9", "--goal", "不存在").status, 1);
   assert.equal(deed(cwd, "open", "--phase", "P1", "--goal", "先做一").status, 0);
   addTask(cwd, "做一", "能跑");
