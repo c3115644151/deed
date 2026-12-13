@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { currentSession, sessionById, goalOf, phaseOf, statusOf } from "../../core/mechanisms/executors/session.mjs";
 import { nextAction } from "../../core/policy/step.mjs";
+import { verbsFor } from "../../core/policy/verbs.mjs";
 import { userTurns } from "../../core/facts/turns.mjs";
 import { dirOf, notesHasContent, planOf } from "../../lib/session-dir.mjs";
 import { hookConnected, hookNotice } from "../../lib/heartbeat.mjs";
@@ -46,7 +47,16 @@ export function showState(doc, sessionId = null) {
     hook: { connected: hookConnected(ROOT), notice: hookNotice(ROOT) },
     // kind 是这一步的分派键（discuss / open-segment / deliver / sign …）：agent 按它决定走哪条支路，
     // 不必去解析那一句中文——「读回执」这件事要有一个不靠语言猜的入口。
-    next: { who: step.who, what: step.what, text: step.text, command: step.command, kind: step.kind ?? null, segment: step.segment ?? null },
+    next: {
+      who: step.who,
+      what: step.what,
+      text: step.text,
+      command: step.command,
+      kind: step.kind ?? null,
+      segment: step.segment ?? null,
+      // 这一步能敲哪些动词：机读的分派表（core/policy/verbs）。agent 不必去翻帮助才知道有什么可用。
+      allowed: verbsFor(step.kind),
+    },
     roadmap: doc.roadmap
       ? {
           goal: doc.roadmap.goal?.text ?? null,

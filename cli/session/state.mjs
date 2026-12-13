@@ -25,6 +25,7 @@ import { debt } from "../../core/policy/sign/debt.mjs";
 import { signBlockers } from "../../core/policy/sign/blockers.mjs";
 
 import { nextAction } from "../../core/policy/step.mjs";
+import { verbsFor } from "../../core/policy/verbs.mjs";
 
 import { openSegment, takingSegment } from "../../core/policy/segment.mjs";
 import { stageOf } from "../../core/policy/stage.mjs";
@@ -273,6 +274,9 @@ export function printState(doc, events, sessionId = null, { full = false } = {})
     console.log("      标准：期望：npm test => 129 pass");
   }
   console.log("  " + step.command);
+  // 这一步还能敲哪些动词：与 state --json 的 next.allowed 是同一张表（core/policy/verbs）。
+  const allowed = verbsFor(step.kind).filter((one) => one !== "help");
+  if (allowed.length > 0) console.log("  可用 · " + allowed.join(" · ") + "（deed <动词> --help 看开关）");
   console.log("");
   if (!fs.existsSync(paths(ROOT).ledger)) console.log("还没有账本 · deed init 之后才有");
   else console.log("账本 " + events.length + " 条 · " + (path.relative(ROOT, paths(ROOT).ledger) || ".deed/ledger"));
