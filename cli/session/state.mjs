@@ -42,6 +42,7 @@ import { activePhase, nextPhase, phaseById, phaseLabel, phasesOf } from "../../c
 
 
 import { stamp0 } from "../../lib/format.mjs";
+import { runLine } from "../../lib/version.mjs";
 
 import { loose } from "./loose.mjs";
 import { ROOT } from "./base.mjs";
@@ -74,6 +75,9 @@ export function printState(doc, events, sessionId = null, { full = false } = {})
     return;
   }
   console.log("");
+  // 敲的是哪一份 deed：自跑时改完代码、敲的却还是 PATH 上装的那份复制件，是最容易白忙一场的一种——
+  // 版本号一样，行为不一样。没有档案时也要说，所以放在第一行，不进「有档案」那个分支。
+  console.log(runLine({ root: ROOT }));
   // 这一屏只放「此刻要动的那一步」与它旁边的实体。体检那一行属于维护面，声明成项目、
   // 或者有红项时才印：一个工作区模式的新目录，第一行不该是"你还没声明成项目"。
   const standing = projectState(doc, treeOf(ROOT), { ok: true }, { scope: "project" });

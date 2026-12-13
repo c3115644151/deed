@@ -114,6 +114,14 @@ test("the ports contract is required, and delivery measures through it", () => {
     adds: 1,
     dels: 2,
   });
+  // 旧的检查点里还带着 .deed：账本是 deed 自己写的行，宿主钩子每轮都往里记一笔，
+  // 量范围时把它剔掉，否则领取的范围一核对就红（量错了对象）。
+  const withOwn = { ...fake, git: { ...fake.git, diffStat: () => ({ paths: [".deed/ledger/S01.jsonl", ".deed\\map.md", "a.txt"], adds: 3, dels: 0 }) } };
+  assert.deepEqual(
+    deliveryRange({ task: { checkpoints: [{ from: "old" }] }, nowSha: "now", ports: withOwn }).paths,
+    ["a.txt"],
+    ".deed 里的行不算任何一条活动的",
+  );
 });
 
 test("audit checks trigger kinds, fallback verbs, and evidence files", () => {

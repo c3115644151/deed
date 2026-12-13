@@ -6,6 +6,7 @@ import net from "node:net";
 import { launchSync } from "../lib/proc.mjs";
 import { createHash } from "node:crypto";
 import { workspace } from "./support/lib.mjs";
+import { runLine } from "../lib/version.mjs";
 import { readEvents } from "../lib/store.mjs";
 import { fold } from "../core/fold.mjs";
 import { EVENT_VERSION, validateEvent } from "../core/events/index.mjs";
@@ -433,4 +434,17 @@ test("the archive lists what is live, what waits for a signature, and what is fi
   const done = deed(cwd, "sessions").stdout;
   assert.match(done, /活跃 · 0/u, "活做完、段自己关了：它不再活跃");
   assert.match(done, /等签收 · 1/u, "一条不剩就是等签收");
+});
+
+// 自跑最容易白忙的一种：改完代码、敲的却还是 PATH 上装的那一份（版本号一样、行为不一样）。
+// 这一行只说事实：代码在哪、和这个工作树是不是同一份。
+test("state says which copy of deed is running", () => {
+  const here = path.resolve(import.meta.dirname, "..");
+  assert.match(runLine({ code: here, root: here }), /这个工作树里的那一份/u, "同一份时直说");
+  assert.match(runLine({ code: here, root: workspace("which-copy-other") }), /运行 · deed \S+/u);
+  const cwd = workspace("which-copy");
+  assert.equal(deed(cwd, "init").status, 0);
+  const out = deed(cwd, "state");
+  assert.equal(out.status, 0, out.stderr);
+  assert.match(out.stdout, /^运行 · deed \S+/mu, "state 一开头就说这一句");
 });
