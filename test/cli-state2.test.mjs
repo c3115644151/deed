@@ -44,6 +44,20 @@ test("the name reminder is said at the naming moments, not after every command",
   assert.doesNotMatch(plan.stdout + plan.stderr, /档案还没有名字|计划文档未写/u, "可选的东西不在每条命令后面催");
 });
 
+// 两条交付路都成立，可下一步只印其中一条命令：没人领时是 submit（读整份清单），
+// 被领走时只有 deliver 能交（submit 带不了 worker 身份）。读者不该靠试出来。
+test("the two delivery roads say which one to take", () => {
+  const cwd = workspace("two-roads");
+  boot(cwd, "两条路");
+  addTask(cwd, "一条活", "c");
+  const before = deed(cwd, "state").stdout;
+  assert.match(before, /两条路 · 没人领这一条/u, "没人领：说清 submit 这条");
+  assert.equal(deed(cwd, "claim", "T1", "--worker", "W1", "--paths", "a.txt").status, 0);
+  const after = deed(cwd, "state").stdout;
+  assert.match(after, /deed deliver T1 --worker W1/u, "领走了：给的就是那条命令");
+  assert.match(after, /这一条已经被人领走/u);
+});
+
 
 test("a lock that names no usable holder still gets its grace, not an instant steal", () => {
   for (const body of [{ start: Date.now() }, { pid: 0, start: Date.now() }]) {

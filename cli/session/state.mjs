@@ -127,7 +127,9 @@ export function printState(doc, events, sessionId = null, { full = false } = {})
       const runtime = hub.runtime;
       console.log(
         "  入口 · " + (runtime ? "记着 " + hubPort() + " · pid " + runtime.pid : "没记过运行中的入口（deed panel 会起一格并登记）") +
-          " · 这一期 · /p/" + projectId(ROOT) + "/",
+          " · 这一期 · /p/" + projectId(ROOT) + "/" +
+          // 两个号分开说：入口服务所有登记项目，这一个数只属于「这一份账本单独预览」。
+          (config.board?.port ? " · 预览号 " + config.board.port + "（deed serve，只管这一份账本）" : ""),
       );
     }
     if (open.phase) {
@@ -248,6 +250,15 @@ export function printState(doc, events, sessionId = null, { full = false } = {})
   console.log("下一步 · " + step.who + " · " + step.what + "：" + step.text);
   // 下一步要改清单时，先给那份文件的路径和该写的那一行，再给命令：
   // 句子说「勾上这一条」，读者得知道在哪勾。路径只有这一层算得出来（core 不读盘）。
+  // 两条交付路：submit 读整份清单（一个人做时用它），deliver 只交自己领的那一条（被领走时只有它能交）。
+  // 两条都成立，可读者只看见其中一条命令——他不是每次都记得哪条对哪条。
+  if (open && (step.kind === "deliver" || step.who === "worker"))
+    console.log(
+      "  两条路 · " +
+        (step.who === "worker"
+          ? "这一条已经被人领走：用 deed deliver <编号> --worker <名字> 交（submit 读整份清单，带不了 worker 身份）"
+          : "没人领这一条：勾上写一行交付：再 submit；多人做时先 deed claim，再由领的人 deed deliver"),
+    );
   if (open && PLAN_EDITS.has(step.kind)) {
     const file = tasksOf(ROOT, open);
     if (fs.existsSync(file)) console.log("  清单 · " + rel(ROOT, file) + "（勾上这一条，紧跟一行「交付：跑了什么、结果几比几」）");

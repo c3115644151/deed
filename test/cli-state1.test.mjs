@@ -304,9 +304,11 @@ test("a refused action never reaches the ledger, and the workspace keeps working
   assert.equal(fold(readEvents(cwd)).sessions[0].segments[0].closedAt !== null, true, "交完就关了");
   const afterClose = readEvents(cwd).length;
   const sealed = deliverTask(cwd, "T1", "关过之后又改", { keep: true });
-  assert.equal(sealed.status, 1, "关上的段不能再往这条条目上写");
-  assert.match(sealed.stderr, /已经交付过|没有要落的改动/u);
-  assert.equal(readEvents(cwd).length, afterClose, "那一次交付被拒，账本一个字都没多");
+  // 段关了、账本不回溯：这一句不被当成新的一次交付——账本一个字都不写，清单按账本重画，
+  // 并说清这一句和账本那句不同（要真再交一版得先撤回，而冻结的段连撤回都不收）。
+  assert.equal(sealed.status, 0, sealed.stderr);
+  assert.match(sealed.stdout + sealed.stderr, /按账本重画|按已交付算/u);
+  assert.equal(readEvents(cwd).length, afterClose, "账本一个字都没多");
   assert.equal(deed(cwd, "state").status, 0, "工作区没被写坏");
   assert.equal(deed(cwd, "check", "--ledger").status, 0);
 });
@@ -447,4 +449,15 @@ test("state says which copy of deed is running", () => {
   const out = deed(cwd, "state");
   assert.equal(out.status, 0, out.stderr);
   assert.match(out.stdout, /^运行 · deed \S+/mu, "state 一开头就说这一句");
+});
+
+// 两个号分开说：入口服务所有登记项目，预览号只属于「这一份账本单独预览」。
+// 从前 hub.json 记着 7317、config.board.port 也是 7317，同一屏里两个 7317 指的是两层。
+test("state names the preview port apart from the entry port", () => {
+  const cwd = workspace("preview-port");
+  assert.equal(deed(cwd, "init", "--port", "7471").status, 0);
+  assert.equal(deed(cwd, "open", "--goal", "两个号分开说").status, 0);
+  const out = deed(cwd, "state", "--full");
+  assert.equal(out.status, 0, out.stderr);
+  assert.match(out.stdout, /预览号 7471（deed serve/u, "预览号自己一个名字");
 });

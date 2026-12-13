@@ -1023,6 +1023,29 @@ test("a delivery that belongs to someone else names the command that would work"
   assert.equal(readEvents(cwd).filter((one) => one.k === "task.done").length, 0);
 });
 
+// 账本已经交过、清单这句只是写得不一样（少个分号、换个说法）：清单落后于账本，
+// 按账本重画就是；不劝人撤回——撤回是取消勾选 + 理由那条路，不是对齐的路。
+test("a delivery line that differs from the ledger is redrawn from the ledger", () => {
+  const cwd = workspace("redrawn-claim");
+  boot(cwd, "对齐");
+  addTask(cwd, "一条活", "c");
+  addTask(cwd, "另一条", "c");
+  fs.writeFileSync(path.join(cwd, "a.txt"), "x\n");
+  writeEntry(cwd, "T1", { box: "x", claim: "写完了" });
+  assert.equal(deed(cwd, "submit").status, 0);
+  const before = readEvents(cwd).filter((one) => one.k === "task.done").length;
+  // 账本已经交过，清单是手写回来的一版：勾着，交付那句话少了一个句号。
+  // 清单重画时把交过的条目收回注释，所以这一版只能照人手写的样子给出来。
+  writePlan(
+    cwd,
+    ["# 这一期要做成什么", "对齐", "", "## 段", "- [x] T1 一条活", "  交付：写完了。", "- [ ] T2 另一条", "  标准：看：c（命令退出 0）"].join("\n"),
+  );
+  const out = deed(cwd, "submit");
+  assert.equal(out.status, 0, out.stderr);
+  assert.match(out.stdout, /按账本重画/u, "说清这一行是重画，不是新的一次交付");
+  assert.equal(readEvents(cwd).filter((one) => one.k === "task.done").length, before, "没有再记一条交付");
+});
+
 // --check 印的是「这一次会落哪几条」，事件名不足以核对：读到 task.add · T7 还要回头翻清单对号。
 test("a dry check names the task it is about to add", () => {
   const cwd = workspace("check-names-the-task");

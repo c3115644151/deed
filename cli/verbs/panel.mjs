@@ -21,6 +21,7 @@ export default function panel(argv) {
         return;
       }
       const id = projectId(ROOT);
+      if (one.movedFrom) console.log("  " + one.movedFrom + " 是某个项目的预览号（deed serve 那一格）：入口让到 " + one.port + "，两个号不再共用同一个数");
       console.log("入口 · http://127.0.0.1:" + one.port + "/ · 这个工作区 " + id + " · http://127.0.0.1:" + one.port + "/p/" + id + "/");
       console.log("  一格端口服务所有已登记项目（" + readHub().projects.length + " 个）；本工作区已经登记，换代码之后入口自己换代，号不变。");
       console.log("  只想看这一份账本、不起入口：deed serve --port <号>");

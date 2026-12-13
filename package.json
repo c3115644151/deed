@@ -28,7 +28,7 @@
     "test"
   ],
   "scripts": {
-    "test": "node --test --test-concurrency=4",
+    "test": "node --test --test-concurrency=8",
     "test:fast": "node test/support/affected.mjs --run",
     "test:list": "node scripts/affected.mjs",
     "test:all": "node scripts/affected.mjs --all --run",

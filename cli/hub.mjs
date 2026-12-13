@@ -3,7 +3,7 @@
 import path from "node:path";
 import { launch } from "../lib/proc.mjs";
 import { canBind } from "./panel.mjs";
-import { HUB_DEFAULT_PORT, clearRuntime, hubPort, readHub, setHubPort } from "../lib/projects.mjs";
+import { HUB_DEFAULT_PORT, clearRuntime, hubPort, previewPorts, readHub, setHubPort } from "../lib/projects.mjs";
 
 const entry = path.join(import.meta.dirname, "deed.mjs");
 const sleep = (ms) => new Promise((one) => setTimeout(one, ms));
@@ -43,6 +43,13 @@ export async function atPort(port) {
 
 export const hubNow = () => atPort(hubPort());
 
+// 入口自己的号：从默认号往上找第一个既不是谁的预览号、又真的能占的。
+const freePort = async (taken) => {
+  let one = HUB_DEFAULT_PORT;
+  while (taken.has(one) || !(await canBind(one))) one += 1;
+  return one;
+};
+
 const waitFor = async (port, ms) => {
   const until = Date.now() + ms;
   while (Date.now() < until) {
@@ -67,10 +74,17 @@ export async function startHub(port = null) {
   // 从前这里只读名单，`DEED_HUB_PORT` 定的号只有 atPort/hubNow 认——两处各读一半，
   // 用例就会起在 7318 上而不是它自己挑的那一格。
   let asked = port ?? hubPort();
+  let moved = null;
+  // 入口号撞上某个项目的预览号（deed serve 那一格）：那个号是「这一份账本单独预览」的，
+  // 入口让开一格并说出来——两个号混在一个数上，读屏的人分不清哪句话说的是哪一层。
+  const preview = previewPorts();
+  if (port === null && preview.has(asked)) {
+    moved = asked;
+    asked = await freePort(preview);
+  }
   const live = await atPort(asked);
   if (live.running) return live;
-  let moved = null;
-  if (live.blocked && port === null && asked !== HUB_DEFAULT_PORT) {
+  if (moved === null && live.blocked && port === null && asked !== HUB_DEFAULT_PORT) {
     moved = asked;
     asked = HUB_DEFAULT_PORT;
   }
