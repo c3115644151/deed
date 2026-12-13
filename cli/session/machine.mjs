@@ -39,7 +39,15 @@ export function showState(doc, sessionId = null) {
           tasks: count(home),
           notes: { hasContent: notesHasContent(ROOT, home) },
           plan: { written: fs.existsSync(planOf(ROOT, home)) },
-          review: due ? { segment: due.segment, needs: due.needs, command: "deed review --segment " + due.segment } : null,
+          // needs 是机器分派键：brief = 该出清单（deed review --segment）；write = 该写结论并记账
+          // （deed review --segment S01.1 --submit）。两条命令别混成一句——它们是这一步的前后两半。
+          review: due
+            ? {
+                segment: due.segment,
+                needs: due.needs,
+                command: due.needs === "write" ? "deed review --segment " + due.segment + " --submit" : "deed review --segment " + due.segment,
+              }
+            : null,
           roadmapPhase: home.phase ?? null,
         }
       : null,

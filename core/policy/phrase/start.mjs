@@ -4,9 +4,10 @@ export const begin = (seat = {}) => {
   return {
     who: "agent",
     what: "开档案",
+    // 旧写法（deed sessions / deed focus）已经并进 deed session：句子给的必须是能敲的那一个。
     text: phase
-      ? "整体计划 · 计划段 " + phase + " 还在进行；开一期继续它（deed sessions 列出已有档案）"
-      : "这个工作区没有聚焦的档案。deed open 开一份新的；deed sessions 列出已有档案，deed focus <编号> 指定其中一份",
+      ? "整体计划 · 计划段 " + phase + " 还在进行；开一期继续它（deed session 列出已有档案）"
+      : "这个工作区没有聚焦的档案。deed open 开一份新的；deed session 列出已有档案，deed session S01 指定其中一份",
     command: phase ? "deed open --phase " + phase : "deed open",
   };
 };

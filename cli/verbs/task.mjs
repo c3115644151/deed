@@ -10,6 +10,7 @@
 // 它们落的是同一批事件（task.add / task.done / task.undo …），记完立刻按账本重画清单：
 // 手改清单仍然可以，但改完那一次 submit 只是把文件与账本对齐——不再是唯一的写法。
 import fs from "node:fs";
+
 import { taskOf } from "../../core/facts/task.mjs";
 import { lastCheckpoint, startOf } from "../../core/facts/checkpoint.mjs";
 import { sessionById } from "../../core/mechanisms/executors/session.mjs";
@@ -157,7 +158,13 @@ export default function task(argv) {
       redraw(home);
       console.log((what === "criteria" ? "标准" : "标题") + " · " + id + " · " + text);
     } else {
-      fail("没有这个动作：task " + what + "（add / done / undo / defer / drop / criteria / title）");
+      fail(
+        [
+          '没有这个动作：task ' + what,
+          ' —— 能用的是 add / done / undo / defer / drop / criteria / title。照这样写：deed task add ',
+          '"标题" --criteria "期望：npm test => 12 pass"',
+        ].join(''),
+      );
     }
   });
 }
