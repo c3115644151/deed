@@ -13,7 +13,12 @@ export class Refused extends Error {
   }
 }
 
-export const reject = (message) => {
+// DEED_ERROR_JSON=1 时拒绝也走 stdout 的一行 JSON：调用方（宿主、脚本、别的 agent）
+// 不必去啃一句中文。stderr 仍然留一句人话——两个读者，两种形状，同一件事。
+export const reject = (message, { code = null } = {}) => {
+  if (process.env.DEED_ERROR_JSON === "1") {
+    console.log(JSON.stringify({ ok: false, error: String(message), code }));
+  }
   console.error("deed: " + message);
   process.exitCode = 1;
 };

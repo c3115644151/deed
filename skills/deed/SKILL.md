@@ -42,7 +42,7 @@ deed 把工作切成**档案**：一份档案对应一类工作，编号 S01、S
 
 | 你敲 | 你写 | 说明 |
 |---|---|---|
-| `deed open --goal "一句话"` | 目标句 | 开一份新档案并定下这一期；已有档案用 `deed focus S01` 指回来 |
+| `deed open --goal "一句话"` | 目标句 | 开一份新档案并定下这一期；已有档案用 `deed session S01` 指回来 |
 | `deed goal "…"` | 目标句 | 同一句话的另一个入口；不带参数只读现在那一句 |
 | 速记 | `.deed/sessions/<档案>/discuss/notes.md` | 追这个目标的讨论过程，直接编辑；不进判断，`--full` 里看得见它空没空 |
 | 计划文档 | `.deed/sessions/<档案>/discuss/plan.md` | 可选：讨论怎么落地；写不写都不挡执行 |
@@ -123,7 +123,7 @@ worker 不写清单、不跑提交命令；`deliver` 只记自己那一条。主
 ## 卡住时的四个去处
 
 - 不知道现在该谁动：`deed state`（一屏只放要动手的东西）；连可空着的几项一起看：`deed state --full`。
-- 不知道这一期叫什么、有几份：`deed sessions`，换焦点用 `deed focus S01`。
+- 不知道这一期叫什么、有几份：`deed session`，换焦点用 `deed session S01`。
 - 账本读不动、交付对不上：`deed check --ledger`，逐行重放，报哪一行哪一条。
 - 不知道有哪些命令：`deed help`（每个动词一行）；细节 `deed <动词> --help`。空手敲 `deed` 也是答案：它印这一步。
 

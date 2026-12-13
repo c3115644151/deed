@@ -156,7 +156,7 @@ export function apply(ctx, config = {}) {
       const run = launchSync(command, [...prefix, "state", "--json"], {
         cwd: root,
         encoding: "utf8",
-        env: { ...process.env, DEED_NO_PANEL: "1", DEED_NODE: NODE },
+        env: { ...process.env, DEED_NO_PANEL: "1", DEED_NODE: NODE, DEED_ERROR_JSON: "1" },
         timeout: 10000,
       });
       if (run.status === 0) state = JSON.parse(run.stdout) ?? null;
@@ -174,7 +174,7 @@ export function apply(ctx, config = {}) {
     const run = launchSync(command, [...prefix, ...args], {
       cwd: root,
       encoding: "utf8",
-      env: { ...process.env, DEED_NO_PANEL: "1", DEED_NODE: NODE, ...(extraEnv ?? {}) },
+      env: { ...process.env, DEED_NO_PANEL: "1", DEED_NODE: NODE, DEED_ERROR_JSON: "1", ...(extraEnv ?? {}) },
       timeout: 30_000,
       input,
     });

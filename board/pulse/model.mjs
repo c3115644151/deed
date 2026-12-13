@@ -250,7 +250,7 @@ function dossierOf(projectId_, doc, session, step) {
     ? { words: session.sign.words ?? "", by: session.sign.by ?? "", via: session.sign.via ?? "", at: session.sign.at ?? "", forced: Boolean(session.sign.forced), channel: session.sign.via === "panel" ? "面板" : session.sign.via ?? "" }
     : null;
   const next = session.closedAt
-    ? { text: "已归档 · 可重新聚焦", short: "已归档", cmd: "deed focus " + session.id }
+    ? { text: "已归档 · 可重新聚焦", short: "已归档", cmd: "deed session " + session.id }
     : current && step
       ? { text: step.text, short: step.what + (step.segment ? " · " + step.segment : ""), cmd: step.command ?? null }
       : null;

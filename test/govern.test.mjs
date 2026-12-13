@@ -18,18 +18,18 @@ test("check routes a failed item to a governance entry", () => {
   );
   const diagnosis = deed(cwd, "check");
   assert.match(diagnosis.stdout, /债务|治理/u);
-  assert.match(diagnosis.stdout, /出口：deed govern/u);
+  assert.match(diagnosis.stdout, /出口：deed check --govern/u);
 
-  const listed = deed(cwd, "govern");
+  // 治理入口不再是另一个动词：体检给出口，同一个命令带 --govern 看步骤、--start 才开一期。
+  const listed = deed(cwd, "check", "--govern");
   assert.match(listed.stdout, /治理 · describe/u);
   assert.match(listed.stdout, /deed project --background/u);
-  const one = deed(cwd, "govern", "describe");
+  const one = deed(cwd, "check", "--govern", "describe");
   assert.match(one.stdout, /目标 ·/u);
   assert.match(one.stdout, /开始 · deed open --goal/u);
-  const json = JSON.parse(deed(cwd, "govern", "--json").stdout);
-  assert.ok(json.some((item) => item.id === "describe"));
+  assert.match(deed(cwd, "govern").stderr, /deed check --govern/u, "旧名字给出去处");
 
-  const started = deed(cwd, "govern", "--start", "describe");
+  const started = deed(cwd, "check", "--govern", "describe", "--start");
   assert.equal(started.status, 0, started.stderr);
   assert.match(deed(cwd, "state").stdout, /项目 · software/u);
   assert.match(deed(cwd, "state").stdout, /档案 S01/u);

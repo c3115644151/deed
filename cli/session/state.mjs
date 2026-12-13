@@ -112,14 +112,14 @@ export function printState(doc, events, sessionId = null, { full = false } = {})
     console.log(
       doc.sessions.length === 0
         ? "（还没有档案；deed open 开一份）"
-        : "（没有聚焦的档案；deed sessions 列出已有档案，deed focus S01 指定其中一份）",
+        : "（没有聚焦的档案；deed session 列出已有档案，deed session S01 指定其中一份）",
     );
   } else {
     const seg = openSegment(open);
     console.log(
       "档案 " + open.id + (open.name?.text ? " · " + open.name.text : "") + " · 开于 " + stamp0(open.openedAt) + " · " + userTurns(open).length + " 轮 · " + open.segments.length + " 段",
     );
-    if (full && !open.name?.text) console.log('  名字 · 未定（deed name "一句话的档案名"）');
+    if (full && !open.name?.text) console.log('  名字 · 未定（deed session --name "一句话的档案名"）');
     // 入口是机器上的进程，不是账本里的事：一格端口服务所有已登记项目，这一期只是其中一条 /p/<id>/。
     // 探活交给 deed panel；这里只读名单里记着的那一格与它最后一次运行的 pid。
     if (full) {
@@ -218,7 +218,7 @@ export function printState(doc, events, sessionId = null, { full = false } = {})
   for (const one of doc.sessions)
     if (one.closedAt)
       console.log(
-        "  归档 · " + one.id + " · " + (one.name?.text ?? one.title ?? "未命名") + " · " + (one.closeKind === "signed" ? (one.sign?.forced ? "强制签收" : "签收") : "搁下") + " · " + stamp0(one.closedAt) + "（deed focus " + one.id + " 可继续）",
+        "  归档 · " + one.id + " · " + (one.name?.text ?? one.title ?? "未命名") + " · " + (one.closeKind === "signed" ? (one.sign?.forced ? "强制签收" : "签收") : "搁下") + " · " + stamp0(one.closedAt) + "（deed session " + one.id + " 可继续）",
           );
   // F23：最后一份期签收之后，这一段下面的期就都关了——「没有开着的期」不等于闸门过了。
   // 这里问一句，不替人下结论：闸门写在方案里，账本里没有它的位置。

@@ -290,7 +290,7 @@ test("a period can be put down instead of signed", () => {
   assert.equal(session.closeKind, "shelved");
   assert.notEqual(session.closedAt, null, "结束时刻落下了");
   // 搁下只是把这一份归档：它还聚焦着，接着写就变回活跃；要另起一份是 deed open（显式）。
-  assert.match(deed(cwd, "sessions").stdout, /归档/u, "搁下的那一份列在归档里");
+  assert.match(deed(cwd, "session").stdout, /归档/u, "搁下的那一份列在归档里");
   const after = deed(cwd, "say", "下一件事");
   assert.equal(after.status, 0, after.stdout + after.stderr);
   assert.equal(fold(readEvents(cwd)).sessions.length, 1, "记一轮不凭空另开一份档案");

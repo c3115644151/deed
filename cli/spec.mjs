@@ -29,10 +29,6 @@ export const SPEC = {
       "deed phase                      只读：列计划段（同 deed roadmap）",
     ],
   },
-  focus: {
-    flags: ["session"],
-    usage: ["deed focus S02                   把焦点移到那份档案（同时只有一份；归档的也能指回来）"],
-  },
   init: {
     flags: ["print-agents", "force", "port", "why"],
     booleans: ["print-agents", "force"],
@@ -72,10 +68,15 @@ export const SPEC = {
       "deed goal                       只读：报现在那一句",
     ],
   },
-  sessions: {
-    flags: [],
+  // 三个动作并成一个动词：看档案、聚焦、起名字。旧写法在 deed.mjs 的 MOVED 里指过来。
+  session: {
+    common: "--name / S0x",
+    flags: ["session", "name", "rename"],
     usage: [
-      "deed sessions          档案库概览：活跃、等签收、归档三段，各带名字、主人与待办条目",
+      "deed session            档案库概览：活跃、等签收、归档三段，各带阶段与待办条目",
+      "deed session S02        把焦点移到这一份（归档的也能指回来，指回来就是接着写）",
+      'deed session --name "一句话的档案名"   给焦点那一期起名字（四十字以内；再写一次就改名，旧名留在账本里）',
+      'deed session S04 --name "…"          点名改哪一期',
     ],
   },
   memo: {
@@ -86,13 +87,7 @@ export const SPEC = {
       "deed memo            只读：现在有几条、是哪几条；--clear 清空",
     ],
   },
-  name: {
-    flags: ["session"],
-    usage: [
-      'deed name "一句话的档案名"        给这一期起名字（四十字以内；再写一次就改名，旧名留在账本里）',
-      "deed name S04 \"…\"               点名改哪一期；不带参数只读，报现在那个名字",
-    ],
-  },
+
   claim: {
     flags: ["session", "worker", "paths"],
     usage: [
@@ -194,8 +189,8 @@ export const SPEC = {
   },
   check: {
     common: "--ledger / --gates / --all",
-    flags: ["ledger", "gates", "all", "self", "json", "mechanisms"],
-    booleans: ["ledger", "gates", "all", "self", "json", "mechanisms"],
+    flags: ["ledger", "gates", "all", "self", "json", "mechanisms", "govern", "start"],
+    booleans: ["ledger", "gates", "all", "self", "json", "mechanisms", "start"],
     usage: [
       "deed check               项目诊断：按阻塞、债务、治理分组，每条带一个出口；只读",
       "deed check --all         完整的 13 条明细与通过数；维护者看全貌用",
@@ -204,6 +199,8 @@ export const SPEC = {
       "deed check --ledger      账本能不能重放（逐行校验；坏了报哪一行哪一条，退出码 1）",
       "deed check --gates [名字…]   按账本里的 gates 顺序跑门，没过就退出码 1",
       "deed check --mechanisms  每张机制卡字段齐不齐（新机制没登记，这里就红）",
+      "deed check --govern      把当前红项映射到治理入口（只打印，不改代码）；--govern <id> 看一个入口的目标、步骤与开始命令",
+      "deed check --govern <id> --start   直接开一期治理会话并生成清单草稿",
     ],
   },
   mechanism: {
@@ -231,16 +228,7 @@ export const SPEC = {
       "deed delegate --json           同一份清单的机器可读格式",
     ],
   },
-  govern: {
-    flags: ["json", "start"],
-    booleans: ["json", "start"],
-    usage: [
-      "deed govern                     列出当前检查红项对应的治理入口",
-      "deed govern restructure         看一个治理入口的目标、步骤与开始命令",
-      "deed govern --start restructure 直接开一期治理会话并生成清单草稿",
-      "deed govern --json              同一份入口的机器可读格式",
-    ],
-  },
+
   project: {
     flags: ["shape", "background", "layers", "parts", "extras", "area", "why"],
     usage: [
@@ -294,12 +282,12 @@ export const SPEC = {
 // 从前 goal 与 name 根本没进这张表，而 state 的下一步叫的就是 deed goal——
 // 帮助里查不到、句子里却在喊，这是最贵的一种不一致。
 export const GROUPS = [
-  { title: "看 · 现在到哪一步", verbs: ["state", "sessions", "focus", "name", "check", "diff"] },
+  { title: "看 · 现在到哪一步", verbs: ["state", "session", "check", "diff"] },
   { title: "讨论 · 说清这一期做什么", verbs: ["goal", "reply"] },
   { title: "执行 · 把说清的做出来", verbs: ["plan", "submit", "claim", "release", "deliver"] },
   { title: "验收 · 判它过没过", verbs: ["review", "sign"] },
   { title: "管 · 接上它、几个项目一起看", verbs: ["init", "settings", "open", "panel", "hub", "projects"] },
-  { title: "维护 · 宿主与维护者用", verbs: ["roadmap", "phase", "delegate", "memo", "govern", "project", "map", "say", "mechanism"] },
+  { title: "维护 · 宿主与维护者用", verbs: ["roadmap", "phase", "delegate", "memo", "project", "map", "say", "mechanism"] },
 ];
 
 export const ORDER = GROUPS.flatMap((one) => one.verbs);

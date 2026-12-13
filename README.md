@@ -259,8 +259,8 @@ deed settings sign agent --why "这一期我盯着" # 签收谁按：agent 也�
 ```bash
 deed project --shape software --layers "core=core:,cli=cli:core+lib" --extras "docs,test"   # 声明这个工作区是项目（可选：没声明就是工作区模式）
 deed check           # 诊断：按阻塞、债务、治理分组，每条带一个出口（只读）
-deed govern          # 把当前红项映射到治理入口（restructure / split / merge / clean）
-deed govern --start restructure  # 直接开一期治理会话并生成清单草稿
+deed check --govern          # 把当前红项映射到治理入口（restructure / split / merge / clean）
+deed check --govern restructure --start  # 直接开一期治理会话并生成清单草稿
 deed delegate        # 看当前接收交付的段里可派的活；--task T1,T3 --worker W1 --prompt 生成任务包，--spawn 交给适配器
 deed hub             # 入口的进程面（--serve / --port / --restart / --stop）；默认那条路是 deed panel
 deed claim T1 --paths "src/a.mjs"   # worker 领活；deliver 交活，release 放回桌面

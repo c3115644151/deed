@@ -36,8 +36,8 @@ const HELP = [
 ].join("\n");
 
 const COMMANDS = {
-  init: "init", settings: "settings", open: "open", focus: "focus", say: "say", reply: "reply", goal: "goal", name: "name",
-  memo: "memo", sessions: "sessions", project: "project", roadmap: "roadmap", phase: "phase", govern: "govern", delegate: "delegate",
+  init: "init", settings: "settings", open: "open", say: "say", reply: "reply", goal: "goal",
+  memo: "memo", session: "session", project: "project", roadmap: "roadmap", phase: "phase", delegate: "delegate",
   claim: "claim", release: "release", deliver: "deliver", map: "map", check: "check", plan: "plan", submit: "submit", review: "review",
   sign: "sign", state: "state", diff: "diff", serve: "serve", panel: "panel", hub: "hub", projects: "projects", mechanism: "mechanism",
 };
@@ -91,6 +91,12 @@ const MOVED = {
   topic: "议题那一层撤了：讨论只留速记与可选的计划文档",
   brief: "deed state（要全部：deed state --full）",
   task: "条目写在清单里：deed submit 领号，改完再 deed submit；撤回 = 去掉勾并写理由，放弃 = 方框改成 ~",
+  // 三个动作并成一个动词（第 60 版）：看档案、聚焦、起名字是同一件事的三面。
+  sessions: "deed session（不带号就是概览：活跃、等签收、归档）",
+  focus: "deed session S02（把焦点移到那一份）",
+  name: 'deed session --name "一句话的档案名"（点名 BP：deed session S04 --name "…"）',
+  // 体检与治理出口是同一件事（第 60 版）：发现问题的地方给出口，不另起一个动词。
+  govern: "deed check --govern（看入口；--govern <id> 看步骤；--govern <id> --start 开一期）",
 };
 const command = COMMANDS[verb];
 if (!command && MOVED[verb]) {

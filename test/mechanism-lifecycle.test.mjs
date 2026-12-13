@@ -98,7 +98,7 @@ test("archive opens the next session when it is enabled", () => {
   const signed = deed(cwd, "sign", "--force", "--words", "这一版我认了", "--yes");
   assert.equal(signed.status, 0, signed.stderr);
   assert.match(signed.stdout, /已开下一期 S02/);
-  const sessions = deed(cwd, "sessions");
+  const sessions = deed(cwd, "session");
   assert.match(sessions.stdout, /S02/);
 });
 

@@ -399,14 +399,14 @@ test("the goal line shows up as a ruler only when a period has more than one seg
 test("a period has a name, and the number stands in until it does", () => {
   const cwd = workspace("state-name");
   boot(cwd, "开始");
-  assert.match(deed(cwd, "name").stdout, /还没有名字/u, "没有名字时说清还没有");
-  assert.equal(deed(cwd, "name", "第一件事").status, 0);
+  assert.match(deed(cwd, "session", "--name", "").stdout, /还没有名字/u, "没有名字时说清还没有");
+  assert.equal(deed(cwd, "session", "--name", "第一件事").status, 0);
   assert.match(deed(cwd, "state").stdout, /档案 S01 · 第一件事 ·/u, "状态那一行按名字印");
-  assert.equal(deed(cwd, "name", "第二件事").status, 0);
+  assert.equal(deed(cwd, "session", "--name", "第二件事").status, 0);
   const one = fold(readEvents(cwd)).sessions.at(-1);
   assert.equal(one.name.text, "第二件事");
   assert.deepEqual(one.names.map((it) => it.text), ["第一件事"], "旧名留在账本里");
-  assert.match(deed(cwd, "name", "第二件事").stdout, /还是这一个/u, "同一句再写一遍不记账");
+  assert.match(deed(cwd, "session", "--name", "第二件事").stdout, /还是这一个/u, "同一句再写一遍不记账");
 });
 
 // 备忘：装不进本会话的东西先记着，只在开新会话那一刻提一次——别的时候一律不出声（D69）。
@@ -427,13 +427,13 @@ test("a memo holds what does not belong here, and is mentioned once when a perio
 test("the archive lists what is live, what waits for a signature, and what is filed", () => {
   const cwd = workspace("sessions-list");
   boot(cwd, "开始");
-  const start = deed(cwd, "sessions").stdout;
+  const start = deed(cwd, "session").stdout;
   assert.match(start, /活跃 · 1/u);
   assert.match(start, /等签收 · 0/u);
   assert.match(start, /归档 · 0/u);
   addTask(cwd, "一条活", "跑得通");
   deliverTask(cwd, "T1", "真的做了");
-  const done = deed(cwd, "sessions").stdout;
+  const done = deed(cwd, "session").stdout;
   assert.match(done, /活跃 · 0/u, "活做完、段自己关了：它不再活跃");
   assert.match(done, /等签收 · 1/u, "一条不剩就是等签收");
 });
