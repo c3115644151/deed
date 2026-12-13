@@ -176,7 +176,7 @@ test("a closed segment is one line of history, not a pile of rows", () => {
 // 说明是注释：解析器整段跳过它，它里面也不写任何像真条目的字样。
 test("the legend is a comment, and reading it back yields no items", () => {
   const text = draft({ goal: { text: "一件事。" }, segments: [{ id: "S01.1", closedAt: null }], tasks: [] });
-  assert.match(text, /<!-- 这份文件就是这一期的清单/u);
+  assert.match(text, /<!-- 这份文件是这一期的清单/u);
   assert.ok(text.indexOf("-->") > text.indexOf("<!--"), "说明要真的闭合");
   assert.doesNotMatch(text, /T\d/, "说明里不出现条目号：否则按行改文件的脚本会改错行");
   assert.deepEqual(parse(text).items, []);
