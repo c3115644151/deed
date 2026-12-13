@@ -34,7 +34,7 @@ export const CARRY_HANDLERS = {
           else
             noway(
               task.id + " 已经在最末那一段 " + task.segment +
-                " 里：改到下一段得先有下一段——在清单里加一节 ## 段，submit 时领号",
+                " 里：改到下一段得先有下一段——先 deed task add \"标题\" --criteria '期望：…' 开一段（或清单里加一节 ## 段，submit 时领号）",
             );
         } else {
           // 旧行按当时的规则逐字重放（那时"下一段"是个自己开出来的格子）：

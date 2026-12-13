@@ -90,7 +90,7 @@ const MOVED = {
   ask: "这个概念撤了：要点写进速记 .deed/sessions/<档案>/discuss/notes.md",
   topic: "议题那一层撤了：讨论只留速记与可选的计划文档",
   brief: "deed state（要全部：deed state --full）",
-  task: "条目写在清单里：deed submit 领号，改完再 deed submit；撤回 = 去掉勾并写理由，放弃 = 方框改成 ~",
+  task: "条目用 deed task 写（add / done / undo / defer / drop / criteria / title）；清单是同步视图，改它再 deed submit 也成立",
   // 三个动作并成一个动词（第 60 版）：看档案、聚焦、起名字是同一件事的三面。
   sessions: "deed session（不带号就是概览：活跃、等签收、归档）",
   focus: "deed session S02（把焦点移到那一份）",

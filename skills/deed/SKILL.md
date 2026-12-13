@@ -56,7 +56,7 @@ deed 把工作切成**档案**：一份档案对应一类工作，编号 S01、S
 | `deed task add "标题" --criteria "期望：npm test => 12 pass"` | 一个标题、一条标准 | `条目 · T1 · 标题 · S01.1`：领号、进这一段，清单跟着重画 |
 | `deed task done T1 --claim "跑了什么、结果几比几"` | 交付那句话（可带 `--run`） | `交付 · T1 · …`：文件范围由检查点量，不用你报 |
 | `deed claim T1 --worker W1 --paths "src/a.mjs"` + `deed deliver …` | 允许碰的路径 | 多人时走这条：领的人交自己那一条 |
-| 想改整份清单 | 在 `.deed/sessions/<档案>/execute/tasks.md` 里改，再 `deed submit --check` → `deed submit` | 两条路落的是同一批事件，清单是这份事实的同步视图 |
+| 想改整份清单 | 在 `.deed/sessions/<档案>/execute/tasks.md` 里改，再 `deed submit`（想先只看这一面能不能落：`deed submit --check`，不记账不跑命令） | 两条路落的是同一批事件，清单是这份事实的同步视图 |
 
 一次只交一条：勾上两条再提交，整批都拒，账本一个字都不动。段里每条都有结果（交付或放弃），这一段自己关。
 

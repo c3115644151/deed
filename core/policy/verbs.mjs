@@ -34,6 +34,7 @@ export const BY_KIND = {
   "phase-plan": ["phase", "open"],
 };
 
+// 分派表只收账本里能写的动词：help 不在 SPEC 里，这里也就不必再滤它一遍。
 export const verbsFor = (kind) => {
   const own = BY_KIND[String(kind)] ?? [];
   return [...new Set([...own, ...ANYTIME])];
