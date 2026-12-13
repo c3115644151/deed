@@ -465,3 +465,26 @@ test("the lock-time recheck refuses a second sheet even after the outer check pa
   assert.throws(() => recheck(after, review, null), /正在判/u, "第二份落不下去：锁里看到已经有一份在判");
   assert.doesNotMatch(JSON.stringify(review(after).reuse ?? ""), /^$/, "闸表把那一份的路径交回来了");
 });
+
+// 一堆期待签时一次收完：一次 POST 带 sessions 数组，一期一条 sign。
+// 有一条签不成（已签过、或还有缺口）就整批不写——账本要么全落要么一字不落。
+test("a batch of periods signs in one press, and refuses when any of them cannot", () => {
+  const root = workspace("batch-sign");
+  boot(root, "开始");
+  addTask(root, "一", '看："a"');
+  assert.equal(deliverTask(root, "T1", "写了一").status, 0);
+  assert.equal(deed(root, "open", "--goal", "第二期").status, 0);
+  addTask(root, "二", '看："b"');
+  assert.equal(deliverTask(root, "T2", "写了二").status, 0);
+
+  const two = fold(readEvents(root)).sessions;
+  assert.equal(two.length, 2);
+  const both = applyGate(root, { action: "sign", sessions: ["S01", "S02"], words: "这一批我都认了" });
+  assert.deepEqual(both.signed, ["S01", "S02"], "一次按，两期都签");
+  const after = fold(readEvents(root)).sessions;
+  assert.equal(after[0].closeKind, "signed");
+  assert.equal(after[1].closeKind, "signed");
+  assert.equal(after[1].sign.words, "这一批我都认了", "一句话记在两期上");
+  // 再按一次：两期都签过了，整批拒。
+  assert.throws(() => applyGate(root, { action: "sign", sessions: ["S01", "S02"], words: "再签" }), /签收|搁下/u);
+});

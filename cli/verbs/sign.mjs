@@ -1,6 +1,7 @@
-import { parse, fail, guard, transactMany, targetSession, show } from "../session.mjs";
+import { parse, fail, guard, load, transactMany, targetSession, show } from "../session.mjs";
 import { enabledOf } from "../../core/mechanisms/state.mjs";
 import { archiveEvent } from "../../core/mechanisms/executors/archive.mjs";
+import { signGate } from "../../core/mechanisms/executors/sign.mjs";
 import { ROOT } from "../session.mjs";
 
 // 签收是人的决定，所以正常只有一个入口：人在面板上按，账本记 via:"panel"。
@@ -10,10 +11,43 @@ import { ROOT } from "../session.mjs";
 // 带上当事人的原话。这条路径执行前要先提醒一次（--yes 才真的记账），因为 agent 很容易
 // 在没有明确指令时同时把这一期收掉。
 //
+// 第二条例外由工作区自己定：deed settings sign agent 说的是「这个工作区的签收由 agent 走命令面」。
+// 它仍然要先过一次签收闸——该结的没结，闸的话原样交回去；闸开着才记，账本写
+// by:"agent"、via:"cmd"、forced:false，读账本的人分得出这不是人按的那一下。
+//
 // 另一件是「把这一期搁下」：不签收，也不再往里加活，理由写在账本上。
 export default function sign(argv) {
   const { flags } = parse(argv, "sign");
   guard(() => {
+    const decided = load().doc.config?.sign === "agent";
+    if (decided && !flags.force && !flags.shelve && flags.words) {
+      let opened = null;
+      const { doc } = transactMany(flags, (doc0) => {
+        const one = targetSession(doc0, flags);
+        // 锁里再问一次：闸看的是这一期此刻的债，不是命令敲下去那一刻的。
+        const gate = signGate(doc0, one, doc0.config ?? null);
+        if (!gate.open) fail(gate.why);
+        const at = new Date().toISOString();
+        const events = [{
+          k: "sign", s: one.id, title: one.title ?? one.goal?.text ?? "（没写名字的一期）",
+          words: String(flags.words), forced: false, by: "agent", via: "cmd", at,
+        }];
+        if (enabledOf(doc0).has("archive")) {
+          const next = archiveEvent(doc0);
+          if (next) {
+            opened = next.id;
+            events.push(next);
+          }
+        }
+        return events;
+      });
+      show(doc);
+      console.log(
+        '已签收 · 这个工作区设的是 agent 签收（by:"agent"、via:"cmd"、forced:false）· 原话：' +
+          String(flags.words) + (opened ? " · 已开下一期 " + opened : ""),
+      );
+      return;
+    }
     if (flags.force && !flags.shelve) {
       if (!flags.words) fail('强制签收要写下当事人的原话：--words "…"');
       if (!flags.yes)

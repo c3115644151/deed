@@ -42,6 +42,15 @@ export const SPEC = {
       'deed init --force --port 7317 --why "为什么改"      收下磁盘上的设置，改动记进账本',
     ],
   },
+  settings: {
+    common: "--why",
+    flags: ["why"],
+    usage: [
+      "deed settings                    只读：每一格开关现在是什么、改它敲哪条命令",
+      'deed settings <键> <值> --why "为什么"   改一格：写进账本，并同步 .deed/config.json 镜像',
+      "deed settings 不收机制开关：deed mechanism enable/disable <id>（deed mechanism 看清单）",
+    ],
+  },
   reply: {
     flags: ["session", "from"],
     usage: [
@@ -280,7 +289,7 @@ export const GROUPS = [
   { title: "讨论 · 说清这一期做什么", verbs: ["goal", "reply"] },
   { title: "执行 · 把说清的做出来", verbs: ["plan", "submit", "claim", "release", "deliver"] },
   { title: "验收 · 判它过没过", verbs: ["review", "sign"] },
-  { title: "管 · 接上它、几个项目一起看", verbs: ["init", "open", "panel", "hub", "projects"] },
+  { title: "管 · 接上它、几个项目一起看", verbs: ["init", "settings", "open", "panel", "hub", "projects"] },
   { title: "维护 · 宿主与维护者用", verbs: ["roadmap", "phase", "delegate", "memo", "govern", "project", "map", "say", "mechanism"] },
 ];
 

@@ -15,6 +15,7 @@ import { paths } from "../lib/store.mjs";
 import { GROUPS, HEAD, ORDER, SPEC, closest } from "./spec.mjs";
 
 import init from "./verbs/init.mjs";
+import settings from "./verbs/settings.mjs";
 import open from "./verbs/open.mjs";
 import focus from "./verbs/focus.mjs";
 
@@ -66,7 +67,7 @@ const HELP = [
   "所有写操作都先重放后写入账本：会被拒的动作一个字也不会进账本。",
 ].join("\n");
 
-const commands = { init, open, focus, say, reply, goal, name, memo, sessions, project, roadmap, phase, govern, delegate, claim, release, deliver, map, check, plan, submit, review, sign, state, diff, serve, panel, hub, projects, mechanism };
+const commands = { init, settings, open, focus, say, reply, goal, name, memo, sessions, project, roadmap, phase, govern, delegate, claim, release, deliver, map, check, plan, submit, review, sign, state, diff, serve, panel, hub, projects, mechanism };
 const [verb, ...rest] = process.argv.slice(2);
 // 执行层入口：账本在、仓库不在，就不该往下走（§17.1）。
 const repoLine = repoGuard(ROOT, existsSync(paths(ROOT).ledger));

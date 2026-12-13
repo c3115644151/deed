@@ -14,6 +14,7 @@ import { fold } from "../../core/fold.mjs";
 import { projectState } from "../../core/mechanisms/executors/checks.mjs";
 
 import { treeOf } from "../../lib/tree.mjs";
+import { projectId } from "../../lib/projects.mjs";
 
 import { countIn } from "../../core/policy/task.mjs";
 
@@ -193,6 +194,13 @@ export function printState(doc, events, sessionId = null, { full = false } = {})
     }
     const watch = pressure(open);
     if (watch && watch.tasks > 3) console.log("  提示 · 这一段有 " + watch.tasks + " 条，其中 " + watch.undecided + " 条待判定");
+    // 堆着好几期等签时，逐个点不现实：面板的「全部档案」与计划段入口都能一次收完（一次 POST 带 sessions）。
+    const pending = doc.sessions.filter((one) => one.id !== open.id && statusOf(one) === "awaiting");
+    if (pending.length > 0)
+      console.log(
+        "  待签 · " + pending.map((one) => one.id).join("、") + "（" + pending.length + " 期）· 面板「全部档案」可以一次收完：deed panel → /p/" +
+          projectId(ROOT) + "/dossiers",
+      );
     // 没立条目就动了项目文件：唯一一种真异常。照样量得到、照样说，但不拒也不回退——
     // 出路是补一条条目把它认领下来（那条条目的起点用上一个检查点，§17.1）。
     for (const line of loose(open, ROOT)) console.log("  " + line);

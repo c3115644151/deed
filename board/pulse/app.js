@@ -17,7 +17,12 @@
     const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
     return m ? m[2] + "-" + m[3] + " " + m[4] + ":" + m[5] : iso;
   };
-  const fmtFull = (iso) => (iso ? String(iso).replace("T", " ").replace(/(\+\d{2}:\d{2})$/, " $1") : "--");
+const fmtFull = (iso) => (iso ? String(iso).replace("T", " ").replace(/(\+\d{2}:\d{2})$/, " $1") : "--");
+// 一句话压成一行：讨论里最近一句、目标句在窄栏里都只留得住这么长。
+const shorten = (s, n) => {
+  const t = String(s == null ? "" : s).replace(/\s+/gu, " ").trim();
+  return t.length > n ? t.slice(0, n) + "…" : t;
+};
   const hours = (iso) => {
     const a = Date.parse(iso), b = Date.parse(D.generatedAt);
     return isNaN(a) || isNaN(b) ? 0 : (b - a) / 3.6e6;
@@ -360,7 +365,7 @@
       "</section>";
   }
 
-  /* ---------- 项目：计划是阶段场 ---------- */
+  /* ---------- 项目：主体是档案，计划是可选的段条 ---------- */
   function viewProject(r) {
     const p = r.project;
     if (p.state === "missing") return viewMissing(p, r);
@@ -368,32 +373,53 @@
     // 登记表里的别的项目：这一页没有它的账本，就不假装有。
     if (p.partial)
       return '<section class="view" tabindex="-1"><header class="phead"><span class="mono">' + esc(p.id) + '</span><h1>' + esc(p.name) + "</h1>" + tag(p.state) + '<span class="mono phead__path">' + esc(p.root) + "</span></header>" +
-        '<p class="whyline">这个项目只在登记表里：完整状态要打开它自己的面板（在那个根目录运行 <code>deed panel</code>）。这一页只给出登记与最近活动。</p>' +
-        '<p class="kvline"><span class="mono">最近活动</span><span>' + esc(fmt(p.lastActivity)) + "</span></p>" +
-        '<div class="cmd"><code>' + esc('deed panel') + '</code><button type="button" data-copy="deed panel">复制</button></div></section>';
+        '<p class="whyline">这个项目只在登记表里：完整事实在它自己的账本里（在那个根目录运行 <code>deed panel</code>）。这一页只给出登记与最近活动。</p>' +
+        '<p class="kvline"><span class="mono">最近活动</span><span>' + esc(fmt(p.lastActivity)) + "</span></p></section>";
     const sel = r.q.get("phase");
-    const nodes = p.phases.map((ph, i) => {
-      const ds = p.dossiers.filter((d) => d.phase === ph.id);
-      const cur = ph.state === "active";
-      const open = ds.reduce((n, d) => n + signState(p, d).blockers.length, 0);
-      return '<li class="pnode pnode--' + ph.state + (sel === ph.id ? " on" : "") + '">' +
-        '<a href="' + pUrl(p) + "?phase=" + ph.id + '" aria-label="' + attr(ph.id + " " + ph.title + "，" + (ph.state === "done" ? "已完成" : ph.state === "active" ? "进行中" : "未开始")) + '">' +
-        '<span class="pnode__ring">' + mk(ph.state === "done" ? "closed" : cur ? "active" : "queue") + "</span>" +
-        '<span class="mono pnode__id">' + esc(ph.id) + "</span>" +
-        '<span class="pnode__t">' + esc(ph.title) + "</span>" +
-        '<span class="mono pnode__s">' + (ph.state === "done" ? "已完成" : cur ? "进行中" : "未开始") + (ds.length ? " · " + ds.length + " 份" : "") + (open ? " · " + open + " 项未完成" : "") + "</span>" +
-        "</a>" + '<span class="pnode__ds mono">' + (ds.length ? ds.map((d) => d.id).join(" · ") : "未开档") + "</span>" +
-        (i < p.phases.length - 1 ? '<span class="pnode__link" aria-hidden="true"></span>' : "") + "</li>";
+    const phases = Array.isArray(p.phases) ? p.phases : [];
+    const rows = sel ? p.dossiers.filter((d) => d.phase === sel) : p.dossiers;
+    const head = '<header class="phead"><span class="mono">' + esc(p.id) + '</span><h1>' + esc(p.name) + "</h1>" + tag(p.state) + '<span class="mono phead__path">' + esc(p.root) + "</span></header>";
+    // 不变的那几句在最上面：会随阶段改的东西不叫背景。项目「目标」是计划的一部分（roadmap.goal），
+    // 不放在这里冒充项目身份——它会变，而这一栏要的是读一次就成立的上下文。
+    const bg = p.declaration?.background ?? null;
+    const identity = '<p class="pxline"><span class="mono">背景</span>' +
+      (bg
+        ? "<b>" + esc(bg) + "</b>"
+        : '<span class="quietline">还没写：deed project --background &quot;是什么、为谁、不做什么&quot;——它不随阶段改，读它才拿得到这个项目的上下文</span>' +
+          '<button type="button" class="copy-inline" data-copy="deed project --background &quot;是什么、为谁、不做什么&quot;">复制</button>') +
+      "</p>";
+    const declared = p.declaration;
+    const layers = declared ? (declared.layers || []).map((l) => (typeof l === "string" ? l : l.name || l.dir)).filter(Boolean) : [];
+    const shapeLine = declared && (declared.shape || layers.length)
+      ? '<p class="pxline mono">' + esc([declared.shape, layers.join(" · ")].filter(Boolean).join("   ")) + "</p>"
+      : "";
+    // 段条是筛选，不是容器：档案在它外面，选一段只是把那一批期筛出来。
+    const strip = phases.length
+      ? '<nav class="planstrip" aria-label="计划段（筛选）">' +
+        '<a class="pchip' + (sel ? "" : " on") + '" href="' + pUrl(p) + '"><span class="mono">全部</span><span class="mono">' + p.dossiers.length + "</span></a>" +
+        phases.map((ph) => {
+          const ds = p.dossiers.filter((d) => d.phase === ph.id);
+          return '<a class="pchip pchip--' + ph.state + (sel === ph.id ? " on" : "") + '" href="' + pUrl(p) + "?phase=" + ph.id + '" title="' + attr(ph.note || "") + '">' +
+            '<span class="mono">' + esc(ph.id) + "</span>" + esc(ph.title) + '<span class="mono">' + ds.length + "</span></a>";
+        }).join("") + "</nav>"
+      : '<p class="planabsent"><span class="mono">计划</span><span class="quietline">这个项目没有整体计划（可选）：期之间怎么排还没定，档案不依赖它。</span>' +
+        '<button type="button" class="copy-inline" data-copy="deed roadmap --goal &quot;这个项目要变成什么&quot;">复制写计划的命令</button></p>';
+    const cur = phases.find((x) => x.id === sel) || null;
+    const cards = rows.map((d) => {
+      const open = d.segments.reduce((n, s) => n + (s.tasks || []).filter((t) => t.status === "todo" || t.status === "claimed").length, 0);
+      return '<a class="drow drow--' + d.state + '" href="' + dUrl(p, d) + '">' +
+        '<span class="mono drow__id">' + esc(d.id) + "</span>" +
+        '<b class="drow__name">' + esc(d.name) + "</b>" + tag(d.state) +
+        '<span class="drow__goal">' + esc(shorten(d.goal || "（没有目标句）", 90)) + "</span>" +
+        '<span class="mono drow__meta">' + d.segments.length + " 段 · " + open + " 条未做 · 讨论 " + d.talk.length + " 轮 · " + esc(fmt(d.lastActivity || d.openedAt)) + "</span>" +
+        (d.next ? '<span class="mono drow__next">下一步 · ' + esc(shorten(d.next.text, 70)) + "</span>" : "") +
+        "</a>";
     }).join("");
-    const cur = p.phases.find((x) => x.id === p.activePhase) || {};
-    const next = p.phases.find((x) => x.state === "todo") || {};
-    return '<section class="view" tabindex="-1">' +
-      '<header class="phead"><span class="mono">' + esc(p.id) + '</span><h1>' + esc(p.name) + "</h1>" + tag(p.state) + '<span class="mono phead__path">' + esc(p.root) + "</span></header>" +
-      '<div class="planfield"><ol class="pnodes">' + nodes + "</ol></div>" +
-      '<div class="planread"><p class="planread__now">' + (cur.id ? "当前 " + esc(cur.id + " " + cur.title) + " · " + openText(p, cur) : "") + "</p>" +
-        '<p class="planread__next">' + (next.id ? "下一段 " + esc(next.id + " " + next.title) + "：依赖 " + esc((next.dependsOn || []).join("、")) + " 未完成" : "没有下一段") + "</p></div>" +
-      '<div class="dfoot">' + p.dossiers.map((d) => '<a class="dchip dchip--' + d.state + '" data-ph="' + esc(d.phase) + '" href="' + dUrl(p, d) + '"><span class="mono">' + esc(d.id) + "</span>" + esc(d.name) + tag(d.state) + "</a>").join("") +
-        '<a class="dchip dchip--all" href="' + pUrl(p) + '/dossiers">全部档案 →</a></div>' +
+    return '<section class="view" tabindex="-1">' + head + identity + shapeLine + strip +
+      (cur ? '<p class="planread__now">筛的是 ' + esc(cur.id + " " + cur.title) + " · " + esc(openText(p, cur)) + (cur.note ? " · " + esc(cur.note) : "") + "</p>" : "") +
+      (rows.length ? '<div class="drowlist">' + cards + "</div>" : '<p class="empty">这个项目还没有开过档案：deed open --goal &quot;这一期要做成什么&quot;。</p>') +
+      bulkSign(p, rows) +
+      '<div class="dfoot"><a class="dchip dchip--all" href="' + pUrl(p) + '/dossiers">全部档案 · 按状态看 →</a></div>' +
       "</section>";
   }
   function openText(p, ph) {
@@ -427,13 +453,32 @@
     const cols = [["active", "活跃"], ["pending", "待签收"], ["archived", "已归档"]];
     return '<section class="view" tabindex="-1">' +
       '<header class="vhead"><h1>全部档案</h1><p class="sub">' + p.dossiers.length + " 份 · 归档仍可打开与重新聚焦</p></header>" +
+      bulkSign(p) +
       '<div class="shelfcols">' + cols.map(([k, label]) => {
         const rows = p.dossiers.filter((d) => d.state === k);
         return '<section class="scol"><header>' + label + ' <span class="mono">' + rows.length + '</span></header><div class="scol__bd">' +
           (rows.length ? rows.map((d) => '<a class="srow" href="' + dUrl(p, d) + '"><span class="mono">' + esc(d.id) + "</span><b>" + esc(d.name) + "</b>" + tag(d.state) +
+            '<span class="srow__goal">' + esc(shorten(d.goal || "（没有目标句）", 60)) + "</span>" +
             '<em class="mono">' + esc(d.phase) + " · " + d.segments.length + " 段 · " + esc(fmt(d.openedAt)) + "</em></a>").join("") : '<p class="empty">这一组是空的。</p>') +
           "</div></section>";
       }).join("") + "</div></section>";
+  }
+
+  // 一堆期等着签、一个个点不现实：这里一次收完。每一次仍然各自过一次闸，
+  // 签不成的那些把话交回来（整批不写，账本要么全落要么一字不落）。
+  function bulkSign(p, only) {
+    const pending = (only ?? p.dossiers ?? []).filter((d) => d.state === "pending");
+    if (pending.length === 0) return "";
+    return '<details class="bulksign"' + (pending.length > 1 ? " open" : "") + '>' +
+      '<summary>待签收 ' + pending.length + ' 份' + (pending.length > 1 ? ' · 可以一次收完' : '') + '</summary>' +
+      '<ul>' + pending.map((d) => '<li><label><input type="checkbox" class="bulkpick" value="' + esc(d.id) + '" checked>' +
+        '<span class="mono">' + esc(d.id) + '</span><b>' + esc(d.name) + '</b>' +
+        '<em class="quietline">' + esc(d.goal || "（没有目标句）") + '</em></label></li>').join("") + '</ul>' +
+      '<label class="lbl" for="bulkwords">签收原话（可空，一次只写一句）</label>' +
+      '<textarea id="bulkwords" class="wordsin" rows="2" placeholder="例：这一批我都认了。"></textarea>' +
+      '<div class="cmd"><button type="button" class="press" data-bulk>' + (pending.length > 1 ? '全部签收' : '签收') + '</button></div>' +
+      '<p class="quietline">按下去走 POST /gate，一次写 ' + pending.length + ' 条 sign（勾掉的除外）。</p>' +
+      '</details>';
   }
 
   /* ---------- 档案：诊断环 ---------- */
@@ -458,8 +503,19 @@
       "</aside>";
     return '<section class="view" tabindex="-1">' +
       '<header class="dhead"><span class="mono dhead__id">' + esc(d.id) + '</span><h1>' + esc(d.name) + "</h1>" + tag(d.state) + (d.focus ? '<span class="tag">当前</span>' : "") + '<span class="mono dhead__ph">' + esc(d.phase || "—") + " · " + esc(d.owner || "—") + "</span></header>" +
+      // 目标句与讨论是这一期自己的东西：放在最上面一行，别塞进脚注。
+      '<p class="goalbar"><span class="mono">目标</span><b>' + esc(d.goal || "（还没有目标句：deed goal \"这一期要做成什么\"）") + "</b></p>" +
+      '<p class="talkbar"><span class="mono">讨论</span><span>' +
+        (d.talk.length
+          ? d.talk.length + " 轮 · 最近 " + esc(fmt(d.talk[d.talk.length - 1].at)) + " · " + esc(shorten(d.talk[d.talk.length - 1].text || "（原文未进账本）", 64))
+          : "账本里还没有对话：有钩子时原文自己进账本，deed 不替人补记") +
+        '</span><a href="' + dUrl(p, d) + '?sec=talk">看讨论 →</a></p>' +
       '<div class="diag">' + dossierDial(p, d) + side + "</div>" +
-      '<p class="footline">' + esc(d.goal) + "</p>" +
+      // 讨论、验收、账本都是这一期自己的面：在页内展开，不进右栏。
+      // 右栏只留「从列表点开的一条详情」——否则档案的一半内容要靠点开一个浮层才看得见。
+      (sec === "accept" || sec === "talk" || sec === "ledger"
+        ? '<section class="secface">' + (sec === "accept" ? secAccept(p, d) : sec === "talk" ? secTalk(p, d) : secLedger(p, d)) + "</section>"
+        : "") +
       '<nav class="alters" aria-label="档案的其他面"><a' + (sec === "accept" ? ' class="on"' : "") + ' href="' + dUrl(p, d) + '?sec=accept">验收与审查</a><a' + (sec === "talk" ? ' class="on"' : "") + ' href="' + dUrl(p, d) + '?sec=talk">讨论</a><a' + (sec === "ledger" ? ' class="on"' : "") + ' href="' + dUrl(p, d) + '?sec=ledger">账本</a></nav>' +
       "</section>";
   }
@@ -482,13 +538,6 @@
     const list = eventsFor(p, dUrl(p, d)).slice().reverse();
     return '<h2 class="side__h">账本 · 这份档案的事件</h2><ul class="elist">' + list.map((e) => '<li><a href="' + e.route + '"><span class="mono">#' + e.n + " " + esc(fmt(e.at)) + '</span><span class="mono k">' + esc(e.k) + "</span><span>" + esc(e.act) + "</span></a></li>").join("") + '</ul><a class="more" href="' + pUrl(p) + '/ledger">整个项目的账本 →</a>';
   }
-  function dockSection(r) {
-    const p = r.project, d = r.dossier, sec = r.q.get("sec");
-    const body = sec === "accept" ? secAccept(p, d) : sec === "talk" ? secTalk(p, d) : secLedger(p, d);
-    return '<header class="dock__hd"><div><span class="mono dock__id">' + esc(d.id) + " · " + (sec === "accept" ? "验收与审查" : sec === "talk" ? "讨论" : "账本") + '</span><h2>' + esc(d.name) + "</h2></div>" +
-      '<a class="dock__x" href="' + dUrl(p, d) + '" aria-label="收起">×</a></header><div class="dock__bd">' + body + "</div>";
-  }
-
   /* ---------- 段：任务场 ---------- */
   const LANES = [["todo", "未做"], ["claimed", "已领取"], ["delivered", "已交付"], ["accepted", "已判"], ["deferred", "延后"], ["dropped", "放弃"]];
   function viewSegment(r) {
@@ -547,19 +596,6 @@
       '<details class="quiet"><summary>标准、来源、背景</summary><p><b>标准</b> ' + esc(t.criteria) + '</p><p class="quietline"><b>来源</b> ' + esc(t.source) + '</p><p class="quietline"><b>背景</b> ' + esc(t.background) + "</p></details>" +
       '<details class="quiet"><summary>来源事件</summary>' + eventsFor(p, sUrl(p, d, s) + "/t/" + t.id).reverse().map((e) => '<p class="mono src">#' + e.n + " · " + esc(fmt(e.at)) + " · " + esc(e.k) + " · " + esc(e.act) + "</p>").join("") + "</details>" +
       "</div>";
-  }
-
-  function dockPhase(r) {
-    const p = r.project, id = r.q.get("phase");
-    const ph = p.phases.find((x) => x.id === id);
-    if (!ph) return "";
-    const ds = p.dossiers.filter((d) => d.phase === ph.id);
-    return '<header class="dock__hd"><div><span class="mono dock__id">' + esc(p.id) + " · " + esc(ph.id) + '</span><h2>' + esc(ph.title) + "</h2></div>" + tag(ph.state === "done" ? "closed" : ph.state === "active" ? "active" : "queued") +
-      '<a class="dock__x" href="' + pUrl(p) + '" aria-label="收起">×</a></header>' +
-      '<div class="dock__bd"><p class="quietline">' + esc(ph.note || "") + "</p>" +
-      (ph.dependsOn && ph.dependsOn.length ? '<p class="mono src">依赖 ' + esc(ph.dependsOn.join("、")) + (ph.state === "todo" ? "（未完成）" : "（已完成）") + "</p>" : "") +
-      '<section class="dsec"><h3>这一段的档案</h3>' + (ds.length ? '<ul class="dl">' + ds.map((d) => '<li><a href="' + dUrl(p, d) + '"><span class="mono">' + esc(d.id) + "</span><b>" + esc(d.name) + "</b>" + tag(d.state) + "</a></li>").join("") + "</ul>" : '<p class="quietline">还没有开档。</p>') + "</section>" +
-      '<section class="dsec"><h3>下一步</h3><p class="quietline">' + (ph.state === "done" ? "这一段已完成，由签收收口。" : ph.state === "active" ? "推进当前档案里的段；计划段本身不单独验收。" : "等依赖完成后再开档。") + "</p></section></div>";
   }
 
   /* ---------- 覆盖层外壳 ---------- */
@@ -741,6 +777,24 @@
       "</div></section></div>";
   }
 
+
+  // 签收前该看什么：目标句是尺子，每条的标题/标准/最后一次交付是尺子上的刻度。
+  // 从前这一屏只有「可以签收 / 不能签收」和一个按钮——按的人手里没有任何可验的东西。
+  function acceptance(p, d) {
+    const rows = (d.segments || []).flatMap((s) => (s.tasks || []).map((t) => ({ s, t })));
+    if (!rows.length) return '';
+    return '<details class="acceptance" open><summary>要验的点 · 目标句与每条标准</summary>' +
+      (d.goal ? '<blockquote class="quote">' + esc(d.goal) + '</blockquote>' : '<p class="quietline">这一期没有目标句：签收没有尺子可对。</p>') +
+      '<ul>' + rows.map(({ s, t }) => {
+        const last = (t.deliveries || [])[t.deliveries.length - 1];
+        return '<li><a class="mono" href="' + tUrl(p, d, s, { id: t.id }) + '">' + esc(t.id) + '</a>' +
+          '<span>' + esc(t.title) + '</span>' +
+          '<span class="mono quietline">标准 ' + esc(t.criteria || '（没有）') + '</span>' +
+          (last ? '<em class="quietline">交付 ' + esc(last.words || '') + '</em>' : '<em class="quietline">没有交付记录</em>') +
+          '</li>';
+      }).join('') + '</ul></details>';
+  }
+
   /* ---------- 签收 ---------- */
   function viewSign(r) {
     const p = r.project, d = r.dossier, gate = signState(p, d), sg = d.sign;
@@ -758,14 +812,19 @@
       '<div class="panel__bd signwrap">' +
       '<div class="sealcol">' +
         '<button type="button" class="seal seal--big' + (gate.open ? "" : " seal--blocked") + '" data-seal aria-disabled="' + (!gate.open) + '" aria-label="' + (gate.open ? "按住 0.9 秒签收" : "签收不可用，先清缺口") + '"><span class="seal__ring" aria-hidden="true"></span><span class="seal__hex" aria-hidden="true">' + mk("seal") + '</span><span class="seal__t mono">' + (gate.open ? "按住 0.9 秒" : "先清缺口") + '</span></button>' +
-        '<p class="sealhelp">' + (gate.open ? "按住闭合，松手取消：签收不能误触。" : "普通签收不可用：先清缺口。") + '<br><span class="quietline">这是人的动作，agent 不能替你按。</span></p>' +
-        '<p class="hint" data-hint>写一句你认下的原话，至少 4 个字。</p>' +
+        '<p class="sealhelp">' + (gate.open ? "按住闭合，松手取消：签收不能误触。" : "普通签收不可用：先清缺口。") + '<br><span class="quietline">' +
+          (p.signBy === "agent"
+            ? "这个工作区允许 agent 代签（deed settings sign user 可以收回）：代签仍然要过这一格，账本记 by:agent。"
+            : "这是人的动作，agent 不能替你按。") + "</span></p>" +
+        '<p class="hint" data-hint>可以写一句你认下的原话（可空）；签收记的是谁、什么时候。</p>' +
       "</div>" +
       '<div class="condcol">' +
-        '<p class="gate ' + (gate.open ? "gate--ok" : "gate--no") + '">' + mk(gate.open ? "accept" : "crack") + "<span>" + (gate.open ? "可以签收：每个段都关了，没有未结条目" : "还不能签收：" + gate.blockers.length + " 项未完成") + "</span></p>" +
+        // 闸关着时先把闸自己那句话说出来：缺口为零却按不动，比有缺口更让人无从下手。
+        '<p class="gate ' + (gate.open ? "gate--ok" : "gate--no") + '">' + mk(gate.open ? "accept" : "crack") + "<span>" + (gate.open ? "可以签收：每个段都关了，没有未结条目" : "还不能签收：" + (gate.blockers.length ? gate.blockers.length + " 项未完成" : (gate.why || "闸关着，理由没有交回来"))) + "</span></p>" +
         '<ul class="conds">' + d.segments.map((x) => '<li class="' + (x.status === "closed" ? "ok" : "no") + '">' + mk(x.status === "closed" ? "accept" : ST[x.status].m) + '<a href="' + sUrl(p, d, x) + '"><span class="mono">' + esc(x.id) + "</span><span>" + (x.status === "closed" ? "已关闭" : ST[x.status].l + "，未关闭") + "</span></a></li>").join("") +
-          '<li class="' + (gate.open ? "ok" : "no") + '">' + mk(gate.open ? "accept" : "crack") + "<span>" + (gate.open ? "没有未结条目；延后/放弃已记原因" : "还有 " + gate.blockers.length + " 项没有结清") + "</span></li></ul>" +
+          '<li class="' + (gate.open ? "ok" : "no") + '">' + mk(gate.open ? "accept" : "crack") + "<span>" + (gate.open ? "没有未结条目；延后/放弃已记原因" : gate.blockers.length ? "还有 " + gate.blockers.length + " 项没有结清" : esc(gate.why || "闸关着，理由没有交回来")) + "</span></li></ul>" +
         (gate.blockers.length ? '<details class="blockers" open><summary>逐项缺口 · 共 ' + gate.blockers.length + ' 项</summary><ul>' + gate.blockers.map((b) => '<li><a href="' + b.route + '">' + mk("crack") + "<span>" + esc(b.text) + "</span></a></li>").join("") + "</ul></details>" : "") +
+        acceptance(p, d) +
         '<label class="lbl" for="signwords">签收原话</label><textarea id="signwords" class="wordsin" rows="2" placeholder="例：段闸这一层我认了：缺口逐条列，签收只由账本说话。"></textarea>' +
         (gate.open ? "" : '<details class="quiet force"><summary>例外：强制签收（面板上没有这一格）</summary><p class="quietline">还有没结清也收掉这一期，账本会标 <code>forced:true</code>，显示为「例外」。这条路径只在命令行上，而且要当事人明确要求 agent 代签——面板不替人做这个决定。</p><label class="lbl" for="forcereason">把这一句交给当事人确认，再让 agent 跑：</label><textarea id="forcereason" class="wordsin" rows="2" readonly>deed sign --force --words "这一期先收掉" --yes</textarea><div class="cmd"><code>deed sign --force --words "这一期先收掉" --yes</code><button type="button" data-copy="deed sign --force --words \"这一期先收掉\" --yes">复制</button></div></details>') +
         '<p class="quietline">按下去走 POST /gate，写一行 sign 进这一页的 .deed：by:user · via:panel。页面不改自己的状态：闸说不行，就把那句话原样给回。</p>' +
@@ -946,8 +1005,6 @@
       stage = stageOf(r);
       if (r.name === "search") stage += viewSearch(r.q.get("q") || "");
       if (r.name === "task" && r.task) dock = dockTask(r);
-      else if (r.name === "project" && r.q.get("phase")) dock = dockPhase(r);
-      else if (r.name === "dossier" && sec) dock = dockSection(r);
       else if (r.name === "segment" && r.q.get("reasons")) dock = dockReasons(r);
     } catch (err) {
       console.error(err);
@@ -961,8 +1018,6 @@
 
     const panel = root.querySelector(".panel");
     const dockEl = root.querySelector(".dock");
-    const stageEl = root.querySelector(".stage");
-    if (dockEl && stageEl) stageEl.inert = true;
     const view = root.querySelector(".view:not(.view--under)");
     if (r.path !== lastPath) {
       if (panel) { panel.tabIndex = -1; panel.focus({ preventScroll: true }); }
@@ -980,6 +1035,7 @@
     bindCopy();
     wireHovers();
     if (r.name === "sign") bindSeal(r);
+    bindBulk(r);
     if (r.name === "search") { const i = document.getElementById("q"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   }
 
@@ -1014,6 +1070,31 @@
     t.textContent = m; t.classList.add("on");
     clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2400);
   }
+// 批量签收：勾上的那几期一起过闸。一次 POST 写 N 条 sign；有一条签不成，整批不写，
+  // 把闸那句话原样交回来（面板不加判断，只说账本说的话）。
+  function bindBulk(r) {
+    const btn = document.querySelector('[data-bulk]');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      const ids = [...document.querySelectorAll('.bulkpick:checked')].map((one) => one.value);
+      const ta = document.getElementById('bulkwords');
+      if (ids.length === 0) { toast('一份也没勾'); return; }
+      btn.disabled = true;
+      fetch(SITE + 'gate', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'sign', sessions: ids, words: (ta && ta.value || '').trim() }),
+      })
+        .then((res) => res.json().then((a) => ({ ok: res.ok && a.ok, why: a.why, signed: a.signed })))
+        .then((a) => {
+          if (a.ok) { toast('签收写进账本 · ' + (a.signed || []).join('、')); refresh(); return; }
+          btn.disabled = false;
+          toast('没有写账本：' + (a.why || '闸不许'));
+        })
+        .catch(() => { btn.disabled = false; toast('请求没到'); });
+    });
+  }
+
   function bindCopy() {
     document.querySelectorAll("[data-copy]").forEach((b) => {
       if (b._b) return; b._b = true;
@@ -1041,7 +1122,8 @@
     // 签收只有一条路：POST /gate。页面不写状态——成了就按账本重画，没成就把闸那句话原样说出来。
     const complete = () => {
       const v = (ta && ta.value || "").trim();
-      if (v.length < 4) { refuse("先写下签收原话：至少 4 个字。空签等于没有记录。"); if (ta) ta.focus(); return; }
+      // 话是可选的：签收本身是「谁、什么时候」这件事，原话是给人看的注脚。
+      //（从前要求「至少 4 个字」，把一次确认变成了一道填字题。）
       done = true;
       btn.classList.add("holding");
       fetch(SITE + "gate", {
@@ -1051,7 +1133,8 @@
       })
         .then((res) => res.json().then((answer) => ({ ok: res.ok && answer.ok, why: answer.why })))
         .then((answer) => {
-          if (answer.ok) { toast("签收写进账本 · 跟着账本重画"); location.hash = dUrl(r.project, d) + "/sign"; location.reload(); return; }
+          // 不整页刷新：账本变了，/events 会推一条 change，refresh() 用同一套判断重画。
+          if (answer.ok) { toast("签收写进账本 · 跟着账本重画"); refresh(); return; }
           done = false;
           btn.classList.remove("holding");
           btn.style.setProperty("--p", "0");
@@ -1173,7 +1256,54 @@
     if (ov && e.target === ov) { const u = up(parse()); if (u) location.hash = u; }
   });
 
+  /* ---------- 活的：账本一动，页面自己跟上 ---------- */
+  // 从前页面只在打开那一刻读一次 data.js：agent 改完账本，人得整页刷新才看得见变化。
+  // 服务端早就有 /events 这条 SSE（hello 带代码指纹、change 带条数、broken 带理由），
+  // 页面这一侧一直没接。这里只做三件事：换代了整页重来、账本变了重新取那一份数据、
+  // 有人在输入时不打断。渲染仍是同一个 render()，所以「刷新前」与「刷新后」是同一套判断。
+  let refreshing = false;
+  function live() {
+    if (!window.EventSource) return;
+    let build = null;
+    const es = new EventSource(SITE + "events");
+    es.addEventListener("hello", (e) => {
+      let stamp = null;
+      try { stamp = JSON.parse(e.data).build ?? null; } catch (_) {}
+      if (build && stamp && stamp !== build) { location.reload(); return; }
+      build = stamp;
+    });
+    es.addEventListener("broken", (e) => toast("账本有一行读不动：" + e.data));
+    es.addEventListener("change", () => {
+      const el = document.activeElement;
+      const busy = el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA") && String(el.value || "").length > 0;
+      if (busy) return;
+      refresh();
+    });
+  }
+  // 取一份新的 data.js 再走同一个 render：模型快照与首屏那份由同一个 modelOf 生成，
+  // 所以「页面刷新」不会读出一个命令面读不到的状态。
+  function refresh() {
+    if (refreshing) return;
+    refreshing = true;
+    const stageEl = document.querySelector(".stage");
+    const keep = [document.documentElement.scrollTop || 0, stageEl ? stageEl.scrollTop : 0];
+    fetch(SITE + "pulse/data.js?t=" + Date.now(), { cache: "no-store" })
+      .then((res) => res.text())
+      .then((text) => {
+        const next = JSON.parse(text.replace(/^window\.DEED\s*=\s*/u, "").replace(/;\s*$/u, ""));
+        for (const key of Object.keys(D)) delete D[key];
+        Object.assign(D, next);
+        render();
+        document.documentElement.scrollTop = keep[0];
+        const again = document.querySelector(".stage");
+        if (again) again.scrollTop = keep[1];
+      })
+      .catch(() => {})
+      .finally(() => { refreshing = false; });
+  }
+
   window.addEventListener("hashchange", render);
   if (!location.hash) location.replace("#/");
   render();
+  live();
 })();

@@ -3,7 +3,9 @@
 
 // review 那一格在 §17.4 之后没有读者了，也不再写：旧账本里若有，交给它自己的历史，
 // 这里只比现在真的会被读到的两格。
-const CONFIG_KEYS = ["gates", "board"];
+// team / sign 同样是规则（§12.15）：谁能在命令面签收、这个工作区几个执行者，
+// 手改镜像会绕开账本，所以它们也算在「文件与账本不一致」里。
+const CONFIG_KEYS = ["gates", "board", "team", "sign"];
 const sameValue = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 

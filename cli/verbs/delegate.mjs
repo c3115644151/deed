@@ -45,6 +45,9 @@ export default function delegate(argv) {
   const { flags } = parse(argv, "delegate");
   guard(() => {
     const { doc } = load();
+    // 单人推进的工作区不派活：一个人没有第二份上下文可以交出去。要派，先把它改成 team。
+    if (doc.config?.team === "solo")
+      fail('这个工作区设的是单人推进：deed settings team team --why "为什么" 可以改成多 agent');
     const wanted = flags.session === undefined ? null : String(flags.session);
     if (wanted && !sessionById(doc, wanted)) fail("账本里没有这份档案：" + wanted);
     const session = wanted ? sessionById(doc, wanted) : currentSession(doc);

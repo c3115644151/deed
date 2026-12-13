@@ -152,8 +152,8 @@ h3{font-size:12.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercas
 body[data-dir="up"] .view.depth{animation:depthUp .2s var(--ease) both}
 @keyframes depthIn{from{opacity:0;transform:translate3d(0,10px,0) scale(.994)}to{opacity:1;transform:none}}
 @keyframes depthUp{from{opacity:0;transform:translate3d(0,-6px,0) scale(1.004)}to{opacity:1;transform:none}}
-.frame.has-dock .stage{transform:translateX(-10px) scale(.992);transition:transform .18s var(--ease)}
-.stage{transition:transform .18s var(--ease)}
+/* 右栏是浮窗，不是第二列：主视图不缩、不位移。从前这里把 stage 缩到 100% - 454px，
+   打开一条目整个面板跟着跳一下，回去还要再跳一次。 */
 .view--under{opacity:.35;filter:saturate(.4);pointer-events:none;user-select:none}
 
 .vhead{flex:0 0 auto;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:14px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
@@ -508,6 +508,34 @@ body[data-dir="up"] .view.depth{animation:depthUp .2s var(--ease) both}
 .hint.bad{color:var(--alert)}
 .sealed{display:flex;align-items:center;gap:10px;color:var(--signal);margin-bottom:10px}
 .sealmark .mk{width:30px;height:30px}
+.sealed{display:flex;align-items:center;gap:10px;color:var(--signal);margin-bottom:10px}
+.sealmark .mk{width:30px;height:30px}
+
+/* 签收前要验的点：目标句是尺子，每条标准是刻度 */
+.acceptance{margin-top:10px;border:1px solid var(--line2);background:var(--surface)}
+.acceptance>summary{cursor:pointer;padding:7px 10px;font-family:var(--mono);font-size:12.5px;letter-spacing:.06em;color:var(--steel)}
+.acceptance>ul{list-style:none;margin:0;padding:2px 10px 8px}
+.acceptance li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:6px 0;border-top:1px solid var(--line)}
+.acceptance li>span{font-size:13px;color:var(--ink)}
+.acceptance li>span.quietline,.acceptance li>em{grid-column:2;font-style:normal;font-size:12.5px}
+.acceptance .quote{margin:0 10px 6px;font-size:13px}
+/* 一次收完一批：勾上的期一起过闸，签不成的那一条把话交回来 */
+.bulksign{margin-top:10px;border:1px solid var(--signal-d);background:var(--signal-tint)}
+.bulksign>summary{cursor:pointer;padding:7px 10px;font-family:var(--mono);font-size:12.5px;color:var(--signal)}
+.bulksign ul{list-style:none;margin:0;padding:0 10px}
+.bulksign li label{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:2px 8px;align-items:baseline;padding:5px 0;cursor:pointer}
+.bulksign li label .quietline{grid-column:3 / -1;font-size:12.5px}
+.bulksign .lbl{margin:10px 10px 4px}
+.bulksign .wordsin{width:calc(100% - 20px);margin:0 10px}
+.bulksign .cmd{margin:8px 10px 10px}
+
+/* 档案自己那两行：目标与讨论 */
+.goalbar,.talkbar{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:2px 0 6px;font-size:13px;line-height:1.5}
+.goalbar .mono,.talkbar .mono{font-size:12.5px;color:var(--signal);letter-spacing:.08em}
+.goalbar b{font-weight:400;color:var(--ink)}
+.talkbar span{min-width:0;color:var(--dim)}
+.talkbar a{margin-left:auto;font-family:var(--mono);font-size:12.5px;color:var(--steel)}
+.talkbar a:hover{color:var(--signal)}
 
 /* 账本 */
 .view--ledger{padding-bottom:8px}
@@ -573,6 +601,36 @@ body[data-dir="up"] .view.depth{animation:depthUp .2s var(--ease) both}
 .srow:hover{border-color:var(--signal-d)}
 .srow b{font-weight:400;font-size:13px;color:var(--ink)}
 .srow em{grid-column:2 / -1;font-style:normal;font-size:12.5px;color:var(--steel)}
+.srow__goal{grid-column:1 / -1;font-size:12.5px;color:var(--dim);line-height:1.45}
+
+/* 项目页：背景在最上面，档案是主体，计划是可选的段条 */
+.pxline{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-size:13.5px;line-height:1.55;margin:0 0 6px;color:var(--ink)}
+.pxline .mono{font-size:12.5px;color:var(--signal);letter-spacing:.08em}
+.pxline b{font-weight:400}
+.pxline.mono{color:var(--steel);font-size:12.5px}
+.planstrip{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 0;margin:4px 0 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.pchip{display:flex;gap:6px;align-items:baseline;padding:4px 9px;border:1px solid var(--line2);font-size:12.5px;color:var(--dim)}
+.pchip:hover{border-color:var(--signal-d);color:var(--ink)}
+.pchip.on{border-color:var(--signal);color:var(--ink);background:var(--signal-tint)}
+.pchip--done{opacity:.72}
+.pchip .mono{color:var(--steel);font-size:11.5px}
+.planabsent{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:6px 0 12px;padding:7px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.planabsent .mono{font-size:12.5px;color:var(--signal);letter-spacing:.08em}
+.drowlist{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:12px;padding-right:2px}
+.drow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 10px;align-items:baseline;padding:10px 12px;border:1px solid var(--line);background:var(--surface)}
+.drow:hover{border-color:var(--signal-d)}
+.drow__id{font-size:12.5px;color:var(--steel)}
+.drow__name{font-weight:400;font-size:15px;color:var(--ink)}
+.drow .st{justify-self:end}
+.drow__goal{grid-column:2 / -1;font-size:13px;color:var(--ink);line-height:1.5}
+.drow__meta{grid-column:2 / -1;font-size:12.5px;color:var(--steel)}
+.drow__next{grid-column:2 / -1;font-size:12.5px;color:var(--signal-d)}
+.drow--pending{border-left:2px solid var(--signal)}
+.drow--archived{opacity:.78}
+/* 档案页里的三个面：展开在页内，和档案抬头同宽 */
+.secface{flex:1 1 auto;min-height:0;overflow:auto;margin:14px 0 4px;padding:12px 0 4px;border-top:1px solid var(--line2)}
+.secface .side__h{font-size:13px}
+.secface .arows,.secface .talk,.secface .elist{margin-top:6px}
 .srow .st{justify-self:end}
 
 /* 目录缺失 */
@@ -618,10 +676,11 @@ body[data-dir="up"] .view.depth{animation:depthUp .2s var(--ease) both}
 
 /* ---------- 1024 ---------- */
 @media (min-width:1280px){
-  .frame.has-dock .stage{flex:0 0 calc(100% - 454px);width:calc(100% - 454px);transform:none}
+  /* 宽屏也一样：右栏浮在内容上，主视图仍是全宽。 */
+  .dock{box-shadow:-24px 0 56px var(--shadow)}
 }
 @media (max-width:1279px){
-  .frame.has-dock .stage{transform:none}
+  /* 窄屏时右栏变成整屏浮层（下面那条），主视图同样不动。 */
   .dock{top:54px;left:0;right:0;bottom:24px;width:100%;height:auto;border-left:0;border-top:1px solid var(--line2)}
   .dock__bd{max-height:none}
 }

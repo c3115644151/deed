@@ -27,7 +27,11 @@ test("init binds the workspace, and opening an archive records its goal", () => 
   // 账本里留下的是门与端口两格，加上第一轮。
   assert.equal(config.review, undefined, "不再往配置里写审查路径");
   assert.deepEqual(config.gates, { commit: [], check: [] });
-  assert.deepEqual(kinds(cwd), ["config.change", "config.change", "session.open", "goal.set"], "设置的基线、开出来的那份档案、目标句都落在账本里；轮次只由钩子记");
+  assert.deepEqual(
+    kinds(cwd),
+    ["config.change", "config.change", "session.open", "goal.set"],
+    "设置的基线（门、端口）、开出来的那份档案、目标句都落在账本里；轮次只由钩子记",
+  );
 });
 
 

@@ -13,7 +13,7 @@ import { fold } from "../../core/fold.mjs";
 import { enabledOf } from "../../core/mechanisms/state.mjs";
 import { checkProject } from "../../core/mechanisms/executors/checks.mjs";
 import { currentSession, goalOf, nameOf, statusOf } from "../../core/mechanisms/executors/session.mjs";
-import { gatesOf } from "../../core/policy/gates.mjs";
+import { signGate as signJudgement } from "../../core/mechanisms/executors/sign.mjs";
 import { stageOf } from "../../core/policy/stage.mjs";
 import { nextAction } from "../../core/policy/step.mjs";
 import { countIn, tasksIn } from "../../core/policy/task.mjs";
@@ -221,12 +221,15 @@ function talkOf(session) {
     .map((one, i) => ({ round: i + 1, at: one.at, by: one.by, source: one.source, text: one.text, hash: one.hash ?? null }));
 }
 
-// 签收差什么：同一份判断来自 core/policy/gates，这里只把它摊成面板要的三格（段号、那句、去哪）。
+// 签收差什么：同一份判断来自 core/mechanisms/executors/sign，这里只把它摊成面板要的三格（段号、那句、去哪）。
+// 问的是**这一份档案自己的**闸：从前这里拿 gatesOf（它只认当前聚焦的那一份）再叠一句
+// 「不是当前这份就没有闸」，于是待签收的期在签收屏上印「还不能签收：0 项未完成」——
+// 零项缺口却说不能按，人手里一个可验的点也没有。
 function gateOf(projectId_, doc, session) {
-  if (!session) return { open: false, blockers: [] };
-  // 已经结束的一期不再有闸：签收记录在档案里，闸只管此刻聚焦的那一份。
-  if (session.closedAt || currentSession(doc) !== session) return { open: false, blockers: [] };
-  const gate = gatesOf(doc, doc.config ?? null).sign;
+  if (!session) return { open: false, why: "账本里没有这一期", blockers: [] };
+  // 已经结束的一期不再有闸：签收记录在档案里，闸问的是还没签收的那一份。
+  if (session.closedAt) return { open: false, why: "", blockers: [] };
+  const gate = signJudgement(doc, session, doc.config ?? null);
   const blockers = (gate.blockers ?? []).map((text) => {
     const hit = /(S\d+\.\d+)/u.exec(text);
     const segment = hit ? hit[1] : null;
@@ -251,6 +254,13 @@ function dossierOf(projectId_, doc, session, step) {
     : current && step
       ? { text: step.text, short: step.what + (step.segment ? " · " + step.segment : ""), cmd: step.command ?? null }
       : null;
+  // 这一期最后一次有事实的时刻：讨论、交付、签收各算一次。项目页按它排「最近动过」。
+  const stamps = [
+    ...(session.turns ?? []).map((one) => one.at),
+    ...(session.replies ?? []).map((one) => one.at),
+    ...session.tasks.flatMap((task) => (task.deliveries ?? []).map((one) => one.at)),
+    session.closedAt,
+  ].filter(Boolean).sort();
   return {
     id: session.id,
     name: nameOf(session),
@@ -263,6 +273,7 @@ function dossierOf(projectId_, doc, session, step) {
     focus: current,
     openedAt: session.openedAt ?? null,
     closedAt: session.closedAt ?? null,
+    lastActivity: stamps.at(-1) ?? session.openedAt ?? null,
     sign,
     docs: null,
     talk: talkOf(session),
@@ -381,6 +392,9 @@ function projectOf(root, doc, events, { projectId_, name, tree, broken }) {
       : null,
     hooks: { status: "unknown", adapter: null, note: "钩子的连接状态由宿主报，账本里读不到", at: null },
     mechanisms: [...enabledOf(doc)].map((id) => ({ id, state: "on", version: null, depends: [] })),
+    // 这个工作区允许谁签收：面板那句话跟着它走，页面不另立一份判断。
+    signBy: doc?.config?.sign === "agent" ? "agent" : "user",
+    team: doc?.config?.team === "solo" ? "solo" : "team",
     ledger,
     health: healthOf(doc, tree, broken ? { ok: false, why: broken } : { ok: true }),
     dossiers: doc ? doc.sessions.map((session) => dossierOf(projectId_, doc, session, session === current ? step : null)) : [],

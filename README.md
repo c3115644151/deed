@@ -221,9 +221,18 @@ deed init --print-agents                 # 打印要粘进 AGENTS.md 的那段�
 
 node 22 以上、git、以及 git 的 `user.name`/`user.email` 都是硬前提：`deed init` 一次问清，缺哪样就停在那里说清；deed 不替你配 git。
 
-设置（`gates` 的门命令、`board.port`）先写在 `.deed/config.json` 里，再用
-`deed init --force --why "为什么改"` 收进账本——`--why` 必填，改动进账本。
+设置先写在 `.deed/config.json` 里，再用 `deed init --force --why "为什么改"` 收进账本——`--why` 必填，改动进账本。
 **那个文件是镜像不是事实源**：规则读的是账本里的设置，手改 `.deed/config.json` 不改任何判断，`deed state` 会标「设置 文件与账本不一致」。
+
+可选的开关在一处看、一处改：
+
+```bash
+deed settings                              # 有哪些开关、现在各是什么、改它会怎样
+deed settings team solo --why "一个人做"     # 团队还是单人：solo 时 delegate 拒绝派活
+deed settings sign agent --why "这一期我盯着" # 签收谁按：agent 也要过签收闸，账本记 by:agent
+```
+
+机制（例如签收后自动归档）不在这张表里：它们由 `deed mechanism enable|disable` 管，`deed settings` 只列出来并指路——同一份判断不两处实现。
 
 接完在宿主的规则文件里粘一段，让下一位 agent 知道规矩。`deed init --print-agents` 打印的就是下面这段，
 原样粘进 `AGENTS.md`（或 `CLAUDE.md`）：deed 不替你写那个文件，它属于管理这个仓库的人。

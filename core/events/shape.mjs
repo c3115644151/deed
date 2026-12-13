@@ -1,10 +1,14 @@
 // events/shape: 事件行的形状——含义版本表、写者版本、校验用的小工具。
 // 校验只查形状：写得对不对由 fold 判；这里的每一句都在回答"这一行能不能读"。
 
-export const EVENT_VERSION = 57;
+export const EVENT_VERSION = 58;
 export const WHO = ["user"];
 
 export const MEANING = {
+  // 第 58 版：工作区可以用 deed settings sign agent 把签收交给命令面。这样的行写
+  // by:"agent"、via:"cmd"、forced:false——不是人按的，也不是人开口让代签的，是这一格设置说的。
+  // 之前那几版里，签收不是面板按的就只能是强制签收（via:"cmd" 只在 forced:true 时成立）。
+  agentSign: 58,
   // 第 57 版：条目可以在同一份档案里被 worker 领走；claim 记谁领、允许碰哪些路径。
   claims: 57,
   // 第 56 版：期之上有整体计划（roadmap/phase）。期只在一段 phase 里工作；签收不结束 phase。

@@ -26,6 +26,19 @@ const ledgerLine = () => {
     : "  账本 · 还没进版本库：git add .deed（它是这个工作区的历史，跟着工作树一起清理就没了）";
 };
 
+// 接上之后，下一步要定的是几件偏好，不是命令语法。一次说全，每行一句为什么 + 一条能照抄的命令；
+// 都不定也能往下走——默认值让三者各有答案，改的那天才需要 --why。
+const choicesBlock = () => [
+  "接下来要定的几件事（都可以先不定，默认值在下一条命令里看得见）：",
+  '   已有规划     deed roadmap --goal "这个项目要做成什么" · deed phase add P1 --title "…" · deed plan' +
+    "  →  跨期的计划先写下来，期才开始有地方落",
+  '   多 agent     deed settings team team|solo --why "为什么"' +
+    "  →  几个执行者一起推进，还是一个人做（solo 时 deed delegate 不派活）",
+  '   签收谁按     deed settings sign user|agent --why "为什么"' +
+    '  →  面板上由人按，还是 agent 过一次签收闸后记一笔（deed sign --words "…"）',
+  "   全部开关     deed settings  →  每一格现在是什么、改它敲哪条命令",
+];
+
 export default function init(argv) {
     const { flags } = parse(argv, "init");
     checkNode();
@@ -54,6 +67,7 @@ export default function init(argv) {
       console.log("  收下磁盘上的值：deed init --force --why \"改动原因\"");
       console.log("  修改设置：deed init --force --port 7317 --why \"改动原因\"（改动会记进账本）");
       for (const line of optionalBlock(ledger ?? disk ?? DEFAULT_CONFIG)) console.log(line);
+      for (const line of choicesBlock()) console.log(line);
       return;
     }
     // 「哪些路径必须审」这一条声明已经撤掉（§17.4）：审查没有门，声明没有读者。
@@ -91,6 +105,7 @@ export default function init(argv) {
     console.log("  下一步 · " + step.who + " · " + step.what + "：" + step.text);
     console.log("  " + step.command);
     for (const line of optionalBlock(config)) console.log(line);
+    for (const line of choicesBlock()) console.log(line);
     // 接入的划界：这个目录里已经有的规范摊开来说一遍，逐条说 deed 不重复管哪一件。
     // 否则「无缝衔接」变成两套规矩各判一次，谁改谁不改就分叉。
     for (const line of neighborLines(ROOT)) console.log(line);

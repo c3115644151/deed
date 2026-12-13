@@ -14,7 +14,7 @@ import { readEvents } from "../lib/store.mjs";
 import { modelOf } from "../board/pulse/model.mjs";
 import { start } from "../board/serve.mjs";
 import { workspace } from "./support/lib.mjs";
-import { boot, deed, freshPlan, readPlan, writePlan } from "./support/cli.mjs";
+import { addTask, boot, deed, deliverTask, freshPlan, readPlan, writePlan } from "./support/cli.mjs";
 
 const here = path.join(import.meta.dirname, "..", "board", "pulse");
 const read = (name) => fs.readFileSync(path.join(here, name), "utf8");
@@ -266,6 +266,25 @@ test("a workspace without a roadmap opens: its phases are an empty list, not a h
   assert.deepEqual(project.phases, []);
   assert.equal(project.goal, null, "整体计划的目标句没有就是没有，不编一个");
   assert.equal(project.dossiers.length, 1, "这一期仍然读得到");
+});
+
+// 待签收的那一份不是「当前聚焦」的那一份：它的闸仍要按它自己算。
+// 从前这里先问 gatesOf（只认当前那一期），再叠一句「不是当前这份就没有闸」，
+// 于是签收屏印出「还不能签收：0 项未完成」——零项缺口却说不能按，人手里一个可验的点也没有。
+test("every pending period carries its own sign gate, not the focused one's", () => {
+  const root = workspace("pulse-own-gate");
+  assert.equal(boot(root, "第一期的目标").status, 0);
+  addTask(root, "一", '看："a"');
+  assert.equal(deliverTask(root, "T1", "写了一").status, 0);
+  assert.equal(deed(root, "open", "--goal", "第二期的目标").status, 0);
+  addTask(root, "二", '看："b"');
+  assert.equal(deliverTask(root, "T2", "写了二").status, 0);
+  const dossiers = modelOf(root).projects[0].dossiers;
+  assert.equal(dossiers.length, 2);
+  for (const d of dossiers) {
+    assert.equal(d.gate.open, true, d.id + " 自己那一格开着：没有缺口就不该说按不动");
+    assert.equal(d.gate.blockers.length, 0);
+  }
 });
 
 // 空账本不是「都结了」：模型里没有段，也就没有可签收的一期。看的是 data.js，

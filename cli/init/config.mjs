@@ -5,9 +5,15 @@ import { sameJson } from "../session.mjs";
 
 // 这一次没写的开关，就还是工作区原来那个：--force 不许悄悄清掉门。
 // 值从磁盘上的草稿、账本、默认值里依次取。
+//
+// team 与 sign 不在 init 收下的两格里：它们第一次有答案是在 deed settings 写它的时候，
+// 没写过的工作区按 DEFAULT_CONFIG 读。init 只认门与端口，与从前一样两条基线。
 export const configOf = (flags, ledger, disk, fail) => {
   const base = disk ?? ledger;
+  // 盘上/账本里已有的格原样带过去（team、sign 由 deed settings 写，init 不替它补默认值）：
+  // 这个对象既是写回 .deed/config.json 的那份镜像，也不该因为 init --force 把别人的设置抹掉。
   const config = {
+    ...(base ?? {}),
     gates: base?.gates ?? DEFAULT_CONFIG.gates,
     board: { port: Number(flags.port ?? base?.board?.port ?? DEFAULT_CONFIG.board.port) },
   };

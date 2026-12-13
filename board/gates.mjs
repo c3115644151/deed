@@ -12,6 +12,7 @@ import { queuedSegments } from "../core/policy/segment.mjs";
 import { demand } from "./gate/shared.mjs";
 import { reviewStart } from "./gate/review-start.mjs";
 import { signGate } from "./gate/sign.mjs";
+import { signGate as signJudgement } from "../core/mechanisms/executors/sign.mjs";
 
 import { readEvents } from "../lib/store.mjs";
 
@@ -44,6 +45,23 @@ export function applyGate(root, action = {}) {
 
   // 先说事实：按的那一份在不在账本里。不在就把有的那些列出来——这比
   // 「此刻不该按这一格」更接近按的人想问的那句话（段号/会话名打错是很常见的事）。
+  // 批量签收（sessions 一串）：每一期各有各的闸，外层那一次判不了——
+  // 交给事务里逐条 recheck。它会守住同一条规矩：签不成的那一条把话交回来，整批不写。
+  const batch = Array.isArray(action.sessions) ? action.sessions.map((one) => String(one)).filter(Boolean) : [];
+  if (kind === "sign" && batch.length > 0) {
+    for (const id of batch)
+      if (!doc.sessions.some((one) => one.id === id)) demand("账本里没有这个会话：" + id);
+    // 一批里每一期各有各的一格：签过的、还差条件的，各说各的话。有一条不成，
+    // 整批都不写——但要把「是哪一条挡住的」说清楚，别让人重按一遍猜。
+    const shut = batch
+      .map((id) => ({ id, gate: signJudgement(doc, doc.sessions.find((one) => one.id === id), doc.config) }))
+      .filter((one) => !one.gate.open);
+    if (shut.length > 0)
+      demand(shut.map((one) => one.id + "：" + one.gate.why).join("；") +
+        (shut.length === batch.length ? "。这一批都按不动" : "。有一条不成，整批没有写"));
+    return write(root, { ...action, sessions: batch });
+  }
+
   const askedSession = String(action.session ?? "").trim();
   if (askedSession && !doc.sessions.some((one) => one.id === askedSession))
     demand("账本里没有这个会话：" + askedSession + "（有的是 " + (doc.sessions.map((one) => one.id).join("、") || "（还没有）") + "）");
