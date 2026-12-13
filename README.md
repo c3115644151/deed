@@ -130,17 +130,19 @@ deed: 清单有 1 处落不下去，账本一个字都没动：
 
 ```text
 $ deed state
-档案 S01 · 开于 12-08 09:53 · 0 轮 · 1 段
+档案 S01 · 开于 12-14 07:27 · 0 轮 · 1 段
   状态 · 活跃 · 阶段 · 执行
   目的 · 退款接口返回 202 并带 job id
-  段 S01.1 · 开于 12-08 09:53 · 1 条（未做 1 · 已交付 0）· 接收交付
-    ○ T1 提交退款时返回 202 并带 job id  ·  看：响应体里有 job_id（命令退出 0）
+  段 S01.1 · 开于 12-14 07:27 · 1 条（未做 1 · 已交付 0）· 接收交付
+    ○ T1 提交退款时返回 202 并带 job id  ·  看：响应体里有 job_id
 
-下一步 · agent · 交付：T1 · 提交退款时返回 202 并带 job id（标准：看：响应体里有 job_id（命令退出 0））。在清单里勾上这一条，写一行「交付：」，然后运行 deed submit
-  清单 · .deed/sessions/S01/execute/tasks.md（勾上这一条，紧跟一行「交付：跑了什么、结果几比几」）
-  deed submit
+下一步 · agent · 交付：T1 · 提交退款时返回 202 并带 job id（标准：看：响应体里有 job_id）。做完了敲 deed task done T1 --claim "跑了什么、结果几比几"；改清单再 submit 也行，两条路落的是同一批事件
+  两条路 · 没人领这一条：deed task done <编号> --claim "…" 一条命令就交完；多人做时先 deed claim，再由领的人 deed deliver；改清单再 submit 也成立
+  清单 · .deed/sessions/S01/execute/tasks.md（要改文件就这样改：勾上这一条，紧跟一行「交付：跑了什么、结果几比几」，再 deed submit）
+  deed task done T1 --claim "跑了什么、结果几比几"
+  可用 · task · claim · deliver · submit · state · session · check · diff（deed <动词> --help 看开关）
 
-账本 7 条 · .deed/ledger
+账本 5 条 · .deed/ledger
 ```
 
 这一屏只放「此刻要动的那一步」与它旁边的实体。可空着的几项（名字、速记、计划文档）与维护面的事实（是不是项目、宿主钩子接没接）收在 `deed state --full` 里：它们不进下一步，也就不在默认那一屏上催。

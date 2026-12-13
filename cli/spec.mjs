@@ -118,7 +118,7 @@ export const SPEC = {
   },
 // 条目层的写操作（第 60 版）：命令是主入口，清单是同步视图。
   task: {
-    common: "add / done",
+    common: "add / done / undo / defer / drop / criteria / title",
     flags: ["criteria", "background", "from", "claim", "run", "expect-exit", "why", "worker", "session", "title"],
     usage: [
       'deed task add "标题" --criteria 期望：npm test => 129 pass   新增一条：领号、进这一段，清单跟着重画',

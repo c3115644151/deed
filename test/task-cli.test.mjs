@@ -7,7 +7,7 @@ import path from "node:path";
 import { workspace } from "./support/lib.mjs";
 import { readEvents } from "../lib/store.mjs";
 import { fold } from "../core/fold.mjs";
-import { deed, boot, readPlan, writePlan } from "./support/cli.mjs";
+import { deed, boot, readPlan, taskAdd, writePlan } from "./support/cli.mjs";
 
 const kinds = (cwd) => readEvents(cwd).map((one) => one.k);
 
@@ -55,12 +55,13 @@ test("the command route and the file route land the same events", () => {
   const viaCommand = workspace("same-events-cli");
   const viaFile = workspace("same-events-file");
   for (const cwd of [viaCommand, viaFile]) assert.equal(boot(cwd, "同一条事实").status, 0);
-  assert.equal(deed(viaCommand, "task", "add", "一件事", "--criteria", '看："有"').status, 0);
+  // 一条走入口（夹具的 taskAdd 打的正是 deed task add），另一条走文件。
+  assert.equal(taskAdd(viaCommand, "一件事", '期望：node --version => "有"').status, 0);
   const drawn = readPlan(viaCommand);
   const moved = path.join(viaFile, ".deed", "sessions", "S01", "execute");
   fs.mkdirSync(moved, { recursive: true });
   // 文件那条路：照视图的写法手写一条（新条目写成 - [?] 标题，submit 时领号）。
-  writePlan(viaFile, ["# 这一期要做成什么", "同一条事实", "", "## 段", "- [?] 一件事", '  标准：看："有"'].join("\n"));
+  writePlan(viaFile, ["# 这一期要做成什么", "同一条事实", "", "## 段", "- [?] 一件事", '  标准：期望：node --version => "有"'].join("\n"));
   const submitted = deed(viaFile, "submit");
   assert.equal(submitted.status, 0, submitted.stderr);
   const strip = (cwd) => fold(readEvents(cwd)).sessions[0].tasks.map((one) => [one.id, one.title, one.criteria, one.status]);

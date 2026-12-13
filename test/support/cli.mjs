@@ -176,8 +176,8 @@ export const writePlan = (cwd, text) => fs.writeFileSync(planFile(cwd), text, "u
 export const readPlan = (cwd) => fs.readFileSync(planFile(cwd), "utf8");
 // 目的不再是独立动作：它写在清单第一行（# 这一期要做成什么 下面那句），submit 记账。
 
-// 命令面里已经没有 deed task 了：加条目、交付、撤回都走清单 + submit。
-// 这三个助手只是把"改文件"写短，做的事与人在编辑器里做的一样。
+// 这些助手走的是文件那条路（改清单 + submit）：它与 deed task 落同一批事件。
+// 保留文件路是有意的——同一批事件的第二个写者也要有人测，否则命令路坏了没人知道是谁坏的。
 // 重出一份草稿：清单是账本画出来的，所以"重画"就是把盘上那份扔掉再来一次。
 // submit 记账之后自己也会重画，这里只在测试要"一份没有编辑过的现行草稿"时用。
 export const freshPlan = (cwd) => {
@@ -211,7 +211,7 @@ export const writeEntry = (cwd, id, change) => {
   writePlan(cwd, lines.join("\n"));
 };
 
-// 加一条：写进清单再 submit（条目与段都是 submit 领的）。
+// 加一条走文件路：写进清单再 submit（条目与段都是 submit 领的）。入口那条路见 taskAdd。
 // 草稿尾部有一节「## 下一段」占位：留着它，新条目就会被当成"要开的下一段"。
 export const addTask = (cwd, title, criteria, opts = {}) => {
   // 每次从账本重出一份草稿：加一条就 submit，磁盘上那份从不领先账本。
@@ -231,6 +231,15 @@ export const addTask = (cwd, title, criteria, opts = {}) => {
   lines.push("", "- ? " + title, "  标准：" + wording);
   writePlan(cwd, lines.join("\n") + "\n");
   return opts.session ? deed(cwd, "submit", "--session", opts.session) : deed(cwd, "submit");
+};
+
+// 加一条走入口：deed task add 一条命令（领号、开段、记标准）。
+// 与上面的 addTask 是同一批事件的两种写法——谁坏了都能从另一条看出来。
+export const taskAdd = (cwd, title, criteria, opts = {}) => {
+  const wording = /^\s*(?:期望|看)\s*[：:]/u.test(criteria) ? criteria : "看：" + criteria + "（命令退出 0）";
+  const args = ["task", "add", title, "--criteria", wording];
+  if (opts.session) args.push("--session", opts.session);
+  return deed(cwd, ...args);
 };
 
 // 交付：先真的动一个文件（submit 按快照差记下动过哪些路径），再勾上写一句。

@@ -61,7 +61,7 @@ export default function deliver(argv) {
     if (outside)
       fail(
         "交付碰了 " + outside + "，不在 " + worker + " 领取的范围（" + task.claim.paths.join("、") + "）里：" +
-          "同一个 worker 再领一次就是改范围——deed claim " + id + " --paths \"" + [...task.claim.paths, outside].join(",") + "\"",
+          "同一个 worker 再领一次就是改范围——deed claim " + id + " --worker " + worker + " --paths \"" + [...task.claim.paths, outside].join(",") + "\"",
       );
     const { ev } = transact(flags, (doc0) => {
       const now = targetSession(doc0, flags);

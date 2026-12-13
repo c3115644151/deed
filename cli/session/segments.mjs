@@ -16,7 +16,7 @@ const MARK = { todo: "○", done: "●", accepted: "✓", deferred: "…", dropp
 
 // 一条还没动手的条目：做的那一条带标准（要照着动手），等着的那几条只留标题。
 // 一次只做一件事，这一屏也只放要动的活——已交付、撤回、放弃的只报数，
-// 完整的那份在清单（.deed/plan.md）里，这里再列一遍只会把它推远。
+// 完整的那份在清单（.deed/sessions/<档案>/execute/tasks.md）里，这里再列一遍只会把它推远。
 // 标准在这里只留一截：完整的在「下一步」那一行说过一次，段里再摊开会把标题挤到看不见。
 const shortCriteria = (text) => {
   const one = String(text ?? "").replace(/\s+/gu, " ").trim();
@@ -40,7 +40,7 @@ const tally = (label, tasks) =>
 
 export function showSegments(config, open, shown) {
   if (!shown) {
-    console.log("  还没有段：确定范围后在清单里写第一条");
+    console.log("  还没有段：确定范围后写第一条（deed task add \"标题\" --criteria '期望：…' 一条就开段）");
     return;
   }
   const count = countIn(open, shown);

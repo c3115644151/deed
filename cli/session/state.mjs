@@ -268,13 +268,14 @@ export function printState(doc, events, sessionId = null, { full = false } = {})
     if (fs.existsSync(file)) console.log("  清单 · " + rel(ROOT, file) + "（要改文件就这样改：勾上这一条，紧跟一行「交付：跑了什么、结果几比几」，再 deed submit）");
   }
   // 开段那一步最容易连撞三次：段标题留空、方框写 ?、标准只认两种写法（引号是字面的）。
-  // 这三条写在文件头里，而读者此刻看的是这一屏——把能照抄的三行直接给出来。
+  // 命令一条就做完（领号、开段、记标准），所以先给命令；要改文件的那三行跟在后面，作为另一条路。
   if (open && step.kind === "open-segment") {
     const file = tasksOf(ROOT, open);
-    console.log("  清单 · " + rel(ROOT, file) + "（照这三行写，段标题留空、方框写 ?）");
+    console.log("  两条路 · 上面那条命令开段并记下第一条；改文件的话照这三行写（段标题留空、方框写 ?）：");
     console.log("    ## 段");
     console.log("    - [?] 一条要说清的事");
     console.log("      标准：期望：npm test => 129 pass");
+    console.log("  清单 · " + rel(ROOT, file));
   }
   console.log("  " + step.command);
   // 这一步还能敲哪些动词：与 state --json 的 next.allowed 是同一张表（core/policy/verbs）。

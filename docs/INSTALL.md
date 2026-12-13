@@ -81,7 +81,7 @@ deed open --goal "从哪件事开始"
 ```
 .deed/config.json                  设置的镜像（事实在账本里）
 .deed/memo.md                      全局备忘：装不进当前这件事的，先记一条
-.deed/ledger/global/2026-12.jsonl   全局账本（按月分片）：设置、开档、焦点、名字
+.deed/ledger/global/2026-12.jsonl   全局账本（按月分片）：设置、开档、当前档案（deed session S02）、命名、治理入口
 .deed/ledger/lock                  写锁，只在写的那一瞬间存在
 
 deed open --goal "…" 之后才会出现档案那一份：
