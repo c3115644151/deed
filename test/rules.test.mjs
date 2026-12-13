@@ -149,7 +149,8 @@ test("a failed segment hands its next move to the executor, not to the panel", (
   const step = nextAction(failed, config);
   assert.equal(step.who, "agent", "补交是 agent 的活");
   assert.equal(step.what, "交付");
-  assert.match(String(step.command), /deed submit/u, "给的是命令，不是「去面板按」");
+  // 第 60 版起，交付一条最短的一条命令是 task done（改清单再 submit 也成立，落的是同一批事件）。
+  assert.match(String(step.command), /deed task done T1/u, "给的是命令，不是「去面板按」");
   // 重新交付之后活都有了着落：审查是可选的，下一步直接是签收。
   const again = fold([turn(1), goal(2), add(3, "T1", ["core/a.mjs"]), done(4, "T1"), sheet(7), done(8, "T1")]);
   assert.equal(nextAction(again, config).who, "user");

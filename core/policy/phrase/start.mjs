@@ -25,6 +25,6 @@ export const needGoal = () => ({
 export const openSegmentSay = () => ({
   who: "agent",
   what: "开段",
-  text: "目标句成立。在清单里写第一条（标题 + 一行 标准：），再运行 deed submit 开段；清单还没有时，这条命令会先写一份草稿",
-  command: `deed submit`,
+  text: "目标句成立。新增第一条：deed task add \"标题\" --criteria '期望：<命令> => <要看到的话>'——领号、开段一次做完；改清单再 submit 也行",
+  command: `deed task add "标题" --criteria '期望：<命令> => <要看到的话>'`,
 });

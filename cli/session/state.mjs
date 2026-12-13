@@ -257,11 +257,11 @@ export function printState(doc, events, sessionId = null, { full = false } = {})
       "  两条路 · " +
         (step.who === "worker"
           ? "这一条已经被人领走：用 deed deliver <编号> --worker <名字> 交（submit 读整份清单，带不了 worker 身份）"
-          : "没人领这一条：勾上写一行交付：再 submit；多人做时先 deed claim，再由领的人 deed deliver"),
+          : "没人领这一条：deed task done <编号> --claim \"…\" 一条命令就交完；多人做时先 deed claim，再由领的人 deed deliver；改清单再 submit 也成立"),
     );
   if (open && PLAN_EDITS.has(step.kind)) {
     const file = tasksOf(ROOT, open);
-    if (fs.existsSync(file)) console.log("  清单 · " + rel(ROOT, file) + "（勾上这一条，紧跟一行「交付：跑了什么、结果几比几」）");
+    if (fs.existsSync(file)) console.log("  清单 · " + rel(ROOT, file) + "（要改文件就这样改：勾上这一条，紧跟一行「交付：跑了什么、结果几比几」，再 deed submit）");
   }
   // 开段那一步最容易连撞三次：段标题留空、方框写 ?、标准只认两种写法（引号是字面的）。
   // 这三条写在文件头里，而读者此刻看的是这一屏——把能照抄的三行直接给出来。

@@ -36,8 +36,9 @@ export const periodClosed = (seat) => {
 export const deliver = (seat) => ({
   who: "agent",
   what: "交付",
-  text: `${seat.task.id} · ${seat.task.title}（标准：${seat.task.criteria}）。在清单里勾上这一条，写一行「交付：」，然后运行 deed submit`,
-  command: `deed submit`,
+  // 命令是主入口（第 60 版）：交付一条最短的一条命令就是 task done；清单那条路也成立，但要多改两行文件。
+  text: `${seat.task.id} · ${seat.task.title}（标准：${seat.task.criteria}）。做完了敲 deed task done ${seat.task.id} --claim "跑了什么、结果几比几"；改清单再 submit 也行，两条路落的是同一批事件`,
+  command: `deed task done ${seat.task.id} --claim "跑了什么、结果几比几"`,
 });
 
 // 已经有人领走的条目：主 agent 不抢，等那个 worker 交；worker 自己从任务包里拿到交付命令。
