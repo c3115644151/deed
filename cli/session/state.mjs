@@ -202,8 +202,8 @@ export function printState(doc, events, sessionId = null, { full = false } = {})
     const pending = doc.sessions.filter((one) => one.id !== open.id && statusOf(one) === "awaiting");
     if (pending.length > 0)
       console.log(
-        "  待签 · " + pending.map((one) => one.id).join("、") + "（" + pending.length + " 期）· 面板「全部档案」可以一次收完：deed panel → /p/" +
-          projectId(ROOT) + "/dossiers",
+        "  待签 · " + pending.map((one) => one.id).join("、") + "（" + pending.length + " 期）· 面板「全部档案」可以一次收完：" +
+          "http://127.0.0.1:" + hubPort() + "/p/" + projectId(ROOT) + "/pulse/#/p/" + projectId(ROOT) + "/dossiers（入口没在跑就先敲 deed panel）",
       );
     // 没立条目就动了项目文件：唯一一种真异常。照样量得到、照样说，但不拒也不回退——
     // 出路是补一条条目把它认领下来（那条条目的起点用上一个检查点，§17.1）。
