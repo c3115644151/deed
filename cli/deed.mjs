@@ -14,40 +14,8 @@ import { paths } from "../lib/store.mjs";
 
 import { GROUPS, HEAD, ORDER, SPEC, closest } from "./spec.mjs";
 
-import init from "./verbs/init.mjs";
-import settings from "./verbs/settings.mjs";
-import open from "./verbs/open.mjs";
-import focus from "./verbs/focus.mjs";
-
-import say from "./verbs/say.mjs";
-import reply from "./verbs/reply.mjs";
-import goal from "./verbs/goal.mjs";
-import name from "./verbs/name.mjs";
-import memo from "./verbs/memo.mjs";
-import sessions from "./verbs/sessions.mjs";
-import project from "./verbs/project.mjs";
-import roadmap from "./verbs/roadmap.mjs";
-import phase from "./verbs/phase.mjs";
-import govern from "./verbs/govern.mjs";
-import delegate from "./verbs/delegate.mjs";
-import claim from "./verbs/claim.mjs";
-import release from "./verbs/release.mjs";
-import deliver from "./verbs/deliver.mjs";
-import map from "./verbs/map.mjs";
-import plan from "./verbs/plan.mjs";
-import submit from "./verbs/submit.mjs";
-import review from "./verbs/review.mjs";
-import sign from "./verbs/sign.mjs";
-import state from "./verbs/state.mjs";
-import check from "./verbs/check.mjs";
-import mechanism from "./verbs/mechanism.mjs";
-
-import serve from "./verbs/serve.mjs";
-import diff from "./verbs/diff.mjs";
-
-import panel from "./verbs/panel.mjs";
-import hub from "./verbs/hub.mjs";
-import projects from "./verbs/projects.mjs";
+// 每个动词按名字现取：三十几个模块在启动时全部加载，等于每次敲命令都先付一遍三十份的解析钱
+// （实测 400ms 的启动里有近一半是这个）。这里只留表，动词在真要用的时候才 import。
 
 // 帮助按三种状态分组：讨论、执行、验收，后面是管理面。组是 SPEC 里的一处数据，
 // 帮助不再手抄一遍清单。
@@ -67,7 +35,13 @@ const HELP = [
   "所有写操作都先重放后写入账本：会被拒的动作一个字也不会进账本。",
 ].join("\n");
 
-const commands = { init, settings, open, focus, say, reply, goal, name, memo, sessions, project, roadmap, phase, govern, delegate, claim, release, deliver, map, check, plan, submit, review, sign, state, diff, serve, panel, hub, projects, mechanism };
+const COMMANDS = {
+  init: "init", settings: "settings", open: "open", focus: "focus", say: "say", reply: "reply", goal: "goal", name: "name",
+  memo: "memo", sessions: "sessions", project: "project", roadmap: "roadmap", phase: "phase", govern: "govern", delegate: "delegate",
+  claim: "claim", release: "release", deliver: "deliver", map: "map", check: "check", plan: "plan", submit: "submit", review: "review",
+  sign: "sign", state: "state", diff: "diff", serve: "serve", panel: "panel", hub: "hub", projects: "projects", mechanism: "mechanism",
+};
+const load = async (verb) => (await import("./verbs/" + COMMANDS[verb] + ".mjs")).default;
 const [verb, ...rest] = process.argv.slice(2);
 // 执行层入口：账本在、仓库不在，就不该往下走（§17.1）。
 const repoLine = repoGuard(ROOT, existsSync(paths(ROOT).ledger));
@@ -93,7 +67,7 @@ if (verb === "help" || verb === "--help") {
 // 没接入的目录也一样：deed state 那一屏的头一句就是「先运行 deed init」，地图里 32 条动词
 // 那一条也跑不了——把第一屏交给一句准确的话，而不是一张要用的人先会读的表。
 if (!verb) {
-  await state([]);
+  await (await load("state"))([]);
   console.log("");
   console.log("全部动作：deed help · 某个动作的开关：deed <动词> --help");
   process.exit(0);
@@ -118,7 +92,7 @@ const MOVED = {
   brief: "deed state（要全部：deed state --full）",
   task: "条目写在清单里：deed submit 领号，改完再 deed submit；撤回 = 去掉勾并写理由，放弃 = 方框改成 ~",
 };
-const command = commands[verb];
+const command = COMMANDS[verb];
 if (!command && MOVED[verb]) {
   const why = verb + " 已经改成 " + MOVED[verb] + "（deed help 看全部）";
   reject(why);
@@ -132,7 +106,7 @@ if (!command) {
   process.exit(1);
 }
 try {
-  await guardAsync(() => command(rest));
+  await guardAsync(async () => (await load(verb))(rest));
 } catch (err) {
   throw err;
 }

@@ -28,13 +28,14 @@
     "test"
   ],
   "scripts": {
-    "test": "node --test --test-concurrency=8",
+    "test": "node scripts/test-clean.mjs && node --test --test-concurrency=8",
     "test:fast": "node test/support/affected.mjs --run",
     "test:list": "node scripts/affected.mjs",
     "test:all": "node scripts/affected.mjs --all --run",
     "state": "node cli/deed.mjs state",
     "board": "node cli/deed.mjs serve",
     "deploy": "node scripts/deploy.mjs",
-    "deploy:check": "node scripts/deploy.mjs --check"
+    "deploy:check": "node scripts/deploy.mjs --check",
+    "test:clean": "node scripts/test-clean.mjs"
   }
 }

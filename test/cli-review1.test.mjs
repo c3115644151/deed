@@ -176,11 +176,18 @@ test("signing needs the segments closed, and the user own words", () => {
   const sealed = deed(cwd, "review", "--skip", "--why", "只改了文档，没什么可审的");
   assert.equal(sealed.status, 1, "封存退场了");
   assert.match(sealed.stderr, /--skip|退场/u);
-  assert.equal(signHere(cwd, "").status, 1, "签收要留原话");
   assert.equal(signHere(cwd, "可以，就这样", { title: "上手" }).status, 0, "段关了、每条都有着落，就签得动");
   const signed = readEvents(cwd).find((one) => one.k === "sign");
   assert.equal(signed.words, "可以，就这样");
   assert.equal(signed.title, "上手");
+  // 原话可空：签收记的是谁、什么时候。空着写 "" 也成立——
+  // 从前校验把空串当成缺字段，闸开着也按不动（board.test 那条是同一个规矩的另一半）。
+  const again = workspace("sign-empty-words");
+  boot(again, "空话也算话");
+  addTask(again, "写文档", "读完能上手");
+  deliverTask(again, "T1", "写完了", { file: "docs/a.md" });
+  assert.equal(signHere(again, "", { title: "没有原话" }).status, 0, "原话空着也签得动");
+  assert.equal(readEvents(again).find((one) => one.k === "sign").words, "");
 });
 
 // 判决与封存的产生端都退场了；人的动作只剩签收，而它不在命令行上。

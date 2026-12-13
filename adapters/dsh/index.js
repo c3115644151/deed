@@ -156,7 +156,7 @@ export function apply(ctx, config = {}) {
       const run = launchSync(command, [...prefix, "state", "--json"], {
         cwd: root,
         encoding: "utf8",
-        env: { ...process.env, DEED_NO_PANEL: "1" },
+        env: { ...process.env, DEED_NO_PANEL: "1", DEED_NODE: NODE },
         timeout: 10000,
       });
       if (run.status === 0) state = JSON.parse(run.stdout) ?? null;
@@ -174,7 +174,7 @@ export function apply(ctx, config = {}) {
     const run = launchSync(command, [...prefix, ...args], {
       cwd: root,
       encoding: "utf8",
-      env: { ...process.env, DEED_NO_PANEL: "1", ...(extraEnv ?? {}) },
+      env: { ...process.env, DEED_NO_PANEL: "1", DEED_NODE: NODE, ...(extraEnv ?? {}) },
       timeout: 30_000,
       input,
     });
@@ -193,21 +193,30 @@ export function apply(ctx, config = {}) {
       const { command, prefix } = deedInvocation(root, config);
       const child = launch(command, [...prefix, ...args], {
         cwd: root,
-        env: { ...process.env, DEED_NO_PANEL: "1" },
+        env: { ...process.env, DEED_NO_PANEL: "1", DEED_NODE: NODE },
       });
       let out = "";
       let err = "";
-      const timer = setTimeout(() => child.kill(), 30_000);
+      // 裁定只写一次：close 与 kill 之后的 error 都会来，第二次再说就没人听了。
+      let settled = false;
+      const finish = (result) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(result);
+      };
+      const timer = setTimeout(() => {
+        // 超时也要把这一次交回去：只 kill 不结算，等在那里的人永远等不到下次机会。
+        try {
+          child.kill();
+        } catch {}
+        finish({ code: -1, out: String(out).trim(), err: String(err).trim(), why: "deed 命令超过 30 秒没有回应" });
+      }, 30_000);
+      timer.unref?.();
       child.stdout.on("data", (chunk) => (out += chunk));
       child.stderr.on("data", (chunk) => (err += chunk));
-      child.on("error", (error) => {
-        clearTimeout(timer);
-        resolve({ code: 1, out, err, why: String(error?.message ?? error) });
-      });
-      child.on("close", (code) => {
-        clearTimeout(timer);
-        resolve({ code, out: String(out).trim(), err: String(err).trim(), why: "" });
-      });
+      child.on("error", (error) => finish({ code: 1, out, err, why: String(error?.message ?? error) }));
+      child.on("close", (code) => finish({ code, out: String(out).trim(), err: String(err).trim(), why: "" }));
       if (input !== undefined) child.stdin.end(input);
     });
 

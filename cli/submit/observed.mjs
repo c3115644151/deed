@@ -7,10 +7,12 @@ import { workingTreeSha } from "../../lib/checkpoint.mjs";
 import { cachedRun, runOnce, reusedRun, writeRunCache } from "./run.mjs";
 
 export function observeRun({ root, past, command, expectExit = 0 }) {
-  const stamp = command === null ? null : workingTreeSha(root);
+  // 不用 --run 时一个字节都不用称：称一遍是十几次 git，而这条路上根本没有要复用、要比的东西。
+  if (command === null) return { earlierRun: null, observed: null };
+  const stamp = workingTreeSha(root);
   // 名字说的是"上一次那次跑"，不是"账本里已有的条目"。
-  const earlier = command === null ? null : (reusedRun(past, command, stamp) ?? cachedRun(command, stamp));
-  const found = command === null ? null : (earlier ?? runOnce(command));
+  const earlier = reusedRun(past, command, stamp) ?? cachedRun(command, stamp);
+  const found = earlier ?? runOnce(command, stamp);
   // 这一条要的是退出几：跟着结果一起走，回执与账本都不用再去猜。
   const observed = found ? { ...found, expectExit } : null;
   if (command !== null && earlier === null) writeRunCache(observed.fingerprint, observed);
