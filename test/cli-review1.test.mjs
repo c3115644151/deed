@@ -551,3 +551,18 @@ test("a segment id finds its own period, so review does not need the focus", () 
   assert.equal(wrong.status, 1);
   assert.match(wrong.stdout + wrong.stderr, /账本里没有段 S09\.9：有的是 S01\.1、S02\.1/u);
 });
+
+// 写结论文件的人与把结论记进账本的人可以不是同一个（外部反馈 F29）。
+// --as 记的是后者：账本从此分得出「审查者写了什么」与「谁把它记下的」。
+test("the ledger records who put the verdict in, not only who wrote it", () => {
+  const cwd = workspace("review-recorded-by");
+  assert.equal(boot(cwd, "结论由谁记账").status, 0);
+  addTask(cwd, "写一条能被验的点", '看："a"');
+  assert.equal(deliverTask(cwd, "T1", "写完了").status, 0);
+  assert.equal(deed(cwd, "review", "--segment", "S01.1").status, 0);
+  // answer() 自己就是那一下 --submit：这里把「谁记的账」一起交进去。
+  const logged = answer(cwd, "S01.1", { verdict: "通过", rows: [{ id: "T1", verdict: "met" }], as: "qa-lead" });
+  assert.equal(logged.status, 0, logged.stderr);
+  const rows = readEvents(cwd).filter((one) => one.k === "review.log");
+  assert.equal(rows.at(-1).by, "qa-lead", "账本记的是记账的人");
+});

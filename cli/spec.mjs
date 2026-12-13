@@ -134,7 +134,7 @@ export const SPEC = {
   },
   review: {
     common: "--submit",
-    flags: ["segment", "submit", "withdraw", "due", "rebut", "on", "why"],
+    flags: ["segment", "submit", "withdraw", "due", "rebut", "on", "why", "as"],
     booleans: ["submit", "withdraw", "due"],
     // 撤掉的开关不静默吞掉：写错了要指到结论文件，别让人以为结论已经落了。
     retired: {
@@ -148,6 +148,7 @@ export const SPEC = {
     usage: [
       "deed review [--segment S01.1]          出一份清单、一份角色包与一份结论文件（记一条 review.brief）",
       "deed review [--segment S01.1] --submit 读结论文件、校验、记账；同时有几段在等结论时要写 --segment",
+      "          --submit --as <名字>   记下是谁把结论记进账本的（默认 agent）；结论文件可以由别人写",
       'deed review --segment S01.1 --rebut R66 --on T71 --why "为什么这样做的"   执行者对着一条判定的解释：不改那条判定，下一次清单印在那一条下面',
       'deed review --segment S01.1 --withdraw --why "…"   撤回这份还没被回答的清单，这一段回到执行态',
       "deed review --due     只读：现在该谁审、清单与结论文件在哪，机器读的一行 JSON（宿主插件用它决定起不起审查者）",

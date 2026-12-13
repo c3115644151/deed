@@ -106,7 +106,9 @@ const RUN = {
       k: "review.log",
       s: ctx.session.id,
       segment: plan.segment,
-      by: "agent",
+      // 写结论文件的人与把结论记进账本的人可以不是同一个：--as 记的是后者。
+      // 账本上这一格从此分得出「审查者写了什么」与「谁把它记下的」。
+      by: ctx.by,
       verdict: plan.verdict,
       brief: plan.brief,
     };
@@ -143,6 +145,7 @@ export default function review(argv) {
     const read = (file) => fs.readFileSync(path.resolve(ROOT, file), "utf8");
     const plan = reviewPlan({ flags, doc, session: one, probe, read });
     if (plan.refusal) return fail(plan.refusal);
-    return RUN[plan.mode](plan, { flags, session: one });
+    const by = String(flags.as ?? "agent").trim() || "agent";
+    return RUN[plan.mode](plan, { flags, session: one, by });
   });
 }

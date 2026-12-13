@@ -90,7 +90,7 @@ export const answerPath = (cwd, segment) => {
 };
 // 填结论：verdict 写「通过 / 不通过 / 跳过」，rows 是 [{id, verdict: met|unmet|unknown, note}]，
 // extra 是补充那几行，why 是为什么。写完调 --submit。
-export const answer = (cwd, segment, { verdict = "通过", rows = [], extra = [], why = "" } = {}) => {
+export const answer = (cwd, segment, { verdict = "通过", rows = [], extra = [], why = "", as = null } = {}) => {
   const file = answerPath(cwd, segment);
   const lines = fs.readFileSync(file, "utf8").split("\n");
   const said = lines.map((line) => (line.startsWith("结论：") ? "结论：" + verdict : line));
@@ -117,7 +117,8 @@ export const answer = (cwd, segment, { verdict = "通过", rows = [], extra = []
     filled.splice(at + 2, 0, why);
   }
   fs.writeFileSync(file, filled.join("\n"), "utf8");
-  const out = deed(cwd, "review", "--segment", segment, "--submit");
+  // --as：结论文件由一个人写、记账由另一个人做时，账本上记后者。
+  const out = deed(cwd, "review", "--segment", segment, "--submit", ...(as ? ["--as", as] : []));
   return out;
 };
 
