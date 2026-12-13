@@ -137,7 +137,7 @@ export default function review(argv) {
     if (wantedList.length > 1 && (flags.submit || flags.withdraw || flags.due || flags.rebut))
       fail("--segment 一次给多段只对出清单成立：结论、撤回、解释都只针对一份");
     // 段号自己就能定位这一期：S04.1 只有一份档案拥有它。从前这里只认「当前聚焦」
-    // 那一份，于是审另一份要先 deed focus、审完再 focus 回来——账本里多出一串焦点跳转。
+    // 那一份，于是审另一份要先 deed session S04、审完再换回来——账本里多出一串焦点跳转。
     const ownerOf = (id) => (id ? doc.sessions.find((one) => one.segments.some((seg) => seg.id === id)) ?? null : null);
     const missing = wantedList.filter((id) => !ownerOf(id));
     if (missing.length > 0) {

@@ -292,9 +292,9 @@ deed 是一套面向 agent 的项目管理机制：
 | 签收 | 人 | 是；只在面板，写入 via:"panel" |
 | 强制签收 | 人明确要求 agent 代签 | 显示为异常入口，不作为常规按钮 |
 | 开始审查 | agent | 否；只展示状态、清单与命令 |
-| claim / release / deliver | worker | 否；只展示状态与可复制命令 |
+| task add / done / undo / defer / drop / title / criteria、claim / release / deliver | agent / worker | 否；只展示状态与可复制命令 |
 | plan / submit | agent | 否；展示清单状态与命令 |
-| focus / open / name | agent / 人 | 读操作可浏览；写入走命令 |
+| session（看有哪些档案 / `--name` 命名 / `deed session S02` 聚焦）、open | agent / 人 | 读操作可浏览；写入走命令 |
 | 修改账本 | 没有人 | 不提供任何编辑历史入口 |
 | 修改计划段 | agent | 只展示变化历史与命令 |
 

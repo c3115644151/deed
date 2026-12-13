@@ -24,7 +24,7 @@ export const openPeriodFor = (doc, ev) => {
     return { session: last, fresh: false };
   }
   const home = focusedOf(doc);
-  if (!home) noway("这个工作区还没有聚焦的档案：deed open 开一份，或 deed focus S01 指到已有的那一份");
+  if (!home) noway("这个工作区还没有聚焦的档案：deed open 开一份，或 deed session S01 指到已有的那一份");
   if (ev.k === "turn") adoptOwn(home, ev);
   return { session: home, fresh: false };
 };

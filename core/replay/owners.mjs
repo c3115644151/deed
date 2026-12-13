@@ -36,7 +36,7 @@ export const OWNERS = {
   goal: ["facts/session-state.mjs"],
   // 主人：开一期的那一轮记下的客户端会话号，以后不再变。
   own: ["facts/session.mjs"],
-  // 名字的写者只有一个：`deed name`（也可以由面板将来的改名按钮转手到这里）。
+  // 名字的写者只有一个：`deed session --name "…"`（面板改名按钮也落在同一个事实）。
   name: ["facts/session-state.mjs"],
   names: ["facts/session-state.mjs"],
   closeKind: ["facts/session-state.mjs"],

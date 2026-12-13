@@ -538,7 +538,7 @@ test("the one who did the work may answer a verdict, and the answer stays beside
   assert.match(second, /- 解释（对 R1）.*被调的那半边本来就不该动/u, "下一份清单带着这句话");
 });
 // 段号自己就能定位这一期：审另一份不必先切焦点（外部反馈 F26）。
-// 从前这里只认「当前聚焦」那一份，审 S04.1 要先 deed focus S04、审完再 focus 回来。
+// 从前这里只认「当前聚焦」那一份，审 S04.1 要先 deed session S04、审完再换回来。
 test("a segment id finds its own period, so review does not need the focus", () => {
   const cwd = workspace("review-by-segment");
   assert.equal(boot(cwd, "第一期").status, 0);

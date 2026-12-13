@@ -89,7 +89,7 @@ deed open --goal "…" 之后才会出现档案那一份：
 .deed/sessions/S01/                档案目录（定名后变成 S01--名字）
   discuss/notes.md                 速记：追这个目标的讨论过程
   discuss/plan.md                  计划文档（可选）
-  execute/tasks.md                 清单：deed plan 写，deed submit 记账
+  execute/tasks.md                 清单：deed task 写账本后重画它；改它 + deed submit 记账
   accept/                          审查清单、角色包与结论文件（发出去时才有文件）
 ```
 

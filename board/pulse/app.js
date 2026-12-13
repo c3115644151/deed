@@ -806,7 +806,7 @@ const shorten = (s, n) => {
         '<div class="overlay"><section class="panel panel--sign" role="dialog" aria-modal="true" aria-labelledby="sgt">' + head +
         '<div class="panel__bd"><div class="sealed"><span class="sealmark" aria-hidden="true">' + mk("seal") + '</span><span class="mono">已签收</span><span class="mono">' + esc(fmtFull(sg.at)) + "</span></div>" +
         '<blockquote class="quote">' + esc(sg.words) + '</blockquote><p class="mono src">' + esc(sg.by) + " · via " + esc(sg.channel) + " · " + (sg.forced ? "强制（例外）" : "常规") + "</p>" + (sg.forced && sg.forcedWhy ? '<p class="quietline">例外原因：' + esc(sg.forcedWhy) + "</p>" : "") +
-        '<p class="quietline">归档结果：档案已归档，仍可打开；<code>deed focus ' + esc(d.id) + "</code> 会让它重新变回活跃。</p>" +
+        '<p class="quietline">归档结果：档案已归档，仍可打开；<code>deed session ' + esc(d.id) + "</code> 会让它重新变回活跃。</p>" +
         '<p class="quietline">这一段就是账本里的那条 sign 行：谁按的、什么时候、原话，都在账本上。</p></div></section></div>';
     }
     return '<section class="view view--under" aria-hidden="true"><header class="dhead"><span class="mono">' + esc(d.id) + "</span><h1>" + esc(d.name) + "</h1>" + tag(d.state) + "</header></section>" +

@@ -395,7 +395,7 @@ test("the goal line shows up as a ruler only when a period has more than one seg
   assert.match(multi, /整期的目的 · 写一句/u, "多段才按尺子的名字印");
 });
 
-// 名字：开一期时只有编号顶着，`deed name` 之后列表与标题都按名字走；旧名留在账本里。
+// 名字：开一期时只有编号顶着，`deed session --name "…"` 之后列表与标题都按名字走；旧名留在账本里。
 test("a period has a name, and the number stands in until it does", () => {
   const cwd = workspace("state-name");
   boot(cwd, "开始");

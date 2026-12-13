@@ -27,7 +27,7 @@
     "focus-current"
   ],
   "gate": "one focus at a time",
-  "fallback": "deed sessions",
+  "fallback": "deed session",
   "evidence": [
     "test/cli-state1.test.mjs",
     "test/cli-state2.test.mjs"

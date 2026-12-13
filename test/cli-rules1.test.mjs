@@ -171,7 +171,7 @@ test("a signed archive still takes work, and no verb invents an archive", () => 
   deed(fresh, "init");
   const said = deed(fresh, "say", "开始");
   assert.equal(said.status, 1, "没有聚焦的档案时，记一轮不替它开一份");
-  assert.match(said.stderr, /还没有聚焦的档案/u, "说清出口是 deed open / deed focus");
+  assert.match(said.stderr, /还没有聚焦的档案/u, "说清出口是 deed open / deed session");
 });
 
 
