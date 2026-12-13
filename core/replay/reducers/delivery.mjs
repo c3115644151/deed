@@ -33,7 +33,9 @@ export const HANDLERS = {
         // 旧账本没有 claim 行，按当时的样子读——那一版由作者自己交，没有第二个人。
         if (task.claim) {
           if (!ev.owner || String(ev.owner) !== task.claim.worker)
-            noway(`条目 ${task.id} 由 ${task.claim.worker} 领走：交付要由他来做`);
+            noway(
+              `条目 ${task.id} 由 ${task.claim.worker} 领走：交付要由他来做——deed deliver ${task.id} --worker ${task.claim.worker} --claim "跑了什么、结果几比几"（submit 读整份清单，带不了 worker 身份）`,
+            );
           const outside = outOfScope(task, ev.changed ?? []);
           if (outside)
             noway(`条目 ${task.id} 的交付碰了 ${outside}，不在 ${task.claim.worker} 领取的范围（${task.claim.paths.join("、")}）里`);

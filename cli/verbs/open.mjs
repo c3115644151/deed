@@ -47,7 +47,8 @@ export default function open(argv) {
     if (text) {
       const { doc: aimed } = transact(flags, () => ({ k: "goal.set", s: id, text, by: "agent" }));
       console.log("  目标 · " + text + " · 下一步运行 deed submit 写清单（原文由钩子记录）");
-      printNotices(ROOT, sessionById(aimed, id), "goal");
+      // 开了新档案就是「开档」这一刻，哪怕这条命令也把目标写了：名字该在这里提一次。
+      printNotices(ROOT, sessionById(aimed, id), "open");
       return;
     }
     console.log("  焦点已移到这份档案。deed goal \"…\" 定目标，deed submit 写清单（原文由钩子记录）");

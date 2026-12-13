@@ -1007,3 +1007,29 @@ test("a delivery is checked against the ledger standard even when the draft line
   const done = readEvents(cwd).find((one) => one.k === "task.done");
   assert.equal(done.checked[0].want, "那句话");
 });
+
+// 别人领走的条目，submit 交不了：拒绝里要给出一条真能敲的命令。
+// 这一条来自在 deed 自己的账本上真跑一期：state 说「勾上再 submit」，submit 拒了，两句话里都没有路。
+test("a delivery that belongs to someone else names the command that would work", () => {
+  const cwd = workspace("someone-elses-claim");
+  assert.equal(boot(cwd, "有人领了的活").status, 0);
+  fs.writeFileSync(path.join(cwd, "doc.md"), "那句话\n");
+  assert.equal(addTask(cwd, "别人那条", "看：doc.md 里写着「那句话」").status, 0);
+  assert.equal(deed(cwd, "claim", "T1", "--worker", "W1", "--paths", "doc.md").status, 0);
+  writeEntry(cwd, "T1", { box: "x", claim: "写好了" });
+  const refused = deed(cwd, "submit");
+  assert.equal(refused.status, 1, "领走的条目不能由 submit 替人交");
+  assert.match(refused.stderr, /deed deliver T1 --worker W1 --claim/u, "拒绝要给出能敲的那条命令");
+  assert.equal(readEvents(cwd).filter((one) => one.k === "task.done").length, 0);
+});
+
+// --check 印的是「这一次会落哪几条」，事件名不足以核对：读到 task.add · T7 还要回头翻清单对号。
+test("a dry check names the task it is about to add", () => {
+  const cwd = workspace("check-names-the-task");
+  assert.equal(boot(cwd, "先看看").status, 0);
+  writePlan(cwd, ["# 这一期要做成什么", "- ? 把退款重试补上", '  标准：期望：node --version => "v"'].join("\n"));
+  const out = deed(cwd, "submit", "--check");
+  assert.equal(out.status, 0, out.stderr);
+  assert.match(out.stdout, /task\.add · T1 · 把退款重试补上/u, "事件行要带标题");
+  assert.equal(readEvents(cwd).filter((one) => one.k === "task.add").length, 0, "--check 不记账");
+});

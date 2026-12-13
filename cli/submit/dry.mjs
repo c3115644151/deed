@@ -44,5 +44,9 @@ export function drySubmit({ plan, doc, flags }) {
     if (said) console.log("  ! " + said);
   }
   console.log("清单这一面没有落不下去的地方 · 这一次会落 " + outcome.events.length + " 条事件（--check 不记账、不跑命令）");
-  for (const ev of outcome.events) console.log("  " + ev.k + (ev.id ? " · " + ev.id : ""));
+  // 事件名不足以核对：读到「task.add · T7」还得回头翻清单对号。标题也从这一份里取（账本里已经有就更准）。
+  for (const ev of outcome.events) {
+    const title = ev.title ?? (ev.id ? (one.tasks.find((task) => task.id === ev.id)?.title ?? null) : null);
+    console.log("  " + ev.k + (ev.id ? " · " + ev.id : "") + (title ? " · " + title : ""));
+  }
 }

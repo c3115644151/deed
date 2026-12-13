@@ -29,6 +29,21 @@ test("naming a segment the ledger does not have lists the ones it does", () => {
   assert.match(run.stderr, /里没有段 S01\.7/);
 });
 
+// 名字提醒只在两个时刻出现：刚打开这一份、重新聚焦到它。写目标、出清单是干活，
+// 末尾再念一遍就是噪音——实测连敲 goal 与 plan 时它连着出现两次。
+test("the name reminder is said at the naming moments, not after every command", () => {
+  const cwd = workspace("name-nudge");
+  assert.equal(deed(cwd, "init").status, 0);
+  const open = deed(cwd, "open", "--goal", "把退款重试补上，失败可查");
+  assert.equal(open.status, 0, open.stderr);
+  assert.match(open.stdout, /档案还没有名字/u, "刚打开这一份，正是该起名字的时刻");
+  const goal = deed(cwd, "goal", "把退款重试补上，失败可查");
+  assert.equal(goal.status, 0, goal.stderr);
+  assert.doesNotMatch(goal.stdout + goal.stderr, /档案还没有名字/u, "写目标不是起名字的时刻");
+  const plan = deed(cwd, "plan");
+  assert.doesNotMatch(plan.stdout + plan.stderr, /档案还没有名字|计划文档未写/u, "可选的东西不在每条命令后面催");
+});
+
 
 test("a lock that names no usable holder still gets its grace, not an instant steal", () => {
   for (const body of [{ start: Date.now() }, { pid: 0, start: Date.now() }]) {
