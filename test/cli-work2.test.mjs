@@ -985,3 +985,25 @@ test("a check run points out a standard and a delivery that disagree about the n
   const quiet = deed(cwd, "submit", "--check");
   assert.doesNotMatch(quiet.stdout, /两处数不一致/u);
 });
+
+// 标准是账本里的那一条，不是草稿上的一行：手改清单时把 标准： 删掉很常见，
+// 从前核文件用的是草稿那条（空的），于是「指着文件里那句话」的标准被静默跳过，
+// 交付照样记成「只是说法」——「核过」一个字都没留下。这一条来自在 deed 自己的账本上真跑一期。
+test("a delivery is checked against the ledger standard even when the draft line is gone", () => {
+  const cwd = workspace("standard-from-ledger");
+  assert.equal(boot(cwd, "标准在账本里").status, 0);
+  fs.writeFileSync(path.join(cwd, "doc.md"), "开头\n");
+  assert.equal(addTask(cwd, "写一句话", '看：doc.md 里写着「那句话」').status, 0);
+  // 手改清单：把标准那一行删掉，再勾上交付。
+  writePlan(cwd, readPlan(cwd).split("\n").filter((line) => !line.startsWith("  标准：")).join("\n"));
+  writeEntry(cwd, "T1", { box: "x", claim: "写好了" });
+  const refused = deed(cwd, "submit");
+  assert.equal(refused.status, 1, "文件里没有那句话，交付不成立");
+  assert.match(refused.stderr + refused.stdout, /doc\.md/u);
+  assert.equal(readEvents(cwd).filter((one) => one.k === "task.done").length, 0);
+  // 把那句话写进去，再交一次：这次核得过，账本上留下核过的那一格。
+  fs.writeFileSync(path.join(cwd, "doc.md"), "那句话\n");
+  assert.equal(deed(cwd, "submit").status, 0);
+  const done = readEvents(cwd).find((one) => one.k === "task.done");
+  assert.equal(done.checked[0].want, "那句话");
+});

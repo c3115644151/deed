@@ -91,6 +91,10 @@ export default function submit(argv) {
           .filter((task) => task.status !== "done" && task.status !== "accepted")
           .map((task) => task.id),
       );
+      // 标准是账本里的那一条，不是草稿上的一行：手改清单时把 标准： 删掉很常见，
+      // 从前核文件用的是草稿那条（空的），于是「指着文件里那句话」的标准被静默跳过——
+      // 交付照样记成「只是说法」，'核过' 一个字都没留下。
+      const criteriaOf = new Map(peek.sessions.flatMap((one) => one.tasks).map((task) => [task.id, task.criteria ?? ""]));
       const expectsOf = new Map();
       const checkedOf = new Map();
       const claiming = plan.items.filter((item) => item.box === "x" && item.id && item.claim && still.has(item.id));
@@ -99,7 +103,7 @@ export default function submit(argv) {
         if (bad) fail(bad);
         expectsOf.set(item.id, runExpectations(item));
         // 标准里指着文件的那些（看：<路径> 里写着「…」）：记账前当场核一遍，不成立就不记。
-        checkedOf.set(item.id, runFileChecks(item));
+        checkedOf.set(item.id, runFileChecks({ id: item.id, criteria: criteriaOf.get(item.id) ?? "" }));
       }
 
       // 路径不再单独扫一遍：范围由检查点量（这一批在 build 里拍一次），同一件事只有一个来源。
