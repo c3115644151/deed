@@ -84,7 +84,9 @@ export default function task(argv) {
       if (!claim) fail("交付要写一句 交付：跑了什么、结果几比几（--claim \"…\"）");
       const target = taskOf(one, id);
       const worker = String(flags.worker ?? process.env.DEED_WORKER ?? "").trim() || null;
-      if (target.claim && worker && target.claim.worker !== worker) fail("条目 " + id + " 由 " + target.claim.worker + " 领走：交付要由他来做");
+      // 拒绝要给出下一步（DESIGN §22 第四条）：被领走时，能交的那条命令照抄就能用。
+      if (target.claim && worker && target.claim.worker !== worker)
+        fail("条目 " + id + " 由 " + target.claim.worker + " 领走：交付要由他来做（deed task done " + id + " --claim \"…\" --worker " + target.claim.worker + "）");
       const checked = runFileChecks({ id, criteria: target.criteria });
       const command = flags.run === undefined ? null : String(flags.run);
       const expectExit = flags["expect-exit"] === undefined ? 0 : Number(flags["expect-exit"]);
