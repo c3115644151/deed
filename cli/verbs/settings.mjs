@@ -101,7 +101,7 @@ function printSettings(config, states) {
   console.log('    deed settings team team|solo --why "为什么"');
   console.log("  sign · " + config.sign + " · 签收谁按；agent 时 deed sign --words \"…\" 过一次签收闸就能记账");
   console.log('    deed settings sign user|agent --why "为什么"');
-  console.log("  board.port · " + config.board.port + " · 面板、hub 与适配器找这个工作区用的端口");
+  console.log("  board.port · " + config.board.port + " · 这个工作区单独预览（deed serve）用的端口；入口的号在 ~/.deed/hub.json");
   console.log('    deed settings board.port 7317 --why "为什么"');
   console.log("  gates.commit · " + shown(config.gates.commit) + " · 提交前要按顺序跑的命令");
   console.log("    deed settings gates.commit '[\"npm test\"]' --why \"为什么\"（none 清空）");

@@ -272,9 +272,10 @@ export const SPEC = {
     flags: ["stop", "restart"],
     booleans: ["stop", "restart"],
     usage: [
-      "deed panel              看面板在不在（没在跑就拉起来，打印 URL）",
-      "deed panel --restart    在原端口上换个新的：请旧的退场，地址不变",
-      "deed panel --stop       让它退场（它自己收摊）",
+      "deed panel              登记这个工作区，确认入口站着，打印 /p/<id>/ 的地址（一格端口服务所有已登记项目）",
+      "deed panel --restart    在同一格上换代：请旧的退场，号不变",
+      "deed panel --stop       让入口退场（它服务的是所有已登记项目）",
+      "                        只想看这一份账本、不起入口：deed serve --port <号>",
     ],
   },
 };

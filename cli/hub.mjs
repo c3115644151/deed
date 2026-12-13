@@ -63,7 +63,10 @@ export async function startHub(port = null) {
     const old = await askHub(before.port);
     if (old?.hub) return { running: false, port: before.port, blocked: { port: before.port, why: "hub 已经在端口 " + before.port + " 上跑着；先 deed hub --stop，或 deed hub --restart --port " + port } };
   }
-  let asked = port ?? before.port;
+  // 号的三处来历：命令上写的、环境给的（DEED_HUB_PORT，用例与多环境用）、名单里记着的。
+  // 从前这里只读名单，`DEED_HUB_PORT` 定的号只有 atPort/hubNow 认——两处各读一半，
+  // 用例就会起在 7318 上而不是它自己挑的那一格。
+  let asked = port ?? hubPort();
   const live = await atPort(asked);
   if (live.running) return live;
   let moved = null;

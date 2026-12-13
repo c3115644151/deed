@@ -14,7 +14,7 @@ import { fold } from "../../core/fold.mjs";
 import { projectState } from "../../core/mechanisms/executors/checks.mjs";
 
 import { treeOf } from "../../lib/tree.mjs";
-import { projectId } from "../../lib/projects.mjs";
+import { hubPort, projectId, readHub } from "../../lib/projects.mjs";
 
 import { countIn } from "../../core/policy/task.mjs";
 
@@ -51,7 +51,6 @@ import { showSegments } from "./segments.mjs";
 // 不从门面（cli/session.mjs）反向引：门面 re-export 本文件，那样就成了一个环。
 import { show } from "./look.mjs";
 import { hookConnected } from "../../lib/heartbeat.mjs";
-import { readPanel } from "../../lib/panel.mjs";
 
 // cli/session/state.mjs：deed state 印出来的那几屏字——这一期、下一步、段与条目、欠着什么。
 // 它只印，不算：该谁动由 core/policy/step.mjs 说，这里照抄。
@@ -117,10 +116,15 @@ export function printState(doc, events, sessionId = null, { full = false } = {})
       "档案 " + open.id + (open.name?.text ? " · " + open.name.text : "") + " · 开于 " + stamp0(open.openedAt) + " · " + userTurns(open).length + " 轮 · " + open.segments.length + " 段",
     );
     if (full && !open.name?.text) console.log('  名字 · 未定（deed name "一句话的档案名"）');
-    // 面板是机器上的进程，不是账本里的事：这里只读「上次拉起时记的那一行」，探活交给 deed panel。
+    // 入口是机器上的进程，不是账本里的事：一格端口服务所有已登记项目，这一期只是其中一条 /p/<id>/。
+    // 探活交给 deed panel；这里只读名单里记着的那一格与它最后一次运行的 pid。
     if (full) {
-      const rec = readPanel(ROOT);
-      console.log("  面板 · " + (rec ? "记着 " + rec.port + " · pid " + rec.pid + "（记号来自上次拉起；在不在用 deed panel 看）" : "没记过（deed panel 会拉起并记下地址）"));
+      const hub = readHub();
+      const runtime = hub.runtime;
+      console.log(
+        "  入口 · " + (runtime ? "记着 " + hubPort() + " · pid " + runtime.pid : "没记过运行中的入口（deed panel 会起一格并登记）") +
+          " · 这一期 · /p/" + projectId(ROOT) + "/",
+      );
     }
     if (open.phase) {
       const phase = phaseById(doc.roadmap, open.phase);

@@ -10,6 +10,7 @@ import { readEvents } from "../lib/store.mjs";
 import { fold } from "../core/fold.mjs";
 import { EVENT_VERSION, validateEvent } from "../core/events/index.mjs";
 import { panelRecord, buildNow, watchedFiles, readPanel } from "../lib/panel.mjs";
+import { projectId, readHub } from "../lib/projects.mjs";
 import { applyGate } from "../board/gates.mjs";
 import { gatesOf } from "../core/policy/gates.mjs";
 import {
@@ -81,88 +82,99 @@ const emptyPort = () =>
   });
 
 
-// 一个工作区只有一个面板：声明的号被占着时不再换号（换号=同时两条页面），
-// 只说清是谁占着，命令照跑；号让出来之后，下一条命令在原格上把面板拉起来。
-// 按原端口重启：一条命令，地址不变，pid 换了。中间那一步是旧的把号让出来（不是被杀）。
-test("the panel can be replaced in place, on the same address", async () => {
-  const cwd = workspace("panel-restart");
-  const env = { ...process.env, DEED_PANEL: "1" };
-  delete env.DEED_NO_PANEL;
-  const run = (...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
+// 面板不是「一个工作区一个进程」了：一格端口服务所有已登记项目（board/hub.mjs 一直是多项目的），
+// deed panel 只做两件事——把这个工作区登记进名单、确认那一格站着——再给它自己的入口地址。
+// 这三条用例验的是这件事：同一格、两份入口、不另开第二个进程；号被占着时说清是谁；不问就不起。
+test("one entry serves every registered project on one port, and asking again adds no second process", async () => {
+  const home = workspace("hub-home-one");
+  const a = workspace("hub-entry-a");
+  const b = workspace("hub-entry-b");
   const port = await emptyPort();
-  const url = (out) => Number(out.match(/127\.0\.0\.1:(\d+)/)[1]);
+  const env = { ...process.env, DEED_HUB_HOME: home, DEED_HUB_PORT: String(port) };
+  delete env.DEED_NO_PANEL;
+  // 子进程与这一份用例读的是同一张名单：断言里的 readHub 也要看这个目录。
+  const prevHome = process.env.DEED_HUB_HOME;
+  process.env.DEED_HUB_HOME = home;
+  const run = (cwd, ...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
   try {
-    assert.equal(run("init", "--port", String(port)).status, 0);
-    run("open", "--goal", "起点");
-    const first = run("panel");
-    assert.equal(url(first.stdout), port, "先起来在声明的那一格");
-    const before = readPanel(cwd);
-    const again = run("panel", "--restart");
+    assert.equal(run(a, "init").status, 0);
+    run(a, "open", "--goal", "第一份");
+    assert.equal(run(b, "init").status, 0);
+    run(b, "open", "--goal", "第二份");
+    const one = run(a, "panel");
+    assert.equal(one.status, 0, one.stderr);
+    assert.equal(Number(one.stdout.match(/127\.0\.0\.1:(\d+)/)[1]), port, "入口就开在这一格");
+    assert.match(one.stdout, new RegExp("/p/" + projectId(a) + "/"), "这一份工作区有自己的入口");
+    const two = run(b, "panel");
+    assert.equal(two.status, 0, two.stderr);
+    assert.equal(Number(two.stdout.match(/127\.0\.0\.1:(\d+)/)[1]), port, "还是那一格，没有第二个进程");
+    assert.match(two.stdout, new RegExp("/p/" + projectId(b) + "/"), "第二份只多一条 /p/<id>/");
+    assert.deepEqual(readHub().projects.map((one) => one.id).sort(), [projectId(a), projectId(b)].sort(), "名单里两份都在");
+    const first = readHub().runtime?.pid;
+    const again = run(b, "panel", "--restart");
     assert.equal(again.status, 0, again.stderr);
-    assert.equal(url(again.stdout), port, "地址不变");
-    const after = readPanel(cwd);
-    assert.notEqual(after.pid, before.pid, "换了进程");
+    assert.equal(Number(again.stdout.match(/127\.0\.0\.1:(\d+)/)[1]), port, "换代之后号不变");
+    assert.notEqual(readHub().runtime?.pid, first, "换了一代进程");
   } finally {
-    run("panel", "--stop");
+    run(a, "panel", "--stop");
+    if (prevHome === undefined) delete process.env.DEED_HUB_HOME;
+    else process.env.DEED_HUB_HOME = prevHome;
   }
 });
 
-
-test("a taken port is named, and the panel appears there once it is free", async () => {
-  const cwd = workspace("panel-port");
-  const env = { ...process.env, DEED_PANEL: "1" };
-  delete env.DEED_NO_PANEL;
-  const run = (...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
-  const url = (out) => Number(out.match(/127\.0\.0\.1:(\d+)/)[1]);
+test("a taken port is named instead of opening a second entry", async () => {
+  const home = workspace("hub-home-taken");
+  const cwd = workspace("hub-entry-taken");
   const base = await emptyPort();
   const held = net.createServer(() => {});
   const listen = () => new Promise((ok) => held.listen(base, "127.0.0.1", ok));
   const give = () => new Promise((ok) => held.close(() => ok()));
+  const env = { ...process.env, DEED_HUB_HOME: home, DEED_HUB_PORT: String(base) };
+  delete env.DEED_NO_PANEL;
+  const prevHome = process.env.DEED_HUB_HOME;
+  process.env.DEED_HUB_HOME = home;
+  const run = (...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
   try {
-    assert.equal(run("init", "--port", String(base)).status, 0);
-    // 先把这一格占住再看：init 只接钩子，不碰面板；接上之后的第一条命令才会去起它。
+    assert.equal(run("init").status, 0);
+    run("open", "--goal", "起点");
     await listen();
     const taken = run("panel");
-    assert.equal(taken.status, 1, "手动起的时候，号被占着就拒绝");
-    assert.match(taken.stdout + taken.stderr, new RegExp("端口 " + base + " 占用中"), "占着就说清，不换号");
-    assert.doesNotMatch(taken.stdout, /面板 · http:/, "不许另开第二条页面");
-    // 号让出来：下一条命令把它起在声明的这一格上，地址就是收藏的那一条
+    assert.equal(taken.status, 1, "号被占着就拒绝，不换号");
+    assert.match(taken.stdout + taken.stderr, new RegExp("端口 " + base + " 被别的程序占着"), "占着就说清是谁占着");
     await give();
     const again = run("panel");
     assert.equal(again.status, 0, again.stderr);
-    assert.equal(url(again.stdout), base, "就在声明的那一格上起来");
-    // 记号里写的是它自己：pid、端口，以及它手里那版代码的指纹（= 当前这份代码）。
-    // 换了代码之后由面板自己换代（每 2 秒对一次指纹、端口不动），所以这里只验不变量。
-    const now = readPanel(cwd);
-    assert.ok(now && now.pid > 0, "记号里记着它自己的 pid");
-    assert.equal(now.port, base, "记号里的端口就是声明的那一格");
-    assert.equal(now.build, buildNow(), "记号里的指纹就是当前这份代码——旧渲染因此能被发现");
+    assert.equal(Number(again.stdout.match(/127\.0\.0\.1:(\d+)/)[1]), base, "号让出来之后就在这一格上起来");
   } finally {
     run("panel", "--stop");
     if (held.listening) await give();
+    if (prevHome === undefined) delete process.env.DEED_HUB_HOME;
+    else process.env.DEED_HUB_HOME = prevHome;
   }
 });
 
-
-// 默认就不起：开发 deed 的时候，一条命令同时拉起一个常驻页面是净负担。
-test("no panel comes up unless it is asked for", async () => {
-  const cwd = workspace("panel-manual");
-  const env = { ...process.env };
+// 默认就不起：开发 deed 的时候，一条命令同时拉起一个常驻入口是净负担。
+test("no entry comes up unless it is asked for", async () => {
+  const home = workspace("hub-home-manual");
+  const cwd = workspace("hub-entry-manual");
+  const env = { ...process.env, DEED_HUB_HOME: home, DEED_HUB_PORT: String(await emptyPort()) };
   delete env.DEED_NO_PANEL;
   delete env.DEED_PANEL;
+  const prevHome = process.env.DEED_HUB_HOME;
+  process.env.DEED_HUB_HOME = home;
   const run = (...args) => launchSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", env });
-  // 面板的号要自己挑：默认的 7317 在这台机器上可能真有一个工作区占着，
-  // 那和「没要过就不许自己起」是两件事，不该让后面这一条红。
-  assert.equal(run("init", "--port", String(await emptyPort())).status, 0);
+  assert.equal(run("init").status, 0);
   run("open", "--goal", "起点");
   const said = run("say", "--from", "dsh:t:3", "随手一条命令");
   assert.equal(said.status, 0, said.stderr);
-  assert.doesNotMatch(said.stdout, /面板 · /, "没要过就不许自己起");
-  assert.equal(readPanel(cwd), null, "连记号都不该有：起了才有记号");
+  assert.doesNotMatch(said.stdout, /入口 · /, "没要过就不许自己起");
+  assert.deepEqual(readHub().projects, [], "连登记都不该有：问过才登记");
   const asked = run("panel");
   assert.equal(asked.status, 0, asked.stderr);
   assert.match(asked.stdout, /127\.0\.0\.1:\d+/, "deed panel 手动一按就起来");
   run("panel", "--stop");
+  if (prevHome === undefined) delete process.env.DEED_HUB_HOME;
+  else process.env.DEED_HUB_HOME = prevHome;
 });
 
 // 环境开关不再决定面板：面板只手动起，DEED_PANEL=1 也不会让命令同时拉起它。
