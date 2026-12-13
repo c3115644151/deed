@@ -38,7 +38,8 @@ test("a ledger that was never bound refuses both entries", () => {
 // 这条原来只写在 cli/submit/finish.mjs 里——手写一行、或别的通道，绕得过去。
 test("two deliveries in one batch are refused at the door, not only in the command", () => {
   const cwd = workspace("record-two-dones");
-  boot(cwd, "开始");
+  const started = boot(cwd, "开始");
+  assert.equal(started.status, 0, "这条量的是门，不是 init：没接上就说不清测到了什么" + (started.stderr || ""));
   addTask(cwd, "一", "a");
   addTask(cwd, "二", "b");
   const before = readEvents(cwd).length;
