@@ -469,7 +469,9 @@ const shorten = (s, n) => {
   function bulkSign(p, only) {
     const pending = (only ?? p.dossiers ?? []).filter((d) => d.state === "pending");
     if (pending.length === 0) return "";
-    return '<details class="bulksign"' + (pending.length > 1 ? " open" : "") + '>' +
+    // 待签只有一期时也从展开态开始：折叠起来等于把唯一的签收按钮藏在标题后面，
+    // 人看到的是「待签收 1 份」这一行字，找不到能按的东西。
+    return '<details class="bulksign" open>' +
       '<summary>待签收 ' + pending.length + ' 份' + (pending.length > 1 ? ' · 可以一次收完' : '') + '</summary>' +
       '<ul>' + pending.map((d) => '<li><label><input type="checkbox" class="bulkpick" value="' + esc(d.id) + '" checked>' +
         '<span class="mono">' + esc(d.id) + '</span><b>' + esc(d.name) + '</b>' +

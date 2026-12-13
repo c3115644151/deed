@@ -7,6 +7,17 @@ import { workspace } from "./support/lib.mjs";
 import { deed, deedEnv, addTask } from "./support/cli.mjs";
 import { start } from "../board/hub.mjs";
 import { registerProject } from "../lib/projects.mjs";
+import { renderHub } from "../board/render/hub.mjs";
+
+// 等签收的项目：入口这一步就该落到「全部档案」——总览里再找一遍档案、档案页里再找一遍签收，
+// 人还没按到按钮就已经放弃了（这一条来自「面板都是关掉的 / 无法签收」那两次现场）。
+test("an awaiting project links straight to its shelf", () => {
+  const awaiting = renderHub([{ id: "p-one", root: "C:/x", name: "甲", status: "awaiting", phase: "accept", segments: 1, done: 2, tasks: 2 }]);
+  assert.match(awaiting, /#\/p\/p-one\/dossiers/u, "链接指向这一屏");
+  assert.match(awaiting, /去签收/u, "话说的是去做什么");
+  const active = renderHub([{ id: "p-two", root: "C:/y", name: "乙", status: "active", phase: "execute", segments: 1, done: 0, tasks: 1 }]);
+  assert.doesNotMatch(active, /dossiers/u, "不等着签的项目还是进总览");
+});
 
 test("one hub serves several workspaces by project id", async () => {
   const old = process.env.DEED_HUB_HOME;

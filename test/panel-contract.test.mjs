@@ -115,3 +115,10 @@ test("the keyboard path does not detour through the router, and signing has no l
 test("a page can be rendered without the live stream, so headless checks can finish", () => {
   assert.match(app, /get\("live"\) === "off"/u);
 });
+
+// 只有一期待签时，折叠块把唯一的签收按钮藏在「待签收 1 份」这一行字后面：
+// 人看到的是标题，找不到能按的东西（这一条是「无法签收」报上来的那个现场）。
+test("the bulk sign block starts expanded, even for a single pending dossier", () => {
+  assert.match(app, /'<details class="bulksign" open>'/u, "待签块从展开态开始");
+  assert.doesNotMatch(app, /pending\.length > 1 \? " open" : ""/u, "别再把展开条件挂在待签数上");
+});

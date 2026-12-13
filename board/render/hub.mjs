@@ -24,7 +24,11 @@ const PHASE = {
 };
 
 const projectCard = (one) => {
-  const href = "/p/" + encodeURIComponent(one.id) + "/";
+  // 等签收的项目：入口这一步就该落到「全部档案」，别让人先在总览里找一遍、
+  // 再从档案页找签收。链接仍是这个工作区自己的 board，只是带上那一屏的 hash。
+  const awaiting = one.status === "awaiting";
+  const home = "/p/" + encodeURIComponent(one.id) + "/";
+  const href = awaiting ? home + "#/p/" + encodeURIComponent(one.id) + "/dossiers" : home;
   return (
     '<article class="project" data-status="' + esc(one.status) + '">' +
     '<div class="ptop"><a class="pname" href="' + href + '">' + esc(one.name) + "</a>" +
@@ -40,7 +44,7 @@ const projectCard = (one) => {
     (one.error ? '<span class="perror">' + esc(one.error) + "</span>" : "") +
     "</div>" +
     '<div class="pfoot"><code>' + esc(one.root) + "</code>" +
-    '<span class="pgo"><a href="' + href + '">进入项目 ↗</a></span></div>' +
+    '<span class="pgo"><a href="' + href + '">' + (awaiting ? "去签收 ↗" : "进入项目 ↗") + "</a></span></div>" +
     "</article>"
   );
 };
