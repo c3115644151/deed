@@ -116,6 +116,19 @@ export const SPEC = {
       "          --redo            按账本重画现有那份（手改坏了的时候用：解析不了、交付行被删掉）",
     ],
   },
+// 条目层的写操作（第 60 版）：命令是主入口，清单是同步视图。
+  task: {
+    common: "add / done",
+    flags: ["criteria", "background", "from", "claim", "run", "expect-exit", "why", "worker", "session", "title"],
+    usage: [
+      'deed task add "标题" --criteria 期望：npm test => 129 pass   新增一条：领号、进这一段，清单跟着重画',
+      'deed task done T3 --claim "跑了什么、结果几比几"   交这一条（可带 --run "命令"；文件范围由检查点量）',
+      'deed task undo T3 --why "为什么撤回"   撤回最后一次交付；defer = 这一次不做，drop = 放弃',
+      'deed task criteria T3 --criteria "…" --why "为什么改"   改标准；改标题同理：task title',
+      '          --background "…"  --from "第 3 轮"   新增时顺带写背景与来源',
+      "清单 tasks.md 仍是同一份事实的视图：改它再 deed submit 一次记账，两条路落的是同一批事件",
+    ],
+  },
   submit: {
     common: "--check",
     flags: ["session", "run", "check", "expect-exit"],
@@ -284,7 +297,7 @@ export const SPEC = {
 export const GROUPS = [
   { title: "看 · 现在到哪一步", verbs: ["state", "session", "check", "diff"] },
   { title: "讨论 · 说清这一期做什么", verbs: ["goal", "reply"] },
-  { title: "执行 · 把说清的做出来", verbs: ["plan", "submit", "claim", "release", "deliver"] },
+  { title: "执行 · 把说清的做出来", verbs: ["plan", "task", "submit", "claim", "release", "deliver"] },
   { title: "验收 · 判它过没过", verbs: ["review", "sign"] },
   { title: "管 · 接上它、几个项目一起看", verbs: ["init", "settings", "open", "panel", "hub", "projects"] },
   { title: "维护 · 宿主与维护者用", verbs: ["roadmap", "phase", "delegate", "memo", "project", "map", "say", "mechanism"] },

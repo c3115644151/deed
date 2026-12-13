@@ -1,0 +1,161 @@
+// task：条目的写操作。命令面是主入口，`tasks.md` 是同步出来的视图（第 60 版起）。
+//
+// 为什么要有它：从前条目只能靠「手改清单 + submit 一次记账」写进去——那要求读者先学会一份
+// 文件格式（方框、标准：、交付：、## 段、来自：），而 agent 的强项不是记格式，是敲命令。
+// 视图仍然保留（人要看全文、脚本要按行改），所以两条路都成立，但只有这一条是**入口**：
+//   deed task add "标题" --criteria '期望：npm test => 129 pass' [--background "…"] [--from 第 3 轮]
+//   deed task done T3 --claim "跑了什么、结果几比几" [--run "…"] [--expect-exit 0]
+//   deed task criteria T3 --criteria "…" --why "为什么改"（标题同理：task title）
+//   deed task undo T3 --why "为什么撤回"   /   deed task defer T3 --why "…"   /   deed task drop T3 --why "…"
+// 它们落的是同一批事件（task.add / task.done / task.undo …），记完立刻按账本重画清单：
+// 手改清单仍然可以，但改完那一次 submit 只是把文件与账本对齐——不再是唯一的写法。
+import fs from "node:fs";
+import { taskOf } from "../../core/facts/task.mjs";
+import { lastCheckpoint, startOf } from "../../core/facts/checkpoint.mjs";
+import { sessionById } from "../../core/mechanisms/executors/session.mjs";
+import { draft as planDraft, parse as parsePlan } from "../../core/mechanisms/executors/plan.mjs";
+import { takingSegment } from "../../core/policy/segment.mjs";
+import { snap, rangeOf } from "../submit/checkpoint.mjs";
+import { observeRun } from "../submit/observed.mjs";
+import { runFileChecks, sayRun } from "../submit/run.mjs";
+import { runGate } from "../submit/gate.mjs";
+import { ROOT, fail, load, parse, guard, targetSession, transact } from "../session.mjs";
+import { ensureSessionDirs, planOf, tasksOf } from "../../lib/session-dir.mjs";
+
+// 记完之后按账本重画清单：文件是视图，这里保证它与账本同一刻。
+const redraw = (one) => {
+  ensureSessionDirs(ROOT, one);
+  fs.writeFileSync(tasksOf(ROOT, one), planDraft(one) + "\n", "utf8");
+};
+
+// 新条目的段落由 core 判（同 submit：还在接收交付的那一段，或者新开一段）。
+const openFor = (doc, one) => {
+  const taking = takingSegment(one);
+  if (taking) return taking.id;
+  const open = one.segments.filter((seg) => seg.closedAt == null);
+  if (open.length > 0) return open[open.length - 1].id;
+  // 一段都没有：这一条就是第一段（与 submit 开段同一个规则：段号在记账那一刻由账本发）。
+  return null;
+};
+
+export default function task(argv) {
+  const { flags, words } = parse(argv, "task");
+  const what = String(words[0] ?? "").trim();
+  guard(() => {
+    const { doc: before } = load();
+    const one = targetSession(before, flags);
+    if (!one) fail("这个工作区还没有聚焦的档案：deed open --goal \"…\" 开一份");
+    if (!what) fail("要指定做什么：deed task add / done / undo / defer / drop / criteria / title");
+
+    if (what === "add") {
+      const title = String(words[1] ?? "").trim();
+      const criteria = String(flags.criteria ?? "").trim();
+      if (!title) fail("条目要有标题：deed task add \"要消掉的那个现象\" --criteria '期望：…'");
+      if (!criteria) fail("条目要有标准：--criteria '期望：npm test => 129 pass'（或 看：\"…\"）；没有标准就不算一件事");
+      // 起点与 submit 一样：上一个检查点。开工前盘上已经改好、还没落到谁名下的东西，由这一条认领。
+      const shot = snap(ROOT, one, "deed task add", before.project ?? null);
+      const from = lastCheckpoint(one) ?? shot.parent ?? null;
+      const segment = openFor(before, one);
+      const { doc: after } = transact(flags, (doc) => {
+        const now = targetSession(doc, flags);
+        const id = "T" + (Number(now.tasks.reduce((max, t) => Math.max(max, Number(String(t.id).slice(1))), 0)) + 1);
+        return {
+            k: "task.add",
+            s: now.id,
+            id,
+            title,
+            criteria,
+            files: [],
+            ...(from ? { ck: { sha: shot.sha, from } } : { ck: { sha: shot.sha } }),
+            source: flags.from ? String(flags.from) : null,
+            ...(flags.background ? { background: String(flags.background) } : {}),
+            ...(segment ? { segment } : {}),
+        };
+      });
+      const home = sessionById(after, one.id);
+      redraw(home);
+      const added = home.tasks.at(-1);
+      console.log("条目 · " + added.id + " · " + added.title + " · " + added.segment);
+      console.log("  标准 · " + added.criteria);
+    } else if (what === "done") {
+      const id = String(words[1] ?? "").trim();
+      const claim = String(flags.claim ?? "").trim();
+      if (!id) fail("要指定哪一条：deed task done T3 --claim \"跑了什么、结果几比几\"");
+      if (!claim) fail("交付要写一句 交付：跑了什么、结果几比几（--claim \"…\"）");
+      const target = taskOf(one, id);
+      const worker = String(flags.worker ?? process.env.DEED_WORKER ?? "").trim() || null;
+      if (target.claim && worker && target.claim.worker !== worker) fail("条目 " + id + " 由 " + target.claim.worker + " 领走：交付要由他来做");
+      const checked = runFileChecks({ id, criteria: target.criteria });
+      const command = flags.run === undefined ? null : String(flags.run);
+      const expectExit = flags["expect-exit"] === undefined ? 0 : Number(flags["expect-exit"]);
+      if (!Number.isInteger(expectExit) || expectExit < 0 || expectExit > 255) fail("--expect-exit 要写成 0–255 的整数");
+      const { observed } = observeRun({ root: ROOT, past: before.events ?? [], command, expectExit });
+      runGate(observed, expectExit);
+      const shot = snap(ROOT, one, "deed task done " + id, before.project ?? null);
+      const range = rangeOf(ROOT, target, shot.sha);
+      const changed = (range.paths ?? []).filter((path) => !/\.deed(\/|$)/u.test(path));
+      const { doc: after } = transact(flags, (doc) => {
+        const now = targetSession(doc, flags);
+        return {
+            k: "task.done",
+            s: now.id,
+            id,
+            evidence: claim,
+            by: worker ?? "agent",
+            ...(worker ? { owner: worker } : {}),
+            ...(observed
+              ? {
+                  run: {
+                    command: observed.command,
+                    exit: observed.exit,
+                    ...(observed.tests === null ? {} : { tests: observed.tests }),
+                    ...(observed.pass === null ? {} : { pass: observed.pass }),
+                    ...(observed.fail === null ? {} : { fail: observed.fail }),
+                    ...(observed.fingerprint ? { fingerprint: observed.fingerprint } : {}),
+                    at: observed.at,
+                  },
+                }
+              : {}),
+            files: changed.map((path) => ({ path })),
+            changed,
+            ...(checked.length > 0 ? { checked } : {}),
+            ck: { sha: shot.sha, ...range },
+        };
+      });
+      const home = sessionById(after, one.id);
+      redraw(home);
+      console.log("交付 · " + id + " · " + (changed.length ? changed.join("、") + "（deed diff " + id + " 看逐行）" : "没有改动字节"));
+      sayRun(observed, { reused: false });
+    } else if (what === "undo" || what === "defer" || what === "drop") {
+      const id = String(words[1] ?? "").trim();
+      const why = String(flags.why ?? "").trim();
+      if (!id) fail("要指定哪一条：deed task " + what + " T3 --why \"为什么\"");
+      if (!why) fail("这一条要写一行 理由：--why \"为什么\"");
+      const kind = what === "undo" ? "task.undo" : what === "defer" ? "task.defer" : "task.drop";
+      const { doc: after } = transact(flags, (doc) => {
+        const now = targetSession(doc, flags);
+        return { k: kind, s: now.id, id, why };
+      });
+      const home = sessionById(after, one.id);
+      redraw(home);
+      console.log((what === "undo" ? "撤回" : what === "defer" ? "延后" : "放弃") + " · " + id + " · " + why);
+    } else if (what === "criteria" || what === "title") {
+      const id = String(words[1] ?? "").trim();
+      const why = String(flags.why ?? "").trim();
+      if (!id) fail("要指定哪一条：deed task " + what + " T3 --" + what + " \"…\" --why \"为什么改\"");
+      if (!why) fail("改一条已经写下的东西要写理由：--why \"为什么改\"");
+      const text = String(flags[what] ?? "").trim();
+      if (!text) fail("--" + what + " 后面要写新的那一句");
+      const kind = what === "criteria" ? "task.criteria" : "task.title";
+      const { doc: after } = transact(flags, (doc) => {
+        const now = targetSession(doc, flags);
+        return { k: kind, s: now.id, id, [what]: text, why };
+      });
+      const home = sessionById(after, one.id);
+      redraw(home);
+      console.log((what === "criteria" ? "标准" : "标题") + " · " + id + " · " + text);
+    } else {
+      fail("没有这个动作：task " + what + "（add / done / undo / defer / drop / criteria / title）");
+    }
+  });
+}

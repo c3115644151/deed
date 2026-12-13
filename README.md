@@ -111,7 +111,10 @@ cd ~/work/payments
 deed init                                         # 建 .deed/：查 node、git、身份，记下设置
 #   ↓ 你说话：装了钩子时它把那句话记进账本；没装就没有原文（deed check 会明说）
 deed open --goal "退款在 3 次重试内完成，失败可查"  # 开一份档案，定下这一期（签收拿它当尺子）
-deed submit                                        # 清单还没有时它先写一份草稿；写完条目再交一次：领号、开段
+deed task add "退款失败时重试三次" --criteria "期望：npm test => 12 pass"   # 命令写条目：领号、进这一段
+deed task done T1 --claim "改了 retry；npm test 12/12"                 # 交这一条：文件范围由检查点量
+# 想改整份清单就在 .deed/sessions/<档案>/execute/tasks.md 里改，再 deed submit 一次——
+# 两条路落的是同一批事件，清单是这份事实的同步视图。
 deed state                                         # 下一步是谁、做什么、敲什么
 deed panel                                         # 登记这个工作区并确认入口站着，打印自己的 /p/<id>/ 地址
 ```

@@ -359,13 +359,18 @@ test("the old names either point at their new home or say they are gone", () => 
   const goal = deed(cwd, "goal", "把文档写完");
   assert.equal(goal.status, 0, goal.stderr);
   assert.match(goal.stdout, /目标 · S01 · 把文档写完/u);
-  // 条目也不再是动词：一条命令记账的做法没了，只剩"写清单 + submit"这条。
-  const task = deed(cwd, "task", "add", "改重放", "--criteria", "同账本同文档");
-  assert.equal(task.status, 1, "deed task 已经下线");
-  assert.match(task.stderr, /清单/u, "指到清单，不再指 deed plan");
-  assert.match(task.stderr, /deed submit/u);
-  assert.doesNotMatch(deed(cwd, "help").stdout, /deed task/u, "帮助里也不该再有这个动作");
-  assert.equal(deed(cwd, "plan").status, 0, "写清单这条路照常");
+  // 条目层回来了（第 60 版）：命令是主入口，清单是同步视图。两条路落的是同一批事件。
+  const task = deed(cwd, "task", "add", "改重放", "--criteria", "看：\"同账本同文档\"");
+  assert.equal(task.status, 0, task.stderr);
+  assert.match(task.stdout, /条目 · T1/u);
+  assert.match(deed(cwd, "help").stdout, /deed task/u, "帮助里要有这个入口");
+  assert.match(readPlan(cwd), /T1 改重放/u, "清单跟着重画");
+  // plan 只做一件事：还没有清单时写一份。已经有清单时它拒，并指到清单与 --redo。
+  const existed = deed(cwd, "plan");
+  assert.equal(existed.status, 1);
+  assert.match(existed.stderr, /清单已在/u);
+  assert.match(existed.stderr, /--redo/u);
+  assert.match(readPlan(cwd), /T1 改重放/u, "已有清单不被 plan 冲掉");
 });
 
 // 账本坏一行时，体检的第一条先红：别的检查都没有输入，也不该报一个通过率。

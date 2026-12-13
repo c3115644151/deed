@@ -1,0 +1,68 @@
+// 条目层的两条路：命令（deed task …）与清单（改文件 + submit）。
+// 命令是主入口，清单是同步视图——两条路落的是同一批事件，账本读不出区别。
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { workspace } from "./support/lib.mjs";
+import { readEvents } from "../lib/store.mjs";
+import { fold } from "../core/fold.mjs";
+import { deed, boot, readPlan, writePlan } from "./support/cli.mjs";
+
+const kinds = (cwd) => readEvents(cwd).map((one) => one.k);
+
+test("a task can be added and delivered from the command line, and the list follows", () => {
+  const cwd = workspace("task-cli");
+  assert.equal(boot(cwd, "命令写条目").status, 0);
+  const added = deed(cwd, "task", "add", "把退款重试补上", "--criteria", '期望：node --version => "v"', "--background", "来自上一期");
+  assert.equal(added.status, 0, added.stderr);
+  assert.match(added.stdout, /条目 · T1/u);
+  assert.ok(kinds(cwd).includes("task.add"));
+  // 清单是视图：命令记账之后它自己重画，T1 与背景都在上面。
+  const drawn = readPlan(cwd);
+  assert.match(drawn, /T1 把退款重试补上/u);
+  assert.match(drawn, /背景：来自上一期/u);
+
+  fs.writeFileSync(path.join(cwd, "a.txt"), "x\n");
+  const done = deed(cwd, "task", "done", "T1", "--claim", "改了一行");
+  assert.equal(done.status, 0, done.stderr);
+  assert.match(done.stdout, /交付 · T1/u);
+  const session = fold(readEvents(cwd)).sessions[0];
+  assert.equal(session.tasks[0].status, "done");
+  assert.equal(session.tasks[0].evidence.at(-1).claim, "改了一行");
+  assert.equal(session.segments[0].closedAt !== null, true, "每条都有着落，这一段自己关");
+});
+
+test("undo, defer and drop say why, and the list is redrawn either way", () => {
+  const cwd = workspace("task-moves");
+  assert.equal(boot(cwd, "几件事").status, 0);
+  assert.equal(deed(cwd, "task", "add", "一", "--criteria", '看："一"').status, 0);
+  assert.equal(deed(cwd, "task", "add", "二", "--criteria", '看："二"').status, 0);
+  const noWhy = deed(cwd, "task", "defer", "T2");
+  assert.equal(noWhy.status, 1, "延后要写理由");
+  assert.match(noWhy.stderr, /--why/u);
+  assert.equal(deed(cwd, "task", "defer", "T2", "--why", "这一次先不做").status, 0);
+  assert.equal(fold(readEvents(cwd)).sessions[0].tasks[1].status, "deferred");
+  assert.equal(deed(cwd, "task", "drop", "T2", "--why", "不做了").status, 0);
+  assert.equal(fold(readEvents(cwd)).sessions[0].tasks[1].status, "dropped");
+  // 改标准要写理由：它是别人判你的依据，事后改等于改标准。
+  const ratchet = deed(cwd, "task", "criteria", "T1", "--criteria", '看："改过"');
+  assert.equal(ratchet.status, 1);
+  assert.match(ratchet.stderr, /--why/u);
+});
+
+test("the command route and the file route land the same events", () => {
+  const viaCommand = workspace("same-events-cli");
+  const viaFile = workspace("same-events-file");
+  for (const cwd of [viaCommand, viaFile]) assert.equal(boot(cwd, "同一条事实").status, 0);
+  assert.equal(deed(viaCommand, "task", "add", "一件事", "--criteria", '看："有"').status, 0);
+  const drawn = readPlan(viaCommand);
+  const moved = path.join(viaFile, ".deed", "sessions", "S01", "execute");
+  fs.mkdirSync(moved, { recursive: true });
+  // 文件那条路：照视图的写法手写一条（新条目写成 - [?] 标题，submit 时领号）。
+  writePlan(viaFile, ["# 这一期要做成什么", "同一条事实", "", "## 段", "- [?] 一件事", '  标准：看："有"'].join("\n"));
+  const submitted = deed(viaFile, "submit");
+  assert.equal(submitted.status, 0, submitted.stderr);
+  const strip = (cwd) => fold(readEvents(cwd)).sessions[0].tasks.map((one) => [one.id, one.title, one.criteria, one.status]);
+  assert.deepEqual(strip(viaCommand), strip(viaFile), "两条路落到同一条条目");
+});
