@@ -68,6 +68,11 @@ export default function submit(argv) {
       // 先跑，再量：--run 与期望都会动工作区（测试会写临时文件），
       // 记下的字节要以跑完之后磁盘上的为准。
       const command = flags.run === undefined ? null : String(flags.run);
+      // 这条命令要的是退出几：验证失败路径的交付（拒绝、--verify 的失败分支）本来就该非零。
+      const expectExit = flags["expect-exit"] === undefined ? 0 : Number(flags["expect-exit"]);
+      if (!Number.isInteger(expectExit) || expectExit < 0 || expectExit > 255)
+        fail("--expect-exit 要写成 0–255 的整数：" + String(flags["expect-exit"]) + "；它说的是那条命令要退出几");
+      if (expectExit !== 0 && command === null) fail("--expect-exit 要跟着 --run 一起用：它说的是 --run 那条命令要退出几");
       // --check：只看清单这一面落不落得下去，不记账、不真跑命令。
       // 它替掉的是「改一条、再来一条」：清单有 7 处说不通时，从前要 submit 七次才知道。
       const dry = flags.check === true;
@@ -75,8 +80,8 @@ export default function submit(argv) {
 
       if (dry) return drySubmit({ plan, doc: load().doc, flags });
       // --run 那一侧：跑没跑、复用哪一次、要不要落缓存，都在 submit/observed.mjs。
-      const { earlierRun, observed } = observeRun({ root: ROOT, past: load().events, command });
-      runGate(observed);
+      const { earlierRun, observed } = observeRun({ root: ROOT, past: load().events, command, expectExit });
+      runGate(observed, expectExit);
       sayRun(observed, { reused: earlierRun !== null });
       // --run 只给这一次真交的那几条核数：清单里早就交过的条目还带着当时的数，
       // 拿今天跑的条数去核它们，等于每交一条就把整份清单判错一次。

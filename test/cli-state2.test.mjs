@@ -255,7 +255,8 @@ test("a red run cannot be handed in, and the refusal says what failed", () => {
   );
   const bad = deed(cwd, "submit", "--run", "node --test x.test.mjs");
   assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /--run 的命令未通过（退出 1）/);
+  // 拒绝里把两个数都说出来：跑出来的是几、这一条要的是几。
+  assert.match(bad.stderr, /--run 的命令退出 1，这一条要的是退出 0/u);
 });
 
 // 体检层是只读的：它回答"这个工作区还是不是一个项目、差哪几条"，不产生行动。

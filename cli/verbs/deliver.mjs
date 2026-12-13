@@ -38,8 +38,12 @@ export default function deliver(argv) {
     // 标准里指着文件的那些（看：<路径> 里写着「…」）：交付前当场核一遍。
     const checked = runFileChecks({ id, criteria: task.criteria });
     const command = flags.run === undefined ? null : String(flags.run);
-    const { earlierRun, observed } = observeRun({ root: ROOT, past: before.events, command });
-    runGate(observed);
+    const expectExit = flags["expect-exit"] === undefined ? 0 : Number(flags["expect-exit"]);
+    if (!Number.isInteger(expectExit) || expectExit < 0 || expectExit > 255)
+      fail("--expect-exit 要写成 0–255 的整数：" + String(flags["expect-exit"]) + "；它说的是那条命令要退出几");
+    if (expectExit !== 0 && command === null) fail("--expect-exit 要跟着 --run 一起用：它说的是 --run 那条命令要退出几");
+    const { earlierRun, observed } = observeRun({ root: ROOT, past: before.events, command, expectExit });
+    runGate(observed, expectExit);
     const areas = (before.doc.project?.areas ?? []).map((area) => area.dir);
     let snap;
     try {
@@ -81,6 +85,7 @@ export default function deliver(argv) {
                 fail: observed.fail,
                 fingerprint: observed.fingerprint,
                 at: observed.at,
+                ...(Number(observed.expectExit ?? 0) !== 0 ? { expectExit: observed.expectExit } : {}),
                 ...(observed.at === earlierRun?.at ? { reused: true } : {}),
               },
             }

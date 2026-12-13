@@ -107,10 +107,11 @@ export const SPEC = {
     ],
   },
   deliver: {
-    flags: ["session", "worker", "claim", "run"],
+    flags: ["session", "worker", "claim", "run", "expect-exit"],
     usage: [
       'deed deliver T1 --claim "跑了什么、结果几比几"   交付自己领的那一条；只写这一条，不碰清单',
       '          --run "<命令>"    先真跑一遍；红了就不记账',
+      '          --run "<命令>" --expect-exit 3   验证失败路径的交付：这条命令要的就是退出 3',
     ],
   },
   plan: {
@@ -122,11 +123,12 @@ export const SPEC = {
   },
   submit: {
     common: "--check",
-    flags: ["session", "run", "check"],
+    flags: ["session", "run", "check", "expect-exit"],
     booleans: ["check"],
     usage: [
       'deed submit  [--run "<命令>"]   把清单上的改动一次记账（勾上=交付，取消勾=撤回，方框里写 ~ = 不做）',
       '                                            --run 先真跑一遍，把条数记进账本；记录里对不上就整批拒',
+      '          --run "<命令>" --expect-exit 3   这一条要的就是退出 3（拒绝、--verify 的失败分支）；不是「非零都算过」',
       '          --check            只看清单这一面落不落得下去：一处说不通就把那几条一次印全，不记账、不跑命令',
     ],
   },

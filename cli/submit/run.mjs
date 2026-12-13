@@ -83,7 +83,9 @@ export const sayRun = (observed, { reused = false } = {}) => {
     observed.tests === null
       ? ""
       : " · " + observed.pass + "/" + observed.tests + " 通过" + (observed.fail ? "，失败 " + observed.fail : "");
-  const exit = observed.exit === 0 ? "退出 0" : "退出 " + observed.exit;
+  // 预期非零时不写「通过」，写「预期」：读的人要知道这个数是这一条要的，不是捡来的。
+  const expected = Number(observed.expectExit ?? 0);
+  const exit = "退出 " + observed.exit + (expected !== 0 && observed.exit === expected ? "（预期）" : "");
   console.log("  运行 · " + observed.command + " · " + exit + counts + (reused ? " · 复用同一份字节上跑过的那次" : ""));
   if (observed.tail) console.log("      " + observed.tail);
 };
@@ -131,4 +133,3 @@ export const runExpectations = (item) => {
   }
   return done;
 };
-

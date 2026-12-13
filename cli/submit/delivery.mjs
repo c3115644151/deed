@@ -60,6 +60,7 @@ export const deliver = (ctx, item, task) => {
             fail: observed.fail,
             fingerprint: observed.fingerprint,
             at: observed.at,
+            ...(Number(observed.expectExit ?? 0) !== 0 ? { expectExit: observed.expectExit } : {}),
             ...(observed.at === earlierRun?.at ? { reused: true } : {}),
           },
         }

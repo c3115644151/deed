@@ -1264,6 +1264,9 @@ const shorten = (s, n) => {
   let refreshing = false;
   function live() {
     if (!window.EventSource) return;
+    // 打印、截图、无头核对时不要那条常开的流：/pulse/?live=off 只是把这一页按此刻画出来。
+    // 有它在，无头浏览器等不到「网络空闲」，一页永远 dump 不完。
+    if (new URLSearchParams(location.search).get("live") === "off") return;
     let build = null;
     const es = new EventSource(SITE + "events");
     es.addEventListener("hello", (e) => {
