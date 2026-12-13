@@ -135,6 +135,7 @@ export const SPEC = {
   review: {
     common: "--submit",
     flags: ["segment", "submit", "withdraw", "due", "rebut", "on", "why", "as"],
+    repeat: ["segment"],
     booleans: ["submit", "withdraw", "due"],
     // 撤掉的开关不静默吞掉：写错了要指到结论文件，别让人以为结论已经落了。
     retired: {
@@ -148,6 +149,7 @@ export const SPEC = {
     usage: [
       "deed review [--segment S01.1]          出一份清单、一份角色包与一份结论文件（记一条 review.brief）",
       "deed review [--segment S01.1] --submit 读结论文件、校验、记账；同时有几段在等结论时要写 --segment",
+      "deed review --segment S01.1,S02.1    一次给几段出清单：先全查一遍，有一条不成立就一份都不出",
       "          --submit --as <名字>   记下是谁把结论记进账本的（默认 agent）；结论文件可以由别人写",
       'deed review --segment S01.1 --rebut R66 --on T71 --why "为什么这样做的"   执行者对着一条判定的解释：不改那条判定，下一次清单印在那一条下面',
       'deed review --segment S01.1 --withdraw --why "…"   撤回这份还没被回答的清单，这一段回到执行态',

@@ -5,12 +5,14 @@
 // 第 42 版之前这一步只在面板上按：审查必须经过人点头。现在 agent 自己判断——
 // 系统把这一段的代价先说出来（几条会冻结、清单与角色包发给谁），拿不准时它去问人。
 // 这一层只交回一份 plan：写盘与记账在 cli/verbs/review.mjs。
-import { gatesOf } from "../../core/policy/gates.mjs";
+import { reviewGate } from "../../core/policy/gates/review.mjs";
 import { decided, refuse } from "./refusal.mjs";
 
-export const segmentSheetPlan = ({ doc, seg }) =>
+export const segmentSheetPlan = ({ doc, seg, session }) =>
   decided(() => {
-    const gate = gatesOf(doc, doc.config).review;
+    // 问的是**这一段所在那一期**的闸，不是「此刻聚焦的那一份」：一次给几段出清单时，
+    // 拿焦点那一份的闸去判别的期，会把「它自己手上没有在判的清单」误判成关着。
+    const gate = reviewGate(doc, session);
     if (!gate.open) refuse(gate.why);
     return { mode: "segment-sheet", segment: seg.id };
   });

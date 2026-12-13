@@ -31,5 +31,5 @@ export const reviewPlan = ({ flags, doc, session, probe, read }) => {
   if (door.refusal) return door;
   const seg = door.seg;
   if (flags.withdraw) return withdrawPlan({ flags, session, seg });
-  return segmentSheetPlan({ doc, seg });
+  return segmentSheetPlan({ doc, seg, session });
 };

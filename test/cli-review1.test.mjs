@@ -566,3 +566,31 @@ test("the ledger records who put the verdict in, not only who wrote it", () => {
   const rows = readEvents(cwd).filter((one) => one.k === "review.log");
   assert.equal(rows.at(-1).by, "qa-lead", "账本记的是记账的人");
 });
+
+// 一次给几段出清单（外部反馈 F26 后半）：先全查一遍，有一条不成立就一份都不出。
+test("several segments can be handed out in one press, or none at all", () => {
+  const cwd = workspace("review-batch");
+  assert.equal(boot(cwd, "第一期").status, 0);
+  addTask(cwd, "一", '看："a"');
+  assert.equal(deliverTask(cwd, "T1", "写了一").status, 0);
+  assert.equal(deed(cwd, "open", "--goal", "第二期").status, 0);
+  addTask(cwd, "二", '看："b"');
+  assert.equal(deliverTask(cwd, "T2", "写了二").status, 0);
+
+  const both = deed(cwd, "review", "--segment", "S01.1,S02.1");
+  assert.equal(both.status, 0, both.stderr);
+  const briefs = readEvents(cwd).filter((one) => one.k === "review.brief");
+  assert.deepEqual(briefs.map((one) => one.s + ":" + one.segment), ["S01:S01.1", "S02:S02.1"], "两份清单各自落在自己的档案上");
+
+  // S01.1 已经在等结论：再给一批时整批不写，并说清是哪一段挡住了。
+  const before = readEvents(cwd).length;
+  const again = deed(cwd, "review", "--segment", "S01.1,S02.1");
+  assert.equal(again.status, 1);
+  assert.match(again.stdout + again.stderr, /S01\.1 · /u, "挡住的那一段点名");
+  assert.equal(readEvents(cwd).length, before, "整批没有写：半批清单比没有清单更难收拾");
+
+  // 结论与撤回不接受多段：它们只针对一份。
+  const many = deed(cwd, "review", "--segment", "S01.1,S02.1", "--submit");
+  assert.equal(many.status, 1);
+  assert.match(many.stdout + many.stderr, /只对出清单成立/u);
+});
