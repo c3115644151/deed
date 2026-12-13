@@ -129,7 +129,15 @@ export default function review(argv) {
   const { flags } = parse(argv, "review");
   guard(() => {
     const { doc } = load();
-    const one = targetSession(doc, flags);
+    // 段号自己就能定位这一期：S04.1 只有一份档案拥有它。从前这里只认「当前聚焦」
+    // 那一份，于是审另一份要先 deed focus、审完再 focus 回来——账本里多出一串焦点跳转。
+    const wanted = String(flags.segment ?? "").trim();
+    const owner = wanted ? doc.sessions.find((one) => one.segments.some((seg) => seg.id === wanted)) ?? null : null;
+    if (wanted && !owner) {
+      const have = doc.sessions.flatMap((one) => one.segments.map((seg) => seg.id));
+      fail("账本里没有段 " + wanted + "：有的是 " + (have.join("、") || "（还没有段）"));
+    }
+    const one = owner ?? targetSession(doc, flags);
     // 判定模块只问"在不在 / 写的是什么"：读盘这一步仍是外壳的。
     const probe = { exists: (file) => fs.existsSync(path.resolve(ROOT, file)) };
     const read = (file) => fs.readFileSync(path.resolve(ROOT, file), "utf8");

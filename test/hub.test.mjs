@@ -91,3 +91,23 @@ test("deed hub starts one process and can be stopped", async () => {
     fs.rmSync(home, { recursive: true, force: true });
   }
 });
+
+// 两条入口不再各说一遍怎么开始：不带开关的 deed hub 只指路，登记与探活归 deed panel。
+test("a bare deed hub points at the entry instead of starting a second one", () => {
+  const old = process.env.DEED_HUB_HOME;
+  const home = workspace("hub-bare-home");
+  process.env.DEED_HUB_HOME = path.join(home, "user");
+  const cwd = workspace("hub-bare-project");
+  try {
+    assert.equal(deed(cwd, "init").status, 0);
+    const bare = deedEnv({ DEED_HUB_HOME: process.env.DEED_HUB_HOME }, cwd, "hub");
+    assert.equal(bare.status, 0, bare.stderr);
+    assert.match(bare.stdout, /入口是 deed panel/u);
+    assert.match(bare.stdout, /--serve/u, "进程面留在 hub 这里");
+    assert.doesNotMatch(bare.stdout, /http:\/\/127\.0\.0\.1:\d+/u, "不另起一个入口");
+  } finally {
+    if (old === undefined) delete process.env.DEED_HUB_HOME;
+    else process.env.DEED_HUB_HOME = old;
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});

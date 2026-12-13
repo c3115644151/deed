@@ -252,7 +252,7 @@ export const SPEC = {
     flags: ["port", "stop", "restart", "serve", "json"],
     booleans: ["stop", "restart", "serve", "json"],
     usage: [
-      "deed hub [--port 7318]      一个端口的项目入口：列出所有已登记项目，并打开 hub（默认 7318；面板默认 7317，两条入口各占一号）",
+      "deed hub                    入口的进程面：--serve 前台跑、--port <号> 换号、--restart 换代、--stop 停；默认那条路归 deed panel",
       "deed hub --stop            让 hub 退场",
       "deed hub --restart         在原端口换一代",
       "deed hub --port <号>       换一个端口",

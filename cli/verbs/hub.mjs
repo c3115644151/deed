@@ -20,6 +20,14 @@ export default function hub(argv) {
     }
     const current = path.join(ROOT, ".deed", "config.json");
     if (fs.existsSync(current)) registerProject(ROOT);
+    // 默认这条路已经并入 deed panel：入口只有一格端口，登记与探活都归它。
+    // 留在这里的是进程面（前台、换号、换代、停），以及 --json 给脚本用。
+    if (!flags.serve && !flags.stop && !flags.restart && !flags.json && flags.port === undefined) {
+      console.log("入口是 deed panel：登记这个工作区、确认那一格站着，再给 /p/<id>/ 的地址");
+      console.log("  deed panel");
+      console.log("  hub 这条命令留下进程面：--serve（前台跑）、--port <号>（换号）、--restart、--stop");
+      return;
+    }
     if (flags.stop) {
       stopHub()
         .then((one) => {

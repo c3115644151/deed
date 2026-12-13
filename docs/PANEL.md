@@ -405,7 +405,7 @@ deed 的面板应该像一台精密仪器，而不是一个主题舞台。主题
 
 | 现有能力 | 面板落点 |
 |---|---|
-| deed hub / deed projects | 项目总览、项目登记 |
+| deed panel / deed projects | 入口（一格端口、所有登记项目）、项目登记 |
 | deed roadmap / deed phase | 项目与整体计划 |
 | deed open / focus / name / goal | 档案库、档案封面 |
 | deed say / reply | 讨论时间线 |

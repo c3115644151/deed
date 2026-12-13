@@ -530,3 +530,24 @@ test("the one who did the work may answer a verdict, and the answer stays beside
   const second = fs.readFileSync(path.join(acceptDir(cwd), files.at(-1).one), "utf8");
   assert.match(second, /- 解释（对 R1）.*被调的那半边本来就不该动/u, "下一份清单带着这句话");
 });
+// 段号自己就能定位这一期：审另一份不必先切焦点（外部反馈 F26）。
+// 从前这里只认「当前聚焦」那一份，审 S04.1 要先 deed focus S04、审完再 focus 回来。
+test("a segment id finds its own period, so review does not need the focus", () => {
+  const cwd = workspace("review-by-segment");
+  assert.equal(boot(cwd, "第一期").status, 0);
+  addTask(cwd, "一", '看："a"');
+  assert.equal(deliverTask(cwd, "T1", "写了一").status, 0);
+  assert.equal(deed(cwd, "open", "--goal", "第二期").status, 0);
+  addTask(cwd, "二", '看："b"');
+  assert.equal(deliverTask(cwd, "T2", "写了二").status, 0);
+  // 焦点在第二期，审的是第一期的段。
+  const sheet = deed(cwd, "review", "--segment", "S01.1");
+  assert.equal(sheet.status, 0, sheet.stderr);
+  const brief = readEvents(cwd).find((one) => one.k === "review.brief");
+  assert.equal(brief.s, "S01", "清单落在段所属的那一份档案上");
+  assert.equal(fold(readEvents(cwd)).sessions[1].briefs.length, 0, "焦点那一份不多一份清单");
+  // 段号写错时一次列出有的那些，不再说「会话 S02 里没有段」。
+  const wrong = deed(cwd, "review", "--segment", "S09.9");
+  assert.equal(wrong.status, 1);
+  assert.match(wrong.stdout + wrong.stderr, /账本里没有段 S09\.9：有的是 S01\.1、S02\.1/u);
+});

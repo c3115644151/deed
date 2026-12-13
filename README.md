@@ -170,10 +170,10 @@ deed release T1 --worker W1 --why "这一版先不做"
 
 ```bash
 cd ~/work/payments
-deed hub                              # 登记当前项目，启动 http://127.0.0.1:7318/
+deed panel                            # 登记当前项目、确认入口站着，打印 /p/<id>/
 
 cd ~/work/another
-deed hub                              # 打开同一个 hub；从项目页切换
+deed panel                            # 同一个入口，只多一条 /p/<id>/
 
 # 也可以显式登记、查看、移除入口
 deed projects add ~/work/third
@@ -181,7 +181,7 @@ deed projects
 deed projects remove third-1a2b3c4d
 ```
 
-hub 只保存一份入口名单（`~/.deed/hub.json`），不保存任何项目状态；每个项目的状态仍然从它自己的账本重放。项目地址是稳定的：
+入口只保存一份名单（`~/.deed/hub.json`），不保存任何项目状态；每个项目的状态仍然从它自己的账本重放。项目地址是稳定的：
 
 ```text
 http://127.0.0.1:7318/                  项目总览
@@ -262,7 +262,7 @@ deed check           # 诊断：按阻塞、债务、治理分组，每条带一
 deed govern          # 把当前红项映射到治理入口（restructure / split / merge / clean）
 deed govern --start restructure  # 直接开一期治理会话并生成清单草稿
 deed delegate        # 看当前接收交付的段里可派的活；--task T1,T3 --worker W1 --prompt 生成任务包，--spawn 交给适配器
-deed hub             # 一个端口的项目入口；deed projects 管理入口名单
+deed hub             # 入口的进程面（--serve / --port / --restart / --stop）；默认那条路是 deed panel
 deed claim T1 --paths "src/a.mjs"   # worker 领活；deliver 交活，release 放回桌面
 deed check --all     # 完整的 13 条明细；维护者看全貌用
 deed check --ledger  # 逐行重放账本：坏了报哪一行哪一条，并给唯一人工修法；顺带两行「接入」「心跳」
