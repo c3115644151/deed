@@ -98,6 +98,18 @@ test("the two lines the page cannot fake have a place: the sign gate and the bac
   assert.match(style, /\.secface\{/u);
 });
 
+
+// 键盘路径的三条：跳过链接不进路由器、签收不设字数要求、右栏打开时焦点落在它身上。
+// 这三条都是真按过一遍 Tab 才发现的（跳过链接从前把 "没有这个地址" 那一页送到人眼前）。
+test("the keyboard path does not detour through the router, and signing has no length rule", () => {
+  const html = fs.readFileSync(path.join(here, "index.html"), "utf8");
+  assert.match(html, /class="skip" href="#stage"/u, "跳过链接还在，用锚点而不是一条地址");
+  assert.match(app, /querySelector\("\.skip"\)/u, "它被接住了：只把焦点送到主视图");
+  assert.match(app, /event\.preventDefault\(\);[\s\S]{0,200}view\.focus\(\)/u);
+  assert.doesNotMatch(app, /value\.trim\(\)\.length < 4/u, "签收原话是可选的：字数不产生信息");
+  assert.match(app, /dockEl\.tabIndex = -1/u, "右栏打开时焦点落到它身上，Esc 才收得回去");
+});
+
 // 静态快照：/pulse/?live=off 不订阅 /events。无头浏览器等不到「网络空闲」，
 // 没有这一格，版式核对就永远停在「打开不了」上。
 test("a page can be rendered without the live stream, so headless checks can finish", () => {

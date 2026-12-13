@@ -1034,6 +1034,7 @@ const shorten = (s, n) => {
       document.documentElement.scrollHeight > window.innerHeight + 1 || document.body.scrollHeight > window.innerHeight + 1 ? "yes" : "no";
     bindCopy();
     wireHovers();
+    bindSkip();
     if (r.name === "sign") bindSeal(r);
     bindBulk(r);
     if (r.name === "search") { const i = document.getElementById("q"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
@@ -1092,6 +1093,22 @@ const shorten = (s, n) => {
           toast('没有写账本：' + (a.why || '闸不许'));
         })
         .catch(() => { btn.disabled = false; toast('请求没到'); });
+    });
+  }
+
+  // Tab 的第一站是「跳到主画面」。它的 href 从前写成 #stage——那是给屏幕阅读器的锚点，
+  // 但这一页的 hash 是路由器：按下去会被当成一条地址，落到「没有这个地址」。
+  // 现在只把焦点送到主视图，地址不动。
+  function bindSkip() {
+    const link = document.querySelector(".skip");
+    if (!link) return;
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      const view = document.querySelector(".stage .view") || document.getElementById("stage");
+      if (!view) return;
+      view.tabIndex = -1;
+      view.focus();
+      view.scrollIntoView({ block: "start" });
     });
   }
 
@@ -1160,11 +1177,8 @@ const shorten = (s, n) => {
         if (first) first.focus();
         return;
       }
-      if (!ta || ta.value.trim().length < 4) {
-        refuse("先写下签收原话：至少 4 个字。空签等于没有记录。");
-        if (ta) ta.focus();
-        return;
-      }
+      // 话是可选的：签收记的是谁、什么时候。这里从前还挡着「至少 4 个字」——
+      // 一半改过、一半没改，空着写的人会以为签收有字数门槛。
       t0 = performance.now(); btn.classList.add("holding"); tick();
     };
     const cancel = () => { cancelAnimationFrame(raf); btn.classList.remove("holding"); if (!done) btn.style.setProperty("--p", "0"); };
