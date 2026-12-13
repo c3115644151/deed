@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { launchSync } from "../../lib/proc.mjs";
 import { treeOf } from "../../lib/tree.mjs";
+import { sweepWorkspaces } from "../../scripts/test-clean.mjs";
 
 const root = process.cwd();
 const flags = new Set(process.argv.slice(2).filter((one) => one.startsWith("--")));
@@ -124,6 +125,9 @@ const lint = () => {
 };
 
 const main = () => {
+  // 跑之前先收掉十分钟前留下的那些工作区：它们留在系统临时目录里，
+  // 别的进程（包括 next 的 state）会把它们当成工作区去扫。
+  sweepWorkspaces();
   const syntax = lint();
   if (syntax.bad > 0) {
     console.log("先把读不动的那些改好：语法错不该用一次全量去发现。");
