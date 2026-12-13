@@ -44,7 +44,9 @@ export function showState(doc, sessionId = null) {
       : null,
     // 原文进不进账本，是这一屏该说的硬事实：没接钩子时对话一个字都不会留下。
     hook: { connected: hookConnected(ROOT), notice: hookNotice(ROOT) },
-    next: { who: step.who, what: step.what, text: step.text, command: step.command },
+    // kind 是这一步的分派键（discuss / open-segment / deliver / sign …）：agent 按它决定走哪条支路，
+    // 不必去解析那一句中文——「读回执」这件事要有一个不靠语言猜的入口。
+    next: { who: step.who, what: step.what, text: step.text, command: step.command, kind: step.kind ?? null, segment: step.segment ?? null },
     roadmap: doc.roadmap
       ? {
           goal: doc.roadmap.goal?.text ?? null,

@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { modelOf } from "../board/pulse/model.mjs";
 import { workspace } from "./support/lib.mjs";
-import { addTask, boot, deed, deliverTask } from "./support/cli.mjs";
+import { addTask, boot, deed, deedEnv, deliverTask } from "./support/cli.mjs";
 
 const here = path.join(import.meta.dirname, "..", "board", "pulse");
 const app = fs.readFileSync(path.join(here, "app.js"), "utf8");
@@ -114,6 +114,21 @@ test("the keyboard path does not detour through the router, and signing has no l
 // 没有这一格，版式核对就永远停在「打开不了」上。
 test("a page can be rendered without the live stream, so headless checks can finish", () => {
   assert.match(app, /get\("live"\) === "off"/u);
+});
+
+// agent 拿到的全部世界是回执：成功有形状（--json），失败也有形状（DEED_ERROR_JSON=1）。
+// 下一步那一格必须带分派键——按中文去猜「这是签收还是交付」是最不牢的一种耦合。
+test("the machine reading of a step carries the step's kind, and failures have a shape too", () => {
+  const cwd = workspace("machine-shape");
+  boot(cwd, "机器读的那几行");
+  const state = JSON.parse(deed(cwd, "state", "--json").stdout);
+  assert.equal(typeof state.next.kind, "string", "下一步要有分派键");
+  assert.ok(state.next.command || state.next.who === "user", "要么给命令，要么说清是等人");
+  const bad = deedEnv({ DEED_ERROR_JSON: "1" }, cwd, "claim", "T999");
+  assert.equal(bad.status, 1);
+  const line = bad.stdout.trim().split("\n").filter((one) => one.startsWith("{")).at(-1);
+  assert.equal(JSON.parse(line).ok, false);
+  assert.match(JSON.parse(line).error, /T999/u);
 });
 
 // 只有一期待签时，收起的块把唯一的签收按钮藏在「待签收 1 份」这一行字后面：
