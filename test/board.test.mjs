@@ -372,6 +372,21 @@ test("the one write the panel accepts is a gate, and signing happens there", asy
   }
 });
 
+// 原话是可选的注脚：空着按下去也要成立。从前校验用 need() 把空串当成缺字段，
+// 闸开着、人在面板上按下去，账本只回一句「事件 sign 缺少 words」——这一条是现场报上来的。
+test("a signature lands with the words box left empty", () => {
+  const root = workspace("sign-without-words");
+  assert.equal(boot(root, "空了也认").status, 0);
+  assert.equal(addTask(root, "一件事", "c").status, 0);
+  assert.equal(deliverTask(root, "T1", "写完了").status, 0);
+  // applyGate 返回重放过后的 doc；它不抛就是账本落下了这一行。
+  assert.doesNotThrow(() => applyGate(root, { action: "sign", words: "   " }));
+  const signed = fold(readEvents(root)).sessions[0];
+  assert.equal(signed.closeKind, "signed");
+  assert.equal(signed.sign.words, "", "空着就是空着：不替人补一句原话");
+  assert.equal(signed.sign.by, "user");
+});
+
 // 什么时候收摊是一个判断，不是一段等待：把它抽出来直接验，免得靠真实时间卡线。
 test("the panel retires on idle only when nobody is watching", () => {
   const now = 1_000_000;

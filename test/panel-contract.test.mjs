@@ -116,7 +116,7 @@ test("a page can be rendered without the live stream, so headless checks can fin
   assert.match(app, /get\("live"\) === "off"/u);
 });
 
-// 只有一期待签时，折叠块把唯一的签收按钮藏在「待签收 1 份」这一行字后面：
+// 只有一期待签时，收起的块把唯一的签收按钮藏在「待签收 1 份」这一行字后面：
 // 人看到的是标题，找不到能按的东西（这一条是「无法签收」报上来的那个现场）。
 test("the bulk sign block starts expanded, even for a single pending dossier", () => {
   assert.match(app, /'<details class="bulksign" open>'/u, "待签块从展开态开始");

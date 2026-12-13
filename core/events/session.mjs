@@ -23,7 +23,10 @@ export const VALIDATE = {
         const allowed = (forced ? ["panel", "cmd"] : ["panel"]).concat(asked ? ["ask"] : []).concat(declared ? ["cmd"] : []);
         if (!allowed.includes(ev.via)) throw new Error('sign 只在面板上按：via 要写 "panel"' + (forced ? '（强制签收也可以走命令行：via 写 "cmd"）' : ""));
       }
-      need(ev, "words");
+      // 原话是可选的注脚：签收记的是「谁、什么时候」。从前这里用 need()，空串被当成缺字段，
+      // 于是「不写字」在面板上根本签不了——闸开着，按下去只回一句「事件 sign 缺少 words」。
+      if (typeof ev.words !== "string")
+        throw new Error("事件 sign 的 words 要写成一串字：没有原话也写 \"\"，字段要在（签收记的是谁、什么时候）");
       need(ev, "title");
       return;
   },

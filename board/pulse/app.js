@@ -496,7 +496,7 @@ const shorten = (s, n) => {
       '<aside class="diag__side">' +
       '<h2 class="side__h">' + (d.state === "archived" ? "签收记录" : gate.blockers.length ? gate.blockers.length + " 项未完成" : "没有阻塞") + "</h2>" +
       (d.state === "archived"
-        ? '<blockquote class="quote">' + esc(d.sign.words) + '</blockquote><p class="mono src">' + esc(d.sign.by) + " · " + esc(fmtFull(d.sign.at)) + " · " + (d.sign.forced ? "强制（例外）" : "常规") + "</p>"
+        ? (d.sign.words ? '<blockquote class="quote">' + esc(d.sign.words) + '</blockquote>' : '<p class="quietline">签收时没有写原话。</p>') + '<p class="mono src">' + esc(d.sign.by) + " · " + esc(fmtFull(d.sign.at)) + " · " + (d.sign.forced ? "强制（例外）" : "常规") + "</p>"
         : gate.blockers.length
           ? '<ol class="reasons">' + reasons + "</ol>" + (gate.blockers.length > 3 ? '<a class="more" href="' + dUrl(p, d) + '/sign">还有 ' + (gate.blockers.length - 3) + " 项，在签收页 →</a>" : "")
           : '<p class="quietline">所有段已关闭，没有未结条目；延后/放弃已记原因。</p><p class="quietline">签收写下你的原话即可。</p>') +
