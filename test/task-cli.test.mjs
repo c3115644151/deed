@@ -49,6 +49,22 @@ test("a command that reports no counts still lands, with null in those slots", (
   assert.equal(run.exit, 0);
 });
 
+
+// 反向的一条：我开工之前别人交过同一批文件，不代表我这次没改——那批交付在区间之外，不该算。
+test("a delivery before I started does not steal the files I changed after", () => {
+  const cwd = workspace("task-past-delivery");
+  assert.equal(boot(cwd, "先后改同一个文件").status, 0);
+  assert.equal(deed(cwd, "task", "add", "一", "--criteria", '看："一"').status, 0);
+  fs.writeFileSync(path.join(cwd, "a.txt"), "one\n");
+  assert.equal(deed(cwd, "task", "done", "T1", "--claim", "第一次写 a.txt").status, 0);
+  assert.equal(deed(cwd, "task", "add", "二", "--criteria", '看："二"').status, 0);
+  fs.writeFileSync(path.join(cwd, "a.txt"), "two\n");
+  const second = deed(cwd, "task", "done", "T2", "--claim", "第二次写 a.txt");
+  assert.equal(second.status, 0, second.stderr);
+  assert.match(second.stdout, /a\.txt/u, "我后来又改了它，就得算我的");
+  assert.ok(!/别的条目交付过/u.test(second.stdout), "上一批是历史，不是我的改动被抢")  ;
+});
+
 // 两个条目的区间会重叠：同一份改动会同时出现在两条里。第二条交付时要说清
 // 「这批改动已经被别的条目交过」——不然读的人以为两条各改了一遍。
 test("a delivery whose files another task already claimed says so", () => {

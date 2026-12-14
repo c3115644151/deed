@@ -98,11 +98,19 @@ export default function task(argv) {
       const range = rangeOf(ROOT, target, shot.sha);
       const changed = (range.paths ?? []).filter((path) => !/\.deed(\/|$)/u.test(path));
       // 两个条目的区间会重叠（后一条从「上一条的起点」量起），所以同一份改动会同时出现在两条里。
-      // 这条的改动如果整批已经被同段的别的条目交付过，就要说清——不然读的人以为两条各改了一遍。
+      // 这条的改动如果整批已经被同段的别的条目、并且是在我开工之后交付过，就要说清——
+      // 否则读的人以为两条各改了一遍。开工之前的那些交付不算：那是历史，我后来又改了同一批文件。
+      const from = startOf(target);
       const taken = new Set(
         (one.tasks ?? [])
           .filter((other) => other.id !== id)
-          .flatMap((other) => (other.evidence ?? []).flatMap((ev) => ev.changed ?? [])),
+          .flatMap((other) =>
+            (other.evidence ?? [])
+              // 只有落在我这条区间里的交付才算：它的终点 sha 是我区间起点之后的某一棵。
+              // 我开工之前就交过的那批不算——那是历史，我后来又改了同一批文件。
+              .filter((ev) => !from || (ev.ck?.sha && ev.ck.sha !== from))
+              .flatMap((ev) => ev.changed ?? []),
+          ),
       );
       const everyElsewhere = changed.length > 0 && changed.every((path) => taken.has(path));
       const { doc: after } = transact(flags, (doc) => {

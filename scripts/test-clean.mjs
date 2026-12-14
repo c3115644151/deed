@@ -10,6 +10,9 @@ import path from "node:path";
 import { scratchRoot } from "../lib/tmp.mjs";
 
 // 建得比这个时刻早的才算遗留：正在跑的用例刚建出来的都在这条线以内。
+// 再留一分钟的手：并发 8 时最后几个文件仍在跑，它们刚建的目录时间戳比「扫的时刻」小——
+// 只按时刻划线就会把还在用的工作区删掉（实测：一个用例读自己的 .deed 时目录已经没了）。
+const GRACE_MS = 60000;
 const sweep = (dir, before) => {
   let removed = 0;
   let entries = [];
@@ -22,6 +25,8 @@ const sweep = (dir, before) => {
     if (!entry.isDirectory() || !entry.name.startsWith("deed-test-")) continue;
     const stamp = Number(entry.name.split("-").at(-1));
     if (!Number.isFinite(stamp) || stamp >= before) continue;
+    // 一小时内建出来的一律不动：那是这一轮正在用的，也可能是刚跑完、还没人再看的。
+    if (Date.now() - stamp < GRACE_MS) continue;
     try {
       fs.rmSync(path.join(dir, entry.name), { recursive: true, force: true });
       removed += 1;
