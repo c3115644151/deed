@@ -6,7 +6,7 @@ import fs from "node:fs";
 
 import { takingSegment } from "../../../core/policy/segment.mjs";
 import { ensureSessionDirs, tasksOf } from "../../../lib/session-dir.mjs";
-import { ROOT } from "../../session.mjs";
+import { ROOT, fail } from "../../session.mjs";
 import { draft as planDraft } from "../../../core/mechanisms/executors/plan.mjs";
 
 // 记完之后按账本重画清单：文件是视图，这里保证它与账本同一刻。
@@ -32,4 +32,21 @@ export const said = (id, raw, changed) => {
   if (changed.length === 0) return "这批改动已经被同段的别的条目交付过（这条没有自己的改动）";
   if (changed.length > 5) return "改了 " + changed.length + " 个文件（deed diff " + id + " 看逐行）";
   return changed.join("、") + "（deed diff " + id + " 看逐行）";
+};
+// 交付之前先看这一条此刻是什么：不是未做就不该往下走，而每一句拒绝都要给出下一步。
+// （submit 那条路上这些情况由清单与段的口先拦，这里让命令路说同一件事。）
+export const refuseUnlessTodo = (task) => {
+  if (task.status === "todo") return;
+  const id = task.id;
+  if (task.status === "done" || task.status === "accepted")
+    fail(
+      id + " 已经交过了（" + task.status + "）：要改就 deed task undo " + id + " --why \"为什么撤回\" 撤回那一条交付；" +
+        "要看它当时动了什么：deed diff " + id,
+    );
+  if (task.status === "deferred")
+    fail(
+      id + " 这一次不做（延后）：要接着做，先 deed task undo " + id + " --why \"为什么收回\"，再交付；" +
+        "确定不做：deed task drop " + id + " --why \"为什么\"",
+    );
+  fail(id + " 已经放弃了（dropped）：要接着做就开一条新的——deed task add \"标题\" --criteria '期望：…'");
 };

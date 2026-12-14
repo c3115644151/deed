@@ -212,9 +212,10 @@
 | `cli/verbs/task/add.mjs` | cli/verbs/task/add.mjs：新增一条。领号、进这一段、把起点检查点记下来，然后重画清单。 |
 | `cli/verbs/task/done.mjs` | cli/verbs/task/done.mjs：交这一条。量范围与记账的形状在 measure.mjs，这里只做顺序与拒绝。 |
 | `cli/verbs/task/edits.mjs` | cli/verbs/task/edits.mjs：改标准、改标题——为什么要改必须写，因为标准是别人判你的依据。 |
-| `cli/verbs/task/measure.mjs` | cli/verbs/task/measure.mjs：一条交付到底动了什么，以及「这批改动是不是别人交过的」。 |
+| `cli/verbs/task/measure.mjs` | cli/verbs/task/measure.mjs：一条交付到底动了什么，以及「这批改动是不是别人的」。 |
 | `cli/verbs/task/moves.mjs` | cli/verbs/task/moves.mjs：撤回、延后、放弃——三条都落一条事件、都要写理由。 |
 | `cli/verbs/task/order.mjs` | cli/verbs/task/order.mjs：同段里谁先做。它只决定印出来的顺序，不进门也不进结论。 |
+| `cli/verbs/task/record.mjs` | cli/verbs/task/record.mjs：一条 task.done 事件怎么拼——谁交的、交了哪句话、动了哪些路径。 |
 | `cli/verbs/task/shared.mjs` | cli/verbs/task/shared.mjs：条目那七个动作共用的一小截——重画清单、新条目落哪一段、交付回执那一句。 |
 | `cli/verbs/task/show.mjs` | cli/verbs/task/show.mjs：只读地看一条（或这一段）——不写账本，也不重画清单。 |
 | `core/checks/areas.mjs` | core/checks/areas.mjs：一条检查。 |

@@ -103,6 +103,51 @@ test("a delivery whose files another task already claimed says so", () => {
 
 
 // 只看这一条：不写账本、不重画清单——它是查询，不是一次动作。
+// 拒绝要指出下一步：已交过的、延后过的，命令路不再只说「不在未做状态」。
+test("a refused delivery says what to do next", () => {
+  const cwd = workspace("task-refusal-next");
+  assert.equal(boot(cwd, "拒绝要说下一步").status, 0);
+  assert.equal(deed(cwd, "task", "add", "一", "--criteria", '看："一"').status, 0);
+  fs.writeFileSync(path.join(cwd, "a.txt"), "a\n");
+  assert.equal(deed(cwd, "task", "done", "T1", "--claim", "写了 a.txt").status, 0);
+  const again = deed(cwd, "task", "done", "T1", "--claim", "再交一次");
+  assert.equal(again.status, 1);
+  assert.match(again.stderr, /deed task undo T1/u, "已交过的：告诉人怎么撤回");
+  assert.match(again.stderr, /deed diff T1/u, "并告诉人怎么看它当时动了什么");
+  assert.equal(deed(cwd, "task", "add", "二", "--criteria", '看："二"').status, 0);
+  assert.equal(deed(cwd, "task", "defer", "T2", "--why", "先不做").status, 0);
+  const deferred = deed(cwd, "task", "done", "T2", "--claim", "硬交延后的");
+  assert.equal(deferred.status, 1);
+  assert.match(deferred.stderr, /deed task undo T2/u, "延后过的：先收回");
+  assert.match(deferred.stderr, /deed task drop T2/u, "或者确定不做");
+});
+
+// 两条路共用同一批判定：交付行里的数与 --run 采到的对不上就拒；写「期望：命令 => 话」的要真跑一遍。
+// （从前这些只在 submit 那条路上判，命令路会把它记成事实。）
+test("the command route checks the claim's numbers and its expectations, like submit does", () => {
+  const cwd = workspace("task-claim-numbers");
+  assert.equal(boot(cwd, "数对不上就不许交").status, 0);
+  assert.equal(deed(cwd, "task", "add", "写两条测试", "--criteria", '期望：node --test x.test.mjs => 2/2').status, 0);
+  fs.writeFileSync(path.join(cwd, "x.test.mjs"), 'import test from "node:test";\ntest("one", () => {});\ntest("two", () => {});\n');
+  const before = readEvents(cwd).length;
+  const lied = deed(cwd, "task", "done", "T1", "--claim", "跑了 x.test.mjs，报 1/2 通过", "--run", "node --test x.test.mjs");
+  assert.equal(lied.status, 1, "抄来的数不许交");
+  assert.match(lied.stderr, /记录写着 1\/2，--run 采到的是 2\/2/u);
+  assert.equal(readEvents(cwd).length, before, "拒了就是一个字都没写");
+  const honest = deed(cwd, "task", "done", "T1", "--claim", "跑了 x.test.mjs，报 2/2 通过", "--run", "node --test x.test.mjs");
+  assert.equal(honest.status, 0, honest.stderr);
+  assert.match(honest.stdout, /2\/2 通过/u);
+  // 交付行里写的那句「期望」也要真跑：跑不出来就不记。
+  assert.equal(deed(cwd, "task", "add", "另一条", "--criteria", '看："在"').status, 0);
+  const hollow = deed(cwd, "task", "done", "T2", "--claim", '期望：node -e "process.exit(3)" => 好的');
+  assert.equal(hollow.status, 1, "说得出现象却跑不出来");
+  assert.match(hollow.stderr, /期望没跑出来/u);
+  const real = deed(cwd, "task", "done", "T2", "--claim", '期望：node --version => v');
+  assert.equal(real.status, 0, real.stderr);
+  const fact = fold(readEvents(cwd)).sessions[0].tasks.find((task) => task.id === "T2");
+  assert.equal(fact.evidence.at(-1).expects.length, 1, "核过的那条期望要记进账本");
+});
+
 // 两条路落同一批事实：别人已经交过的路径不算我动过（submit 那条一直这么剥，命令路从前没剥）。
 test("a delivery does not claim the paths someone else already handed in", () => {
   const cwd = workspace("task-overlap-claim");

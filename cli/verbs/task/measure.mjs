@@ -7,7 +7,7 @@
 import { diffStat } from "../../../lib/checkpoint.mjs";
 import { parentOf, startOf } from "../../../core/facts/checkpoint.mjs";
 import { snap, rangeOf } from "../../submit/checkpoint.mjs";
-import { ROOT, targetSession, transact } from "../../session.mjs";
+import { ROOT } from "../../session.mjs";
 
 // 我开工之后、别人交过的路径。比我早的交付是历史——它们也交过同一批文件，
 // 但那是我接手之前的事，我现在又改了，就该算我的。
@@ -42,7 +42,7 @@ export const measure = ({ before, one, target, id }) => {
 
 // 记下那条命令跑了什么：形状是「要么一个数，要么 null」——没有条数时写 null，不能省略这个键，
 // 省略之后校验读到的是 undefined，交付会被自己的校验拒掉。
-export const runField = (observed) => {
+export const runField = (observed, reused = false) => {
   if (!observed) return null;
   return {
     command: observed.command,
@@ -53,27 +53,8 @@ export const runField = (observed) => {
     ...(Number(observed.expectExit ?? 0) !== 0 ? { expectExit: observed.expectExit } : {}),
     ...(observed.fingerprint ? { fingerprint: observed.fingerprint } : {}),
     at: observed.at,
+    // 复用同一份字节上跑过的那次时说出来：抄来的数与真跑的数要分得开。
+    ...(reused ? { reused: true } : {}),
   };
 };
 
-// 记账那一笔：谁交的、交了哪句话、动了哪些路径（别人交过的已剥掉，开工前就脏的另记一格）。
-export const record = ({ flags, id, claim, worker, run, checked, shot, range, changed, preDirty }) => {
-  const { doc: after } = transact(flags, (doc) => {
-    const now = targetSession(doc, flags);
-    return {
-      k: "task.done",
-      s: now.id,
-      id,
-      evidence: claim,
-      by: worker ?? "agent",
-      ...(worker ? { owner: worker } : {}),
-      ...(run ? { run } : {}),
-      files: changed.map((path) => ({ path })),
-      changed,
-      ...(preDirty.length > 0 ? { preDirty } : {}),
-      ...(checked.length > 0 ? { checked } : {}),
-      ck: { sha: shot.sha, ...range },
-    };
-  });
-  return after;
-}
