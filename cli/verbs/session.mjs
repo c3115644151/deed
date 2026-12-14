@@ -63,7 +63,9 @@ const rename = (flags, words) => {
   const { doc: after } = transact(flags, () => ({ k: "session.name", s: one.id, text, by: "agent" }));
   // 名字写进账本之后，目录跟着改：账本只认编号，目录名是派生出来的那一层。
   const home = sessionById(after, one.id) ?? one;
-  console.log("名字 · " + one.id + " · " + text + " · " + relDir(syncName(ROOT, home)));
+  const dir = relDir(syncName(ROOT, home));
+  // 目录名是名字规范化之后的（空白折成短横、系统不收的字符换成短横）：说清楚，别让人以为名字被打坏了。
+  console.log("名字 · " + one.id + " · " + text + " · 目录 " + dir + (/\s/u.test(text) ? "（目录名按名字规范化过：空白折成短横）" : ""));
 };
 
 // 焦点：同时只有一份；归档的也能指回来，指回来就是接着用它。
