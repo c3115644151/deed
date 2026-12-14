@@ -6,6 +6,7 @@
 //   deed task add "标题" --criteria '期望：npm test => 129 pass' [--background "…"] [--from 第 3 轮]
 //   deed task done T3 --claim "跑了什么、结果几比几" [--run "…"] [--expect-exit 0]
 //   deed task criteria T3 --criteria "…" --why "为什么改"（标题同理：task title）
+//   deed task reorder T3 1（同段里的先后；也可 --before T5）
 //   deed task undo T3 --why "为什么撤回"   /   deed task defer T3 --why "…"   /   deed task drop T3 --why "…"
 // 它们落的是同一批事件（task.add / task.done / task.undo …），记完立刻按账本重画清单：
 // 手改清单仍然可以，但改完那一次 submit 只是把文件与账本对齐——不再是唯一的写法。
@@ -16,6 +17,7 @@ import { lastCheckpoint, startOf } from "../../core/facts/checkpoint.mjs";
 import { sessionById } from "../../core/mechanisms/executors/session.mjs";
 import { draft as planDraft, parse as parsePlan } from "../../core/mechanisms/executors/plan.mjs";
 import { takingSegment } from "../../core/policy/segment.mjs";
+import { tasksIn } from "../../core/policy/task.mjs";
 import { snap, rangeOf } from "../submit/checkpoint.mjs";
 import { observeRun } from "../submit/observed.mjs";
 import { runFileChecks, sayRun } from "../submit/run.mjs";
@@ -46,7 +48,7 @@ export default function task(argv) {
     const { doc: before } = load();
     const one = targetSession(before, flags);
     if (!one) fail("这个工作区还没有聚焦的档案：deed open --goal \"…\" 开一份");
-    if (!what) fail("要指定做什么：deed task add / done / undo / defer / drop / criteria / title");
+    if (!what) fail("要指定做什么：deed task add / done / undo / defer / drop / criteria / title / reorder");
 
     if (what === "add") {
       const title = String(words[1] ?? "").trim();
@@ -173,6 +175,35 @@ export default function task(argv) {
       const home = sessionById(after, one.id);
       redraw(home);
       console.log((what === "undo" ? "撤回" : what === "defer" ? "延后" : "放弃") + " · " + id + " · " + why);
+    } else if (what === "reorder") {
+      const id = String(words[1] ?? "").trim();
+      if (!id) fail("要指定哪一条：deed task reorder T3 1（排到第 1 位），或 deed task reorder T3 --before T5");
+      const before = String(flags.before ?? "").trim();
+      const want = before ? null : Number.parseInt(String(words[2] ?? "").trim(), 10);
+      if (!before && !Number.isInteger(want)) fail("排到第几位要写一个整数：deed task reorder T3 1（第 1 位），或 --before T5（排到 T5 前面）");
+      if (before === id) fail("排到自己前面就不必了：--before 要给另一条");
+      // 先后只在同一段里说：跨段的先后由段位决定（谁在接收交付），不由这个数决定。
+      const here = one.tasks.filter((task) => task.segment === taskOf(one, id).segment);
+      const settled = (task) => task.status === "done" || task.status === "accepted";
+      const open = here.filter((task) => !settled(task) && task.status !== "dropped");
+      let order;
+      if (before) {
+        const anchor = open.find((task) => task.id === before);
+        if (!anchor) fail("同一段里没有还没做的 " + before + "：能排到它前面的有 " + (open.map((task) => task.id).join("、") || "（一条都没有）"));
+        const rest = open.filter((task) => task.id !== id);
+        order = rest.findIndex((task) => task.id === before) + 1;
+      } else {
+        if (want < 1 || want > open.length)
+          fail("这一段的先后是 1 到 " + open.length + "：deed task reorder " + id + " 1 ～ " + open.length);
+        order = want;
+      }
+      const { doc: after } = transact(flags, (doc) => {
+        const now = targetSession(doc, flags);
+        return { k: "task.order", s: now.id, id, order };
+      });
+      const home = sessionById(after, one.id);
+      redraw(home);
+      console.log("先后 · " + id + " · 第 " + order + " 位：" + tasksIn(home, { id: taskOf(home, id).segment }).filter((task) => task.status !== "done" && task.status !== "accepted" && task.status !== "dropped").map((task) => task.id).join(" → "));
     } else if (what === "criteria" || what === "title") {
       const id = String(words[1] ?? "").trim();
       const why = String(flags.why ?? "").trim();
@@ -192,7 +223,7 @@ export default function task(argv) {
       fail(
         [
           '没有这个动作：task ' + what,
-          ' —— 能用的是 add / done / undo / defer / drop / criteria / title。照这样写：deed task add ',
+          ' —— 能用的是 add / done / undo / defer / drop / criteria / title / reorder。照这样写：deed task add ',
           '"标题" --criteria "期望：npm test => 12 pass"',
         ].join(''),
       );

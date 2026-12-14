@@ -1,12 +1,28 @@
 // policy/task: 条目的查询与排序——这一期有哪些、各在什么状态、上一次交给了什么。
 
 
-// 清单、状态与面板印的顺序是同一件事：先按编号（T1 < T2 < T10）。
-// 旧账本里带 order 的条目仍按那个数排——那是当年写下的先后，读得回来；
-// 新条目不再领号：顺序就是清单的行序，账本不记「它排第几」。
+// 清单、状态与面板印的顺序是同一件事：先是「写过先后的」，按那个数；没写过的按编号（T1 < T2 < T10）跟在后面。
+// 「没写过」不等于「排在最后面」：一条说「我排第 3」的条目落到第 3 位，而不是跳到最前面——
+// 拿 MAX_SAFE_INTEGER 填没写过的那种写法正好把语义弄反（第 1 版起就错了，第 60 版之前没有写先后的人，所以看不出来）。
 export const numberOf = (id) => Number(String(id).replace(/^\D+/u, "")) || 0;
-export const byOrder = (tasks) =>
-  [...tasks].sort((a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER) || numberOf(a.id) - numberOf(b.id) || a.id.localeCompare(b.id));
+export const byOrder = (tasks) => {
+  const base = (a, b) => numberOf(a.id) - numberOf(b.id) || a.id.localeCompare(b.id);
+  // 「排到第 N 位」是相对位置，不是绝对槽位：在按号排好的那支里把它挪到第 N 个位置上，其余顺延。
+  // 这样「挪到最后」「挪到最前」都成立，也不会出现两条抢同一个槽。写过先后的条目按它们自己
+  // 说的先后依次挪（先写的那条先到位），结果与插入顺序无关。
+  const out = [...tasks].sort(base);
+  const moves = [...tasks]
+    .filter((one) => one.order != null)
+    .sort((a, b) => a.order - b.order || base(a, b));
+  for (const task of moves) {
+    const from = out.indexOf(task);
+    if (from < 0) continue;
+    out.splice(from, 1);
+    const at = Math.max(0, Math.min(out.length, (task.order ?? 1) - 1));
+    out.splice(at, 0, task);
+  }
+  return out;
+};
 
 
 export const tasksIn = (session, segment) =>

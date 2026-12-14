@@ -1,7 +1,7 @@
 // events/work-move: 一条活怎么换位置——先后、改到下一段、把那一挪收回来。
 import { need } from "./shape.mjs";
 
-// task.order 只读：清单的行序是文件自己的事，账本不再记排第几。
+// task.order 记的是「这一段里的先后被人决定过」：由 deed task reorder 写，不是「文件被重排了」（那不算改动）。
 export const KINDS = ["task.order","task.carry","task.uncarry"];
 
 export const VALIDATE = {

@@ -37,7 +37,11 @@ export const deliver = (seat) => ({
   who: "agent",
   what: "交付",
   // 命令是主入口（第 60 版）：交付一条最短的一条命令就是 task done；清单那条路也成立，但要多改两行文件。
-  text: `${seat.task.id} · ${seat.task.title}（标准：${seat.task.criteria}）。做完了敲 deed task done ${seat.task.id} --claim "跑了什么、结果几比几"；改清单再 submit 也行，两条路落的是同一批事件`,
+  text:
+    `${seat.task.id} · ${seat.task.title}（标准：${seat.task.criteria}）。` +
+    (seat.task.status === "deferred"
+      ? `这一条延后过，可它还没有结果——这一次做掉：deed task done ${seat.task.id} --claim "跑了什么、结果几比几"；确定不做：deed task drop ${seat.task.id} --why "为什么"`
+      : `做完了敲 deed task done ${seat.task.id} --claim "跑了什么、结果几比几"；改清单再 submit 也行，两条路落的是同一批事件`),
   command: `deed task done ${seat.task.id} --claim "跑了什么、结果几比几"`,
 });
 

@@ -50,6 +50,25 @@ test("a command that reports no counts still lands, with null in those slots", (
 });
 
 
+
+// 先后只在同一段里说：它不是门、不进结论，只决定印出来的顺序。
+// 三种情形都要对：都没有先后（按号）、全部写过（按那个数）、混排（写过的落到它说的位置）。
+test("a task can be put at a position, and the list follows", () => {
+  const cwd = workspace("task-reorder");
+  assert.equal(boot(cwd, "谁先做").status, 0);
+  for (const title of ["一", "二", "三"]) assert.equal(deed(cwd, "task", "add", title, "--criteria", '看："' + title + '"').status, 0);
+  const moved = deed(cwd, "task", "reorder", "T1", "3");
+  assert.equal(moved.status, 0, moved.stderr);
+  assert.match(moved.stdout, /先后 · T1 · 第 3 位/u);
+  assert.match(readPlan(cwd), /- \[ \] T2[\s\S]*- \[ \] T3[\s\S]*- \[ \] T1/u, "说第 3 就落到第 3");
+  const before = deed(cwd, "task", "reorder", "T3", "--before", "T2");
+  assert.equal(before.status, 0, before.stderr);
+  assert.match(readPlan(cwd), /- \[ \] T3[\s\S]*- \[ \] T2/u, "--before 把它挪到那一条前面");
+  const outOfRange = deed(cwd, "task", "reorder", "T2", "9");
+  assert.equal(outOfRange.status, 1);
+  assert.match(outOfRange.stderr, /先后是 1 到 3/u, "越界要说清这一段的先后是几个");
+});
+
 // 反向的一条：我开工之前别人交过同一批文件，不代表我这次没改——那批交付在区间之外，不该算。
 test("a delivery before I started does not steal the files I changed after", () => {
   const cwd = workspace("task-past-delivery");
@@ -79,6 +98,22 @@ test("a delivery whose files another task already claimed says so", () => {
   assert.equal(second.status, 0, second.stderr);
   assert.match(second.stdout, /已经被同段的别的条目交付过/u);
   assert.ok(!/a\.txt/u.test(second.stdout), "别再说一遍那两个文件名");
+});
+
+
+// 延后过的条目还得有人接走：下一步轮到它时要说「延后过、可它还没有结果」，
+// 而不是照旧念「做完了敲 done」——读的人会以为它还是待做的那一条。
+test("a deferred task left as the next step says it was deferred", () => {
+  const cwd = workspace("task-deferred-step");
+  assert.equal(boot(cwd, "延后的那一条").status, 0);
+  assert.equal(deed(cwd, "task", "add", "一", "--criteria", '看："一"').status, 0);
+  assert.equal(deed(cwd, "task", "add", "二", "--criteria", '看："二"').status, 0);
+  fs.writeFileSync(path.join(cwd, "a.txt"), "a\n");
+  assert.equal(deed(cwd, "task", "done", "T1", "--claim", "写了 a.txt").status, 0);
+  assert.equal(deed(cwd, "task", "defer", "T2", "--why", "这一次不做").status, 0);
+  const screen = deed(cwd, "state").stdout;
+  assert.match(screen, /这一条延后过/u);
+  assert.match(screen, /deed task drop T2/u, "要给出「确定不做」的那条命令");
 });
 
 test("undo, defer and drop say why, and the list is redrawn either way", () => {
