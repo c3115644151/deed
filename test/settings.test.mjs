@@ -104,7 +104,10 @@ test("sign agent can sign through the gate; sign user still points at the panel"
   // 闸还关着：一条都没交过。闸的话原样交回来，账本上没有签收。
   const early = deed(cwd, "sign", "--words", "这一期可以收了");
   assert.equal(early.status, 1, "闸关着就不签");
+  // 这一句必须是「闸关着」而不是「由人自己做」：两者都返回 1，只看状态码会把身份读错放过去——
+  // 全量并发时就是这样漏到后面去的。
   assert.match(early.stdout + early.stderr, /还没有交付过任何条目/u);
+  assert.doesNotMatch(early.stdout + early.stderr, /签收由人自己做/u, "这一格读的是 agent，不是默认值");
   assert.equal(readEvents(cwd).filter((one) => one.k === "sign").length, 0);
 
   addTask(cwd, "写一处实现", "文件在");
@@ -112,7 +115,12 @@ test("sign agent can sign through the gate; sign user still points at the panel"
   assert.match(deed(cwd, "state").stdout, /签收 可行/u, "交付齐了，签收这一步才轮得到");
 
   const signed = deed(cwd, "sign", "--words", "这一期可以收了");
-  assert.equal(signed.status, 0, signed.stderr);
+  // 失败时要把「这一格此刻读成什么」带出来：并发下复现才追得动。
+  assert.equal(
+    signed.status,
+    0,
+    signed.stderr + "\n[settings 读回 sign=] " + String(configFile(cwd).sign) + "\n[账本里最后一条 config.change] " + JSON.stringify(changes(cwd, "sign").at(-1)),
+  );
   assert.match(signed.stdout, /已签收/u);
   const row = readEvents(cwd).filter((one) => one.k === "sign").at(-1);
   assert.deepEqual([row.by, row.via, row.forced], ["agent", "cmd", false], "不是人按的那一下，也不是强制签收");

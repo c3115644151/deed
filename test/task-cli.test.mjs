@@ -33,6 +33,22 @@ test("a task can be added and delivered from the command line, and the list foll
   assert.equal(session.segments[0].closedAt !== null, true, "每条都有着落，这一段自己关");
 });
 
+
+// 命令不报条数是常态（node --version、ls 之类）：账本里的 tests/pass/fail 写 null，不能省掉这个键——
+// 省掉之后形状校验读到 undefined，交付会被自己的校验拒掉。
+test("a command that reports no counts still lands, with null in those slots", () => {
+  const cwd = workspace("task-run-nocount");
+  assert.equal(boot(cwd, "命令不报条数").status, 0);
+  assert.equal(deed(cwd, "task", "add", "看看版本", "--criteria", '看："在"').status, 0);
+  fs.writeFileSync(path.join(cwd, "a.txt"), "z\n");
+  const done = deed(cwd, "task", "done", "T1", "--claim", "看了眼版本", "--run", "node --version");
+  assert.equal(done.status, 0, done.stderr);
+  assert.match(done.stdout, /运行 · node --version · 退出 0/u);
+  const run = fold(readEvents(cwd)).sessions[0].tasks[0].evidence.at(-1).run;
+  assert.equal(run.tests, null, "没有条数就写 null");
+  assert.equal(run.exit, 0);
+});
+
 // 两个条目的区间会重叠：同一份改动会同时出现在两条里。第二条交付时要说清
 // 「这批改动已经被别的条目交过」——不然读的人以为两条各改了一遍。
 test("a delivery whose files another task already claimed says so", () => {

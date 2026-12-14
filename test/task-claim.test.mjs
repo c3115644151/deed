@@ -11,7 +11,8 @@ import { deed, boot } from "./support/cli.mjs";
 test("a claimed task cannot be delivered by someone else from the command line", () => {
   const cwd = workspace("task-claim");
   assert.equal(boot(cwd, "领了的活").status, 0);
-  assert.equal(deed(cwd, "task", "add", "一", "--criteria", '看："一"').status, 0);
+  const added = deed(cwd, "task", "add", "一", "--criteria", '看："一"');
+  assert.equal(added.status, 0, added.stderr);
   assert.equal(deed(cwd, "claim", "T1", "--worker", "W1", "--paths", "a.txt").status, 0);
   fs.writeFileSync(path.join(cwd, "a.txt"), "x\n");
   const wrong = deed(cwd, "task", "done", "T1", "--claim", "交一下", "--worker", "W2");

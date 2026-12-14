@@ -119,9 +119,12 @@ export default function task(argv) {
                   run: {
                     command: observed.command,
                     exit: observed.exit,
-                    ...(observed.tests === null ? {} : { tests: observed.tests }),
-                    ...(observed.pass === null ? {} : { pass: observed.pass }),
-                    ...(observed.fail === null ? {} : { fail: observed.fail }),
+                    // 形状是「要么一个数，要么 null」：没有条数时写 null，不能省略这个键——
+                    // 省略之后校验读到的是 undefined，交付会被自己的校验拒掉。
+                    tests: observed.tests ?? null,
+                    pass: observed.pass ?? null,
+                    fail: observed.fail ?? null,
+                    ...(Number(observed.expectExit ?? 0) !== 0 ? { expectExit: observed.expectExit } : {}),
                     ...(observed.fingerprint ? { fingerprint: observed.fingerprint } : {}),
                     at: observed.at,
                   },
@@ -146,6 +149,7 @@ export default function task(argv) {
               : changed.join("、") + "（deed diff " + id + " 看逐行）"),
       );
       sayRun(observed, { reused: false });
+
     } else if (what === "undo" || what === "defer" || what === "drop") {
       const id = String(words[1] ?? "").trim();
       const why = String(flags.why ?? "").trim();
