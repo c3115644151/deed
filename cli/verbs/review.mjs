@@ -77,7 +77,10 @@ const RUN = {
     console.log("  角色包 · " + guide + "（怎么审）");
     console.log("  结论文件 · " + answer + "（改这一份，然后 deed review --submit）");
     for (const one of hintOf(nth)) console.log("  " + one);
-    nextLine(after);
+    // 清单已经出门了：下一步是写结论，或者不审直接签收——不要把出清单之前的那句签收再念一遍。
+    console.log("  下一步 · 写结论：改上面那份结论文件（结论、逐条的判定），再 deed review --submit");
+    console.log("  或者 · 不审也行：审查不挡签收，直接 deed panel 在验收屏签收这一期");
+    void after;
   },
 
   // 宿主插件问这一句：只读，一行 JSON。没有活时印 {"kind":null}。
