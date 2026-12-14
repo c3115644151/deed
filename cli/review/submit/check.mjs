@@ -25,15 +25,15 @@ export const checkAnswer = ({ session, seg, onSheet, file, read }) => {
 
   const results = said.rows.map((one) => ({ id: one.id, verdict: one.verdict, note: one.note }));
   // 文档里的结论要对得上每条的判定：通过要求每条达成；不通过至少要有一条没达成。
-  if (said.verdict === "pass") {
+  if (said.conclusion === "pass") {
     const off = said.rows.filter((one) => one.verdict !== "met");
     if (off.length > 0)
       refuse(lineProblems(off.map((one) => "第 " + one.at + " 行：" + one.id + " 不是达成——通过要求每条达成")));
   }
-  if (said.verdict === "fail" && !said.rows.some((one) => one.verdict === "unmet"))
+  if (said.conclusion === "fail" && !said.rows.some((one) => one.verdict === "unmet"))
     refuse(lineProblems(["第 " + said.verdictLine + " 行：结论是不通过，但每条的判定里没有一条「没达成」"]));
   // 跳过与不通过都要有一句为什么；通过可以用补充说话。
-  if ((said.verdict === "fail" || said.verdict === "skip") && !said.why)
-    refuse(lineProblems(["「为什么」里要写一句：结论是" + (said.verdict === "skip" ? "跳过" : "不通过") + "时，这句话是别人接着做的依据"]));
+  if ((said.conclusion === "fail" || said.conclusion === "skip") && !said.why)
+    refuse(lineProblems(["「为什么」里要写一句：结论是" + (said.conclusion === "skip" ? "跳过" : "不通过") + "时，这句话是别人接着做的依据"]));
   return { said, results };
 };

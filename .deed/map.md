@@ -38,6 +38,11 @@
 | `cli/project/shape.mjs` | cli/project/shape：项目声明里那三格的写法——分层、子路径的类、项目区。 |
 | `cli/review/answer.mjs` | cli/review/answer.mjs |
 | `cli/review/answer/blocks.mjs` | cli/review/answer/blocks.mjs：逐行走一遍结论文件——认标题、跳注释、把行分进头／每条的判定／补充／为什么。 |
+| `cli/review/answer/blocks/comment.mjs` | cli/review/answer/blocks/comment.mjs：<!-- … --> 那一块——跨行，进到 --> 为止。 |
+| `cli/review/answer/blocks/extra.mjs` | cli/review/answer/blocks/extra.mjs：补充与为什么——不认行的形状，只把这句话收进对应的那一块。 |
+| `cli/review/answer/blocks/head.mjs` | cli/review/answer/blocks/head.mjs：头里只有一条结论——通过／不通过／跳过，写两遍也算错。 |
+| `cli/review/answer/blocks/heading.mjs` | cli/review/answer/blocks/heading.mjs：节标题——只认 每条的判定／补充／为什么，一级标题跳过，别的不认。 |
+| `cli/review/answer/blocks/results.mjs` | cli/review/answer/blocks/results.mjs：每条的判定——一行一条，形状在 answer/row，这里只管收与不收。 |
 | `cli/review/answer/row.mjs` | cli/review/answer/row.mjs：一行判断怎么读——把「- T<号> 标题 达成／没达成：为什么／看不出：缺什么」拆成一条。 |
 | `cli/review/rebut.mjs` | cli/review/rebut: 执行者对着一条判定写一句解释。 |
 | `cli/review/refusal.mjs` | cli/review/refusal.mjs |
@@ -59,7 +64,17 @@
 | `cli/session/parse.mjs` | （没有首句：补一句它回答什么） |
 | `cli/session/report.mjs` | （没有首句：补一句它回答什么） |
 | `cli/session/segments.mjs` | cli/session/segments.mjs：状态里「这一段现在是什么样」那一屏——要动的活、判定未通过的原话、结论。 |
-| `cli/session/state.mjs` | （没有首句：补一句它回答什么） |
+| `cli/session/state.mjs` | cli/session/state.mjs：deed state 印出来的那几屏字——这一期、下一步、段与条目、欠着什么。 |
+| `cli/session/state/archive.mjs` | cli/session/state/archive.mjs：已经在别处的期——归档那几行，以及最后一份期关掉之后那一句闸门。 |
+| `cli/session/state/dossier.mjs` | cli/session/state/dossier.mjs：有档案时那几行——档案抬头、名字、入口、计划段、状态、目的。 |
+| `cli/session/state/heading.mjs` | cli/session/state/heading.mjs：这一屏的抬头——哪一份 deed、项目声明、钩子、没有档案时的状态。 |
+| `cli/session/state/next.mjs` | cli/session/state/next.mjs：屏幕下半截——下一步那一步、两条路、要改的清单、可用动词、账本行数。 |
+| `cli/session/state/none.mjs` | cli/session/state/none.mjs：没有聚焦的档案时，那一句「去哪开一份」。 |
+| `cli/session/state/owed.mjs` | cli/session/state/owed.mjs：欠着什么——审查那一行、未结、签收缺什么、这一段有多挤。 |
+| `cli/session/state/pending.mjs` | cli/session/state/pending.mjs：堆着好几期等签时，那一行「去哪一次收完」。 |
+| `cli/session/state/roadmap.mjs` | cli/session/state/roadmap.mjs：整体计划那三行——目标、进行中的段、之后排着的段。 |
+| `cli/session/state/segments-view.mjs` | cli/session/state/segments-view.mjs：段的那一屏——先概述别的开着的段，再把接收交付的那一段细印。 |
+| `cli/session/state/settings.mjs` | cli/session/state/settings.mjs：设置那几行——每一条改动，以及文件与账本不一致时的提示。 |
 | `cli/session/write.mjs` | （没有首句：补一句它回答什么） |
 | `cli/spec.mjs` | 一个动词认哪些开关，只有这一处说。parse 拿它拒掉拼错的开关，帮助也拿它排版： |
 | `cli/submit-body.mjs` | cli/submit-body.mjs |
@@ -67,8 +82,12 @@
 | `cli/submit/checkpoint.mjs` | cli/submit/checkpoint.mjs：这一批记账之前，给工作区拍一次快照。 |
 | `cli/submit/claims.mjs` | cli/submit/claims.mjs |
 | `cli/submit/criterion.mjs` | cli/submit/criterion.mjs |
+| `cli/submit/criterion/expected.mjs` | cli/submit/criterion/expected.mjs：「期望：<命令> => <要看到的话>」这一种写法。 |
+| `cli/submit/criterion/patterns.mjs` | cli/submit/criterion/patterns.mjs：标准那一句的几种写法——认哪种前缀、什么算「看得见的东西」。 |
+| `cli/submit/criterion/phenomenon.mjs` | cli/submit/criterion/phenomenon.mjs：「看：<一句看得出的样子>」这一种写法。 |
 | `cli/submit/delivery.mjs` | cli/submit/delivery.mjs |
 | `cli/submit/dry.mjs` | cli/submit/dry.mjs：--check 走的那一路——只看清单这一面落不落得下去， |
+| `cli/submit/dry/mismatch.mjs` | cli/submit/dry/mismatch.mjs：标准里那个数与交付行里那个数自相矛盾——不跑命令也看得出来，就在 --check 这一刻说。 |
 | `cli/submit/echo.mjs` | cli/submit/echo.mjs：一条事件落完之后该印的那一句话。 |
 | `cli/submit/entries.mjs` | cli/submit/entries.mjs |
 | `cli/submit/finish.mjs` | cli/submit/finish.mjs |
@@ -80,22 +99,66 @@
 | `cli/submit/redelivery.mjs` | cli/submit/redelivery.mjs |
 | `cli/submit/refusal.mjs` | cli/submit/refusal.mjs |
 | `cli/submit/run.mjs` | cli/submit/run.mjs：真跑一条命令，并把它的数读出来（--run 与「期望：」都走这里）。 |
+| `cli/submit/run/cache.mjs` | cli/submit/run/cache.mjs：同一份字节上跑过的同一条命令，跑过的结果记在 .deed/tmp 里。 |
+| `cli/submit/run/execute.mjs` | cli/submit/run/execute.mjs：真跑一次，并把「跑的是哪一棵树的哪一刻」一起记下来。 |
+| `cli/submit/run/expects.mjs` | cli/submit/run/expects.mjs：「期望：<命令> => <要看到的话>」——真跑那条命令，看那句话在不在。 |
+| `cli/submit/run/files.mjs` | cli/submit/run/files.mjs：「看：<路径> 里写着「那句话」」——打开文件就能核，不用跑命令。 |
+| `cli/submit/run/reuse.mjs` | cli/submit/run/reuse.mjs：账本里有没有同一份字节上跑过的同一条命令。 |
+| `cli/submit/run/say.mjs` | cli/submit/run/say.mjs：跑过的是什么、退出几比几——当场的那一句回执。 |
+| `cli/submit/run/summary.mjs` | cli/submit/run/summary.mjs：一条命令的输出里那几个数，以及跑它时该有的环境。 |
 | `cli/submit/say.mjs` | cli/submit/say.mjs：整批落不下去时，那一屏话。一句话一条，位置有就印位置。 |
 | `cli/submit/standards.mjs` | cli/submit/standards.mjs |
 | `cli/submit/subject.mjs` | cli/submit/subject.mjs |
 | `cli/submit/withdrawal.mjs` | cli/submit/withdrawal.mjs |
-| `cli/verbs/check.mjs` | （没有首句：补一句它回答什么） |
+| `cli/verbs/check.mjs` | check：体检的入口——诊断（默认）、治理入口（--govern）、机制清单（--mechanisms）、账本与门（--ledger/--gates）。 |
+| `cli/verbs/check/all.mjs` | cli/verbs/check/all.mjs：全貌那一屏——13 条明细逐条印，不适用的照旧写「不适用」。 |
+| `cli/verbs/check/diagnose.mjs` | cli/verbs/check/diagnose.mjs：默认那一屏——先读账本与树，再按 --self / --all / 项目诊断三选一。 |
+| `cli/verbs/check/doors.mjs` | cli/verbs/check/doors.mjs：两扇门——账本能不能重放（--ledger）、宿主配置的门（--gates）。 |
+| `cli/verbs/check/govern.mjs` | cli/verbs/check/govern.mjs：治理入口——先看有哪些入口，再看其中一个的步骤；--start 真的开一期。 |
+| `cli/verbs/check/mechanisms.mjs` | cli/verbs/check/mechanisms.mjs：机制自检——每张卡、每个节点、每个动词、每个文件在不在，装配能不能过。 |
+| `cli/verbs/check/project.mjs` | cli/verbs/check/project.mjs：项目诊断那一屏——只看「接管得了」的那几条，每条都带出口。 |
+| `cli/verbs/check/self.mjs` | cli/verbs/check/self.mjs：只对 deed 自己成立的那几条（维护者自检，不进入用户项目体检）。 |
+| `cli/verbs/check/shared.mjs` | cli/verbs/check/shared.mjs：体检的几个动作共用的一小截——那一列符号、诊断分组那一屏、账本读不动时的那句。 |
 | `cli/verbs/claim.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/delegate.mjs` | delegate: 把当前接收交付的那一段里的几条活交给一个 worker。 |
+| `cli/verbs/delegate/candidates.mjs` | cli/verbs/delegate/candidates.mjs：这一段里哪些活能交给 worker——指名的按号取，没指名的取没领的。 |
+| `cli/verbs/delegate/package.mjs` | cli/verbs/delegate/package.mjs：--prompt 与 --spawn 这一路——先拒绝，再把任务包交出去。 |
+| `cli/verbs/delegate/prompt.mjs` | cli/verbs/delegate/prompt.mjs：任务包那一段文字——它是 worker 拿到的全部上下文，写给一个没有本会话记忆的人。 |
+| `cli/verbs/delegate/shared.mjs` | cli/verbs/delegate/shared.mjs：派活那几条路共用的一小截——工作区是不是多人、用哪份档案、一条活印成什么样。 |
+| `cli/verbs/delegate/show.mjs` | cli/verbs/delegate/show.mjs：只读的两屏——--json 给机器读的那一份，和给人看的协调屏。 |
+| `cli/verbs/delegate/stage.mjs` | cli/verbs/delegate/stage.mjs：--spawn 那一半——把任务包写进适配器的队列，等它来取。 |
 | `cli/verbs/deliver.mjs` | （没有首句：补一句它回答什么） |
+| `cli/verbs/deliver/area.mjs` | cli/verbs/deliver/area.mjs：这次到底动了哪些字节——拍一个检查点，剥掉别人交过的，再判有没有越界。 |
+| `cli/verbs/deliver/land.mjs` | cli/verbs/deliver/land.mjs：记账那一笔与三行回执——谁交的、动了哪些路径、干了什么、范围从哪起步。 |
+| `cli/verbs/deliver/own.mjs` | cli/verbs/deliver/own.mjs：这一条能不能由他来交——没领、被别人领走、已不在未做状态、段已收，各一句拒绝。 |
+| `cli/verbs/deliver/ran.mjs` | cli/verbs/deliver/ran.mjs：--run 与 --expect-exit——先认这两个开关，再真跑一次（或被复用），再过那道闸。 |
 | `cli/verbs/diff.mjs` | cli/verbs/diff.mjs：一条条目到底动了什么——逐行，从 git 现取。 |
 | `cli/verbs/goal.mjs` | goal: 会话的目标句——一句话，能被签收判成「过去了」。可改，每次改写留一笔。 |
 | `cli/verbs/hub.mjs` | （没有首句：补一句它回答什么） |
+| `cli/verbs/hub/hint.mjs` | cli/verbs/hub/hint.mjs：什么开关都没给时说的那几句——入口已经并进 deed panel 了。 |
+| `cli/verbs/hub/json.mjs` | cli/verbs/hub/json.mjs：--json。给脚本的那一份：地址、端口、pid、项目清单。 |
+| `cli/verbs/hub/now.mjs` | cli/verbs/hub/now.mjs：hub 现在在不在——在就报它，不在就起来一个。 |
+| `cli/verbs/hub/port.mjs` | cli/verbs/hub/port.mjs：端口怎么认——两支各有一个默认（前台用默认号，其余按登记的那个号）。 |
+| `cli/verbs/hub/restart.mjs` | cli/verbs/hub/restart.mjs：--restart。换号重启；号没被采纳就把原因原样交回去。 |
+| `cli/verbs/hub/run.mjs` | cli/verbs/hub/run.mjs：默认那一支。已经在跑就报它，没在跑就起一个，再说清有哪几个项目。 |
+| `cli/verbs/hub/serve.mjs` | cli/verbs/hub/serve.mjs：--serve。前台跑一个入口，出错的话原样印出来、退出码非零。 |
+| `cli/verbs/hub/stop.mjs` | cli/verbs/hub/stop.mjs：--stop。停了就说停在哪一格；本来没在跑也照实说。 |
 | `cli/verbs/init.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/map.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/mechanism.mjs` | mechanism: 看机制清单，或安装、启停、迁移一条。状态只写进账本（mechanism.change），不读磁盘投影。 |
+| `cli/verbs/mechanism/graph.mjs` | cli/verbs/mechanism/graph.mjs：机制图谱——按层排开、依赖、装配顺序与问题；--json 给机器读。 |
+| `cli/verbs/mechanism/install.mjs` | cli/verbs/mechanism/install.mjs：把一条机制装回来（只写账本，装上之后还要 enable 才生效）。 |
+| `cli/verbs/mechanism/list.mjs` | cli/verbs/mechanism/list.mjs：只读的清单——每条机制在不在、启没启用、默认是什么。 |
+| `cli/verbs/mechanism/migrate.mjs` | cli/verbs/mechanism/migrate.mjs：把一条机制挪到这一版的规则上，账本里记下从哪一版到哪一版。 |
+| `cli/verbs/mechanism/run.mjs` | cli/verbs/mechanism/run.mjs：跑一次带执行器的那类机制。输入是 --input 的 JSON，端口由这一台机器给。 |
+| `cli/verbs/mechanism/shared.mjs` | cli/verbs/mechanism/shared.mjs：机制那七个动作共用的一小截——先认卡，再把一条 mechanism.change 记进账本。 |
+| `cli/verbs/mechanism/toggle.mjs` | cli/verbs/mechanism/toggle.mjs：启用与停用——同一段顺序，靠 action 区分；停用带 --force 会连带它撑着的那些。 |
+| `cli/verbs/mechanism/uninstall.mjs` | cli/verbs/mechanism/uninstall.mjs：卸下一条机制——还在启用就先让它停用，旧事件照旧可读。 |
 | `cli/verbs/memo.mjs` | memo: 随手记一条，攒在 .deed/memo.md；做完手头这件再统一处置（D69）。 |
 | `cli/verbs/open.mjs` | open: 开一份新档案，并把焦点移过去。 |
+| `cli/verbs/open/create.mjs` | cli/verbs/open/create.mjs：把这一份写进账本，建目录，报出编号与位置。 |
+| `cli/verbs/open/goal.mjs` | cli/verbs/open/goal.mjs：开档时一起写下的目标句——第二笔事件，指向刚开出来的那个号。 |
+| `cli/verbs/open/target.mjs` | cli/verbs/open/target.mjs：这一期归哪个计划段——开档之前只有这一件事要问。 |
 | `cli/verbs/panel.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/phase.mjs` | phase: 整体计划里的一个计划段。它只是容器：有编号、标题与依赖； |
 | `cli/verbs/plan.mjs` | （没有首句：补一句它回答什么） |
@@ -104,15 +167,56 @@
 | `cli/verbs/release.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/reply.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/review.mjs` | cli/verbs/review.mjs |
+| `cli/verbs/review/due.mjs` | cli/verbs/review/due.mjs：宿主插件问这一句——只读，一行 JSON。没有活时印 {"kind":null}。 |
+| `cli/verbs/review/log.mjs` | cli/verbs/review/log.mjs：结论记账。pass／fail／skip 的字段差别只在 results 与 why，落的仍是同一条 review.log。 |
+| `cli/verbs/review/prepare.mjs` | cli/verbs/review/prepare.mjs：这一次针对哪几段，每一段的 plan 是什么——每一段都算完才出门。 |
+| `cli/verbs/review/rebut.mjs` | cli/verbs/review/rebut.mjs：解释。只记一句，不改判定，也不重画清单（下一份清单自己会把它印出来）。 |
+| `cli/verbs/review/redraw.mjs` | cli/verbs/review/redraw.mjs：结论一落，这一段的样子就变了——清单是账本画出来的。 |
+| `cli/verbs/review/sheet.mjs` | cli/verbs/review/sheet.mjs：出一份段清单——清单（审什么）、角色包（怎么审）、结论文件（改哪一份）。 |
+| `cli/verbs/review/withdraw.mjs` | cli/verbs/review/withdraw.mjs：撤回一份还没被回答的清单——这一段回到执行态。 |
 | `cli/verbs/roadmap.mjs` | roadmap: 整体计划——项目目标与计划段。期只在这条计划里工作；计划段是容器。 |
+| `cli/verbs/roadmap/advice.mjs` | cli/verbs/roadmap/advice.mjs：这张表底下那一句——还能开一期、在等依赖、还是该先加一段。 |
+| `cli/verbs/roadmap/json.mjs` | cli/verbs/roadmap/json.mjs：给脚本的那一份——每条计划段四个字段，不多说一句。 |
+| `cli/verbs/roadmap/line.mjs` | cli/verbs/roadmap/line.mjs：计划段那一行——「已完成」是算出来的（这一段下面的期都关了）， |
+| `cli/verbs/roadmap/set.mjs` | cli/verbs/roadmap/set.mjs：换掉整体目标句——它是项目的根，改它要写理由。 |
+| `cli/verbs/roadmap/view.mjs` | cli/verbs/roadmap/view.mjs：这条计划此刻长什么样——只读，一行一个计划段。 |
 | `cli/verbs/say.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/serve.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/session.mjs` | 会话：档案库的概览，以及「给这一期起名字 / 换焦点」这两件事。 |
+| `cli/verbs/session/focus.mjs` | cli/verbs/session/focus.mjs：焦点。同时只有一份；归档的也能指回来，指回来就是接着用它。 |
+| `cli/verbs/session/id.mjs` | cli/verbs/session/id.mjs：号长什么样（S01 这种自己就能定位一份档案），以及「这一份是谁」。 |
+| `cli/verbs/session/overview.mjs` | cli/verbs/session/overview.mjs：档案库概览——活跃、等签收、归档三段，最后一行说焦点是谁。 |
+| `cli/verbs/session/rename.mjs` | cli/verbs/session/rename.mjs：名字。档案靠它被检索，不是靠编号。 |
 | `cli/verbs/settings.mjs` | settings: 这个工作区的开关——现在各是什么、改它敲哪条命令、改完落在哪里。 |
+| `cli/verbs/settings/change.mjs` | cli/verbs/settings/change.mjs：一格新的值——账本里那一格的键、旧值、新值，外加印给人看的旧值/新值。 |
+| `cli/verbs/settings/config.mjs` | cli/verbs/settings/config.mjs：设置的几格在账本里怎么补默认值、盘上那份镜像怎么写、值怎么印给人看。 |
+| `cli/verbs/settings/show.mjs` | cli/verbs/settings/show.mjs：只读那一屏——每格一行「键 · 现在的值 · 改它会怎样」，下一行是能照抄的命令。 |
+| `cli/verbs/settings/write.mjs` | cli/verbs/settings/write.mjs：改一格——先拒绝（值不对、没写理由），再落一条 config.change，最后写盘上那份镜像。 |
 | `cli/verbs/sign.mjs` | （没有首句：补一句它回答什么） |
+| `cli/verbs/sign/by-agent.mjs` | cli/verbs/sign/by-agent.mjs：这个工作区把签收交给了 agent（deed settings sign agent）。 |
+| `cli/verbs/sign/deny.mjs` | cli/verbs/sign/deny.mjs：既没有 --force、也没有 --shelve，工作区也没把签收交给 agent——这句话就是全部。 |
+| `cli/verbs/sign/forced.mjs` | cli/verbs/sign/forced.mjs：--force。当事人明确开口时代签一次：先提醒（要 --yes），再记 forced:true。 |
+| `cli/verbs/sign/next.mjs` | cli/verbs/sign/next.mjs：三支签收都要问同一件事——归档开着、并且确有下一期时，把它追加在同一批事件里。 |
+| `cli/verbs/sign/shelve.mjs` | cli/verbs/sign/shelve.mjs：--shelve。不签收、也不再往里加活：账本上只留那一行理由。 |
+| `cli/verbs/sign/title.mjs` | cli/verbs/sign/title.mjs：账本上这一期叫什么——没定名就用目标句，连目标都没有就照实写。 |
 | `cli/verbs/state.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/submit.mjs` | （没有首句：补一句它回答什么） |
+| `cli/verbs/submit/apply.mjs` | cli/verbs/submit/apply.mjs：记账这一笔。签收只是归档：往归档的档案里接着加活是允许的， |
+| `cli/verbs/submit/batch.mjs` | cli/verbs/submit/batch.mjs：真跑、真记、记完接着说——三段按顺序，判断都不在这里。 |
+| `cli/verbs/submit/claiming.mjs` | cli/verbs/submit/claiming.mjs：这一次真交的那几条，拿今天跑出来的数当场核一遍。 |
+| `cli/verbs/submit/empty.mjs` | cli/verbs/submit/empty.mjs：账本一个字没写的那一批——要么没改动，要么清单落后于账本。 |
+| `cli/verbs/submit/land.mjs` | cli/verbs/submit/land.mjs：记完之后的三件事——清单按账本重画、核对结果说出来、下一步念一处。 |
+| `cli/verbs/submit/opts.mjs` | cli/verbs/submit/opts.mjs：--run、--expect-exit、--check 三个开关怎么说——拒绝都在这里说，记账不碰。 |
+| `cli/verbs/submit/prepare.mjs` | cli/verbs/submit/prepare.mjs：清单这一面——先有清单（没有就现写一份草稿），再看它能不能整个落下去。 |
 | `cli/verbs/task.mjs` | task：条目的写操作。命令面是主入口，`tasks.md` 是同步出来的视图（第 60 版起）。 |
+| `cli/verbs/task/add.mjs` | cli/verbs/task/add.mjs：新增一条。领号、进这一段、把起点检查点记下来，然后重画清单。 |
+| `cli/verbs/task/done.mjs` | cli/verbs/task/done.mjs：交这一条。量范围与记账的形状在 measure.mjs，这里只做顺序与拒绝。 |
+| `cli/verbs/task/edits.mjs` | cli/verbs/task/edits.mjs：改标准、改标题——为什么要改必须写，因为标准是别人判你的依据。 |
+| `cli/verbs/task/measure.mjs` | cli/verbs/task/measure.mjs：一条交付到底动了什么，以及「这批改动是不是别人交过的」。 |
+| `cli/verbs/task/moves.mjs` | cli/verbs/task/moves.mjs：撤回、延后、放弃——三条都落一条事件、都要写理由。 |
+| `cli/verbs/task/order.mjs` | cli/verbs/task/order.mjs：同段里谁先做。它只决定印出来的顺序，不进门也不进结论。 |
+| `cli/verbs/task/shared.mjs` | cli/verbs/task/shared.mjs：条目那七个动作共用的一小截——重画清单、新条目落哪一段、交付回执那一句。 |
+| `cli/verbs/task/show.mjs` | cli/verbs/task/show.mjs：只读地看一条（或这一段）——不写账本，也不重画清单。 |
 | `core/checks/areas.mjs` | core/checks/areas.mjs：一条检查。 |
 | `core/checks/background.mjs` | core/checks/background.mjs：一条检查。 |
 | `core/checks/catalog.mjs` | checks/catalog: 体检项的分层与治理入口。 |
@@ -130,6 +234,8 @@
 | `core/checks/workspace.mjs` | core/checks/workspace.mjs：一条检查。 |
 | `core/digest.mjs` | （没有首句：补一句它回答什么） |
 | `core/events/decide.mjs` | events/decide: 讨论的四格——一条事件，target 说落进哪一格。 |
+| `core/events/decide/decision.mjs` | events/decide/decision: 四格那一条事件的头几问——哪一版才有它、落进哪一格、谁写的。 |
+| `core/events/decide/targets.mjs` | events/decide/targets: 每一格各自要交代什么——已定带凭什么与反例，未定带卡在哪，已否带重提的条件。 |
 | `core/events/index.mjs` | events: 账本里的一行能长什么样。定义、校验与含义版本在这里汇总； |
 | `core/events/legacy.mjs` | events/legacy：只读。旧账本里还有这几种行，命令面已经不再产生它们。 |
 | `core/events/mechanism.mjs` | events/mechanism: 一条机制被安装、启用、停用、迁移。它是一等事实，不是设置投影。 |
@@ -140,14 +246,29 @@
 | `core/events/review-rebut.mjs` | events/review-rebut: 执行者对着一条判定说清「为什么我是这样做的」。 |
 | `core/events/review-results.mjs` | events/review-results: 一份结论按条落下的判定——每条标准一判、重做要点的放弃理由。 |
 | `core/events/roadmap.mjs` | events/roadmap: 整体计划——项目目标与计划段。 |
+| `core/events/roadmap/phase-add.mjs` | events/roadmap/phase-add: 加一个计划段——编号、标题、依赖；它的状态由挂在它下面的期算。 |
+| `core/events/roadmap/phase-change.mjs` | events/roadmap/phase-change: 改一个计划段——只改标题或依赖，改什么都要写为什么、谁改的。 |
+| `core/events/roadmap/set.mjs` | events/roadmap/set: 整体计划的目标句——跨期的那个大目标，期只在这之下的某一段里工作。 |
+| `core/events/roadmap/shape.mjs` | events/roadmap/shape: 计划段的写法——编号的形状、字段的清单，以及三条事件共用的两句拒绝。 |
 | `core/events/segment.mjs` | events/segment: 段的排与开；judge.* 那两种结局只为旧账本留着——第 51 版起写者被拒（§17.3）。 |
 | `core/events/session.mjs` | events/session: 一期怎么开、怎么结束；项目声明与审查设置的改动也在这里。 |
+| `core/events/session/config.mjs` | events/session/config: 一条设置从什么改成什么、为什么改——设置不是第二份事实，它也是账本里的行。 |
+| `core/events/session/name.mjs` | events/session/name: 一期叫什么（给检索用），以及它那一句能被判成过去了的目标。 |
+| `core/events/session/open.mjs` | events/session/open: 开一份档案、把焦点指到它——一期从哪里开始，同时只有一份焦点。 |
+| `core/events/session/sign.mjs` | events/session/sign: 这一期怎么收场——签收（谁、从哪按的）与搁下（为什么不做）。 |
 | `core/events/shape.mjs` | events/shape: 事件行的形状——含义版本表、写者版本、校验用的小工具。 |
 | `core/events/talk.mjs` | events/talk: 谁说了什么。turn 是人开口的那一轮，reply 是我这一侧的原话，point 是从原文里挑出来的要点。 |
+| `core/events/talk/point.mjs` | events/talk/point: 从原文里挑出来的要点——只读，要点那一层撤了，命令面不再产生。 |
+| `core/events/talk/reply.mjs` | events/talk/reply: 我这一侧说的那句原话——它不参与规则，只让「当时各自说了什么」在账本上成对。 |
+| `core/events/talk/turn.mjs` | events/talk/turn: 人开口的那一轮——谁说的、说了什么、从哪条通道到的。 |
 | `core/events/topic.mjs` | events/topic: 议题的三种行——创建、确认成立、确认出口。 |
 | `core/events/work-bytes.mjs` | events/work-bytes: 交付带着哪些文件——一段路径清单，没有别的了。 |
 | `core/events/work-claim.mjs` | events/work-claim: 一条活由哪个 worker 领走、什么时候放开。 |
 | `core/events/work-done.mjs` | events/work-done: 交付这一行本身——谁交的、凭的什么、属于哪一批；以及撤回、延后、放弃。 |
+| `core/events/work-done/checkpoint.mjs` | events/work-done/checkpoint: 交付那一刻拍下的两个形状——批（同一刻的几条）与检查点（两个 sha 之间的范围）。 |
+| `core/events/work-done/done.mjs` | events/work-done/done: 一条交付本身——谁交的、凭的什么、属于哪一批、指着什么。 |
+| `core/events/work-done/moves.mjs` | events/work-done/moves: 交付之后的三种收场——撤回、延后、放弃。 |
+| `core/events/work-done/points.mjs` | events/work-done/points: 一条交付指着什么——答案只有一份，命令行与重放问的是同一个函数。 |
 | `core/events/work-entry.mjs` | events/work-entry: 一条活怎么写进来——加的什么、依据哪一句、标题与标准。 |
 | `core/events/work-expects.mjs` | events/work-expects: 交付时它说会看到的那段话——命令原文与必须印出来的期望。 |
 | `core/events/work-move.mjs` | events/work-move: 一条活怎么换位置——先后、改到下一段、把那一挪收回来。 |
@@ -162,6 +283,7 @@
 | `core/facts/review-state.mjs` | facts/review-state.mjs：一份审查结论（review.log 那一行）被作废的痕迹只从这里改。 |
 | `core/facts/review.mjs` | facts/review: 一次审查此刻"在等谁"——清单交出去了在等结论。结论落下之后不锁任何东西。 |
 | `core/facts/roadmap.mjs` | facts/roadmap: 跨期的整体计划——项目目标、计划段，以及计划段之间怎么接。 |
+| `core/facts/roadmap/graph.mjs` | facts/roadmap/graph: 计划段这张图怎么查——按号取一段、它的标签，以及依赖成不成环。 |
 | `core/facts/segment-state.mjs` | facts/segment-state.mjs：一段的结论与判决只从这里改。 |
 | `core/facts/segment.mjs` | facts/segment: 段的事实——哪一段在接收交付、这一段还收不收新条目、活都着落了没有。 |
 | `core/facts/session-of.mjs` | facts/session-of: 一行落在哪一期——点名的那期还活着没有；没有点名时交给 session-open。 |
@@ -260,6 +382,10 @@
 | `core/replay/reducers/roadmap.mjs` | replay/roadmap: 整体计划的事实。纯重放：doc 与 ev 进，改 doc；不读盘、不看时钟。 |
 | `core/replay/reducers/segment.mjs` | segment 域：段的开与关，以及旧账本里那两种结局（judge.pass / judge.rework）的判定规则。 |
 | `core/replay/reducers/session.mjs` | session 域：一期怎么开、怎么结束；项目声明、审查设置、目的的改动也在这一域。 |
+| `core/replay/reducers/session/close.mjs` | replay/reducers/session/close: 这一期怎么收场——签收（带着谁、从哪按的）与搁下（带着为什么）。 |
+| `core/replay/reducers/session/config.mjs` | replay/reducers/session/config: 设置的改动、这一期的名字与目标句——写下去的都是账本里的事实。 |
+| `core/replay/reducers/session/open.mjs` | replay/reducers/session/open: 开一份档案、把焦点指到它——一期从哪里开始，同时只有一份焦点。 |
+| `core/replay/reducers/session/project.mjs` | replay/reducers/session/project: 项目声明——工作区可以是项目，也可以只是干活的地方。 |
 | `core/replay/reducers/talk.mjs` | talk 域：谁说了什么。原文两半（人说的 turn / 我说的 reply），以及从原文里挑出来的要点。 |
 | `core/replay/reducers/topic-confirm.mjs` | topic 域（两次确认）：人先按成立（正文成文），再按出口（锁定之后才能变成条目）。 |
 | `core/replay/reducers/topic-create.mjs` | topic 域（创建）：改正文或新建议题——议题号、替换哪一份正文、统合哪些要点。 |

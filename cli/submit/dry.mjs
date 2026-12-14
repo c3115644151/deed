@@ -4,23 +4,10 @@
 // 它替掉的是「改一条、再来一条」：清单有七处说不通时，从前要 submit 七次才知道。
 // 与真记账共用同一份翻译（planEvents）与同一句拒绝（sayRefusals），所以它看到的就是
 // 记账那一刻会看到的，不是另一套判断。
-import { ROOT, commandSurface, nextId, targetSession, undoesOf } from "../session.mjs";
+import { commandSurface, fail, nextId, targetSession, undoesOf } from "../session.mjs";
 import { planEvents } from "../submit-body.mjs";
+import { numberMismatch } from "./dry/mismatch.mjs";
 import { sayRefusals } from "./say.mjs";
-import { fail } from "../session.mjs";
-
-// 标准里那个数与交付行里那个数自相矛盾：不跑命令也看得出来，就在 --check 这一刻说。
-// 抄错一个数（49 写成 43）就是从这里漏过去的：记账时不比，事后只能作废重开。
-const numberMismatch = (item) => {
-  const want = /=>\s*(\d+)\s*(?:pass|tests|通过)/u.exec(item.criteria ?? "");
-  const said = /(\d+)\s*\/\s*(\d+)/u.exec(item.claim ?? "");
-  if (!want || !said) return null;
-  const total = Number(said[2]);
-  const pass = Number(said[1]);
-  if (Number(want[1]) === pass) return null;
-  if (Number(want[1]) === total && pass !== total) return null;
-  return item.id + " 的标准说「" + want[1] + " pass」，交付行写的是 " + said[1] + "/" + said[2] + "：两处数不一致，先对一下再记账";
-};
 
 export function drySubmit({ plan, doc, flags }) {
   const one = targetSession(doc, flags);

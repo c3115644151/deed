@@ -1,12 +1,9 @@
 // facts/roadmap: 跨期的整体计划——项目目标、计划段，以及计划段之间怎么接。
 // 纯函数：roadmap 进，值出；不读盘、不看时钟。
-export const phasesOf = (roadmap) => roadmap?.phases ?? [];
+// 按号取一段、看依赖成不成环这几件在 facts/roadmap/graph.mjs；这里答的是「这个计划现在走到哪」。
+import { phaseById, phasesOf } from "./roadmap/graph.mjs";
 
-export const phaseById = (roadmap, id) => (id ? phasesOf(roadmap).find((one) => one.id === id) ?? null : null);
-
-export const activePhase = (roadmap) => phaseById(roadmap, roadmap?.active ?? null);
-
-export const phaseLabel = (phase) => (phase ? phase.id + " · " + (phase.title ?? "未命名") : "—");
+export { activePhase, hasCycle, phaseById, phaseLabel, phasesOf } from "./roadmap/graph.mjs";
 
 // 计划段是容器，不是第二层验收：它的状态由挂在它下面的期算出来。
 // - 没有期：planned
@@ -31,20 +28,4 @@ export const nextPhase = (roadmap) => {
   const phases = phasesOf(roadmap);
   return phases.find((one) => one.status === "planned" &&
     (one.dependsOn ?? []).every((dep) => phaseById(roadmap, dep)?.status === "done")) ?? null;
-};
-
-// 依赖不能成环：计划段图不是 DAG 时，"下一段"没有定义。
-export const hasCycle = (roadmap) => {
-  const state = new Map();
-  const walk = (id) => {
-    if (state.get(id) === "done") return false;
-    if (state.get(id) === "walk") return true;
-    state.set(id, "walk");
-    for (const dep of phaseById(roadmap, id)?.dependsOn ?? []) {
-      if (walk(dep)) return true;
-    }
-    state.set(id, "done");
-    return false;
-  };
-  return phasesOf(roadmap).some((one) => walk(one.id));
 };

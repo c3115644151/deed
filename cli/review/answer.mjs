@@ -9,14 +9,14 @@ import { readBlocks } from "./answer/blocks.mjs";
 
 export function parseAnswer(text) {
   const blocks = readBlocks(text);
-  if (blocks.verdict === null) blocks.problems.push("文件里没有「结论：通过／不通过／跳过」这一行");
+  if (blocks.conclusion === null) blocks.problems.push("文件里没有「结论：通过／不通过／跳过」这一行");
   const seen = new Set();
   for (const one of blocks.rows) {
     if (seen.has(one.id)) blocks.problems.push("第 " + one.at + " 行：" + one.id + " 判了两次（一条标准只有一个判定）");
     seen.add(one.id);
   }
   return {
-    verdict: blocks.verdict,
+    conclusion: blocks.conclusion,
     verdictLine: blocks.verdictLine,
     rows: blocks.rows,
     supplements: blocks.supplements,

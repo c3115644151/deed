@@ -25,7 +25,7 @@ export const submitPlan = ({ flags, session, probe, read }) =>
     const { said, results } = checkAnswer({ session, seg, onSheet, file: handed.answer, read });
     const shaped = resultsShape({
       session,
-      verdict: said.verdict,
+      verdict: said.conclusion,
       results,
       inScope,
       sheet: onSheet,
@@ -38,18 +38,18 @@ export const submitPlan = ({ flags, session, probe, read }) =>
       .filter((one) => one.voidedAt === null && one.scope === "segment" && one.segment === seg.id)
       .slice(-1)[0];
     const gaveUp =
-      said.verdict === "pass" && standing && standing.verdict === "fail"
+      said.conclusion === "pass" && standing && standing.verdict === "fail"
         ? (standing.rework ?? [])
             .map((taskId) => session.tasks.find((one) => one.id === taskId))
             .filter((one) => one && one.status === "dropped")
         : [];
     return {
       mode: "segment-log",
-      verdict: said.verdict,
+      verdict: said.conclusion,
       segment: seg.id,
       brief: handed.brief,
       answer: handed.answer,
-      results: said.verdict === "skip" ? [] : results,
+      results: said.conclusion === "skip" ? [] : results,
       findings: said.supplements,
       // 新行不单独写 rework：它由 unmet 推出来；这里只用于当场印话。
       rework: results.filter((one) => one.verdict === "unmet").map((one) => one.id),

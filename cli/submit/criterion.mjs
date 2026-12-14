@@ -9,20 +9,12 @@
 // 只拦「点了文件」不够：一条不点文件的断言（「规模三条进 needsReview」）同样是关于实现的，
 // 实现被删它就永远立不住。所以收的是写法，不是它有没有提到文件名。
 // 前缀对了不算数：后面空着，或者只有一句评价（「我觉得没问题」），照样是什么都没说。
-const PREFIX = /^\s*(?:期望|看)\s*[：:]\s*/u;
-// 「看：」后面得指得出一样具体的、当场看得见的东西：一个数、一句引号里的字、
-// 或者一条能敲的命令。类别词（状态、输出、提示、字段…）不算——「看：状态正常」什么也没指。
-// 代码文件（.mjs/.js/.ts）也不算：那是「拿实现当标准」，这一期正是这么吃过亏的。
-// 只留两种直接可辨的东西：一个数、一句引号里的字。
-// 别的规则都试过——「命令」、「屏上的字」、两截 ASCII——每一种都能被一句判断冒充
-// （看：all good 就过了）。判不了「这句是不是现象」的写法，一律不收。
-const ANCHOR = /\d|["'「『“”]/u;
-const IMPL = /\.(?:mjs|js|ts|tsx|jsx)\b/u;
-const FILLER = /(?:我觉得|我们认为|我认为|觉得|以为|应该|大概|差不多|似乎|好像|没问题|可以|正常|对的|行|好|是|的|了|吧|呢|啊|嗯|就|也|都)/gu;
-
-// 一条标准可以写好几段，用「；」隔开：一段钉一个数。只验第一段的话，
-// 第二段就会在记账那一刻当成命令的一部分跑出去（从前正是这样：校验过、跑的时候炸）。
-const PARTS = /[；;](?=\s*(?:期望|看)\s*[：:])/u;
+//
+// 两种写法各自一条路：期望在 criterion/expected.mjs，看在 criterion/phenomenon.mjs；
+// 这里只认前缀、分派、再数一段标准能写几截。
+import { PARTS, PREFIX } from "./criterion/patterns.mjs";
+import { expectedBad } from "./criterion/expected.mjs";
+import { phenomenonBad } from "./criterion/phenomenon.mjs";
 
 const oneBad = (text) => {
   const prefix = PREFIX.exec(text);
@@ -34,28 +26,8 @@ const oneBad = (text) => {
     );
   const body = text.slice(prefix[0].length).trim();
   if (body === "") return "标准在冒号后面就断了：要写清跑什么、或者看什么";
-  // 期望：<命令> => <要看到的话>：两半都得有，少一半就不是这条写法。
-  // 只看前缀：看：后面那句里可能正好引着一行带 => 的命令，按「有没有 =>」分派会把它判成期望。
-  if (/^期望/u.test(text)) {
-    const half = /^(.+?)\s*=>\s*(.+)$/u.exec(body);
-    if (!half) return "「期望：」要写全：期望：<命令> => <一个数，或一句引号里的字>，中间那个 => 不能省";
-    if (half[1].trim() === "" || half[2].trim() === "") return "「期望：」两半都得有：左边一条命令，右边一个数或一句引号里的字";
-    // 左边是一条真能敲的命令：带开关（--）、带斜杠的路径，或者空格分开的英文首词 + 参数。
-    const cmd = half[1].trim();
-    if (!/--|\/|\.(?:mjs|js|ts|json|md|txt)|^[\x20-\x7e]+\s+\S/u.test(cmd))
-      return "「期望：」左边要是一条真能敲的命令（" + cmd + " 敲不出来）";
-    if (!ANCHOR.test(half[2])) return "「期望：」右边要看到具体的东西（一个数、一句引号里的字）；「" + half[2].trim() + "」看不出发生了什么";
-    return null;
-  }
-  // 只剩评价词的一句话，去掉了那层词之后什么都没有——它不是现象，是态度。
-  const rest = body.replace(FILLER, "").replace(/[\s，。！？、~…·:：,.]/gu, "");
-  if (rest === "") return "标准只剩一句评价（" + body + "）：说清当场要看到什么，评价由审查者自己下";
-  // 指着代码文件的先拒：哪怕后面跟了个数（「scale.mjs 里有 3 条规模尺」），
-  // 那仍是关于实现的断言——实现一改它就作废，这一期正是这么吃过亏。
-  if (IMPL.test(body))
-    return "「看：」不要指着代码文件（" + body.match(IMPL)[0] + "）：那是在描述实现，实现一改标准就作废——写它跑出来的数、屏上的字。要跑那条命令，用「期望：<命令> => <要看到的话>」";
-  if (ANCHOR.test(body)) return null;
-  return "「看：」后面要指得出一个数或一句引号里的字：「" + body + "」只是一句话，谁也不知道看哪里";
+  if (/^期望/u.test(text)) return expectedBad(body);
+  return phenomenonBad(body);
 };
 
 export const badCriterion = (text) => {

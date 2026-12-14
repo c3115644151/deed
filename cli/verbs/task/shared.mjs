@@ -1,0 +1,34 @@
+// cli/verbs/task/shared.mjs：条目那七个动作共用的一小截——重画清单、新条目落哪一段、交付回执那一句。
+//
+// 一个动作一个模块：add / done（+ measure）/ moves（undo·defer·drop）/ edits（criteria·title）/ order / show。
+// 从前它们挤在 cli/verbs/task.mjs 一个文件里（54 个分支），读的人要在一屏里跨七个动作找自己那一支。
+import fs from "node:fs";
+
+import { takingSegment } from "../../../core/policy/segment.mjs";
+import { ensureSessionDirs, tasksOf } from "../../../lib/session-dir.mjs";
+import { ROOT } from "../../session.mjs";
+import { draft as planDraft } from "../../../core/mechanisms/executors/plan.mjs";
+
+// 记完之后按账本重画清单：文件是视图，这里保证它与账本同一刻。
+export const redraw = (one) => {
+  ensureSessionDirs(ROOT, one);
+  fs.writeFileSync(tasksOf(ROOT, one), planDraft(one) + "\n", "utf8");
+};
+
+// 新条目的段落由 core 判（同 submit：还在接收交付的那一段，或者新开一段）。
+export const openFor = (doc, one) => {
+  const taking = takingSegment(one);
+  if (taking) return taking.id;
+  const open = one.segments.filter((seg) => seg.closedAt == null);
+  if (open.length > 0) return open[open.length - 1].id;
+  // 一段都没有：这一条就是第一段（与 submit 开段同一个规则：段号在记账那一刻由账本发）。
+  return null;
+};
+
+// 交付回执那一句：改动太多时只说个数，逐行交给 deed diff。
+export const said = (id, changed, everyElsewhere) => {
+  if (changed.length === 0) return "没有改动字节";
+  if (everyElsewhere) return "这批改动已经被同段的别的条目交付过（这条没有自己的改动）";
+  if (changed.length > 5) return "改了 " + changed.length + " 个文件（deed diff " + id + " 看逐行）";
+  return changed.join("、") + "（deed diff " + id + " 看逐行）";
+};
