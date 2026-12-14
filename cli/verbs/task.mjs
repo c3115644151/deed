@@ -100,15 +100,15 @@ export default function task(argv) {
       // 两个条目的区间会重叠（后一条从「上一条的起点」量起），所以同一份改动会同时出现在两条里。
       // 这条的改动如果整批已经被同段的别的条目、并且是在我开工之后交付过，就要说清——
       // 否则读的人以为两条各改了一遍。开工之前的那些交付不算：那是历史，我后来又改了同一批文件。
-      const from = startOf(target);
+      // 「我开工之后」用时刻判：条目自己的 createdAt。比我早的交付是历史——它们也交过同一批文件，
+      // 但那是我接手之前的事，我现在又改了，就该算我的。
+      const since = target.createdAt ? String(target.createdAt) : null;
       const taken = new Set(
         (one.tasks ?? [])
           .filter((other) => other.id !== id)
           .flatMap((other) =>
             (other.evidence ?? [])
-              // 只有落在我这条区间里的交付才算：它的终点 sha 是我区间起点之后的某一棵。
-              // 我开工之前就交过的那批不算——那是历史，我后来又改了同一批文件。
-              .filter((ev) => !from || (ev.ck?.sha && ev.ck.sha !== from))
+              .filter((ev) => !since || String(ev.at ?? "") > since)
               .flatMap((ev) => ev.changed ?? []),
           ),
       );
