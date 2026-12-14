@@ -44,6 +44,7 @@ export function optionalBlock(config) {
     "   面板     deed panel                → 本机 http://127.0.0.1:" + port + "/pulse/（只读；一个写入口：签收）",
     "   入口     deed hub                  → 一个端口列出所有登记过的项目；在这个工作区跑一次，它就被登记",
     "   体检     deed check --all          → 项目体检 13 条明细与修法；未通过项各带一条出口",
+    "   提交门   deed hook install         → 提交前跑一次 deed check --gate，红项不许进版本库（只放过这一次：git commit --no-verify）",
     "   维护     deed check --ledger · deed check --gates · deed init --force --port " + port + " --why \"改动原因\"" +
       "  → 账本逐行重放、按设置顺序跑门、把改过的设置收进账本",
   ];

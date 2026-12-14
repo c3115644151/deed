@@ -132,6 +132,7 @@ worker 不写清单、不跑提交命令；`deliver` 只记自己那一条。主
 - 账本读不动、交付对不上：`deed check --ledger`，逐行重放，报哪一行哪一条。
 - 不知道这一步能敲哪些命令：`deed state` 的**「可用 · …」那一行**就是答案（`deed state --json` 里是 `next.allowed`，与它同一张表）。全量动词 `deed help`，开关 `deed <动词> --help`；空手敲 `deed` 也印这一步。
 - 要机读、不想解析中文：成功那一侧一律 `--json`（`deed state --json` 的 `next.kind` 是这一步的分派键）；失败那一侧设 `DEED_ERROR_JSON=1`，拒绝会印一行 `{"ok":false,"error":"…"}` 到 stdout，stderr 仍留一句人话。
+- 提交被挡住、说是「体检拦住了这次提交」：那是 `deed hook install` 装的 pre-commit 门（`deed check --gate [--all]`）。照它印出来的红项修；只放过这一次用 `git commit --no-verify`。
 
 ## 五件不该做的事
 

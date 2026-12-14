@@ -38,6 +38,16 @@ export const SPEC = {
       'deed init --force --port 7317 --why "为什么改"      收下磁盘上的设置，改动记进账本',
     ],
   },
+  hook: {
+    common: "install / uninstall",
+    flags: ["all", "force"],
+    booleans: ["all", "force"],
+    usage: [
+      "deed hook                      提交门装没装、它跑的是哪条命令",
+      "deed hook install [--all]      往 .git/hooks/pre-commit 写一段：提交前跑 deed check --gate，红项拦住提交（--all 判 13 条全貌）",
+      "deed hook uninstall            删掉 deed 写的那一份（不带 # deed gate 标记的不动）",
+    ],
+  },
   settings: {
     common: "--why",
     flags: ["why"],
@@ -206,13 +216,14 @@ export const SPEC = {
   },
   check: {
     common: "--ledger / --gates / --all",
-    flags: ["ledger", "gates", "all", "self", "json", "mechanisms", "govern", "start"],
-    booleans: ["ledger", "gates", "all", "self", "json", "mechanisms", "start"],
+    flags: ["ledger", "gates", "all", "self", "json", "mechanisms", "govern", "start", "gate"],
+    booleans: ["ledger", "gates", "all", "self", "json", "mechanisms", "start", "gate"],
     usage: [
       "deed check               项目诊断：按阻塞、债务、治理分组，每条带一个出口；只读",
       "deed check --all         完整的 13 条明细与通过数；维护者看全貌用",
       "deed check --self        只跑 deed 自己的结构自检（事件处理处、地图、依赖方向等）",
       "deed check --json        诊断的机器可读格式",
+      "deed check --gate        提交前那道门：没有红项一声不吭（退出码 0），有红项印出来并退出码 1（配 --all/--self 换范围）",
       "deed check --ledger      账本能不能重放（逐行校验；坏了报哪一行哪一条，退出码 1）",
       "deed check --gates [名字…]   按账本里的 gates 顺序跑门，没过就退出码 1",
       "deed check --mechanisms  每张机制卡字段齐不齐（新机制没登记，这里就红）",
@@ -303,7 +314,7 @@ export const GROUPS = [
   { title: "讨论 · 说清这一期做什么", verbs: ["goal", "reply"] },
   { title: "执行 · 把说清的做出来", verbs: ["plan", "task", "submit", "claim", "release", "deliver"] },
   { title: "验收 · 判它过没过", verbs: ["review", "sign"] },
-  { title: "管 · 接上它、几个项目一起看", verbs: ["init", "settings", "open", "panel", "hub", "projects"] },
+  { title: "管 · 接上它、几个项目一起看", verbs: ["init", "settings", "hook", "open", "panel", "hub", "projects"] },
   { title: "维护 · 宿主与维护者用", verbs: ["roadmap", "phase", "delegate", "memo", "project", "map", "say", "mechanism"] },
 ];
 

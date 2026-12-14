@@ -272,6 +272,8 @@ deed claim T1 --paths "src/a.mjs"   # worker 领活；deliver 交活，release �
 deed check --all     # 完整的 13 条明细；维护者看全貌用
 deed check --ledger  # 逐行重放账本：坏了报哪一行哪一条，并给唯一人工修法；顺带两行「接入」「心跳」
 deed check --gates   # 按账本里的设置顺序跑门命令，第一条不过就停，报名字与退出码
+deed check --gate    # 提交前那道门：没有红项一声不吭，有红项退出 1（配 --all / --self 换范围）
+deed hook install [--all]    # 往 .git/hooks/pre-commit 写一段：提交前跑 deed check --gate，红项拦住提交（只放过这一次：git commit --no-verify）
 deed panel           # 登记并确认入口；--restart 换一代、--stop 让它退场（默认不随命令起）
 ```
 

@@ -3,6 +3,7 @@ import { projectState } from "../../../core/mechanisms/executors/checks.mjs";
 import { treeOf } from "../../../lib/tree.mjs";
 import { ROOT, load } from "../../session.mjs";
 import everything from "./all.mjs";
+import gate from "./gate.mjs";
 import project from "./project.mjs";
 import self from "./self.mjs";
 
@@ -20,6 +21,7 @@ export default function diagnose({ flags }) {
   const all = Boolean(flags.all);
   const standing = projectState(doc, tree, ledger, all ? { stands: false } : { scope: "project" });
   const ctx = { flags, doc, tree, ledger, standing };
+  if (flags.gate) return gate(ctx);
   if (flags.self) return self(ctx);
   if (all) return everything(ctx);
   return project(ctx);

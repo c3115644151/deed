@@ -225,6 +225,7 @@ deed open [--goal "…"]（一条 session.open：编号、焦点、三个目录�
 | `deed phase change` | agent | 改计划段的标题或依赖，必须带 `--why`；不碰期与签收，不引入第二层验收 |
 | `deed sign --shelve` | agent | 搁下这一期，打异常标签（`deed shelve` 已并入）。这一行动作表里落的是 `by:"agent"`：它不替人说那句话，只是先把这一期按下来 |
 | `deed check --govern` | agent | 把当前红项映射到治理入口（restructure / split / merge / clean / describe）；只打印目标、步骤与会话起点，不改代码 |
+| `deed hook` | 人 / agent | 把体检挂到 git 提交前门：`install [--all]` 写 `.git/hooks/pre-commit`（内容：`deed check --gate [--all]`，带 `# deed gate` 标记）、`uninstall` 删自己写的、不带动作看装没装。`check --gate` 没有红项时一声不吭，有红项退出 1（§13.8） |
 | `deed panel` | 人 | 入口的全部默认动作：把这个工作区登记进 `~/.deed/hub.json`、确认那一格站着，再打印 `/p/<id>/` 的地址（§12.9）。一格端口服务所有已登记项目；号被别的程序占着就明说，不换号 |
 | `deed hub` | 人 / 维护 | 入口的进程面：`--serve` 前台跑、`--port <号>` 换号、`--restart` 换代、`--stop` 停、`--json` 给脚本用。不带这些开关时只说一句「默认那条路归 deed panel」——两条入口不再各说一遍怎么开始 |
 | `deed projects` | 人 | 管入口名单：`list`、`add <path>`、`remove <id>`；登记表在 `~/.deed/hub.json`，不保存项目状态 |
@@ -676,6 +677,15 @@ deed 推进由 agent 完成，所以「它怎么知道下一步」是产品的�
 **字段写者那张表要求名字有交代。** `core/replay/owners.mjs` 里有两张：`OWNERS` 说「这片状态只许谁写」，`NOT_STATE` 说「这个名字不是状态，它是什么」。一个名字只有三条出路——有主、交代过、或者红；不留第四种。判定的分寸在写者是谁：**账本层（`core/`）写了一个两头都不在的名字就红**（真状态藏在一个没人认的名字底下，比写错人更难查）；通道与界面（`cli/`、`board/`、`adapters/`）自己的局部名只列不判——逼着人给每个局部变量登记，等于教人往表里塞假行。
 
 **拆法只有一种形状：一个动作一个模块，原文件退回分派表。** `cli/verbs/task.mjs` 是一个例子：七个动作各住 `cli/verbs/task/<动作>.mjs`，共用的一小截在 `shared.mjs`，纯计算再单独一层（`measure.mjs`），三支共用同一实现时靠参数区分（`moves.mjs`）——本体只剩 `ROWS` 表与一句 guard，54 个分支落到 4 个。两条附带的要求：新模块**嵌在原来的目录前缀下**（上限表按前缀匹配，挪出去就脱离了检查，那是把门打开而不是把活干完），以及**行为一模一样**（输出文案、事件字段、拒绝消息都有人逐字断言）。
+
+### 13.8 体检门：红项在提交之前挡住
+
+体检默认只是「你想起才跑」：红项照旧能进版本库，等下一次有人看 `deed check` 才发现。要让它成为门，两件事：
+
+- **`deed check --gate`**：同一份诊断，换个出口——没有红项时一声不吭（退出码 0），有红项时印出那几条（分组、带出口）并退出 1。范围跟着别的开关走：不带是 `checkProject`，`--all` 是 13 条全貌，`--self` 只判 self 层。
+- **`deed hook install [--all]`**：往 `.git/hooks/pre-commit` 写一小段 sh，内容是 `exec <node> <deed.mjs> check --gate [--all]`——用装的那一刻的 node 与 deed 的绝对路径（换到别的 shell、别的 PATH 都一样跑），带自己的标记行 `# deed gate`。已有别人的 pre-commit 时拒写（`--force` 才覆盖，旧的那份备成 `pre-commit.deed-bak`）。`deed hook uninstall` 只删带标记的那一份；`deed hook` 不带动作时报装没装、它跑的是哪条命令。
+
+门是「挡住这一次提交」，不是「永远不让你交」：git 自己的 `git commit --no-verify` 就绕过 pre-commit（门印的拒绝里把这句话写上）。这与「不把通过当成健康」不冲突：门只判那一份检查表，表外的东西（测试、审查、签收）它不管。
 
 ## 14 条目上下文
 

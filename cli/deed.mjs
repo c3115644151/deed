@@ -39,7 +39,7 @@ const COMMANDS = {
   init: "init", settings: "settings", open: "open", say: "say", reply: "reply", goal: "goal",
   memo: "memo", session: "session", project: "project", roadmap: "roadmap", phase: "phase", delegate: "delegate",
   claim: "claim", release: "release", deliver: "deliver", map: "map", check: "check", plan: "plan", submit: "submit", review: "review", task: "task",
-  sign: "sign", state: "state", diff: "diff", serve: "serve", panel: "panel", hub: "hub", projects: "projects", mechanism: "mechanism",
+  sign: "sign", state: "state", diff: "diff", serve: "serve", panel: "panel", hub: "hub", projects: "projects", mechanism: "mechanism", hook: "hook",
 };
 const load = async (verb) => (await import("./verbs/" + COMMANDS[verb] + ".mjs")).default;
 const [verb, ...rest] = process.argv.slice(2);

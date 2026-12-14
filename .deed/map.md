@@ -114,6 +114,7 @@
 | `cli/verbs/check/all.mjs` | cli/verbs/check/all.mjs：全貌那一屏——13 条明细逐条印，不适用的照旧写「不适用」。 |
 | `cli/verbs/check/diagnose.mjs` | cli/verbs/check/diagnose.mjs：默认那一屏——先读账本与树，再按 --self / --all / 项目诊断三选一。 |
 | `cli/verbs/check/doors.mjs` | cli/verbs/check/doors.mjs：两扇门——账本能不能重放（--ledger）、宿主配置的门（--gates）。 |
+| `cli/verbs/check/gate.mjs` | cli/verbs/check/gate.mjs：提交前那道门——同一份诊断，没有红项一声不吭，有红项退出 1。 |
 | `cli/verbs/check/govern.mjs` | cli/verbs/check/govern.mjs：治理入口——先看有哪些入口，再看其中一个的步骤；--start 真的开一期。 |
 | `cli/verbs/check/mechanisms.mjs` | cli/verbs/check/mechanisms.mjs：机制自检——每张卡、每个节点、每个动词、每个文件在不在，装配能不能过。 |
 | `cli/verbs/check/project.mjs` | cli/verbs/check/project.mjs：项目诊断那一屏——只看「接管得了」的那几条，每条都带出口。 |
@@ -134,6 +135,7 @@
 | `cli/verbs/deliver/ran.mjs` | cli/verbs/deliver/ran.mjs：--run 与 --expect-exit——先认这两个开关，再真跑一次（或被复用），再过那道闸。 |
 | `cli/verbs/diff.mjs` | cli/verbs/diff.mjs：一条条目到底动了什么——逐行，从 git 现取。 |
 | `cli/verbs/goal.mjs` | goal: 会话的目标句——一句话，能被签收判成「过去了」。可改，每次改写留一笔。 |
+| `cli/verbs/hook.mjs` | hook：把体检挂到 git 的提交前门上（deed hook / deed hook install [--all] / deed hook uninstall）。 |
 | `cli/verbs/hub.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/hub/hint.mjs` | cli/verbs/hub/hint.mjs：什么开关都没给时说的那几句——入口已经并进 deed panel 了。 |
 | `cli/verbs/hub/json.mjs` | cli/verbs/hub/json.mjs：--json。给脚本的那一份：地址、端口、pid、项目清单。 |
@@ -443,6 +445,7 @@
 | `test/fold.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/govern.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/heartbeat.test.mjs` | （没有首句：补一句它回答什么） |
+| `test/hook.test.mjs` | 提交门：deed check --gate 与 deed hook（.git/hooks/pre-commit）。 |
 | `test/hub.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/mechanism-lifecycle.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/mechanism.test.mjs` | （没有首句：补一句它回答什么） |
