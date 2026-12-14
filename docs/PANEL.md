@@ -407,13 +407,13 @@ deed 的面板应该像一台精密仪器，而不是一个主题舞台。主题
 |---|---|
 | deed panel / deed projects | 入口（一格端口、所有登记项目）、项目登记 |
 | deed roadmap / deed phase | 项目与整体计划 |
-| deed open / focus / name / goal | 档案库、档案封面 |
+| deed open / deed session（概览、`--name` 命名、`deed session S02` 聚焦）/ goal | 档案库、档案封面 |
 | deed say / reply | 讨论时间线 |
 | deed plan / submit | 段的条目、清单状态 |
-| deed claim / release / deliver | 条目领取、交付记录、worker |
+| deed task（add / done / undo / defer / drop / title / criteria）/ claim / release / deliver | 条目、条目领取、交付记录、worker |
 | deed review | 审查页、结论、发现 |
 | deed sign / 面板签收 | 签收页 |
-| deed check / govern | 项目健康、治理入口 |
+| deed check / deed check --govern | 项目健康、治理入口 |
 | deed mechanism | 管理面 |
 | deed diff | 交付记录的路径与差异 |
 | deed state | 每个对象的下一步 |
