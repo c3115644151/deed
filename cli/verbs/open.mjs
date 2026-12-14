@@ -46,12 +46,12 @@ export default function open(argv) {
     if (memo) console.log("  " + memo);
     if (text) {
       const { doc: aimed } = transact(flags, () => ({ k: "goal.set", s: id, text, by: "agent" }));
-      console.log("  目标 · " + text + " · 下一步运行 deed submit 写清单（原文由钩子记录）");
+      console.log("  目标 · " + text + " · 下一步 deed task add \"标题\" --criteria '期望：…' 写第一条（改清单再 deed submit 也成立；原文由钩子记录）");
       // 开了新档案就是「开档」这一刻，哪怕这条命令也把目标写了：名字该在这里提一次。
       printNotices(ROOT, sessionById(aimed, id), "open");
       return;
     }
-    console.log("  焦点已移到这份档案。deed goal \"…\" 定目标，deed submit 写清单（原文由钩子记录）");
+    console.log("  焦点已移到这份档案。deed goal \"…\" 定目标，再用 deed task add 写第一条（原文由钩子记录）");
     printNotices(ROOT, home, "open");
   });
 }

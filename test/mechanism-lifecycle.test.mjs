@@ -6,6 +6,16 @@ import path from "node:path";
 import { workspace } from "./support/lib.mjs";
 import { deed, deedEnv, boot } from "./support/cli.mjs";
 
+// 要一个真目录来试外部机制卡：建了就收，别让每跑一轮临时目录里多一个。
+const made = [];
+const tmpCard = (prefix) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  made.push(dir);
+  return dir;
+};
+test.after(() => {
+  for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
+});
 test("a mechanism can be enabled and disabled through the ledger", () => {
   const cwd = workspace("mechanism-lifecycle");
   assert.equal(boot(cwd, "开始").status, 0);
@@ -51,7 +61,7 @@ test("a mechanism can be enabled and disabled through the ledger", () => {
 test("a mechanism with an executor can be run from the command", () => {
   const cwd = workspace("mechanism-executor");
   assert.equal(boot(cwd, "开始").status, 0);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deed-executor-"));
+  const dir = tmpCard("deed-executor-");
   fs.writeFileSync(path.join(dir, "x-extra.json"), JSON.stringify({
     id: "x-extra",
     executor: { module: "runner.mjs", export: "decide" },

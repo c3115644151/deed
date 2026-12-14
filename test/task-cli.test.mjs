@@ -33,6 +33,22 @@ test("a task can be added and delivered from the command line, and the list foll
   assert.equal(session.segments[0].closedAt !== null, true, "每条都有着落，这一段自己关");
 });
 
+// 两个条目的区间会重叠：同一份改动会同时出现在两条里。第二条交付时要说清
+// 「这批改动已经被别的条目交过」——不然读的人以为两条各改了一遍。
+test("a delivery whose files another task already claimed says so", () => {
+  const cwd = workspace("task-shared-change");
+  assert.equal(boot(cwd, "同一批改动").status, 0);
+  assert.equal(deed(cwd, "task", "add", "一", "--criteria", '看："一"').status, 0);
+  assert.equal(deed(cwd, "task", "add", "二", "--criteria", '看："二"').status, 0);
+  fs.writeFileSync(path.join(cwd, "a.txt"), "x\n");
+  const first = deed(cwd, "task", "done", "T1", "--claim", "写了 a.txt");
+  assert.match(first.stdout, /a\.txt/u, "第一条点名自己动的文件");
+  const second = deed(cwd, "task", "done", "T2", "--claim", "只是说法");
+  assert.equal(second.status, 0, second.stderr);
+  assert.match(second.stdout, /已经被同段的别的条目交付过/u);
+  assert.ok(!/a\.txt/u.test(second.stdout), "别再说一遍那两个文件名");
+});
+
 test("undo, defer and drop say why, and the list is redrawn either way", () => {
   const cwd = workspace("task-moves");
   assert.equal(boot(cwd, "几件事").status, 0);

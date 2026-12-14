@@ -97,6 +97,14 @@ export default function task(argv) {
       const shot = snap(ROOT, one, "deed task done " + id, before.project ?? null);
       const range = rangeOf(ROOT, target, shot.sha);
       const changed = (range.paths ?? []).filter((path) => !/\.deed(\/|$)/u.test(path));
+      // 两个条目的区间会重叠（后一条从「上一条的起点」量起），所以同一份改动会同时出现在两条里。
+      // 这条的改动如果整批已经被同段的别的条目交付过，就要说清——不然读的人以为两条各改了一遍。
+      const taken = new Set(
+        (one.tasks ?? [])
+          .filter((other) => other.id !== id)
+          .flatMap((other) => (other.evidence ?? []).flatMap((ev) => ev.changed ?? [])),
+      );
+      const everyElsewhere = changed.length > 0 && changed.every((path) => taken.has(path));
       const { doc: after } = transact(flags, (doc) => {
         const now = targetSession(doc, flags);
         return {
@@ -127,7 +135,16 @@ export default function task(argv) {
       });
       const home = sessionById(after, one.id);
       redraw(home);
-      console.log("交付 · " + id + " · " + (changed.length ? changed.join("、") + "（deed diff " + id + " 看逐行）" : "没有改动字节"));
+      console.log(
+        "交付 · " +
+          id +
+          " · " +
+          (changed.length === 0
+            ? "没有改动字节"
+            : everyElsewhere
+              ? "这批改动已经被同段的别的条目交付过（这条没有自己的改动）"
+              : changed.join("、") + "（deed diff " + id + " 看逐行）"),
+      );
       sayRun(observed, { reused: false });
     } else if (what === "undo" || what === "defer" || what === "drop") {
       const id = String(words[1] ?? "").trim();

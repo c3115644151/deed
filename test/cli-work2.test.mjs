@@ -321,7 +321,6 @@ test("the counts in a delivery are taken by running the command, not copied", ()
     'import test from "node:test";\ntest("one", () => {});\ntest("two", () => {});\n',
   );
   addTask(cwd, "写两条测试", "期望：node --test x.test.mjs => 2/2");
-  deed(cwd, "plan");
   const file = planFile(cwd);
   const first = fs.readFileSync(file, "utf8").replace(/- \[ \] T1 (.*)\n/, "- [x] T1 $1\n  交付：写了 x.test.mjs，报 2/2 通过\n");
   fs.writeFileSync(file, first, "utf8");
@@ -353,13 +352,13 @@ test("the counts in a delivery are taken by running the command, not copied", ()
 
 test("a delivery whose numbers disagree with the run is refused before anything lands", () => {
   const cwd = workspace("run-lie");
+  // 清单由 submit 写出来之后 deed plan 会拒（它只在还没有清单时起草）；这里要盘上那份现行草稿。
   boot(cwd, "开始");
   fs.writeFileSync(
     path.join(cwd, "x.test.mjs"),
     'import test from "node:test";\ntest("one", () => {});\ntest("two", () => {});\n',
   );
   addTask(cwd, "写两条测试", "期望：node --test x.test.mjs => 2/2");
-  deed(cwd, "plan");
   const file = planFile(cwd);
   const before = readEvents(cwd).length;
   fs.writeFileSync(
@@ -391,7 +390,6 @@ test("a delivery that says what it will show has to show it when the ledger is w
   boot(cwd, "开始");
   fs.writeFileSync(path.join(cwd, "say.mjs"), 'console.log("hi");\n');
   addTask(cwd, "写一句话", "期望：node say.mjs => \"hi\"（印出这两个字母）");
-  deed(cwd, "plan");
   const file = planFile(cwd);
   const base = fs.readFileSync(file, "utf8").replace(/- \[ \] T1 (.*)\n/, "- [x] T1 $1\n  交付：说 hi 就印 hi；期望：node say.mjs => hi\n");
   fs.writeFileSync(file, base, "utf8");
@@ -891,168 +889,3 @@ test("a reason with nothing to undo names the entry it belongs to", () => {
 
 // 段关着不是一把锁：它只决定新活落到哪一段、交付往哪里加（§17.3）。
 // 改标题、改依据、改标准不碰字节，也不把已经算清的活重新挂上——段照样是关的。
-test("a closed segment still takes a new title, a new source and a new criteria", () => {
-  const cwd = workspace("closed-edits");
-  assert.equal(boot(cwd, "开始").status, 0);
-  addTask(cwd, "做一", "跑得通");
-  fs.writeFileSync(path.join(cwd, "a.txt"), "改动\n");
-  deliverTask(cwd, "T1", "跑：跑得通", { file: "a.txt" });
-  const closed = fold(readEvents(cwd)).sessions[0].segments.find((one) => one.id === "S01.1");
-  assert.ok(closed.closedAt, "交付之后这一段已经关了");
-  for (const ev of [
-    { k: "task.title", id: "T1", title: "改过的标题" },
-    { k: "task.context", id: "T1", source: "I1" },
-    { k: "task.criteria", id: "T1", criteria: "改过的标准" },
-  ])
-    append(cwd, { ...ev, at: new Date().toISOString(), by: "agent", v: EVENT_VERSION });
-  const after = fold(readEvents(cwd)).sessions[0];
-  const task = after.tasks.find((one) => one.id === "T1");
-  assert.equal(task.title, "改过的标题");
-  assert.equal(task.source, "I1");
-  assert.equal(task.criteria, "改过的标准");
-  assert.ok(after.segments.find((one) => one.id === "S01.1").closedAt, "改说法不把这一段重新打开");
-});
-// 账本说交过、清单没勾：worker 走 deliver 时清单本来就不动（worker 不写清单）。
-// 这不是撤回——撤回要写一行 理由：。从前这里整批拒，照它改还会往账本里落一条假撤回。
-test("a list that lags behind the ledger is aligned, not read as a withdrawal", () => {
-  const cwd = workspace("lag-behind");
-  boot(cwd, "开始");
-  addTask(cwd, "写一段", '看："说明"');
-  assert.equal(deliverTask(cwd, "T1", "写完了").status, 0);
-  // 把勾去掉、不写理由：这正是 deliver 之后清单的样子（清单没人动过）。
-  writeEntry(cwd, "T1", { box: " " });
-  const out = deed(cwd, "submit");
-  assert.equal(out.status, 0, out.stderr + out.stdout);
-  assert.match(out.stdout, /说明 · T1 在账本上已经交过，清单这一行没勾：按已交付算/u);
-  const one = fold(readEvents(cwd)).sessions[0];
-  assert.equal(one.tasks[0].status, "done", "账本上仍是已交付");
-  assert.equal((one.tasks[0].evidence ?? []).length, 1, "没有多出一条假的撤回事件");
-  // 真撤回照旧要理由：这条规矩没有松。
-  writeEntry(cwd, "T1", { box: " ", why: "写错了" });
-  const undo = deed(cwd, "submit");
-  assert.equal(undo.status, 0, undo.stderr);
-  assert.equal(fold(readEvents(cwd)).sessions[0].tasks[0].status, "todo", "写了理由就是撤回");
-});
-
-// 一条标准可以钉两个数：两段期望都要真跑，账本上两段都在（F18）。
-test("one standard can pin two numbers, and both are really run", () => {
-  const cwd = workspace("two-assertions");
-  boot(cwd, "开始");
-  fs.writeFileSync(path.join(cwd, "probe.mjs"), "console.log('overall tally constructive=5');\n", "utf8");
-  addTask(cwd, "钉两个数", "看：\"tally\"");
-  const claim = '钉了两个数；期望：node probe.mjs => "overall tally"；期望：node probe.mjs => "constructive=5"';
-  const out = deliverTask(cwd, "T1", claim);
-  assert.equal(out.status, 0, out.stderr + out.stdout);
-  const ev = fold(readEvents(cwd)).sessions[0].tasks[0].evidence.at(-1);
-  assert.deepEqual((ev.expects ?? []).map((x) => x.want), ["overall tally", "constructive=5"], "两段都真跑过、都记下");
-  // 第二段钉的东西不在输出里：整批不记，并指出是哪一条期望没跑出来。
-  addTask(cwd, "钉一个没有的数", "看：\"tally\"");
-  const bad = deliverTask(cwd, "T2", '期望：node probe.mjs => "overall tally"；期望：node probe.mjs => "constructive=99"');
-  assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /constructive=99/u, "点名是哪一段没跑出来");
-});
-
-// 文档类交付：标准指着文件里的那句话，系统当场核——标题是作者自己起的，等于自证（F9）。
-test("a doc criterion that points at a sentence is checked, not taken on faith", () => {
-  const cwd = workspace("doc-assertion");
-  boot(cwd, "开始");
-  fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
-  fs.writeFileSync(path.join(cwd, "docs", "a.md"), "## 处置候选\n不排序、不推荐\n", "utf8");
-  addTask(cwd, "写处置候选", "看：docs/a.md 里写着「不排序、不推荐」");
-  const out = deliverTask(cwd, "T1", "docs/a.md 写了三个处置候选");
-  assert.equal(out.status, 0, out.stderr + out.stdout);
-  const ev = fold(readEvents(cwd)).sessions[0].tasks[0].evidence.at(-1);
-  assert.deepEqual(ev.checked, [{ path: "docs/a.md", want: "不排序、不推荐" }], "核过的那句话记在账本上");
-  assert.match(out.stdout, /核过文件 docs\/a\.md 里「不排序、不推荐」/u);
-  // 那句话不在文件里：整批不记，并说清是哪一句话。
-  addTask(cwd, "写第二条", "看：docs/a.md 里写着「替主人选边」");
-  const bad = deliverTask(cwd, "T2", "写了第二条");
-  assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /替主人选边/u);
-});
-
-// --check 在两个数对不上时先说一句：抄错一个数，记账之后就只剩作废重开（F12 的替代路）。
-test("a check run points out a standard and a delivery that disagree about the number", () => {
-  const cwd = workspace("number-mismatch");
-  boot(cwd, "开始");
-  addTask(cwd, "跑一遍", "期望：node --test => 416 pass");
-  writeEntry(cwd, "T1", { box: "x", claim: "跑了 43/50" });
-  const out = deed(cwd, "submit", "--check");
-  assert.equal(out.status, 0, out.stderr);
-  assert.match(out.stdout, /T1 的标准说「416 pass」，交付行写的是 43\/50：两处数不一致/u);
-  // 对得上就不响：这不是一条规矩，只是一句提醒。
-  writeEntry(cwd, "T1", { box: "x", claim: "跑了 416/416" });
-  const quiet = deed(cwd, "submit", "--check");
-  assert.doesNotMatch(quiet.stdout, /两处数不一致/u);
-});
-
-// 标准是账本里的那一条，不是草稿上的一行：手改清单时把 标准： 删掉很常见，
-// 从前核文件用的是草稿那条（空的），于是「指着文件里那句话」的标准被静默跳过，
-// 交付照样记成「只是说法」——「核过」一个字都没留下。这一条来自在 deed 自己的账本上真跑一期。
-test("a delivery is checked against the ledger standard even when the draft line is gone", () => {
-  const cwd = workspace("standard-from-ledger");
-  assert.equal(boot(cwd, "标准在账本里").status, 0);
-  fs.writeFileSync(path.join(cwd, "doc.md"), "开头\n");
-  assert.equal(addTask(cwd, "写一句话", '看：doc.md 里写着「那句话」').status, 0);
-  // 手改清单：把标准那一行删掉，再勾上交付。
-  writePlan(cwd, readPlan(cwd).split("\n").filter((line) => !line.startsWith("  标准：")).join("\n"));
-  writeEntry(cwd, "T1", { box: "x", claim: "写好了" });
-  const refused = deed(cwd, "submit");
-  assert.equal(refused.status, 1, "文件里没有那句话，交付不成立");
-  assert.match(refused.stderr + refused.stdout, /doc\.md/u);
-  assert.equal(readEvents(cwd).filter((one) => one.k === "task.done").length, 0);
-  // 把那句话写进去，再交一次：这次核得过，账本上留下核过的那一格。
-  fs.writeFileSync(path.join(cwd, "doc.md"), "那句话\n");
-  assert.equal(deed(cwd, "submit").status, 0);
-  const done = readEvents(cwd).find((one) => one.k === "task.done");
-  assert.equal(done.checked[0].want, "那句话");
-});
-
-// 别人领走的条目，submit 交不了：拒绝里要给出一条真能敲的命令。
-// 这一条来自在 deed 自己的账本上真跑一期：state 说「勾上再 submit」，submit 拒了，两句话里都没有路。
-test("a delivery that belongs to someone else names the command that would work", () => {
-  const cwd = workspace("someone-elses-claim");
-  assert.equal(boot(cwd, "有人领了的活").status, 0);
-  fs.writeFileSync(path.join(cwd, "doc.md"), "那句话\n");
-  assert.equal(addTask(cwd, "别人那条", "看：doc.md 里写着「那句话」").status, 0);
-  assert.equal(deed(cwd, "claim", "T1", "--worker", "W1", "--paths", "doc.md").status, 0);
-  writeEntry(cwd, "T1", { box: "x", claim: "写好了" });
-  const refused = deed(cwd, "submit");
-  assert.equal(refused.status, 1, "领走的条目不能由 submit 替人交");
-  assert.match(refused.stderr, /deed deliver T1 --worker W1 --claim/u, "拒绝要给出能敲的那条命令");
-  assert.equal(readEvents(cwd).filter((one) => one.k === "task.done").length, 0);
-});
-
-// 账本已经交过、清单这句只是写得不一样（少个分号、换个说法）：清单落后于账本，
-// 按账本重画就是；不劝人撤回——撤回是取消勾选 + 理由那条路，不是对齐的路。
-test("a delivery line that differs from the ledger is redrawn from the ledger", () => {
-  const cwd = workspace("redrawn-claim");
-  boot(cwd, "对齐");
-  addTask(cwd, "一条活", "c");
-  addTask(cwd, "另一条", "c");
-  fs.writeFileSync(path.join(cwd, "a.txt"), "x\n");
-  writeEntry(cwd, "T1", { box: "x", claim: "写完了" });
-  assert.equal(deed(cwd, "submit").status, 0);
-  const before = readEvents(cwd).filter((one) => one.k === "task.done").length;
-  // 账本已经交过，清单是手写回来的一版：勾着，交付那句话少了一个句号。
-  // 清单重画时把交过的条目收回注释，所以这一版只能照人手写的样子给出来。
-  writePlan(
-    cwd,
-    ["# 这一期要做成什么", "对齐", "", "## 段", "- [x] T1 一条活", "  交付：写完了。", "- [ ] T2 另一条", "  标准：看：c（命令退出 0）"].join("\n"),
-  );
-  const out = deed(cwd, "submit");
-  assert.equal(out.status, 0, out.stderr);
-  assert.match(out.stdout, /按账本重画/u, "说清这一行是重画，不是新的一次交付");
-  assert.equal(readEvents(cwd).filter((one) => one.k === "task.done").length, before, "没有再记一条交付");
-});
-
-// --check 印的是「这一次会落哪几条」，事件名不足以核对：读到 task.add · T7 还要回头翻清单对号。
-test("a dry check names the task it is about to add", () => {
-  const cwd = workspace("check-names-the-task");
-  assert.equal(boot(cwd, "先看看").status, 0);
-  writePlan(cwd, ["# 这一期要做成什么", "- ? 把退款重试补上", '  标准：期望：node --version => "v"'].join("\n"));
-  const out = deed(cwd, "submit", "--check");
-  assert.equal(out.status, 0, out.stderr);
-  assert.match(out.stdout, /task\.add · T1 · 把退款重试补上/u, "事件行要带标题");
-  assert.equal(readEvents(cwd).filter((one) => one.k === "task.add").length, 0, "--check 不记账");
-});

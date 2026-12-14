@@ -10,10 +10,25 @@ import { scratchRoot } from "../../lib/tmp.mjs";
 
 const quiet = (cwd, args) => launchSync("git", args, { cwd, encoding: "utf8", timeout: 60000 });
 
+// 单文件跑（node --test test/x.mjs）没有外层清扫，所以这一层自己收：建过的工作区在进程退出时删掉。
+// 全量跑由 test/support/run-suite.mjs 前后各扫一次，这里再收一遍只是重复确认，不会误伤别的进程——
+// 登记表里只有这个进程自己建的目录。
+const mine = new Set();
+let armed = false;
+const armOnce = () => {
+  if (armed) return;
+  armed = true;
+  process.on("exit", () => {
+    for (const dir of mine) fs.rmSync(dir, { recursive: true, force: true });
+  });
+};
+
 // 每个用例一个工作区：目录名带 pid 与时间戳，交给一道兜底清理去删（.tmp/test-clean.mjs）。
 export function workspace(name, { git = true } = {}) {
   const base = path.join(scratchRoot("test"), "deed-test-" + name + "-" + process.pid + "-" + Date.now());
   fs.mkdirSync(base, { recursive: true });
+  armOnce();
+  mine.add(base);
   if (git) {
     // 一次 git 办完：init 之后直接给这个仓库写 .git/config（身份与签名两条）。
     // 从前是四次 git——每个用例建一次工作区，两百个用例就是八百次启动，一次一百毫秒。

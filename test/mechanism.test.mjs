@@ -15,6 +15,18 @@ import { mechanismsFor } from "../core/mechanisms/dispatch.mjs";
 import { defaultEnabled, resolve } from "../core/mechanisms/host.mjs";
 import { promptFor, promptsForEvent } from "../core/mechanisms/executors/prompt.mjs";
 
+// 这些用例要一个真目录来试「外部机制卡」；建了就要收，否则每跑一轮临时目录里多几个。
+// 只收这一个文件建的：按前缀记名，after 里逐个删，别去扫别人建的目录。
+const made = [];
+const tmpDir = (prefix) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  made.push(dir);
+  return dir;
+};
+test.after(() => {
+  for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
+});
+
 test("every registered mechanism card is complete", () => {
   const rows = auditMechanisms();
   assert.ok(rows.length > 0);
@@ -45,7 +57,7 @@ test("built-in cards are loaded from JSON manifests", () => {
 });
 
 test("an external directory can add a mechanism card", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deed-mechanisms-"));
+  const dir = tmpDir("deed-mechanisms-");
   fs.writeFileSync(path.join(dir, "x-extra.json"), JSON.stringify({ id: "x-extra" }));
   const cards = loadCards({ external: [dir] });
   const one = cards.find((card) => card.id === "x-extra");
@@ -54,16 +66,16 @@ test("an external directory can add a mechanism card", () => {
 });
 
 test("the loader refuses a duplicate id and a broken card", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deed-mechanisms-"));
+  const dir = tmpDir("deed-mechanisms-");
   fs.writeFileSync(path.join(dir, "session.json"), JSON.stringify({ id: "session" }));
   assert.throws(() => loadCards({ external: [dir] }), /机制 id 重复/);
-  const broken = fs.mkdtempSync(path.join(os.tmpdir(), "deed-mechanisms-"));
+  const broken = tmpDir("deed-mechanisms-");
   fs.writeFileSync(path.join(broken, "x.json"), "{");
   assert.throws(() => loadCards({ external: [broken] }), /机制卡读不动/);
 });
 
 test("an external card can carry an executor module", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deed-executor-"));
+  const dir = tmpDir("deed-executor-");
   fs.writeFileSync(path.join(dir, "runner.mjs"), "export const decide = ({ input }) => ({ ok: true, input });\n");
   const card = { id: "x", source: dir, executor: { module: "runner.mjs", export: "decide" } };
   assert.deepEqual(await executeMechanism({ card, doc: null, input: { n: 1 } }), { ok: true, input: { n: 1 } });
@@ -71,7 +83,7 @@ test("an external card can carry an executor module", async () => {
 });
 
 test("the executor refuses a missing module, a wrong export, and a path outside the card", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deed-executor-"));
+  const dir = tmpDir("deed-executor-");
   fs.writeFileSync(path.join(dir, "runner.mjs"), "export const other = () => 1;\n");
   await assert.rejects(() => loadExecutor({ id: "a", source: dir, executor: { module: "missing.mjs" } }), /读不动/);
   await assert.rejects(() => loadExecutor({ id: "b", source: dir, executor: { module: "runner.mjs", export: "decide" } }), /没有导出/);
@@ -79,7 +91,7 @@ test("the executor refuses a missing module, a wrong export, and a path outside 
 });
 
 test("the host dispatches event hits to the card's executor", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deed-executor-"));
+  const dir = tmpDir("deed-executor-");
   fs.writeFileSync(path.join(dir, "runner.mjs"), "export const decide = ({ events }) => ({ count: events.length });\n");
   const card = { id: "x", source: dir, trigger: ["task.done"], execution: "x", executor: { module: "runner.mjs", export: "decide" } };
   const hit = await dispatchExecutors({ doc: null, events: [{ k: "task.done" }, { k: "sign" }], cards: [card], enabled: new Set(["x"]) });
@@ -89,7 +101,7 @@ test("the host dispatches event hits to the card's executor", async () => {
 });
 
 test("a missing executor or a throwing one is reported, not thrown", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deed-executor-"));
+  const dir = tmpDir("deed-executor-");
   fs.writeFileSync(path.join(dir, "runner.mjs"), "export const decide = () => { throw new Error('boom'); };\n");
   const cards = [
     { id: "x", source: dir, trigger: ["task.done"] },

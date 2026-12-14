@@ -143,7 +143,14 @@ export const focusedId = (cwd) => {
 };
 export const sessionDir = (cwd, id = focusedId(cwd)) => {
   const base = path.join(cwd, ".deed", "sessions");
-  const name = fs.readdirSync(base).find((one) => one === id || one.startsWith(id + "--")) ?? id;
+  // 还没有档案目录时（刚 init、或这一轮清掉了）就按编号算：夹具要能问「那份文件应该在哪」，
+  // 而不是在展目录这一步抛 ENOENT——那会把「还没开档」这种正常状态报成夹具出错。
+  let name = id;
+  try {
+    name = fs.readdirSync(base).find((one) => one === id || one.startsWith(id + "--")) ?? id;
+  } catch {
+    name = id;
+  }
   return path.join(base, name);
 };
 export const briefs = (cwd) => {
