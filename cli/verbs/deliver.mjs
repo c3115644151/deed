@@ -2,7 +2,7 @@ import { snapshot } from "../../lib/checkpoint.mjs";
 import { lastCheckpoint } from "../../core/facts/checkpoint.mjs";
 import { byOthers, deliveryRange } from "../../core/mechanisms/executors/delivery.mjs";
 import { startOf } from "../../core/facts/checkpoint.mjs";
-import { outOfScope } from "../../core/facts/claim.mjs";
+import { outOfScope, underScope } from "../../core/facts/claim.mjs";
 import { segmentRefusal } from "../../core/policy/claim.mjs";
 import { taskOf } from "../../core/facts/task.mjs";
 import { portsFor } from "../../lib/ports.mjs";
@@ -56,12 +56,21 @@ export default function deliver(argv) {
     // 别人的基线早于这次交付，diff 会把别人交过的文件算进来：剥掉它们再判范围、再记。
     // 一条路径归第一次记它的那条交付——这条活只说自己动过的。
     const theirs = byOthers(one, id, startOf(task));
-    const changed = (range.paths ?? []).filter((one) => !theirs.has(one));
+    // 树里还躺着别人改好、没记账的文件时，它们也会出现在我的 diff 里。那不是我动的，也不是我越界：
+    // 别人领着的、且在我这条范围之外的路径，一律不记、不拦——它本来就不归我。
+    // （两条活的领取范围交叠在领的那一刻就被拒了，所以这里不会把「真的抢」放过。）
+    const heldElsewhere = (one.tasks ?? [])
+      .filter((other) => other.id !== id && other.claim)
+      .flatMap((other) => other.claim.paths ?? []);
+    const changed = (range.paths ?? []).filter(
+      (path) => !theirs.has(path) && !(task.claim && !task.claim.paths.some((scope) => underScope(path, scope)) && heldElsewhere.some((scope) => underScope(path, scope))),
+    );
     const outside = outOfScope(task, changed);
     if (outside)
       fail(
         "交付碰了 " + outside + "，不在 " + worker + " 领取的范围（" + task.claim.paths.join("、") + "）里：" +
-          "同一个 worker 再领一次就是改范围——deed claim " + id + " --worker " + worker + " --paths \"" + [...task.claim.paths, outside].join(",") + "\"",
+          "别人的改动还没进账本时也会算在你头上——等对方先交，或用 git stash 把那部分搁一边；" +
+          "真要自己碰这块范围，同一个 worker 再领一次就是改范围：deed claim " + id + " --worker " + worker + " --paths \"" + [...task.claim.paths, outside].join(",") + "\"",
       );
     const { ev } = transact(flags, (doc0) => {
       const now = targetSession(doc0, flags);

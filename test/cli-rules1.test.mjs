@@ -223,6 +223,20 @@ test("a lock left by a dead process is taken at once, not after ten seconds", ()
     "锁被接手之后落下的还是那两条（条目自己开出来的那段先不算）",
   );
 });
+// pid 会被系统复用：锁里那个号还「活着」（恰好发给了别的进程）时，只看 pid 就会一直等到超时。
+// 因此还有一条与号无关的看法：锁龄超过正常写入的时间就是留下的锁。用本进程的号造一把旧锁来验它。
+test("a stale lock whose pid got reused is still taken without waiting out the budget", () => {
+  const cwd = workspace("lock-reused");
+  boot(cwd, "开始");
+  const lock = path.join(cwd, ".deed", "ledger", "lock");
+  fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, start: Date.now() }));
+  const old = new Date(Date.now() - 60000);
+  fs.utimesSync(lock, old, old);
+  const began = Date.now();
+  const added = addTask(cwd, "号被复用了", "还能推", "--files", "core/serve.mjs");
+  assert.equal(added.status, 0, added.stderr);
+  assert.ok(Date.now() - began < 8000, "号还在不代表锁还在推进");
+});
 
 
 

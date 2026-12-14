@@ -68,6 +68,26 @@ test("a delivery that touches a path outside the claim is refused", () => {
   assert.equal(out.status, 1);
   assert.match(out.stderr, /b\.txt/u);
 });
+// 两个人同时在改：别人改好、还没记账的文件也会出现在我的 diff 里，但别人领着的路径不归我——
+// 不记进我的交付，也不拦我。两边各交各的，谁都不被对方的活挂住。
+test("two workers in one tree each deliver their own paths, and neither blocks the other", () => {
+  const cwd = workspace("claim-order");
+  assert.equal(deed(cwd, "init").status, 0);
+  assert.equal(deed(cwd, "open", "--goal", "两个人一起改").status, 0);
+  assert.equal(addTask(cwd, "写 a", '看："a 在"').status, 0);
+  assert.equal(addTask(cwd, "写 b", '看："b 在"').status, 0);
+  assert.equal(deed(cwd, "claim", "T1", "--worker", "W1", "--paths", "a.txt").status, 0);
+  assert.equal(deed(cwd, "claim", "T2", "--worker", "W2", "--paths", "b.txt").status, 0);
+  fs.writeFileSync(path.join(cwd, "a.txt"), "a\n");
+  fs.writeFileSync(path.join(cwd, "b.txt"), "b\n");
+  const early = deed(cwd, "deliver", "T1", "--worker", "W1", "--claim", "写了 a.txt");
+  assert.equal(early.status, 0, early.stderr);
+  assert.match(early.stdout, /a\.txt/u);
+  assert.ok(!/b\.txt/u.test(early.stdout), "别人领着的路径不进我这条的交付");
+  const other = deed(cwd, "deliver", "T2", "--worker", "W2", "--claim", "写了 b.txt");
+  assert.equal(other.status, 0, other.stderr);
+  assert.match(other.stdout, /b\.txt/u);
+});
 
 test("a task packet and a claim cannot cross into a queued segment", () => {
   const cwd = workspace("claim-queued-segment");

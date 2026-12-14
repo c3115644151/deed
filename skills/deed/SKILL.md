@@ -121,6 +121,8 @@ deed deliver T2 --worker W2 --claim "退款重试三次，test/refund 12/12" --r
 
 worker 不写清单、不跑提交命令；`deliver` 只记自己那一条。主 agent 读 `deed state --session S01` 看谁领了什么。同一个 worker 再领一次 = 改自己的路径范围。
 
+两个人同时在改时各交各的：一条交付量的是「我的基线到现在」，别人改好还没记账的文件也会出现在 diff 里，但别人领着的路径不归我——不进我的交付，也不拦我。
+
 ## 卡住时的四个去处
 
 - 不知道现在该谁动：`deed state`（一屏只放要动手的东西）；连可空着的几项一起看：`deed state --full`。
