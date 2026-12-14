@@ -7,7 +7,9 @@
 // 而字段名是死的。代价是同名字段跨实体时会一起登记——所以登记的是「这片字段名的写者集合」，写清了就不是意外。
 export const OWNERS = {
   // 条目
-  status: ["facts/task-state.mjs"],
+  // status 也是「整体计划里那一段走到哪了」：facts/roadmap.mjs 由会话与期算出它，
+  // 与条目的 status 同名不同物——表按字段名登记，所以这一行写的是「这片名字的两个写者」。
+  status: ["facts/task-state.mjs", "facts/roadmap.mjs"],
   evidence: ["facts/task-state.mjs"],
   deferredWhy: ["facts/task-state.mjs"],
   touchedAt: ["facts/task-state.mjs", "facts/segment-state.mjs"],
@@ -33,7 +35,8 @@ export const OWNERS = {
   // 会话与题的关闭时刻同名，由它们自己的 state 模块写。
   closedAt: ["facts/segment-state.mjs", "facts/segment.mjs", "facts/session-state.mjs", "facts/ask-state.mjs"],
   // 会话
-  goal: ["facts/session-state.mjs"],
+  // 一期有一句目标，整体计划也有一句（`roadmap.goal`）：后者由它自己的 reducer 写。
+  goal: ["facts/session-state.mjs", "replay/reducers/roadmap.mjs"],
   // 主人：开一期的那一轮记下的客户端会话号，以后不再变。
   own: ["facts/session.mjs"],
   // 名字的写者只有一个：`deed session --name "…"`（面板改名按钮也落在同一个事实）。

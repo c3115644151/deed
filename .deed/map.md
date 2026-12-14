@@ -89,15 +89,12 @@
 | `cli/verbs/delegate.mjs` | delegate: 把当前接收交付的那一段里的几条活交给一个 worker。 |
 | `cli/verbs/deliver.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/diff.mjs` | cli/verbs/diff.mjs：一条条目到底动了什么——逐行，从 git 现取。 |
-| `cli/verbs/focus.mjs` | focus: 把焦点移到某一份档案上（同时只有一份）。 |
 | `cli/verbs/goal.mjs` | goal: 会话的目标句——一句话，能被签收判成「过去了」。可改，每次改写留一笔。 |
-| `cli/verbs/govern.mjs` | govern: 治理入口。体检负责发现问题；这里给问题一个可执行的出口， |
 | `cli/verbs/hub.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/init.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/map.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/mechanism.mjs` | mechanism: 看机制清单，或安装、启停、迁移一条。状态只写进账本（mechanism.change），不读磁盘投影。 |
 | `cli/verbs/memo.mjs` | memo: 随手记一条，攒在 .deed/memo.md；做完手头这件再统一处置（D69）。 |
-| `cli/verbs/name.mjs` | name: 会话的名字——档案靠它被检索，不是靠编号。 |
 | `cli/verbs/open.mjs` | open: 开一份新档案，并把焦点移过去。 |
 | `cli/verbs/panel.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/phase.mjs` | phase: 整体计划里的一个计划段。它只是容器：有编号、标题与依赖； |
@@ -110,10 +107,12 @@
 | `cli/verbs/roadmap.mjs` | roadmap: 整体计划——项目目标与计划段。期只在这条计划里工作；计划段是容器。 |
 | `cli/verbs/say.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/serve.mjs` | （没有首句：补一句它回答什么） |
-| `cli/verbs/sessions.mjs` | sessions: 档案库概览——哪些在活跃、哪些等签收、哪些已经归档。 |
+| `cli/verbs/session.mjs` | 会话：档案库的概览，以及「给这一期起名字 / 换焦点」这两件事。 |
+| `cli/verbs/settings.mjs` | settings: 这个工作区的开关——现在各是什么、改它敲哪条命令、改完落在哪里。 |
 | `cli/verbs/sign.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/state.mjs` | （没有首句：补一句它回答什么） |
 | `cli/verbs/submit.mjs` | （没有首句：补一句它回答什么） |
+| `cli/verbs/task.mjs` | task：条目的写操作。命令面是主入口，`tasks.md` 是同步出来的视图（第 60 版起）。 |
 | `core/checks/areas.mjs` | core/checks/areas.mjs：一条检查。 |
 | `core/checks/background.mjs` | core/checks/background.mjs：一条检查。 |
 | `core/checks/catalog.mjs` | checks/catalog: 体检项的分层与治理入口。 |
@@ -243,12 +242,13 @@
 | `core/policy/step/fail.mjs` | policy/step/fail: 不合格仍在账本上——先看有没有阻塞的条目，再看清单，最后看账本上还有什么可结。 |
 | `core/policy/step/missing.mjs` | policy/step/missing：清单已发出、还没写结论——只有这一种给座位。 |
 | `core/policy/step/named.mjs` | policy/step/named: 不合格点名的条目——按 id 从账本里找回那几条（找不到的就不是这一期的事）。 |
-| `core/policy/step/opening.mjs` | policy/step/opening: 还没有段——范围说完就在清单里写第一条条目，段跟着条目开出来。 |
+| `core/policy/step/opening.mjs` | policy/step/opening: 还没有段——范围说完就写第一条条目（deed task add），段跟着条目开出来。 |
 | `core/policy/step/pin.mjs` | policy/step/pin：这一步已经撤掉。 |
 | `core/policy/step/review.mjs` | policy/step/review: 段审这一段该轮到谁——清单在审查者手上，还是该出一份新的。 |
 | `core/policy/step/roadmap.mjs` | policy/step/roadmap: 整体计划这一层什么时候占「下一步」。 |
 | `core/policy/step/sign.mjs` | policy/step/sign: 段都关了——下一步把话交给签收的人；拦住他的是哪几句由 sign/ 说。 |
 | `core/policy/task.mjs` | policy/task: 条目的查询与排序——这一期有哪些、各在什么状态、上一次交给了什么。 |
+| `core/policy/verbs.mjs` | policy/verbs：每一步允许敲哪些动词——一张机读的分派表（第 60 版）。 |
 | `core/replay/index.mjs` | replay: 把账本里的一行变成"文档现在是什么"。 |
 | `core/replay/owners.mjs` | core/replay/owners.mjs：哪些字段只许哪几个模块写。 |
 | `core/replay/reducers/brief.mjs` | review 域（一）：清单交出去、撤回。这里回答「卷子出门了没有」。 |
@@ -291,6 +291,7 @@
 | `lib/version.mjs` | 版本：账本可能比手上的程序新。这不是猜想——每一行都记着两样东西： |
 | `lib/words.mjs` | words: what the workspace tells a person or an agent about deed. |
 | `scripts/deploy.mjs` | scripts/deploy.mjs: 把这份源码装成机器上那一份「使用层」的 deed。 |
+| `scripts/test-clean.mjs` | test-clean：把跑测试留下的临时工作区收掉。 |
 | `test/adapter-review.test.mjs` | 适配器的审查路：同一段复用同一个审查者，新的一份清单只发增量。 |
 | `test/adapter-roadmap.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/adapter-verdicts.test.mjs` | 结论落进账本之后，得有人把作者叫回来：这条盯账本的线自己不能猜，也不能重播。 |
@@ -319,16 +320,25 @@
 | `test/mechanism-lifecycle.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/mechanism.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/pack.test.mjs` | （没有首句：补一句它回答什么） |
+| `test/panel-contract.test.mjs` | 前后端对齐：模型给了什么，页面到底读了什么。 |
 | `test/plan.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/pulse-slice.test.mjs` | pulse-port：脉冲仪表那一页接上了真实账本。这里验的是接线，不是样式： |
 | `test/refusal.test.mjs` | 拒绝带着位置：同一个 not-now 可能来自冻结、排队、已关闭三道闸，类别分不开它们， |
 | `test/roadmap.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/rules.test.mjs` | （没有首句：补一句它回答什么） |
+| `test/settings.test.mjs` | settings：这一个工作区的开关——只读时印得出来，改一格时账本与镜像都动， |
 | `test/state-session.test.mjs` | （没有首句：补一句它回答什么） |
+| `test/submit-expect-exit.test.mjs` | 验证「拒绝也是正确行为」的交付：命令本来就该退 3。 |
 | `test/support/adapter.mjs` | test/support/adapter.mjs：适配器用例共用的「够用的宿主」。 |
 | `test/support/affected.mjs` | scripts/affected.mjs: 改完先跑这一句。 |
 | `test/support/cli.mjs` | （没有首句：补一句它回答什么） |
 | `test/support/lib.mjs` | test/support/lib.mjs：每个用例一个临时工作区。 |
+| `test/support/run-suite.mjs` | run-suite：跑一遍全量，并在前后各收一次临时工作区。 |
+| `test/support/scratch.mjs` | test/support/scratch.mjs：用例要一个真目录来试「外部卡」或「外部状态」，建了就收。 |
+| `test/task-claim.test.mjs` | 命令写条目也有「谁来做」那条规矩：被别人领走的条目，task done 不能替人交。 |
+| `test/task-cli.test.mjs` | 条目层的两条路：命令（deed task …）与清单（改文件 + submit）。 |
+| `test/task-segment.test.mjs` | 命令写条目也要守「段」的规矩：还在接收交付的那一段接新活；那一段关了，新的活另起一段， |
 | `test/tree.test.mjs` | （没有首句：补一句它回答什么） |
+| `test/verbs-map.test.mjs` | 分派表跟着动词一起长：kind 有、动词有，两条都用守卫看住。 |
 | `test/version.test.mjs` | （没有首句：补一句它回答什么） |
 | `test/write-gate.test.mjs` | 账本只有一个入口：lib/record 的 record / recordMany，闸在 core/policy/gate/write。 |

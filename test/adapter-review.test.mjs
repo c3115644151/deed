@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { workspace } from "./support/lib.mjs";
+import { fakeHost, sessionOf } from "./support/adapter.mjs";
 import { readEvents } from "../lib/store.mjs";
 import { fold } from "../core/fold.mjs";
 import { reviewDue } from "../core/mechanisms/executors/review.mjs";
@@ -15,26 +16,6 @@ import { deed, addTask, deliverTask, startReview, answer, signHere, boot} from "
 // 钩子不再拉起面板：面板手动起，这几条用例没有一处要它。
 
 
-// 一个够用的宿主：把钩子收进来，服务用替身。
-const host = (root, services) => {
-  const handlers = new Map();
-  const ctx = {
-    on(name, fn) {
-      handlers.set(name, fn);
-    },
-    effect(fn) {
-      fn();
-      return () => {};
-    },
-    get(name) {
-      return services[name];
-    },
-  };
-  return { ctx, handlers };
-};
-
-// 会话的 id 在顶层（盯账那条线按它记水线），根目录在 header 里。
-const sessionOf = (root) => ({ id: "s-" + path.basename(root), header: { cwd: root, id: "s-" + path.basename(root) } });
 
 const waitFor = async (probe, ms = 8000) => {
   const until = Date.now() + ms;
@@ -77,7 +58,7 @@ test("the same segment's review goes back to the same agent", async () => {
       listChildren: async () => [],
     },
   };
-  const { ctx, handlers } = host(cwd, services);
+  const { ctx, handlers } = fakeHost(services);
   const mod = await import("../adapters/dsh/index.js");
   mod.apply(ctx, {});
 
@@ -152,7 +133,7 @@ test("a reviewer that already settled does not get the next brief", async () => 
       listChildren: async () => [],
     },
   };
-  const { ctx, handlers } = host(cwd, services);
+  const { ctx, handlers } = fakeHost(services);
   const mod = await import("../adapters/dsh/index.js");
   mod.apply(ctx, {});
 
@@ -208,7 +189,7 @@ test("work added after a pass lands in the next segment, and the hook starts no 
       listChildren: async () => [],
     },
   };
-  const { ctx, handlers } = host(cwd, services);
+  const { ctx, handlers } = fakeHost(services);
   const mod = await import("../adapters/dsh/index.js");
   mod.apply(ctx, {});
 
@@ -269,7 +250,7 @@ test("a reviewer that cannot start leaves no hand behind, and the next ask still
       listChildren: async () => [],
     },
   };
-  const { ctx, handlers } = host(cwd, services);
+  const { ctx, handlers } = fakeHost(services);
   const mod = await import("../adapters/dsh/index.js");
   mod.apply(ctx, {});
   handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
@@ -313,7 +294,7 @@ test("a turn does not start a reviewer; the ledger moving after a sheet does", a
       listChildren: async () => [],
     },
   };
-  const { ctx, handlers } = host(cwd, services);
+  const { ctx, handlers } = fakeHost(services);
   const mod = await import("../adapters/dsh/index.js");
   mod.apply(ctx, {});
 
@@ -348,7 +329,7 @@ test("a disabled review mechanism is not asked and starts no reviewer", async ()
       listChildren: async () => [],
     },
   };
-  const { ctx, handlers } = host(cwd, services);
+  const { ctx, handlers } = fakeHost(services);
   const mod = await import("../adapters/dsh/index.js");
   mod.apply(ctx, {});
   handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
@@ -370,7 +351,7 @@ test("signing in the panel sends the latest state back to the agent", async () =
     },
     subagents: { listChildren: async () => [], sendMessage: async () => {} },
   };
-  const { ctx, handlers } = host(cwd, services);
+  const { ctx, handlers } = fakeHost(services);
   const mod = await import("../adapters/dsh/index.js");
   mod.apply(ctx, {});
   handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
