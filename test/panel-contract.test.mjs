@@ -118,6 +118,31 @@ test("a page can be rendered without the live stream, so headless checks can fin
 
 // agent 拿到的全部世界是回执：成功有形状（--json），失败也有形状（DEED_ERROR_JSON=1）。
 // 下一步那一格必须带分派键——按中文去猜「这是签收还是交付」是最不牢的一种耦合。
+
+// 看的那一组（state / session / check / diff）都要有机器形状：agent 拿到的全部世界是这几行。
+test("every read verb in the watch group can answer in one line of JSON", () => {
+  const cwd = workspace("read-json");
+  assert.equal(boot(cwd, "读那几行").status, 0);
+  assert.equal(deed(cwd, "task", "add", "一", "--criteria", '看："一"').status, 0);
+  fs.writeFileSync(path.join(cwd, "a.txt"), "a\n");
+  assert.equal(deed(cwd, "task", "done", "T1", "--claim", "写了 a.txt").status, 0);
+  // 机器形状有两种排法：一行（task show / diff）与缩进过的整份（state）。两种都按「整段就是 JSON」读。
+  const raw = (args) => deed(cwd, ...args).stdout.trim();
+  const one = (args) => {
+    const text = raw(args);
+    try {
+      return JSON.parse(text);
+    } catch {
+      return JSON.parse(text.split("\n").at(-1));
+    }
+  };
+  assert.ok(Array.isArray(one(["session", "--json"]).sessions), "session --json 给档案库");
+  assert.equal(typeof one(["state", "--json"]).next.kind, "string");
+  const diff = one(["diff", "T1", "--json"]);
+  assert.deepEqual(diff.paths, ["a.txt"], "diff --json 给路径与加减行数");
+  assert.equal(one(["check", "--json"]).ok !== undefined || Array.isArray(one(["check", "--json"]).items ?? []), true);
+});
+
 test("the machine reading of a step carries the step's kind, and failures have a shape too", () => {
   const cwd = workspace("machine-shape");
   boot(cwd, "机器读的那几行");

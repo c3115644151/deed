@@ -27,8 +27,19 @@ const line = (one) => {
   return "  " + one.id + named + " · " + PHASE[phaseOf(one)] + " · " + tail;
 };
 
-const overview = (doc) => {
+const overview = (doc, flags = {}) => {
   const all = doc.sessions;
+  // 机器那一侧：同一次判断，一行 JSON。给的是每一份档案此刻的形态，不是重算一遍。
+  if (flags.json) {
+    const now = currentSession(doc);
+    console.log(
+      JSON.stringify({
+        sessions: all.map((one) => ({ id: one.id, name: one.name?.text ?? null, status: statusOf(one), segments: one.segments.length, tasks: one.tasks.length })),
+        focus: now?.id ?? null,
+      }),
+    );
+    return;
+  }
   for (const [title, rows] of [
     ["活跃", all.filter((one) => statusOf(one) === "active")],
     ["等签收", all.filter((one) => statusOf(one) === "awaiting")],
@@ -89,5 +100,5 @@ export default function session(argv) {
     return focus(flags, id);
   }
   const { doc } = load();
-  return overview(doc);
+  return overview(doc, flags);
 }

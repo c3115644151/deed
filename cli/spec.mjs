@@ -71,9 +71,10 @@ export const SPEC = {
   // 三个动作并成一个动词：看档案、聚焦、起名字。旧写法在 deed.mjs 的 MOVED 里指过来。
   session: {
     common: "--name / S0x",
-    flags: ["session", "name", "rename"],
+    flags: ["session", "name", "rename", "json"],
+    booleans: ["json"],
     usage: [
-      "deed session            档案库概览：活跃、等签收、归档三段，各带阶段与待办条目",
+      "deed session            档案库概览：活跃、等签收、归档三段，各带阶段与待办条目（--json 给机器读）",
       "deed session S02        把焦点移到这一份（归档的也能指回来，指回来就是接着写）",
       'deed session --name "一句话的档案名"   给焦点那一期起名字（四十字以内；再写一次就改名，旧名留在账本里）',
       'deed session S04 --name "…"          点名改哪一期',
@@ -120,6 +121,7 @@ export const SPEC = {
   task: {
     common: "add / done / undo / defer / drop / criteria / title / reorder / show",
     flags: ["criteria", "background", "from", "claim", "run", "expect-exit", "why", "worker", "session", "title", "before", "json"],
+    booleans: ["json"],
     usage: [
       'deed task add "标题" --criteria 期望：npm test => 129 pass   新增一条：领号、进这一段，清单跟着重画',
       'deed task done T3 --claim "跑了什么、结果几比几"   交这一条（可带 --run "命令"；文件范围由检查点量）',
@@ -255,7 +257,7 @@ export const SPEC = {
       'deed project --area "core:source,test:test"         项目区：diff 只算这些路径（逗号连着一次写全——它整批替换现有的区，盘上没有的目录会被拒）',
           ],
   },
-  diff: { flags: [], usage: ["deed diff T188  一条条目真正动过什么（逐行，从 git 现取）"] },
+  diff: { flags: ["json"], booleans: ["json"], usage: ["deed diff T188  一条条目真正动过什么（逐行，从 git 现取）；--json 给路径与加减行数"] },
   serve: { flags: ["port"], usage: ["deed serve [--port 7317]"] },
   hub: {
     flags: ["port", "stop", "restart", "serve", "json"],

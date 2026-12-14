@@ -260,7 +260,7 @@ test("a verb that takes no flags still says so instead of ignoring them", () => 
   assert.match(one.stderr, /--json/u, "state 只收 --json，拒绝时要说清它认的是什么");
   const bare = deed(cwd, "diff", "--digset");
   assert.equal(bare.status, 1);
-  assert.match(bare.stderr, /不收开关/, "一个开关都不收的动词别去猜最接近的名字");
+  assert.match(bare.stderr, /--json/u, "diff 只收 --json，拒绝时要说清它认的是什么");
   const lost = deed(cwd, "check", "--digset", "a.md");
   assert.equal(lost.status, 1);
   assert.match(lost.stderr, /它认的是 --ledger、--gates/, "check 有开关，拒绝要把它认的列出来");
