@@ -146,7 +146,9 @@ export default function task(argv) {
             ? "没有改动字节"
             : everyElsewhere
               ? "这批改动已经被同段的别的条目交付过（这条没有自己的改动）"
-              : changed.join("、") + "（deed diff " + id + " 看逐行）"),
+              : changed.length > 5
+                ? "改了 " + changed.length + " 个文件（deed diff " + id + " 看逐行）"
+                : changed.join("、") + "（deed diff " + id + " 看逐行）"),
       );
       sayRun(observed, { reused: false });
 
