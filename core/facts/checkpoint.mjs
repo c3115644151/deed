@@ -5,6 +5,13 @@
 // 第一条条目没有上一个检查点时，起点就是空树或 HEAD 那一棵（§17.1 的找补路），
 // 那样盘上已经改好、还没落到哪条条目名下的东西也能被它认领。
 // 终点：它最后一条交付记下的 ck。没有交付过就没有终点。
+// 空树：仓库里一条提交都还没有时，第一条条目的起点就是它——「从无到有」也是它认领的东西。
+// 两条入口都得用同一个值：一边用空树、一边用自己的快照，同一次交付就会算出两种范围。
+export const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+
+// 新条目的起点：上一个检查点 → 这一次快照的父 → 空树（与 submit 同一条链）。
+export const startFor = (last, parent) => last ?? parent ?? EMPTY_TREE;
+
 export const startOf = (task) => {
   const one = task.checkpoints?.[0];
   return one ? (one.from ?? one.sha ?? null) : null;

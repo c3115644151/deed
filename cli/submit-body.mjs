@@ -28,11 +28,11 @@ import { retractOrDefer } from "./submit/withdrawal.mjs";
 import { closeBatch } from "./submit/finish.mjs";
 import { PlanRefused, checkpoint, note, rewind, whereOf } from "./submit/refusal.mjs";
 import { snap, rangeOf } from "./submit/checkpoint.mjs";
-import { lastCheckpoint, parentOf, startOf } from "../core/facts/checkpoint.mjs";
+import { lastCheckpoint, parentOf, startFor, startOf } from "../core/facts/checkpoint.mjs";
 import { diffStat } from "../lib/checkpoint.mjs";
 
 // 一个还没有任何提交的仓库：起底是一棵空树（git 的固定对象，不必现算）。
-const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+// 起点那条链只写在一处（core 的 startFor）：命令路与文件路落同一条条目时，范围必须一样。
 import { ROOT } from "./session.mjs";
 
 // 交付记录里那几行字怎么读，跟着 交付： 走：verb 先问它们，再把这批事实交给 planEvents。
@@ -68,7 +68,7 @@ const build = (input) => {
     return preDirty.get(task.id);
   };
   // 新条目的起点：上一个检查点；一条都还没有时用这一批起底的那一棵（§17.1）。
-  ctx.startOfNew = lastCheckpoint(ctx.one) ?? ctx.snap.parent ?? EMPTY_TREE;
+  ctx.startOfNew = startFor(lastCheckpoint(ctx.one), ctx.snap.parent);
   declareSections(ctx);
   for (const item of ctx.plan.items) {
     const mark = checkpoint(ctx);

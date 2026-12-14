@@ -34,6 +34,46 @@ test("a task can be added and delivered from the command line, and the list foll
 });
 
 
+// 最硬的一条：同一件事走两条路，落到账本里的那条事件除检查点与时序外必须逐字段相同。
+// 字段差一个，读账本的人就看得出这条是谁写的——「两扇门是同一扇门的两种开法」就成了空话。
+const doneEvent = (cwd) => readEvents(cwd).filter((one) => one.k === "task.done").at(-1);
+const bare = (ev) => {
+  const { ck, at, s, ...rest } = ev;
+  void ck;
+  void at;
+  void s;
+  return JSON.parse(JSON.stringify(rest));
+};
+
+test("the same delivery lands the same fields whichever door it came through", () => {
+  const viaCommand = workspace("task-same-fields-cli");
+  assert.equal(boot(viaCommand, "两条路一样").status, 0);
+  // 两边喂同一份输入：都在条目落地之前就先写了 a.txt，所以两边都该把它记成「开工前就脏」。
+  fs.writeFileSync(path.join(viaCommand, "a.txt"), "same\n");
+  assert.equal(deed(viaCommand, "task", "add", "一件事", "--criteria", '看："一件事"').status, 0);
+  const one = deed(viaCommand, "task", "done", "T1", "--claim", "写了 a.txt");
+  assert.equal(one.status, 0, one.stderr);
+
+  const viaFile = workspace("task-same-fields-file");
+  assert.equal(boot(viaFile, "两条路一样").status, 0);
+  fs.writeFileSync(path.join(viaFile, "a.txt"), "same\n");
+  // 文件路分两次交：先写新条目领号，再勾上并写交付行——与命令路的 add + done 同形。
+  writePlan(viaFile, ["# 这一期要做成什么", "两条路一样", "", "## 段", "- [?] 一件事", "  标准：看：\"一件事\""].join("\n"));
+  const first = deed(viaFile, "submit");
+  assert.equal(first.status, 0, first.stderr);
+  // 第二次整份重写：条目勾上，交付行紧跟在它下面（挂在文件末尾的交付行不属于任何一条）。
+  writePlan(
+    viaFile,
+    ["# 这一期要做成什么", "两条路一样", "", "## 段", "- [x] T1 一件事", "  标准：看：\"一件事\"", "  交付：写了 a.txt"].join("\n"),
+  );
+  const two = deed(viaFile, "submit");
+  assert.equal(two.status, 0, two.stderr);
+
+  const left = bare(doneEvent(viaCommand));
+  const right = bare(doneEvent(viaFile));
+  assert.deepEqual(left, right, "两条路落的 task.done 要一模一样\n  命令路：" + JSON.stringify(left) + "\n  文件路：" + JSON.stringify(right));
+});
+
 // 命令不报条数是常态（node --version、ls 之类）：账本里的 tests/pass/fail 写 null，不能省掉这个键——
 // 省掉之后形状校验读到 undefined，交付会被自己的校验拒掉。
 test("a command that reports no counts still lands, with null in those slots", () => {
