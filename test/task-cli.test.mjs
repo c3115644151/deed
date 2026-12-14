@@ -101,6 +101,26 @@ test("a delivery whose files another task already claimed says so", () => {
 });
 
 
+
+// 只看这一条：不写账本、不重画清单——它是查询，不是一次动作。
+test("a task can be looked at without writing anything", () => {
+  const cwd = workspace("task-show");
+  assert.equal(boot(cwd, "看这一条").status, 0);
+  assert.equal(deed(cwd, "task", "add", "一", "--criteria", '看："一"').status, 0);
+  const before = readEvents(cwd).length;
+  const seen = deed(cwd, "task", "show", "T1");
+  assert.equal(seen.status, 0, seen.stderr);
+  assert.match(seen.stdout, /T1 · 一 · todo · S01\.1/u);
+  assert.match(seen.stdout, /deed task done T1 --claim/u, "只读也要给下一步");
+  assert.equal(readEvents(cwd).length, before, "查询不写账本");
+  const machine = deed(cwd, "task", "show", "T1", "--json");
+  const row = JSON.parse(machine.stdout.trim().split("\n").at(-1))[0];
+  assert.deepEqual([row.id, row.status], ["T1", "todo"]);
+  const missing = deed(cwd, "task", "show", "T99");
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /有的是 T1/u, "找不到时要说这一段有什么");
+});
+
 // 延后过的条目还得有人接走：下一步轮到它时要说「延后过、可它还没有结果」，
 // 而不是照旧念「做完了敲 done」——读的人会以为它还是待做的那一条。
 test("a deferred task left as the next step says it was deferred", () => {

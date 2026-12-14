@@ -7,6 +7,7 @@
 //   deed task done T3 --claim "跑了什么、结果几比几" [--run "…"] [--expect-exit 0]
 //   deed task criteria T3 --criteria "…" --why "为什么改"（标题同理：task title）
 //   deed task reorder T3 1（同段里的先后；也可 --before T5）
+//   deed task show T3（只读：状态、标准、领走、交付、下一步；--json 给机器读）
 //   deed task undo T3 --why "为什么撤回"   /   deed task defer T3 --why "…"   /   deed task drop T3 --why "…"
 // 它们落的是同一批事件（task.add / task.done / task.undo …），记完立刻按账本重画清单：
 // 手改清单仍然可以，但改完那一次 submit 只是把文件与账本对齐——不再是唯一的写法。
@@ -44,11 +45,12 @@ const openFor = (doc, one) => {
 export default function task(argv) {
   const { flags, words } = parse(argv, "task");
   const what = String(words[0] ?? "").trim();
+  // 只读那两条不走「先写后重画」那条路：它们往账本里一个字节都不写。
   guard(() => {
     const { doc: before } = load();
     const one = targetSession(before, flags);
     if (!one) fail("这个工作区还没有聚焦的档案：deed open --goal \"…\" 开一份");
-    if (!what) fail("要指定做什么：deed task add / done / undo / defer / drop / criteria / title / reorder");
+    if (!what) fail("要指定做什么：deed task add / done / undo / defer / drop / criteria / title / reorder / show");
 
     if (what === "add") {
       const title = String(words[1] ?? "").trim();
@@ -204,6 +206,24 @@ export default function task(argv) {
       const home = sessionById(after, one.id);
       redraw(home);
       console.log("先后 · " + id + " · 第 " + order + " 位：" + tasksIn(home, { id: taskOf(home, id).segment }).filter((task) => task.status !== "done" && task.status !== "accepted" && task.status !== "dropped").map((task) => task.id).join(" → "));
+    } else if (what === "show" || (what === "list" && !words[1])) {
+      // 只读：不写账本，也不重画清单。给的是这一条（或这一段）此刻的事实与它的下一步。
+      const id = String(words[1] ?? "").trim();
+      const tasks = tasksIn(one, id ? null : takingSegment(one) ?? one.segments.at(-1) ?? null);
+      const want = id ? tasks.filter((task) => task.id === id) : tasks;
+      if (want.length === 0)
+        fail(id ? "这一段里没有 " + id + "：有的是 " + (tasks.map((task) => task.id).join("、") || "（一条都没有）") : "这一段还没有条目：deed task add \"标题\" --criteria '期望：…'");
+      for (const task of want) {
+        const proof = task.evidence?.at(-1) ?? null;
+        console.log(task.id + " · " + task.title + " · " + task.status + " · " + task.segment);
+        console.log("  标准 · " + task.criteria);
+        if (task.claim) console.log("  领走 · " + task.claim.worker + " · " + (task.claim.paths ?? []).join("、"));
+        if (proof) console.log("  交付 · " + proof.claim + (proof.run ? " · 运行 " + proof.run.command + " 退出 " + proof.run.exit : ""));
+        if (task.deferredWhy) console.log("  延后 · " + task.deferredWhy);
+        if (task.status === "deferred") console.log("  下一步 · 这一次做掉：deed task done " + task.id + " --claim \"…\"；确定不做：deed task drop " + task.id + " --why \"为什么\"");
+        if (task.status === "todo") console.log("  下一步 · 交付：deed task done " + task.id + " --claim \"跑了什么、结果几比几\"");
+      }
+      if (flags.json) console.log(JSON.stringify(want.map((task) => ({ id: task.id, title: task.title, status: task.status, segment: task.segment, criteria: task.criteria, claim: task.claim ?? null }))));
     } else if (what === "criteria" || what === "title") {
       const id = String(words[1] ?? "").trim();
       const why = String(flags.why ?? "").trim();
@@ -223,7 +243,7 @@ export default function task(argv) {
       fail(
         [
           '没有这个动作：task ' + what,
-          ' —— 能用的是 add / done / undo / defer / drop / criteria / title / reorder。照这样写：deed task add ',
+          ' —— 能用的是 add / done / undo / defer / drop / criteria / title / reorder / show。照这样写：deed task add ',
           '"标题" --criteria "期望：npm test => 12 pass"',
         ].join(''),
       );

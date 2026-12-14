@@ -118,14 +118,15 @@ export const SPEC = {
   },
 // 条目层的写操作（第 60 版）：命令是主入口，清单是同步视图。
   task: {
-    common: "add / done / undo / defer / drop / criteria / title / reorder",
-    flags: ["criteria", "background", "from", "claim", "run", "expect-exit", "why", "worker", "session", "title", "before"],
+    common: "add / done / undo / defer / drop / criteria / title / reorder / show",
+    flags: ["criteria", "background", "from", "claim", "run", "expect-exit", "why", "worker", "session", "title", "before", "json"],
     usage: [
       'deed task add "标题" --criteria 期望：npm test => 129 pass   新增一条：领号、进这一段，清单跟着重画',
       'deed task done T3 --claim "跑了什么、结果几比几"   交这一条（可带 --run "命令"；文件范围由检查点量）',
       'deed task undo T3 --why "为什么撤回"   撤回最后一次交付；defer = 这一次不做，drop = 放弃',
       'deed task criteria T3 --criteria "…" --why "为什么改"   改标准；改标题同理：task title',
       'deed task reorder T3 1   同段里谁先做（只决定印出来的顺序，不进门也不进结论）；也可 --before T5',
+      'deed task show T3   只看这一条：状态、标准、领走、交付、下一步（--json 给机器读）；不带号列这一段的全部',
       '          --background "…"  --from "第 3 轮"   新增时顺带写背景与来源',
       "清单 tasks.md 仍是同一份事实的视图：改它再 deed submit 一次记账，两条路落的是同一批事件",
     ],
