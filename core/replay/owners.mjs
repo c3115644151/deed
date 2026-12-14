@@ -81,4 +81,70 @@ export const OWNERS = {
   // 问题（ask）
   decision: ["facts/ask-state.mjs"],
   why2: ["facts/ask-state.mjs"],
+  // 问题的作者与结论：写进账本的那一格由 ask 自己的 state 模块写。
+  by: ["facts/ask-state.mjs"],
+  resolvedAt: ["facts/decide-state.mjs"],
+  resolvedBy: ["facts/decide-state.mjs"],
+  overturnedAt: ["facts/decide-state.mjs"],
+  overturnedWhy: ["facts/decide-state.mjs"],
+  // 条目上后加的几格（第 60 版起由命令写、由 reducer 落）：
+  // changed 是交付记下的路径（facts/task.mjs 从历次交付推出来），其它几格各在 task-state。
+  changed: ["facts/task.mjs"],
+  criteria: ["facts/task-state.mjs"],
+  order: ["facts/task-state.mjs"],
+  segment: ["facts/task-state.mjs"],
+  topic: ["facts/topic-state.mjs"],
+  // source 有两个写者，各不相同的东西：条目上那一格是它的来处（task-state），
+  // 另一处是标准对账时的临时上下文（cli/submit/standards.mjs 把清单那一格抄进 context 再比）。
+  source: ["facts/task-state.mjs", "cli/submit/standards.mjs"],
+  // 领取与交付：一条活被谁领走、谁交的。领、交、撤三条路各写自己那一段。
+  claim: ["replay/reducers/claim.mjs", "replay/reducers/delivery.mjs", "replay/reducers/undo.mjs"],
+  owner: ["replay/reducers/delivery.mjs", "replay/reducers/undo.mjs"],
+  background: ["replay/reducers/work.mjs"],
+  // 每一行事件的 session 章：只由 facts/session-of.mjs 盖（路由靠它，第二处盖章就是第二套真相）。
+  s: ["facts/session-of.mjs"],
+  // 段的编号在建段那一刻发，之后不再改。
+  id: ["facts/segment-state.mjs"],
+  // 全局那三格：设置、焦点、项目声明、机制开关、整体计划。
+  config: ["replay/reducers/session/config.mjs"],
+  focus: ["replay/reducers/session/open.mjs"],
+  project: ["replay/reducers/session/project.mjs"],
+  mechanisms: ["replay/reducers/mechanism.mjs"],
+  roadmap: ["replay/reducers/roadmap.mjs"],
+};
+// 不是账本状态的字段：它们要么是一次计算里的局部名，要么是通道与界面自己的东西。
+// 表里写的是「为什么它不是状态」——留空等于留一条后路，下一个人就会把真状态藏进来。
+// 体检对它的用法：账本层（core/）写了一个两头都不在的名字，红；通道与界面写的，只列。
+export const NOT_STATE = {
+  // 一次计算里的局部名（函数内部的 let / 中间结果），谁也不读它第二次。
+  active: "facts/roadmap.mjs 里算「哪一段在推进」时的局部变量",
+  ok: "审计结果的局部行（core/mechanisms/audit.mjs），不进账本",
+  sectionTitle: "清单草稿解析出来的条目标题（executors/plan.mjs 的中间结果）",
+  conclusion: "结论文件的解析结果（cli/review/answer/blocks），入账时改叫 verdict",
+  verdictLine: "结论那一行在第几行，只在整批拒绝时印给人看",
+  section: "解析器走到哪一块（头／判定／补充／为什么）",
+  inComment: "解析器是不是在一段注释里",
+  // 通道与界面自己的东西：HTTP、进程、终端的对象，不属于账本。
+  exitCode: "子进程与守护进程的退出码（cli/session/base.mjs、hub 与 check 的探针）",
+  ports: "机制运行时要的端口替身（cli/verbs/mechanism/run.mjs）",
+  pathname: "board/hub.mjs 里那一次请求的路径",
+  priority: "面板排行的局部权重（board/pulse/model.mjs）",
+  projects: "面板正在拼的那一份项目清单（board/pulse/model.mjs）",
+  armed: "适配器进程内的开关（adapters/dsh/verdicts.mjs）",
+  watermark: "适配器记的读到哪一行（adapters/dsh/verdicts.mjs），不是账本事实",
+  // 一次调用里的上下文对象：只在这次命令里活着。
+  snap: "这次命令拍的检查点（cli/submit-body.mjs 的 ctx）",
+  rangeOf: "这次命令量范围的函数（cli/submit-body.mjs 的 ctx）",
+  preDirtyOf: "这次命令算「开工前就脏」的函数（cli/submit-body.mjs 的 ctx）",
+  startOfNew: "这一批新条目的起点（cli/submit-body.mjs 的 ctx）",
+  length: "拒绝消息的中间量（cli/submit/refusal.mjs）",
+  seq: "拒绝消息的中间量（cli/submit/refusal.mjs）",
+  topNumber: "拒绝消息的中间量（cli/submit/refusal.mjs）",
+  bySection: "拒绝消息按节分组的中间量（cli/submit/refusal.mjs）",
+  mentioned: "拒绝消息里点名过的条目集合（cli/submit/refusal.mjs）",
+  // 事件行的字段：由命令面组装、reducer 只读不重写（它们不是「一片状态」，是一次记录的内容）。
+  findings: "review.log 行上的补充（cli/verbs/review/log.mjs 组装）",
+  gaveUp: "review.log 行上「被点名但已放弃」的那几条（cli/verbs/review/log.mjs 组装）",
+  results: "review.log 行上逐条的判定（cli/verbs/review/log.mjs 组装）",
+  why: "review.log 行上的理由（cli/verbs/review/log.mjs 组装）",
 };

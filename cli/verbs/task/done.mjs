@@ -33,9 +33,9 @@ export default function done({ flags, words, before, one }) {
   const expectExit = exitOf(flags);
   const { observed } = observeRun({ root: ROOT, past: before.events ?? [], command, expectExit });
   runGate(observed, expectExit);
-  const { shot, range, changed, everyElsewhere } = measure({ before, one, target, id });
-  const after = record({ flags, id, claim, worker, run: runField(observed), checked, shot, range, changed });
+  const { shot, range, raw, changed, preDirty } = measure({ before, one, target, id });
+  const after = record({ flags, id, claim, worker, run: runField(observed), checked, shot, range, changed, preDirty });
   redraw(sessionById(after, one.id));
-  console.log("交付 · " + id + " · " + said(id, changed, everyElsewhere));
+  console.log("交付 · " + id + " · " + said(id, raw, changed));
   sayRun(observed, { reused: false });
 }

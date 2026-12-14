@@ -1,0 +1,1 @@
+{"at":"2026-12-14T08:59:56.416Z","k":"goal.set","s":"S05","text":"这一期收尾时：拆完之后亲手走一遍完整回路（init → open → task → claim/deliver → review → sign），每一屏的说法都对得上账本；core/replay/owners.mjs 里真正是状态的字段补齐登记，那条体检的「没登记」一栏只剩能说清为什么的少数；npm test 全绿，推 origin main","by":"agent","v":58,"w":"0.54.0"}

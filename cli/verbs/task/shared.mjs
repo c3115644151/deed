@@ -26,9 +26,10 @@ export const openFor = (doc, one) => {
 };
 
 // 交付回执那一句：改动太多时只说个数，逐行交给 deed diff。
-export const said = (id, changed, everyElsewhere) => {
-  if (changed.length === 0) return "没有改动字节";
-  if (everyElsewhere) return "这批改动已经被同段的别的条目交付过（这条没有自己的改动）";
+// 三种零要说清是哪一种：一个字节没动 / 动的都是别人已经交过的 /（有改动就点名）。
+export const said = (id, raw, changed) => {
+  if (raw.length === 0) return "没有改动字节";
+  if (changed.length === 0) return "这批改动已经被同段的别的条目交付过（这条没有自己的改动）";
   if (changed.length > 5) return "改了 " + changed.length + " 个文件（deed diff " + id + " 看逐行）";
   return changed.join("、") + "（deed diff " + id + " 看逐行）";
 };

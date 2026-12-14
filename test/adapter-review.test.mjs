@@ -68,12 +68,12 @@ test("the same segment's review goes back to the same agent", async () => {
   // 出清单只在面板上按（人同意过才开审）：测试按下那一下，再让钩子看到"该写结论"。
   const pressed = startReview(cwd, "S01.1");
   assert.equal(pressed.status, 0, pressed.stderr);
-  handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
+  await handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
   assert.ok(await waitFor(() => started.length === 1), "起了一个审查者");
   const firstChild = started.length;
 
   // 第二次问同一段、同一份清单：它还在他手上，不重发。
-  handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
+  await handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
   assert.match(logText(cwd), /清单已发出，等待结论/u, "一轮开头只说一句，不替 agent 起人");
   assert.equal(started.length, 1, "还是那一个审查者");
   assert.equal(messaged.length, 0, "一个字都没重发");
@@ -90,7 +90,7 @@ test("the same segment's review goes back to the same agent", async () => {
   fs.writeFileSync(path.join(cwd, "a.md"), "改动 · 第二版\n");
   deliverTask(cwd, "T1", "跑：跑得通 v2", { file: "a.md" });
   assert.equal(startReview(cwd, "S01.1").status, 0, "出第二份清单");
-  handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
+  await handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
   const sent = await waitFor(() => messaged.length >= 1);
   assert.ok(sent, "把第二份发回给同一个审查者");
   assert.equal(started.length, firstChild, "没有再起一个审查者");
@@ -138,7 +138,7 @@ test("a reviewer that already settled does not get the next brief", async () => 
   mod.apply(ctx, {});
 
   assert.equal(startReview(cwd, "S01.1").status, 0);
-  handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
+  await handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
   assert.ok(await waitFor(() => started.length === 1), "第一个审查者起来了");
 
   settle({ stopReason: "completed" });
@@ -156,7 +156,7 @@ test("a reviewer that already settled does not get the next brief", async () => 
   fs.writeFileSync(path.join(cwd, "a.md"), "改动 · 第二版\n");
   deliverTask(cwd, "T1", "跑：跑得通 v2", { file: "a.md" });
   assert.equal(startReview(cwd, "S01.1").status, 0, "出第二份清单");
-  handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
+  await handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
   assert.ok(await waitFor(() => started.length === 2), "另起一个，而不是发给收工的那个");
   assert.equal(messaged.length, 0, "一个字都没发给已经结束的那个");
 });
@@ -206,7 +206,7 @@ test("work added after a pass lands in the next segment, and the hook starts no 
   assert.equal(first.closedAt !== null, true, "这一段由活自己关着");
   assert.match(deed(cwd, "state").stdout, /签收/u, "下一步是签收：审查是可选的，不挡签收");
   assert.doesNotMatch(deed(cwd, "state").stdout, /等你判决|判决通过/u, "判决那一层不在了");
-  handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
+  await handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
   assert.ok(await waitFor(() => /该出清单了/u.test(logText(cwd))), "钩子只说下一段可以审");
   assert.equal(started.length, 0, "钩子不自己起审查者：出不出清单是 agent 的判断");
 });
@@ -253,7 +253,7 @@ test("a reviewer that cannot start leaves no hand behind, and the next ask still
   const { ctx, handlers } = fakeHost(services);
   const mod = await import("../adapters/dsh/index.js");
   mod.apply(ctx, {});
-  handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
+  await handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
   assert.ok(await waitFor(() => attempts === 1), "第一次伸手被拒");
 
   const roster = () => {
@@ -299,7 +299,7 @@ test("a turn does not start a reviewer; the ledger moving after a sheet does", a
   mod.apply(ctx, {});
 
   // 清单还没出门：一轮开头只有「该出清单了」这句话，谁也没被起。
-  handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
+  await handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
   assert.ok(await waitFor(() => /该出清单了|清单已发出，等待结论/u.test(logText(cwd))), "只说一句");
   assert.deepEqual(started, [], "一轮开头不起人");
 
@@ -332,7 +332,7 @@ test("a disabled review mechanism is not asked and starts no reviewer", async ()
   const { ctx, handlers } = fakeHost(services);
   const mod = await import("../adapters/dsh/index.js");
   mod.apply(ctx, {});
-  handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
+  await handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
   assert.equal(await waitFor(() => started.length === 1, 3000), false, "停用后不起审查者");
   assert.equal(started.length, 0);
 });
@@ -354,7 +354,7 @@ test("signing in the panel sends the latest state back to the agent", async () =
   const { ctx, handlers } = fakeHost(services);
   const mod = await import("../adapters/dsh/index.js");
   mod.apply(ctx, {});
-  handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
+  await handlers.get("session/event")(sessionOf(cwd), { type: "turn/start" });
   assert.equal(hookConnected(cwd), true, "适配器一接上，state 不再说宿主钩子未接");
   await new Promise((one) => setTimeout(one, 120));
   const signed = signHere(cwd, "我认了");

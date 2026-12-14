@@ -103,6 +103,23 @@ test("a delivery whose files another task already claimed says so", () => {
 
 
 // 只看这一条：不写账本、不重画清单——它是查询，不是一次动作。
+// 两条路落同一批事实：别人已经交过的路径不算我动过（submit 那条一直这么剥，命令路从前没剥）。
+test("a delivery does not claim the paths someone else already handed in", () => {
+  const cwd = workspace("task-overlap-claim");
+  assert.equal(boot(cwd, "别人交过的不算我的").status, 0);
+  for (const title of ["甲", "乙"]) assert.equal(deed(cwd, "task", "add", title, "--criteria", '看："' + title + '"').status, 0);
+  assert.equal(deed(cwd, "claim", "T2", "--worker", "W1", "--paths", "b.txt").status, 0);
+  fs.writeFileSync(path.join(cwd, "b.txt"), "b\n");
+  assert.equal(deed(cwd, "deliver", "T2", "--worker", "W1", "--claim", "W1 写了 b.txt").status, 0);
+  fs.writeFileSync(path.join(cwd, "a.txt"), "a\n");
+  const mine = deed(cwd, "task", "done", "T1", "--claim", "写了 a.txt");
+  assert.equal(mine.status, 0, mine.stderr);
+  assert.match(mine.stdout, /a\.txt/u);
+  assert.ok(!/b\.txt/u.test(mine.stdout), "b.txt 是 W1 交过的，不该出现在我这条交付里");
+  const fact = fold(readEvents(cwd)).sessions[0].tasks.find((task) => task.id === "T1");
+  assert.deepEqual(fact.evidence.at(-1).changed, ["a.txt"], "账本里也只记我自己那条");
+});
+
 test("a task can be looked at without writing anything", () => {
   const cwd = workspace("task-show");
   assert.equal(boot(cwd, "看这一条").status, 0);

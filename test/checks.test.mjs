@@ -429,16 +429,23 @@ test("every registered check is one file, and every file is registered", () => {
   assert.deepEqual(files, CHECKS.map((one) => one.id).slice().sort(), "表里的 id 与目录里的文件是同一批");
 });
 
-// 「一片状态只有一个写者」只判登记过的字段：没登记的多数不是文档上的状态（Error 的 name、事件行上的临时赋值），
-// 逼着人往表里塞假行更糟。但检查也不能假装表是全覆盖——数出来、说出来。
-test("unregistered fields are listed, not judged; registered ones are judged hard", () => {
-  const dirty = tree(["core/a.mjs"], [], true, { freeNames: {}, writes: { "core/facts/task-state.mjs": ["status", "zzz_unknown"] } });
-  const one = checkAll(doc(software()), dirty).find((x) => x.id === "state-owners");
-  assert.equal(one.verdict, "pass", "没登记的字段不判");
-  assert.match(one.detail, /另有 1 个字段没登记/u, "但要数出来");
-  assert.match(one.detail, /zzz_unknown/u, "并点名");
+// 「一片状态只有一个写者」现在要求名字有交代：要么有主（OWNERS），要么写进 NOT_STATE 说清它不是状态。
+// 账本层（core/）写了第三个名字就红——真状态藏在一个没人认的名字底下，比写错人更难查；
+// 通道与界面自己的局部名只列不判（逼着人给每个局部变量登记等于往表里塞假行）。
+test("every name written by the ledger layer is accounted for: owned, or explained", () => {
+  const mystery = tree(["core/a.mjs"], [], true, { freeNames: {}, writes: { "core/facts/task-state.mjs": ["status", "zzz_unknown"] } });
+  const one = checkAll(doc(software()), mystery).find((x) => x.id === "state-owners");
+  assert.equal(one.verdict, "fail", "账本层写了没人交代的字段：红");
+  assert.match(one.detail, /zzz_unknown/u, "并点名是哪个字段");
+  assert.match(String(one.fix ?? ""), /NOT_STATE/u, "并给出两条出路中的一条");
+  const explained = tree(["core/a.mjs"], [], true, { freeNames: {}, writes: { "core/facts/task-state.mjs": ["status"] } });
+  assert.equal(checkAll(doc(software()), explained).find((x) => x.id === "state-owners").verdict, "pass", "交代过的照旧过");
   const wrong = tree(["core/a.mjs"], [], true, { freeNames: {}, writes: { "core/policy/x.mjs": ["status"] } });
   assert.equal(checkAll(doc(software()), wrong).find((x) => x.id === "state-owners").verdict, "fail", "登记过的字段写错人照旧红");
+  const channelOnly = tree(["core/a.mjs"], [], true, { freeNames: {}, writes: { "cli/verbs/x.mjs": ["picked"] } });
+  const loose = checkAll(doc(software()), channelOnly).find((x) => x.id === "state-owners");
+  assert.equal(loose.verdict, "pass", "通道自己的局部名不判");
+  assert.match(loose.detail, /picked/u, "但要列出来");
 });
 
 // 还没开工的一期不该被判不过：清单是第一条条目落下来时才有的事，拿它当入场券等于把因果倒过来。

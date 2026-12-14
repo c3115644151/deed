@@ -207,16 +207,25 @@ test("a workspace that never had an archive says that, not that the last one clo
 });
 
 
+// 墙钟单独量会被机器负载带偏（一次跑了 13 秒，旁边还跑着别的项目的构建）。
+// 所以量相对量：同一条命令先在不带锁的工作区跑一次当基准，带死锁的那一次不该比它多出一个等待预算。
+const SPRINT = (cwd, title) => addTask(cwd, title, "能推事件", "--files", "core/serve.mjs");
+
 test("a lock left by a dead process is taken at once, not after ten seconds", () => {
+  const control = workspace("lock-control");
+  boot(control, "开始");
+  const base = Date.now();
+  assert.equal(SPRINT(control, "写服务").status, 0);
+  const baseline = Date.now() - base;
   const cwd = workspace("lock-dead");
   boot(cwd, "开始");
   fs.writeFileSync(path.join(cwd, ".deed", "ledger", "lock"), JSON.stringify({ pid: 999999, start: Date.now() }));
   const began = Date.now();
-  const added = addTask(cwd, "写服务", "能推事件", "--files", "core/serve.mjs");
+  const added = SPRINT(cwd, "写服务");
+  const took = Date.now() - began;
   assert.equal(added.status, 0, "持有者不在了，锁就是一个残留文件");
-  // 等待预算本身是 10 秒（lib/store.mjs 的 LOCK_WAIT_MS）。这里量的是墙钟，含子进程启动：
-  // 几个测试文件并行跑时启动会被算进来，留到 8 秒仍分得清「一进来就接手」与「等满预算」。
-  assert.ok(Date.now() - began < 8000, "不该为一把死锁等满等待预算（10 秒）");
+  // 等待预算本身是 12 秒（lib/store.mjs 的 LOCK_WAIT_MS）：真等满的话，带锁那次会比基准多出好几秒。
+  assert.ok(took < baseline + 4000, "不该为一把死锁等满等待预算：不带锁 " + baseline + "ms，带死锁 " + took + "ms");
   assert.deepEqual(
     kinds(cwd).filter((one) => !["config.change", "segment.plan", "session.open"].includes(one)),
     ["goal.set", "task.add"],
@@ -226,6 +235,11 @@ test("a lock left by a dead process is taken at once, not after ten seconds", ()
 // pid 会被系统复用：锁里那个号还「活着」（恰好发给了别的进程）时，只看 pid 就会一直等到超时。
 // 因此还有一条与号无关的看法：锁龄超过正常写入的时间就是留下的锁。用本进程的号造一把旧锁来验它。
 test("a stale lock whose pid got reused is still taken without waiting out the budget", () => {
+  const control = workspace("lock-control-2");
+  boot(control, "开始");
+  const base = Date.now();
+  assert.equal(SPRINT(control, "号没被复用").status, 0);
+  const baseline = Date.now() - base;
   const cwd = workspace("lock-reused");
   boot(cwd, "开始");
   const lock = path.join(cwd, ".deed", "ledger", "lock");
@@ -233,9 +247,10 @@ test("a stale lock whose pid got reused is still taken without waiting out the b
   const old = new Date(Date.now() - 60000);
   fs.utimesSync(lock, old, old);
   const began = Date.now();
-  const added = addTask(cwd, "号被复用了", "还能推", "--files", "core/serve.mjs");
+  const added = SPRINT(cwd, "号被复用了");
+  const took = Date.now() - began;
   assert.equal(added.status, 0, added.stderr);
-  assert.ok(Date.now() - began < 8000, "号还在不代表锁还在推进");
+  assert.ok(took < baseline + 4000, "号还在不代表锁还在推进：基准 " + baseline + "ms，带旧锁 " + took + "ms");
 });
 
 
